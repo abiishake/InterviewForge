@@ -3,6 +3,7 @@
   "csharp": "backend-dotnet/csharp-depth",
   "sql": "databases-and-data/sql-server",
   "behavioral": "interview-scenarios",
+  "scenarios": "interview-scenarios",
   "azure": "cloud-microsoft-azure",
   "performance": "backend-dotnet/backend-dotnet-essentials",
   "background": "backend-dotnet/backend-dotnet-essentials",
@@ -162,5 +163,16 @@
   "res-hotchocolate": "api-and-integration/graphql",
   "res-spfx": "reporting-enterprise-tools/reporting-enterprise-tools-essentials",
   "res-legacy-net": "legacy-modernization/legacy-modernization-essentials",
-  "res-scenarios": "architecture-and-system-design/architecture-and-system-design-essentials"
+  "res-scenarios": "architecture-and-system-design/architecture-and-system-design-essentials",
+  "scn-deploy": "scenario-based/deployments-and-release-pipelines",
+  "scn-incident": "scenario-based/production-incidents-and-on-call",
+  "scn-load": "scenario-based/server-load-and-scaling",
+  "scn-data": "scenario-based/data-problems-in-production",
+  "scn-customer": "scenario-based/customers-and-stakeholders",
+  "scn-large-team": "scenario-based/working-in-a-large-team-or-enterprise",
+  "scn-small-team": "scenario-based/working-in-a-small-team-or-startup",
+  "scn-security": "scenario-based/security-and-compliance",
+  "scn-integration": "scenario-based/integrations-and-messaging",
+  "scn-legacy": "scenario-based/modernization-upgrades-and-cost",
+  "scn-delivery": "scenario-based/planning-quality-and-delivery"
 }

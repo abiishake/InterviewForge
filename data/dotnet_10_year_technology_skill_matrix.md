@@ -2914,3 +2914,118 @@ Each major skill area is covered by one or more interview topics
 -   Review this pull request: an endpoint that returns and cancels orders.
 -   Review this pull request: a caching service.
 -   Review this pull request: a background worker that processes messages.
+
+# 46. Scenario Based
+
+## Resume technologies
+
+-   Releases
+-   production incidents
+-   server load
+-   data problems
+-   customers
+-   teamwork
+-   security
+-   integrations
+-   legacy systems and delivery
+
+## 10-year target
+
+### Deployments and Release Pipelines --- Core
+
+-   A release has just broken production. Do you roll back or fix forward?
+-   A release must rename a database column, but old and new versions run side by side during deployment. How do you do it?
+-   The build pipeline takes 50 minutes and 40 developers are waiting on it. How do you speed it up?
+-   The release works in staging but fails in production. How do you find the difference?
+-   Production needs an urgent hotfix, but main already contains unfinished work. What do you do?
+-   One in five builds fails because of flaky tests, and people just press "re-run". What do you do?
+-   You have to release a risky change to a service with two million users. How do you limit the damage?
+
+### Production Incidents and On-Call --- Core
+
+-   You are on call, it is 2 a.m., and checkout is down. What do you do in the first 15 minutes?
+-   Every morning at 9 the API becomes slow, but CPU is only at 20%. What could it be?
+-   One customer reports an error that nobody can reproduce. How do you investigate?
+-   The on-call engineer receives 200 alerts a night and ignores most of them. How do you fix it?
+-   The payment provider is down and customers cannot pay. What can your system still do?
+-   A TLS certificate expired and everything stopped. How do you recover, and how do you prevent it?
+-   A nightly job stopped running three days ago and nobody noticed. How do you make sure that cannot happen again?
+
+### Server Load and Scaling --- Core
+
+-   Marketing announces a campaign in two weeks that will bring 20 times the normal traffic. How do you prepare?
+-   When one popular cache entry expires, the database is flooded with the same query. How do you prevent it?
+-   You scaled the API from 2 to 20 instances and the database stopped responding. Why?
+-   After adding a second server, users are randomly logged out and lose their cart. What happened?
+-   A customer exports two million rows and the API runs out of memory. How do you redesign the export?
+-   One large customer sends so many requests that all the others become slow. What do you do?
+-   Since you scaled out, every customer receives the reminder email three times. Why, and how do you fix it?
+
+### Data Problems in Production --- Core
+
+-   A colleague ran an UPDATE without a WHERE clause in production. What do you do?
+-   Two employees edit the same customer, and the second save silently overwrites the first. How do you fix it?
+-   After a new feature, the log shows deadlocks several times an hour. How do you handle it?
+-   An order was saved, but the warehouse never received the message. How do you prevent this?
+-   A bug calculated the wrong VAT for a week. The bug is fixed, but what about the data?
+-   The daily sales report shows some orders on the wrong day. What is the cause?
+
+### Customers and Stakeholders --- Core
+
+-   An angry customer is on a call after an outage and asks you what happened. What do you say?
+-   Sales has promised a customer a feature by Friday, but it needs three weeks. What do you do?
+-   You must make a breaking change to an API that 200 customers use. How do you do it?
+-   Your largest customer wants special behaviour that nobody else needs. How do you build it?
+-   A customer says "your application is slow" and gives no details. What is your next step?
+-   A customer claims that your system changed their data by itself. How do you find out what happened?
+
+### Working in a Large Team or Enterprise --- Core
+
+-   Your feature needs an API from another team, and it will not be ready for six weeks. How do you avoid waiting?
+-   You own a shared NuGet package used by 30 services and need to make a breaking change. How do you proceed?
+-   A feature branch is six weeks old and merging it is painful. How do you get out, and how do you avoid it next time?
+-   Every production change needs approval from a board that meets once a week. How do you release faster without breaking the rules?
+-   You are asked to review a pull request with 4,000 changed lines by tomorrow. What do you do?
+-   Five teams work in one large application and keep breaking each other's code. How do you bring order?
+
+### Working in a Small Team or Startup --- Strong
+
+-   The only developer has left, there is no documentation, and the system is yours from today. Where do you start?
+-   The product has no automated tests and is released every week. Where do you begin?
+-   The founder wants microservices "like Netflix", but the team has four developers. What do you recommend?
+-   You have no operations team and no budget for expensive tools. What is the minimum monitoring you set up?
+-   Should a small team build its own login, background jobs and billing, or buy them?
+
+### Security and Compliance --- Core
+
+-   A penetration test shows that customers can open other customers' invoices by changing the number in the URL. What do you do?
+-   A critical vulnerability is announced in a NuGet package that you use only indirectly. How do you react?
+-   A colleague pushed a database password to Git. What do you do, and in which order?
+-   Thousands of login attempts per minute arrive from many different addresses. How do you respond?
+-   You discover names, email addresses and tokens in the application logs. What do you do?
+-   An auditor asks who can access production data and who did so last month. How do you prepare the system to answer?
+
+### Integrations and Messaging --- Core
+
+-   A partner API answers with 429 Too Many Requests during your nightly sync. How do you fix it?
+-   A payment provider sends the same webhook twice and sometimes in the wrong order. How do you process it correctly?
+-   One broken message is retried forever and blocks all the messages behind it. What do you do?
+-   A nightly file import fails at row 48,000 of 100,000. How should it have been built?
+-   The customer has paid, but reserving the stock failed in another service. How do you handle the half-finished order?
+-   A slow downstream service makes your whole application slow, even pages that do not need it. How do you isolate it?
+
+### Modernization, Upgrades and Cost --- Strong
+
+-   You have to move a large .NET Framework application to modern .NET, and new features cannot stop. How do you plan it?
+-   You must change a 3,000-line class without tests that everybody is afraid of. How do you proceed?
+-   The team wants to rewrite the system from scratch. How do you decide?
+-   Your .NET version reaches end of support in six months and you have 25 services. How do you organise the upgrade?
+-   The cloud bill has doubled in three months. How do you find the reason and reduce it?
+
+### Planning, Quality and Delivery --- Core
+
+-   You must estimate a feature, but the requirement is one vague sentence. What do you do?
+-   A tester finds a serious bug one hour before the release. Do you release or not?
+-   Support work takes up half of every sprint, and planned features are always late. What do you change?
+-   A developer submits AI-generated code that works but that they cannot explain. How do you handle it?
+-   The finished feature does exactly what the ticket says, but the customer says it is not what they wanted. What went wrong?

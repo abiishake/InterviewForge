@@ -170,7 +170,7 @@ public class SplitContentTests
         var (matrix, overrides) = LoadMatrixAndOverrides();
         var legacy = QuestionBankParser.Parse(File.ReadAllText(Path.Combine(ParserTests.FindDataDir(), "dotnet_10_year_interview_question_bank.md")));
         var newSlugs = new HashSet<string> { "javascript", "typescript", "angular", "react", "coding-questions",
-            "behavioral-and-leadership", "system-design-case-studies", "sql-exercises", "code-reading-and-debugging" };
+            "behavioral-and-leadership", "system-design-case-studies", "sql-exercises", "code-reading-and-debugging", "scenario-based" };
         foreach (var t in legacy)
             Assert.DoesNotContain(TopicClassifier.Classify(t, matrix, overrides).SectionSlug, newSlugs);
     }
