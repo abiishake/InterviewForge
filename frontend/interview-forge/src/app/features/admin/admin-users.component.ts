@@ -65,6 +65,10 @@ import { AuthService } from '../../core/services/auth.service';
     .filters input { flex: 1 1 220px; width: auto; } .filters select { width: auto; flex: 0 1 auto; }
     .who { display: flex; align-items: center; gap: 10px; color: var(--text); } .who:hover { text-decoration: none; }
     .small { font-size: 12px; }
+    @media (max-width: 600px) {
+      .filters input { flex: 1 1 100%; }
+      .filters select { flex: 1 1 calc(33% - 8px); min-width: 0; }
+    }
   `]
 })
 export class AdminUsersComponent implements OnInit {

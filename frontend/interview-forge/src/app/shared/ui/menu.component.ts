@@ -13,7 +13,7 @@ export interface MenuItem { label: string; run: () => void; danger?: boolean; di
       {{ label() }} <app-icon name="chevron-down" [size]="14" />
     </button>
     @if (open()) {
-      <div class="menu" role="menu" (keydown)="onKey($event)">
+      <div class="menu" [class.start]="alignStart()" role="menu" (keydown)="onKey($event)">
         @for (it of items(); track it.label) {
           <button type="button" role="menuitem" class="item" [class.danger]="it.danger" [disabled]="it.disabled" [attr.title]="it.title ?? null" (click)="choose(it)">{{ it.label }}</button>
         }
@@ -21,7 +21,8 @@ export interface MenuItem { label: string; run: () => void; danger?: boolean; di
     }`,
   styles: [`
     :host { position: relative; display: inline-block; }
-    .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 200px; display: flex; flex-direction: column; padding: 4px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow);
+    .menu.start { right: auto; left: 0; transform-origin: top left; }
+    .menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 200px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; padding: 4px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow);
       transform-origin: top right; animation: if-pop-in var(--dur-1) var(--ease-out); }
     .item { text-align: left; padding: 10px 12px; min-height: 40px; border: 0; background: transparent; color: var(--text); border-radius: var(--radius-sm); font: 14px var(--font); cursor: pointer; }
     .item:hover:not(:disabled), .item:focus-visible { background: var(--bg-hover); }
@@ -34,8 +35,16 @@ export class MenuComponent {
   readonly open = signal(false);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  toggle(): void { this.open.update(v => !v); if (this.open()) queueMicrotask(() => this.focusAt(0)); }
-  openFirst(e: Event): void { e.preventDefault(); this.open.set(true); queueMicrotask(() => this.focusAt(0)); }
+  /** Anchor to the trigger's left edge when a right-aligned menu would run off the left side of the screen (narrow viewports). */
+  readonly alignStart = signal(false);
+  private place(): void {
+    const r = this.host.nativeElement.getBoundingClientRect();
+    const w = Math.min(200, window.innerWidth - 24);
+    this.alignStart.set(r.right - w < 12 && r.left + w <= window.innerWidth - 12);
+  }
+
+  toggle(): void { this.open.update(v => !v); if (this.open()) { this.place(); queueMicrotask(() => this.focusAt(0)); } }
+  openFirst(e: Event): void { e.preventDefault(); this.place(); this.open.set(true); queueMicrotask(() => this.focusAt(0)); }
   choose(it: MenuItem): void { this.open.set(false); it.run(); (this.host.nativeElement.querySelector('.trigger') as HTMLElement | null)?.focus(); }
 
   onKey(e: KeyboardEvent): void {

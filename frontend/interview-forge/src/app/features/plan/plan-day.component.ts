@@ -68,6 +68,12 @@ import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
     .item { display: flex; align-items: center; flex-wrap: wrap; }
     .item a { flex: 1; align-items: center !important; }
     .move { padding-right: 12px; }
+    @media (max-width: 600px) {
+      /* title gets the full row; difficulty/status badges and Move… sit together underneath */
+      .item a { flex: 1 1 100%; flex-wrap: wrap; row-gap: 6px; padding-bottom: 6px; }
+      .item .qtext { flex: 1 1 calc(100% - 24px); }
+      .move { padding: 0 14px 10px 14px; }
+    }
   `]
 })
 export class PlanDayComponent {

@@ -47,7 +47,8 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
     .bv.hot { color: var(--warn); }
     app-question-list.flush ::ng-deep .qlist { border: 0; border-radius: 0 0 var(--radius) var(--radius); }
     @media (max-width: 767px) {
-      .buckets { display: flex; overflow-x: auto; scrollbar-width: none; } .bucket { flex: none; min-width: 120px; }
+      .buckets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .bucket { padding: 10px; min-width: 0; } .bl { font-size: 9.5px; letter-spacing: .04em; overflow-wrap: anywhere; line-height: 1.2; }
       .practise { position: sticky; bottom: calc(var(--tab-h) + var(--safe-bottom) + 8px); z-index: 10; }
     }
   `]

@@ -305,9 +305,15 @@ table.data tbody tr:hover { background: var(--bg-hover); }
   table.data.stack-sm thead { display: none; }
   table.data.stack-sm, table.data.stack-sm tbody, table.data.stack-sm tr, table.data.stack-sm td { display: block; width: 100%; }
   table.data.stack-sm tr { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 4px; margin-bottom: 10px; background: var(--bg-card); }
-  table.data.stack-sm td { border: none; padding: 4px 12px; }
-  table.data.stack-sm td.num { text-align: left; }
-  table.data.stack-sm td[data-label]::before { content: attr(data-label) ": "; color: var(--text-dim); font-size: 12px; font-family: var(--font); }
+  table.data.stack-sm td { border: none; padding: 5px 12px; min-width: 0; overflow-wrap: anywhere; }
+  /* label on the left, value on the right, so numbers line up down the card */
+  table.data.stack-sm td[data-label] { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  table.data.stack-sm td[data-label]::before { content: attr(data-label); flex: none; color: var(--text-dim); font: 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  table.data.stack-sm td.num { text-align: right; }
+  /* the first cell is the card's title: no label, full width */
+  table.data.stack-sm td[data-label]:first-child { display: block; padding-top: 6px; font-size: 14.5px; }
+  table.data.stack-sm td[data-label]:first-child::before { display: none; }
+  table.data.stack-sm td.meter-col { width: 100%; }
   .table-wrap:has(table.data.stack-sm) { border: 0; background: none; }
 }
 

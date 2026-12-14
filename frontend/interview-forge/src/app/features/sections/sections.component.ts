@@ -55,7 +55,12 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
     .meter-col app-meter { display: inline-block; width: calc(100% - 64px); vertical-align: middle; }
     .pct { display: inline-block; width: 58px; text-align: right; font: 11.5px var(--mono); vertical-align: middle; }
     tr.clickable { cursor: pointer; }
-    @media (max-width: 760px) { .meter-col { width: auto; } }
+    @media (max-width: 760px) {
+      .meter-col { width: auto; }
+      /* the stacked row is a flex line: meter grows, the count keeps a fixed right-aligned slot */
+      .meter-col app-meter { flex: 1; width: auto; min-width: 0; }
+      .meter-col .pct { flex: none; }
+    }
   `]
 })
 export class SectionsComponent {
