@@ -52,6 +52,8 @@ Markdown… (URLs and code blocks allowed)
 
 Every `*.md` file below `data/question-bank/` (any depth, ordinal file-name order) uses exactly the format above and is imported **in addition to** the legacy `dotnet_10_year_interview_question_bank.md`. Use one file per subject (for example `javascript.md`) and give each topic a `topic_id` that is mapped in `classification-overrides.json`, for example `"js-async": "javascript/asynchronous-javascript"` (section slug / matrix topic slug).
 
+The **first paragraph** of `**Question**` is used as the title in lists, so start with a complete sentence and put code or data after it. Use a `prose` code fence for sample answers that should wrap like normal text.
+
 Tolerances: `---`, `--`, `—`, `–` are accepted as separators; trailing pandoc `\` line breaks are removed; a missing `question_id` falls back to the heading id or a slug; unknown fields are ignored.
 
 Difficulty labels are seniority bands, so they are mapped to an **initial estimate** (`Senior` → Advanced, `Senior / Lead` → Expert, `Junior` → Beginner, otherwise Intermediate). You can override per question in the UI.

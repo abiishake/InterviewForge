@@ -11,10 +11,11 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { RingComponent } from '../../shared/ui/ring.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { StatTileComponent } from '../../shared/ui/stat-tile.component';
+import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DecimalPipe, RingComponent, IconComponent, SkeletonComponent, EmptyStateComponent, PageHeaderComponent, StatTileComponent, MeterComponent, HeatmapComponent],
+  imports: [RouterLink, QuestionTitlePipe, DecimalPipe, RingComponent, IconComponent, SkeletonComponent, EmptyStateComponent, PageHeaderComponent, StatTileComponent, MeterComponent, HeatmapComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -38,7 +39,7 @@ import { StatTileComponent } from '../../shared/ui/stat-tile.component';
         @if (d.continue; as c) {
           <a class="next" [routerLink]="['/questions', c.questionId]">
             <span class="next-ico" aria-hidden="true"><app-icon name="arrow-right" [size]="18" /></span>
-            <span class="next-txt"><span class="next-lbl">{{ c.reason }} · {{ c.topicName }}</span><span class="next-q">{{ c.questionText }}</span></span>
+            <span class="next-txt"><span class="next-lbl">{{ c.reason }} · {{ c.topicName }}</span><span class="next-q">{{ c.questionText | questionTitle }}</span></span>
             <span class="btn primary sm">Continue</span>
           </a>
         }

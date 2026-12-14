@@ -27,7 +27,7 @@ docker compose build          # builds Angular + .NET, runs all tests
 docker compose up -d
 ```
 
-Open **http://SERVER_IP:8888**. On first start the app creates `./data/interviewforge.db`, applies migrations and imports the Markdown seed files (≈560 questions with code examples, 29 sections incl. JavaScript, TypeScript, Angular, React, AI for .NET Developers, .NET Platform Fundamentals, Azure SDK & Cloud Services and .NET Architecture Guidance, 49 algorithms).
+Open **http://SERVER_IP:8888**. On first start the app creates `./data/interviewforge.db`, applies migrations and imports the Markdown seed files (≈640 questions with code examples, 33 sections incl. Behavioral & Leadership, System Design Case Studies, SQL Exercises, Code Reading & Debugging, JavaScript, TypeScript, Angular, React, AI for .NET Developers, .NET Platform Fundamentals, Azure SDK & Cloud Services and .NET Architecture Guidance, 68 algorithms).
 
 If a firewall is active: `sudo ufw allow 8888/tcp`.
 
@@ -111,7 +111,7 @@ docker compose start
 | **Search** | Multi-word, case-insensitive search across sections, topics, questions, answers, tags, your notes, your questions and algorithms |
 | **Interview mode** | Answer mentally → show answer → rate *Easy / Okay / Hard / Didn't know* (keys 1–4). Ratings drive spaced review |
 | **Review** | Due now, needs review, hard, recently incorrect (14 days), favorites |
-| **Algorithms** | 49 classics (arrays, strings, linked lists, stacks/queues, trees, graphs, searching, sorting, DP) with C# code, complexity, examples, interview questions and mistakes |
+| **Algorithms** | 68 classics (arrays, strings, linked lists, stacks/queues, trees, graphs, searching, sorting, DP) with C# code, complexity, examples, interview questions and mistakes |
 | **Resume → Resume questions** | Upload resumes (PDF or LaTeX `.tex`, up to 5 MB, 20 per account). Each resume gets its own list of knowledge-base questions for the skills it mentions, grouped by skill. Private to you and separate from your plan; progress and notes are shared with the rest of the app |
 | **My content** | Create/rename/delete your own sections & topics; create/edit/delete questions with Markdown preview, tags and URLs |
 | **Settings** | Re-run the idempotent import; links to Swagger and health |
@@ -128,7 +128,7 @@ Seed files live in `data/` (also baked into the image under `/app/seed`):
 |---|---|
 | `dotnet_10_year_technology_skill_matrix.md` | Sections, topics, priorities and topic scope |
 | `dotnet_10_year_interview_question_bank.md` | Questions, answers, difficulty, follow-ups |
-| `question-bank/*.md` | Additional question banks, one file per subject (JavaScript, TypeScript, Angular, React, AI for .NET, .NET platform, Azure SDK, architecture guidance, ...) |
+| `question-bank/*.md` | Additional question banks, one file per subject (JavaScript, TypeScript, Angular, React, AI for .NET, .NET platform, Azure SDK, architecture guidance, behavioral, system design cases, SQL exercises, code reading, ...) |
 | `examples/*.md` | Real-world code examples appended to existing questions, keyed by `question_id` |
 | `algorithms_csharp.md` | Algorithms catalogue |
 | `classification-overrides.json` | Optional manual corrections of question-topic → section mapping |

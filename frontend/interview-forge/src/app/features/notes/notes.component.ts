@@ -10,10 +10,11 @@ import { PaginationComponent } from '../../shared/ui/pagination.component';
 import { SkeletonComponent } from '../../shared/ui/skeleton.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
 
 @Component({
   selector: 'app-notes',
-  imports: [RouterLink, MarkdownComponent, DatePipe, FormsModule, PaginationComponent, SkeletonComponent, EmptyStateComponent, IconComponent, PageHeaderComponent],
+  imports: [RouterLink, QuestionTitlePipe, MarkdownComponent, DatePipe, FormsModule, PaginationComponent, SkeletonComponent, EmptyStateComponent, IconComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -27,7 +28,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
         @else {
           @for (n of visible(); track n.id) {
             <article class="panel">
-              <div class="panel-head"><app-icon name="note" [size]="16" /><a class="qt" [routerLink]="['/questions', n.questionId]">{{ n.questionText }}</a><span class="spacer"></span>
+              <div class="panel-head"><app-icon name="note" [size]="16" /><a class="qt" [routerLink]="['/questions', n.questionId]">{{ n.questionText | questionTitle }}</a><span class="spacer"></span>
                 <span class="dim small nowrap">{{ n.updatedAt | date:'MMM d, y, HH:mm' }}</span></div>
               <div class="panel-body"><app-markdown [source]="n.body" /></div>
             </article>

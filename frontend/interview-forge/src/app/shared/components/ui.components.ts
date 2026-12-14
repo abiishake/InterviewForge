@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Difficulty, ProgressStatus, QuestionSummary } from '../../core/models';
+import { QuestionTitlePipe } from '../ui/question-title.pipe';
 
 @Component({
   selector: 'app-progress-bar',
@@ -49,7 +50,7 @@ export class StatusBadgeComponent {
 
 @Component({
   selector: 'app-question-list',
-  imports: [RouterLink, DifficultyBadgeComponent],
+  imports: [RouterLink, QuestionTitlePipe, DifficultyBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (items().length === 0) {
@@ -62,7 +63,7 @@ export class StatusBadgeComponent {
               <span class="status-dot" [class]="'status-dot ' + q.status" aria-hidden="true"></span><span class="sr-only">{{ statusLabel(q.status) }}.</span>
               <span class="num">{{ offset() + i + 1 }}</span>
               <span class="qtext">
-                {{ q.text }}
+                {{ q.text | questionTitle }}
                 <div class="meta">
                   @if (showTopic()) { {{ q.sectionName }} → {{ q.topicName }} · }
                   @if (q.isUserCreated) { <span class="badge accent">Added by {{ q.addedBy }}</span> }

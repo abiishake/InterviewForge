@@ -1,6 +1,8 @@
 {
   "_comment": "Optional manual corrections for the automatic classifier. Key = topic_id from the question bank. Value = section-slug or section-slug/topic-slug (slugs are shown in the import report: POST /api/admin/import). Remove an entry to fall back to automatic classification.",
   "csharp": "backend-dotnet/csharp-depth",
+  "sql": "databases-and-data/sql-server",
+  "behavioral": "interview-scenarios",
   "azure": "cloud-microsoft-azure",
   "performance": "backend-dotnet/backend-dotnet-essentials",
   "background": "backend-dotnet/backend-dotnet-essentials",
@@ -107,5 +109,21 @@
   "arch-cloud": "dotnet-architecture-guidance/cloud-native-architecture-on-azure",
   "arch-web": "dotnet-architecture-guidance/modern-web-app-architecture",
   "arch-client": "dotnet-architecture-guidance/client-app-architecture-blazor-and-maui",
-  "arch-guidelines": "dotnet-architecture-guidance/design-guidelines-for-frameworks-and-libraries"
+  "arch-guidelines": "dotnet-architecture-guidance/design-guidelines-for-frameworks-and-libraries",
+  "bhv-ownership": "behavioral-and-leadership/ownership-failure-and-judgement",
+  "bhv-conflict": "behavioral-and-leadership/conflict-influence-and-stakeholders",
+  "bhv-leading": "behavioral-and-leadership/leading-people-hiring-and-delegation",
+  "bhv-career": "behavioral-and-leadership/career-story-salary-and-closing-questions",
+  "sdc-social": "system-design-case-studies/messaging-feeds-and-collaboration",
+  "sdc-money": "system-design-case-studies/payments-webhooks-and-scheduling",
+  "sdc-storage": "system-design-case-studies/storage-media-and-search",
+  "sdc-infra": "system-design-case-studies/traffic-location-and-telemetry",
+  "sqlx-aggregate": "sql-exercises/joins-grouping-and-aggregation",
+  "sqlx-window": "sql-exercises/window-functions-and-sequences",
+  "sqlx-modify": "sql-exercises/data-changes-and-concurrency",
+  "sqlx-tuning": "sql-exercises/query-tuning-and-diagnosis",
+  "read-output": "code-reading-and-debugging/what-does-it-print",
+  "read-async": "code-reading-and-debugging/find-the-bug-async-and-concurrency",
+  "read-data": "code-reading-and-debugging/find-the-bug-data-access-di-and-apis",
+  "read-review": "code-reading-and-debugging/review-this-pull-request"
 }
