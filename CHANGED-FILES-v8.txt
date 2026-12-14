@@ -1,0 +1,20 @@
+Added/modified relative to commit a59c8d8 (v7).
+
+CHANGED-FILES-v8.txt
+README.md
+UPDATE-v8.md
+data/classification-overrides.json
+data/dotnet_10_year_technology_skill_matrix.md
+data/question-bank/behavioral-leadership.md
+data/question-bank/code-reading.md
+data/question-bank/sql-exercises.md
+data/question-bank/system-design-cases.md
+docs/IMPORT_FORMAT.md
+frontend/interview-forge/src/app/features/dashboard/dashboard.component.ts
+frontend/interview-forge/src/app/features/notes/notes.component.ts
+frontend/interview-forge/src/app/features/plan/plan-day.component.ts
+frontend/interview-forge/src/app/shared/components/markdown.component.ts
+frontend/interview-forge/src/app/shared/components/ui.components.ts
+frontend/interview-forge/src/app/shared/ui/question-title.pipe.ts
+frontend/interview-forge/src/styles.css
+tests/InterviewForge.UnitTests/FenceParserTests.cs

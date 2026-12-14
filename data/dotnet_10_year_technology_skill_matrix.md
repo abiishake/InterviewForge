@@ -2626,3 +2626,162 @@ Each major skill area is covered by one or more interview topics
 -   Framework Design Guidelines: naming, type design, member design, extensibility
 -   Library guidance: semantic versioning, binary and source compatibility, multi-targeting
 -   Publishing and maintaining NuGet packages and public API surface
+
+# 42. Behavioral & Leadership
+
+## Resume technologies
+
+-   STAR stories, stakeholder influence, hiring, delegation, salary and closing questions
+
+## 10-year target
+
+### Ownership, Failure and Judgement --- Core
+
+-   Tell me about a time you failed.
+-   Tell me about a time you missed a deadline, or realised you were going to.
+-   Describe a decision you had to make without enough information.
+-   Tell me about a technical decision you made that you later realised was wrong.
+-   Tell me about critical feedback you received and what you did with it.
+-   Tell me about a time you improved something nobody asked you to fix.
+
+### Conflict, Influence and Stakeholders --- Core
+
+-   Tell me about a conflict with a teammate and how you resolved it.
+-   How have you influenced a decision without having authority over the people involved?
+-   Tell me about a time you pushed back on a product requirement.
+-   How do you handle a stakeholder whose requirements keep changing?
+-   A code review discussion has become heated. What do you do?
+-   Tell me about working in a team spread across time zones.
+
+### Leading People, Hiring and Delegation --- Strong
+
+-   Tell me about someone you helped grow.
+-   You are interviewing a candidate. How do you evaluate them fairly?
+-   How do you onboard a new developer so they become productive quickly?
+-   How do you decide what to delegate, and how do you avoid micromanaging?
+-   How did you keep a team motivated through a difficult period?
+-   Three teams need your team's help this sprint and you can serve one. What do you do?
+
+### Career Story, Salary and Closing Questions --- Core
+
+-   Tell me about yourself.
+-   Why are you leaving your current job?
+-   Why do you want to work here?
+-   What are your strengths, and what is your biggest weakness?
+-   What are your salary expectations?
+-   What questions do you have for us?
+-   Where do you see yourself in five years: technical expert or manager?
+
+# 43. System Design Case Studies
+
+## Resume technologies
+
+-   Complete walkthroughs: clarify, estimate, design, hard part, trade-offs and failure
+
+## 10-year target
+
+### Messaging, Feeds and Collaboration --- Core
+
+-   Design a chat application such as WhatsApp or Slack.
+-   Design a social news feed.
+-   Design a collaborative document editor such as Google Docs.
+
+### Payments, Webhooks and Scheduling --- Core
+
+-   Design a payment ledger or digital wallet.
+-   Design a system that delivers webhooks to customers reliably.
+-   Design a distributed job scheduler.
+
+### Storage, Media and Search --- Core
+
+-   Design a file storage and sync service such as Dropbox.
+-   Design a video upload and streaming platform such as YouTube.
+-   Design search autocomplete.
+
+### Traffic, Location and Telemetry --- Strong
+
+-   Design a rate limiter shared by many API servers.
+-   Design the matching system of a ride-hailing app such as Uber.
+-   Design a metrics and monitoring platform.
+
+# 44. SQL Exercises
+
+## Resume technologies
+
+-   Hands-on SQL Server exercises with runnable setup scripts and expected results
+
+## 10-year target
+
+### Joins, Grouping and Aggregation --- Core
+
+-   Find customers who placed no orders in 2026.
+-   Show revenue per month, including months with no sales.
+-   Pivot order counts by status into one row per region.
+-   This report shows too much revenue. Find the bug and fix it.
+-   Find customers who bought every product in a bundle.
+
+### Window Functions and Sequences --- Core
+
+-   Find the second highest salary in each department, including ties.
+-   Calculate a running balance and a 3-row moving average.
+-   Find the longest streak of consecutive login days for each user.
+-   Group page views into sessions after 30 minutes of inactivity.
+-   Calculate month-over-month growth as a percentage.
+-   Merge overlapping bookings into continuous periods.
+
+### Data Changes and Concurrency --- Strong
+
+-   Write an upsert that is safe when two sessions run it at once.
+-   Use a table as a work queue for several workers.
+-   Delete 50 million old rows without blocking the application.
+-   Move stock between warehouses without selling below zero.
+
+### Query Tuning and Diagnosis --- Core
+
+-   Rewrite these slow filters so they can use an index.
+-   A query was fast yesterday and slow today. Read the plan and fix it.
+-   Explain this deadlock and remove it.
+-   Page 5,000 of this list takes eight seconds. Fix it.
+-   Write a search with optional filters that stays fast.
+
+# 45. Code Reading & Debugging
+
+## Resume technologies
+
+-   Predict the output, find the bug and review a pull request
+
+## 10-year target
+
+### What Does It Print? --- Core
+
+-   What does this print: closures created in a for loop and a foreach loop?
+-   What does this print: a LINQ query whose source changes later?
+-   What does this print: changing a struct through a copy?
+-   What does this print: return inside try with a finally block?
+-   What does this print: a virtual method called from a constructor?
+-   What does this print: comparing boxed numbers and strings with ==?
+-   What is the output order of this async code?
+-   What does this print: comparing and copying records?
+-   What does this print: rounding, floating point and overflow?
+
+### Find the Bug: Async and Concurrency --- Core
+
+-   Find the bug: this action hangs and never returns.
+-   Find the bug: an exception here crashes the whole process.
+-   Find the bug: the stream is sometimes closed before it is read.
+-   Find the bug: a thread-safe dictionary that still gives wrong counts.
+-   Find the bug: results go missing in this parallel loop.
+
+### Find the Bug: Data Access, DI and APIs --- Core
+
+-   Find the performance bug: this endpoint runs 501 queries.
+-   Find the bug: the second request fails with a DbContext error.
+-   Find the bug: the discount is applied, then disappears.
+-   Find the bug: customers are charged twice when the network is slow.
+-   Find the bug: the filter works, but the server runs out of memory.
+
+### Review This Pull Request --- Strong
+
+-   Review this pull request: an endpoint that returns and cancels orders.
+-   Review this pull request: a caching service.
+-   Review this pull request: a background worker that processes messages.

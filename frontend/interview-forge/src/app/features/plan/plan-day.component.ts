@@ -13,10 +13,11 @@ import { IconComponent } from '../../shared/ui/icon.component';
 import { MeterComponent } from '../../shared/ui/meter.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { DifficultyBadgeComponent, StatusBadgeComponent } from '../../shared/components/ui.components';
+import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
 
 @Component({
   selector: 'app-plan-day',
-  imports: [RouterLink, DifficultyBadgeComponent, StatusBadgeComponent, DatePipe, FormsModule, SkeletonComponent, ErrorStateComponent, IconComponent, MeterComponent, PageHeaderComponent],
+  imports: [RouterLink, QuestionTitlePipe, DifficultyBadgeComponent, StatusBadgeComponent, DatePipe, FormsModule, SkeletonComponent, ErrorStateComponent, IconComponent, MeterComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -44,7 +45,7 @@ import { DifficultyBadgeComponent, StatusBadgeComponent } from '../../shared/com
                 <li class="item">
                   <a [routerLink]="['/questions', i.questionId]" [queryParams]="{ plan: planIdNum(), day: dayNum() }">
                     <span [class]="'status-dot ' + i.status" aria-hidden="true"></span>
-                    <span class="qtext">{{ i.questionText }}</span>
+                    <span class="qtext">{{ i.questionText | questionTitle }}</span>
                     <app-difficulty [value]="i.difficulty" />
                     <app-status [value]="i.status" />
                   </a>

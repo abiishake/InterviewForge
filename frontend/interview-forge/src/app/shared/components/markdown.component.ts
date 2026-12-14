@@ -44,7 +44,10 @@ marked.use({
       let body: string;
       let cls = '';
       try {
-        if (language && hljs.getLanguage(language)) {
+        if (language === 'prose') { // sample answers and scripts: plain text that wraps instead of scrolling sideways
+          body = escapeHtml(text);
+          cls = ' class="prose"';
+        } else if (language && hljs.getLanguage(language)) {
           body = hljs.highlight(text, { language, ignoreIllegals: true }).value;
           cls = ` class="hljs language-${escapeHtml(language)}"`;
         } else {

@@ -224,6 +224,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .md pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; overflow-x: auto; }
 .code-wrap { position: relative; margin: 0 0 .9em; }
 .code-wrap pre { margin: 0; }
+.md pre code.prose { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font); font-size: 14px; }
 .copy-btn { position: absolute; top: 6px; right: 6px; padding: 3px 9px; font: 12px var(--font); border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-elev); color: var(--text-muted); cursor: pointer; opacity: .75; transition: opacity var(--dur-1); }
 .code-wrap:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 .copy-btn:hover { color: var(--text); }
