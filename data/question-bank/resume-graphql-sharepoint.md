@@ -84,6 +84,18 @@ How do paging, filtering, sorting and projection work with EF Core in Hot Chocol
 **Answer**
 
 When a resolver returns `IQueryable<T>`, Hot Chocolate's middleware **rewrites the expression tree** before execution so the database does the work. `[UsePaging]` implements the Relay **cursor connection** spec (`first`, `after`, `edges`, `pageInfo`, `totalCount` if enabled) using keyset-style cursors; `[UseFiltering]` generates a typed `where` argument (`eq`, `contains`, `gt`, `and`/`or`); `[UseSorting]` generates `order`; `[UseProjection]` selects only the requested columns. The attributes are applied as a pipeline, so the documented order is paging, projection, filtering, sorting. Risks: clients can build expensive filters, so restrict the filterable fields explicitly (bind only the properties you want), index the columns that are allowed, enforce a **maximum page size**, and return an `IQueryable` only from a trusted data layer. Do not enable `totalCount` on huge tables unless you need it.
+```csharp
+public class Query
+{
+    [UsePaging(IncludeTotalCount = true)]
+    [UseProjection]
+    [UseFiltering]
+    [UseSorting]
+    public IQueryable<Order> GetOrders(AppDbContext db) => db.Orders;
+}
+// query { orders(first: 10, where: { total: { gt: 100 } }, order: { createdAt: DESC }) { nodes { id total } totalCount } }
+// Projection makes EF Core select only the requested columns.
+```
 
 **Keywords:** `UsePaging, UseFiltering, UseSorting, UseProjection, cursor connection, IQueryable, expression tree`
 
@@ -107,6 +119,20 @@ How do you handle mutations, subscriptions, authorization and query cost limits 
 **Answer**
 
 **Mutations** change data and return the changed object plus typed errors; the mutation conventions feature models input as one input object and errors as part of the payload, instead of throwing exceptions to the client. **Subscriptions** push events over WebSockets using a pub/sub backend (in-memory for one instance, Redis for several), so they follow the same scaling concerns as SignalR. **Authorization** reuses ASP.NET Core: `[Authorize]` and policies on types and fields, with the authenticated principal available in resolvers; apply authorisation at the data level too (a user must not read another tenant's rows just because the field is visible). **Abuse protection**: set a maximum execution depth, request and execution timeouts, **cost analysis** (field cost, maximum cost), page-size limits, disable introspection and use **persisted queries** in production so only registered operations run. Mask internal exception details in error responses and log them centrally.
+```csharp
+builder.Services.AddGraphQLServer()
+    .AddQueryType<Query>().AddMutationType<Mutation>().AddSubscriptionType<Subscription>()
+    .AddAuthorization()
+    .AddInMemorySubscriptions()
+    .ModifyRequestOptions(o => o.Complexity.Enable = true)
+    .ModifyCostOptions(o => { o.MaxFieldCost = 1000; o.MaxTypeCost = 1000; });
+
+public class Mutation
+{
+    [Authorize(Roles = new[] { "Admin" })]
+    public async Task<Order> CancelOrder(Guid id, AppDbContext db, [Service] ITopicEventSender sender) { /* ... */ }
+}
+```
 
 **Keywords:** `mutation conventions, subscriptions, Authorize, cost analysis, max depth, persisted queries, error masking`
 
@@ -130,6 +156,15 @@ How do you consume a Hot Chocolate API from Angular, and when would you use fede
 **Answer**
 
 From Angular, either use **Apollo Angular** (normalised cache, watch queries, cache policies) or a lightweight typed client. Use **GraphQL Code Generator** to generate TypeScript types and typed services from the schema and your operations, so a schema change fails the build instead of the user. Send the auth cookie or bearer token through the HTTP link, handle partial results (`data` plus `errors`) and error codes, and reuse fragments for shared selections. In a microservice setup, **federation** (Hot Chocolate Fusion, or Apollo Federation) composes several subgraphs, each owned by a team, into one gateway schema, so clients see a single graph while services stay independent; **schema stitching** was the earlier approach of merging remote schemas in a gateway and is now generally replaced by Fusion. Use a single schema when one team owns one service, and a federated gateway when many domain services need a unified API. Keep the gateway thin and watch latency from extra hops.
+```ts
+// Apollo Angular: typed query with variables
+this.apollo.watchQuery<{ orders: { nodes: Order[] } }>({
+  query: gql`query ($first: Int!) { orders(first: $first) { nodes { id total } } }`,
+  variables: { first: 20 },
+}).valueChanges.subscribe(r => (this.orders = r.data.orders.nodes));
+// Federation: each service owns part of the graph behind a gateway (Fusion or Apollo Router).
+// Schema stitching: one gateway merges schemas manually. Prefer federation for new designs.
+```
 
 **Keywords:** `Apollo Angular, GraphQL Code Generator, Fusion, federation, schema stitching, gateway, typed client`
 
@@ -157,6 +192,16 @@ What is the SharePoint Framework (SPFx), and how do web parts and extensions dif
 **Answer**
 
 **SPFx** is the client-side development model for SharePoint Online and recent on-premises versions: TypeScript, any front-end library (React, Vue, plain JS), built with Node, gulp or heft and the Yeoman generator, and **running in the browser inside the page** (not in an iframe by default) with the user's context. Types: **client-side web parts** (page content), **extensions** (application customisers inject header/footer scripts; field customisers change list column rendering; command sets add toolbar or context-menu actions), **library components** and Adaptive Card Extensions for Viva. Old **farm solutions** ran server-side .NET code inside SharePoint, which cannot be deployed to SharePoint Online; **sandbox solutions** were deprecated and removed; and **script editor web parts** and custom master pages are discouraged. SPFx code is hosted as a package, versioned and deployed through the app catalog, respects the permissions of the user and is isolated from the farm, so it cannot take SharePoint down.
+```ts
+export default class HelloWebPart extends BaseClientSideWebPart<IHelloProps> {
+  public render(): void {
+    const element = React.createElement(Hello, { name: this.context.pageContext.user.displayName });
+    ReactDom.render(element, this.domElement);
+  }
+}
+// Runs in the browser on the page, uses a manifest and gulp/heft tooling, and is deployed as an .sppkg.
+// Extensions: Application Customizer (header/footer), Field Customizer, Command Set (toolbar buttons).
+```
 
 **Keywords:** `SPFx, web part, extension, application customizer, farm solution, sandbox solution, Yeoman, gulp`
 
@@ -180,6 +225,13 @@ How do you plan a migration from SharePoint on-premises server-side web parts to
 **Answer**
 
 Treat it as **assessment, redesign, then move**. (1) **Inventory**: scan the farm and sites (the PnP scanner or SharePoint Migration Assessment tooling) for custom solutions, web parts, workflows, InfoPath forms, master pages and usage. (2) **Decide per item**: retire (unused), replace with an out-of-the-box modern feature, rebuild as an SPFx web part or extension, or move the logic into an API (Azure Functions or ASP.NET Core) and keep the UI thin. (3) **Re-implement**: server-side code that read lists or wrote files becomes client code calling SharePoint REST, Microsoft Graph or PnPjs, and heavy server logic moves to an Azure service secured with Entra ID. (4) **Migrate content** with the SharePoint Migration Tool or Migration Manager, preserving metadata, permissions and versions, and map classic pages to modern pages. (5) Pilot with one site, run in parallel, train users, then cut over by wave with a rollback plan. Typical issues: custom field types, event receivers (replace with webhooks, Power Automate or Azure Functions), full-trust code and hard-coded URLs.
+```text
+1. Inventory farm solutions (.wsp), web parts, event receivers, timer jobs, custom fields
+2. Classify: replace with out-of-the-box, rebuild as SPFx, move server logic to Azure Functions or Power Automate
+3. Replace server-side calls with Graph or SharePoint REST; replace event receivers with webhooks
+4. Pilot one site collection, migrate content with the SharePoint Migration Tool
+5. Run old and new in parallel, then cut over and decommission
+```
 
 **Keywords:** `SharePoint migration, assessment, PnP, SPFx rebuild, event receivers, modern pages, SharePoint Migration Tool`
 
@@ -233,6 +285,19 @@ How do you access SharePoint and Microsoft 365 data from client-side code: REST,
 **Answer**
 
 For SharePoint data use the **SharePoint REST API** (`/_api/web/lists/getbytitle('Cases')/items`) through `spHttpClient`, or the **PnPjs** library, a fluent typed wrapper with batching, caching and paging. For Microsoft 365 data (users, mail, calendar, Teams, OneDrive, groups) use **Microsoft Graph** through `msGraphClientFactory`. For your own backend APIs secured with Entra ID use `AadHttpClient`, which gets tokens for the API's app registration; the tenant admin must approve the requested **API permissions** in the SharePoint admin centre. Good practice: ask for the least scope, select only needed fields (`$select`, `$expand`, `$filter`, `$top`), page results, batch requests to cut round trips, cache stable data, and handle throttling (HTTP 429 with `Retry-After`). The code runs as the signed-in user, so delegated permissions apply and you cannot hide secrets in client code: anything needing a secret or elevated rights must go through a backend.
+```ts
+// PnPjs
+const sp = spfi().using(SPFx(this.context));
+const items = await sp.web.lists.getByTitle("Orders").items.select("Id", "Title").top(50)();
+
+// Microsoft Graph from SPFx
+const client = await this.context.msGraphClientFactory.getClient("3");
+const me = await client.api("/me").select("displayName,mail").get();
+
+// SharePoint REST
+const res = await this.context.spHttpClient.get(
+  `${this.context.pageContext.web.absoluteUrl}/_api/web/lists`, SPHttpClient.configurations.v1);
+```
 
 **Keywords:** `SharePoint REST, PnPjs, Microsoft Graph, AadHttpClient, delegated permissions, $select, batching, throttling`
 
@@ -256,6 +321,14 @@ How are SPFx solutions packaged, deployed and versioned through the app catalog?
 **Answer**
 
 Build in release mode (`gulp bundle --ship` then `gulp package-solution --ship`) to create a `.sppkg` package; upload it to the **tenant app catalog** (available to all sites, optionally with "make this solution available to all sites" so no per-site install) or to a **site collection app catalog** (limited scope and a good way to pilot). The assets (JavaScript bundles) are hosted either inside the package (default, served from Microsoft 365 CDN-backed storage) or on your own CDN or Azure Storage. Versions are controlled by `package-solution.json`: increment the version to push an update, and users get the new code on the next page load, so a bad release affects everyone at once. Use environments (dev, test, prod tenants or app catalogs), automate the build and deploy with a pipeline and the **CLI for Microsoft 365**, review required permission requests, and keep the ability to roll back by redeploying the previous package.
+```bash
+gulp bundle --ship
+gulp package-solution --ship          # creates sharepoint/solution/orders.sppkg
+# Upload to the tenant app catalog (or a site collection app catalog), then approve API permissions
+# Version lives in config/package-solution.json: "version": "1.2.0.0" (four parts, always increase)
+m365 spo app add --filePath sharepoint/solution/orders.sppkg --overwrite
+m365 spo app deploy --name orders.sppkg
+```
 
 **Keywords:** `sppkg, app catalog, tenant-wide deployment, package-solution.json, CDN, CLI for Microsoft 365, versioning`
 
@@ -279,6 +352,19 @@ What limits and throttling rules apply to SharePoint Online, and how do you desi
 **Answer**
 
 SharePoint Online and Microsoft Graph protect the service by **throttling** (HTTP 429 or 503 with a `Retry-After` header) when an app, user or tenant makes too many requests; limits depend on tenant size and licence. The most known list limit is the **list view threshold** of 5,000 items: queries and sorts that touch more than that without a suitable **index** fail or are blocked, although the list itself can store millions of items. Design guidance: index columns used for filtering and sorting, filter with indexed columns first, page with `$top` and `nextLink`, use `$select` to limit payload, batch calls, use delta queries or webhooks instead of polling, and spread large jobs over time. Honour `Retry-After` with exponential backoff, identify your traffic with a decorated `User-Agent` (`ISV|Company|App/1.0`), and avoid per-item loops. For big data volumes consider moving data to Azure SQL or Dataverse and keeping SharePoint as the document and collaboration layer.
+```ts
+// Honour Retry-After on 429/503 and keep requests small and batched
+async function withRetry<T>(call: () => Promise<Response>): Promise<Response> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const res = await call();
+    if (res.status !== 429 && res.status !== 503) return res;
+    const wait = Number(res.headers.get("Retry-After") ?? 2 ** attempt);
+    await new Promise(r => setTimeout(r, wait * 1000));
+  }
+  throw new Error("Throttled too long");
+}
+// Also: avoid list view threshold (5,000) problems with indexed columns, and send a User-Agent decoration.
+```
 
 **Keywords:** `throttling, 429, Retry-After, list view threshold, indexed columns, delta query, webhooks, batching`
 

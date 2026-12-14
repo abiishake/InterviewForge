@@ -26,6 +26,15 @@ The common surprises:
 -   **Case**: unquoted identifiers are stored uppercase, so quoted mixed-case names cause trouble.
 
 Entity Framework needs the Oracle provider and explicit mapping of these types, and migrations scripts written for SQL Server will not run unchanged.
+```sql
+-- Same intent, different dialects
+-- SQL Server                                  -- Oracle
+SELECT TOP 10 * FROM Orders ORDER BY Id;       SELECT * FROM Orders ORDER BY Id FETCH FIRST 10 ROWS ONLY;
+SELECT ISNULL(Name, 'n/a') FROM Customers;     SELECT NVL(Name, 'n/a') FROM Customers;
+SELECT GETDATE();                              SELECT SYSDATE FROM dual;
+INSERT ... ; SELECT SCOPE_IDENTITY();          INSERT ... RETURNING Id INTO :id;
+-- Oracle treats '' as NULL, has no BIT type (use NUMBER(1)), and uses sequences or identity columns.
+```
 
 **Keywords:** `Oracle, SQL Server, VARCHAR2, NUMBER, empty string null, sequences, FETCH NEXT, DUAL, NVL`
 
@@ -114,6 +123,15 @@ How does Oracle handle concurrency and read consistency compared with SQL Server
 **Answer**
 
 Oracle uses **multi-version concurrency control** by default: a query sees a consistent snapshot as of the moment it started, reconstructed from **undo** data, so **readers never block writers and writers never block readers**. Row-level locks are held only for rows being changed and are stored in the data block, so there is no lock escalation. Default isolation is `READ COMMITTED` (statement-level consistency); `SERIALIZABLE` gives transaction-level snapshot and can raise `ORA-08177` on conflicting updates; `READ ONLY` is also available. SQL Server by default uses locking read-committed, so readers and writers can block each other unless `READ_COMMITTED_SNAPSHOT` is enabled. Oracle-specific issues: `ORA-01555 snapshot too old` when undo is overwritten during a long query, lost updates if you read-then-write without `SELECT ... FOR UPDATE` (optionally `NOWAIT` or `SKIP LOCKED`), and application-level optimistic concurrency using a version column.
+```sql
+-- Oracle: readers never block writers; a query sees data as of its start (undo-based read consistency)
+SELECT * FROM Accounts WHERE Id = 1;                  -- session A, long running
+
+UPDATE Accounts SET Balance = Balance - 10 WHERE Id = 1;  -- session B proceeds, no lock wait for A
+
+-- SQL Server default (READ COMMITTED, no RCSI) would block A behind B's lock.
+ALTER DATABASE Shop SET READ_COMMITTED_SNAPSHOT ON;   -- gives SQL Server similar behaviour
+```
 
 **Keywords:** `MVCC, undo, read consistency, ORA-01555, SELECT FOR UPDATE, SKIP LOCKED, isolation levels`
 
@@ -137,6 +155,15 @@ How do you diagnose and tune a slow Oracle query?
 **Answer**
 
 Start with the **execution plan**: `EXPLAIN PLAN FOR ...` and `SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY)`, or better the actual plan from `DBMS_XPLAN.DISPLAY_CURSOR` with runtime statistics, and compare estimated and actual row counts. Look for full table scans on large tables, unexpected nested loops with huge row counts, missing or unused indexes, and function calls on indexed columns that prevent index use (use a function-based index or rewrite). Make sure optimiser **statistics** are current (`DBMS_STATS`), use bind variables consistently, watch for **bind peeking** issues where one plan does not suit all values, and check data type mismatches that cause implicit conversion. Use AWR/ASH reports or `V$SQL` and `V$SESSION` to find top SQL and waits, and SQL Developer's monitoring tools for long queries. Hints are a last resort. For paging use `OFFSET/FETCH` with a deterministic `ORDER BY` backed by an index.
+```sql
+EXPLAIN PLAN FOR
+SELECT o.Id, c.Name FROM Orders o JOIN Customers c ON c.Id = o.CustomerId WHERE o.Status = :status;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);              -- look for full scans, bad cardinality
+
+EXEC DBMS_STATS.GATHER_TABLE_STATS('APP', 'ORDERS');  -- refresh optimizer statistics
+CREATE INDEX ix_orders_status ON Orders (Status, CustomerId);
+```
 
 **Keywords:** `execution plan, DBMS_XPLAN, statistics, AWR, bind peeking, function-based index, full table scan`
 
@@ -164,6 +191,13 @@ What are the components of the Power BI platform, and how do Import, DirectQuery
 **Answer**
 
 **Power BI Desktop** is the authoring tool (Power Query for transformation, the data model, DAX measures, report pages); the **Power BI Service** hosts datasets (semantic models), reports, dashboards, workspaces and apps, and handles refresh, sharing and security; an **on-premises data gateway** lets the service refresh from or query on-premises sources. **Import** mode loads data into the in-memory VertiPaq engine: fastest queries, scheduled refresh, size limits. **DirectQuery** leaves the data in the source and sends queries at report time: near real-time, no size limit, but slower, dependent on the source's performance and with some DAX/Power Query limitations. **Composite** models mix both, and **dual** storage tables can act as either. **Live connection** attaches a report to an existing semantic model or Analysis Services. Choose Import by default, and DirectQuery when data is too large or must be current; consider aggregation tables to combine speed and scale.
+```text
+Import          Data copied into the in-memory VertiPaq model; fastest, needs scheduled refresh
+DirectQuery     Every visual sends a query to the source; always current, depends on source speed
+Composite       Mix per table (Dual storage mode), plus aggregation tables for the big ones
+
+Platform: Power BI Desktop (author) -> Service (publish, refresh, share) -> Gateway (on-prem sources) -> Mobile / Embedded
+```
 
 **Keywords:** `Power BI Desktop, Service, gateway, Import, DirectQuery, composite model, VertiPaq, live connection`
 
@@ -187,6 +221,16 @@ How do you design a Power BI data model: star schema, relationships and filter d
 **Answer**
 
 Model data as a **star schema**: narrow **fact tables** (events or transactions with numeric measures and keys) surrounded by **dimension tables** (customer, date, product) with unique keys and descriptive attributes. Relationships should be **one-to-many** from dimension to fact with **single-direction** filtering (dimension filters fact); avoid bidirectional filtering and many-to-many relationships unless there is a clear reason, because they create ambiguity and slow queries. Build a proper **date table** and mark it as the date table for time intelligence. Hide technical keys, use integer surrogate keys, remove unused columns to shrink the model, and push transformations upstream (SQL views) or into Power Query where **query folding** can happen. A flat, wide table copied from a report is a common anti-pattern: it grows quickly and makes measures harder to write. Document measures and use display folders.
+```dax
+-- Star schema: one Fact table, several Dim tables, one-to-many relationships, single-direction filters
+Total Sales = SUM ( FactSales[Amount] )
+
+Sales LY =
+CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Sales % of All Regions =
+DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALL ( DimRegion ) ) )
+```
 
 **Keywords:** `star schema, fact table, dimension, relationships, filter direction, date table, cardinality`
 
@@ -238,6 +282,15 @@ How do you implement row-level security in Power BI?
 **Answer**
 
 **Row-level security (RLS)** restricts which rows a user can see by attaching DAX filter expressions to **roles** defined in Desktop and assigned to users or groups in the Service. **Static** RLS hard-codes a filter per role (`[Region] = "West"`). **Dynamic** RLS uses a security table and `USERPRINCIPALNAME()` so one role serves everyone: `[UserEmail] = USERPRINCIPALNAME()` on a mapping table that filters the fact through relationships. Notes: RLS applies to viewers, not to workspace admins, members and contributors with edit rights; with DirectQuery it can be enforced in the source; with **Power BI Embedded** you pass the identity (`EffectiveIdentity`) when generating the embed token; and measures that bypass relationships or use `ALL` carefully can leak totals, so test with **View as role**. Object-level security hides tables or columns. Treat RLS as part of the data design: keep the security table small and tested.
+```dax
+-- Static RLS role "RegionManager" on DimRegion
+[Region] = "West"
+
+-- Dynamic RLS: one role, filter by the signed-in user
+[ManagerEmail] = USERPRINCIPALNAME ()
+
+-- Test with "View as" in Desktop, then assign Entra groups to the role in the Service.
+```
 
 **Keywords:** `row-level security, RLS, roles, USERPRINCIPALNAME, dynamic security, EffectiveIdentity, View as role`
 
@@ -261,6 +314,13 @@ How do you optimise Power BI performance: query folding, aggregations, increment
 **Answer**
 
 Find the bottleneck first with **Performance Analyzer** (visual-level DAX query vs render time), DAX Studio and VertiPaq Analyzer (model size by column). Typical fixes: **query folding** (Power Query steps translated to the source's SQL so filtering and aggregation happen in the database; check with "View Native Query") by keeping foldable steps first; reduce columns and rows loaded, lower column **cardinality** (split datetime into date and time, round decimals), use proper data types and a star schema; replace calculated columns with measures; write efficient DAX (variables, avoid row-by-row iterators over large tables); **aggregation tables** to answer common queries from a small in-memory table; **incremental refresh** to load only new or changed partitions with `RangeStart`/`RangeEnd` parameters; limit the number of visuals per page and avoid heavy cross-filtering. For DirectQuery, tune the source indexes and views.
+```text
+1. Performance Analyzer: record, then split time into DAX query / visual display / other
+2. Query folding: check "View Native Query" in Power Query; keep foldable steps first
+3. Aggregations: pre-summarised table (Day x Product) answers most visuals, detail stays DirectQuery
+4. Incremental refresh: RangeStart and RangeEnd parameters, refresh the last 3 days, archive 3 years
+5. Model: remove unused columns, lower cardinality, use integers for keys, avoid bi-directional filters
+```
 
 **Keywords:** `query folding, aggregations, incremental refresh, Performance Analyzer, DAX Studio, VertiPaq, cardinality`
 
@@ -284,6 +344,18 @@ How would you embed Power BI reports in a .NET application, and what is the diff
 **Answer**
 
 With **user-owns-data** (embed for your organisation) each viewer signs in with their own Microsoft Entra account and needs a Power BI licence and access to the content; the report respects their permissions and RLS. With **app-owns-data** (embed for your customers) the application authenticates with a **service principal** or master account, requests an **embed token** from the Power BI REST API (scoped to the report, with an optional effective identity for RLS) and the browser renders it with the `powerbi-client` JavaScript SDK; end users need no Power BI licence, and capacity is bought through an F/A/P SKU. In ASP.NET Core, an API endpoint authorises the user, maps them to the right identity or tenant, calls the REST API (`Microsoft.PowerBI.Api`), and returns the embed URL and a short-lived token that is refreshed before expiry. Secure the service principal in Key Vault, give it access only to the needed workspace, never expose the token to unauthorised users, and plan capacity and monitoring.
+```csharp
+// App owns data: your service authenticates and issues an embed token (no Power BI licence for viewers)
+var token = await pbiClient.Reports.GenerateTokenInGroupAsync(
+    workspaceId, reportId,
+    new GenerateTokenRequestV2
+    {
+        Reports = new[] { new GenerateTokenRequestV2Report(reportId) },
+        Identities = new[] { new EffectiveIdentity(user.Email, roles: new[] { "RegionManager" }) } // RLS
+    });
+// Return token.Token + embedUrl to the browser and call powerbi.embed(...).
+// User owns data: each user signs in with Entra ID and needs their own Power BI licence.
+```
 
 **Keywords:** `Power BI Embedded, app owns data, embed token, service principal, powerbi-client, capacity, RLS identity`
 

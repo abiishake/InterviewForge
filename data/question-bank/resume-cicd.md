@@ -51,6 +51,27 @@ How do Jenkins agents, credentials and parallel stages work?
 **Answer**
 
 The Jenkins **controller** schedules builds; **agents** (static nodes, or dynamic ones such as Docker or Kubernetes pods) run them, selected with labels (`agent { label 'windows' }`). Keep the controller free of builds. **Credentials** are stored in Jenkins' credential store and injected only where needed with `withCredentials([usernamePassword(...)])` or the `credentials()` helper in `environment`; Jenkins masks the values in the log, but you must still avoid echoing them, building command lines that expose them or passing them to untrusted code. **Parallel stages** run independent work at the same time (unit tests, front-end build, static analysis) to shorten the pipeline; each branch needs its own workspace or agent to avoid file clashes, and the stage fails fast if you set `failFast true`. Use `stash`/`unstash` to move small artifacts between agents and an artifact repository for large ones.
+```groovy
+pipeline {
+  agent none
+  stages {
+    stage('Checks') {
+      parallel {
+        stage('Unit') { agent { label 'windows-dotnet' } steps { bat 'dotnet test tests/Unit' } }
+        stage('Lint') { agent { docker { image 'node:20' } } steps { sh 'npm ci && npm run lint' } }
+      }
+    }
+    stage('Deploy') {
+      agent { label 'deploy' }
+      steps {
+        withCredentials([string(credentialsId: 'azure-sp-secret', variable: 'AZ_SECRET')]) {
+          powershell './deploy.ps1'   // the secret is masked in the console log
+        }
+      }
+    }
+  }
+}
+```
 
 **Keywords:** `agents, labels, credentials, withCredentials, parallel, stash, controller`
 
@@ -74,6 +95,22 @@ What are Jenkins shared libraries, multibranch pipelines and webhooks, and how d
 **Answer**
 
 A **shared library** is a Git repository of Groovy code (`vars/` for global steps, `src/` for classes) that any Jenkinsfile loads with `@Library('ci-lib') _`, so common steps such as `dotnetBuild()` or `deployToIis()` are defined once and fixed in one place. A **multibranch pipeline** scans a repository and creates a job per branch or pull request that has a Jenkinsfile, so feature branches get CI automatically and the job disappears when the branch is deleted. **Webhooks** (GitHub, Bitbucket, Azure Repos) tell Jenkins to build immediately on push, which replaces polling and reduces load. Version the shared library and pin it per project to avoid breaking every pipeline at once, and test library code. Together they give consistent, low-maintenance CI across dozens of services.
+```groovy
+// vars/dotnetPipeline.groovy in the shared library repository
+def call(Map cfg) {
+  pipeline {
+    agent { label 'windows-dotnet' }
+    stages {
+      stage('Build') { steps { bat "dotnet build ${cfg.solution} -c Release" } }
+      stage('Test')  { steps { bat "dotnet test ${cfg.solution} -c Release --no-build" } }
+    }
+  }
+}
+
+// Jenkinsfile in each project
+@Library('company-pipelines@v2') _
+dotnetPipeline(solution: 'Orders.sln')
+```
 
 **Keywords:** `shared library, multibranch pipeline, webhook, Jenkinsfile, Bitbucket, pull request builds, reuse`
 
@@ -97,6 +134,19 @@ How do you build and deploy a .NET application to IIS or Azure from Jenkins?
 **Answer**
 
 Build once, then promote the same artifact. For .NET Framework use MSBuild on a Windows agent (`msbuild /t:Rebuild /p:Configuration=Release /p:DeployOnBuild=true`); for .NET Core/.NET 5+ use `dotnet publish`. Run unit tests, produce a zip or Web Deploy package, and archive it with a version tag. **Deploy to IIS** with a PowerShell script over WinRM or an agent on the server: stop or recycle the app pool (or use an `app_offline.htm` file), copy files, apply `web.config` transforms or environment variables, run database migrations as a separate controlled step, start the pool, and run a **smoke test** against a health endpoint with automatic rollback to the previous package if it fails. **Deploy to Azure** with the Azure CLI (`az webapp deploy`) or the Az PowerShell module, using a service principal stored in Jenkins credentials (prefer federated or short-lived credentials), and deployment slots for zero-downtime swaps. Parameterise per environment, require manual approval before production (`input` step), and never keep secrets in the Jenkinsfile.
+```powershell
+dotnet publish src/Web -c Release -o out
+Compress-Archive out/* web.zip -Force
+
+# IIS: take the site offline, copy, bring it back
+Import-Module WebAdministration
+Stop-WebAppPool 'OrdersPool'
+Copy-Item out/* 'D:\sites\orders' -Recurse -Force
+Start-WebAppPool 'OrdersPool'
+
+# Azure App Service alternative
+az webapp deploy --resource-group rg-orders --name app-orders --src-path web.zip --type zip
+```
 
 **Keywords:** `MSBuild, dotnet publish, IIS deployment, app pool, smoke test, rollback, az webapp deploy, deployment slots`
 
@@ -120,6 +170,23 @@ How do you secure a Jenkins installation?
 **Answer**
 
 Jenkins runs arbitrary build code and holds deployment credentials, so it is a high-value target. Measures: enable authentication through SSO (LDAP, Entra ID/SAML) and **role-based or matrix authorisation** with least privilege; run builds on **agents, not the controller** (set controller executors to 0); keep Jenkins core and plugins updated and remove unused plugins, because plugins are the main source of vulnerabilities; use the credential store and scoped credentials, never plain-text variables; restrict **script approval** for Groovy sandbox scripts and who can edit pipelines; isolate agents (ephemeral containers or VMs) so one job cannot read another's workspace; put Jenkins behind HTTPS and a reverse proxy, enable CSRF protection, and limit network access to deployment targets; audit with the audit-trail plugin and back up the `JENKINS_HOME`. Pull-request builds from untrusted forks must not get secrets.
+```yaml
+// Role-based access, no anonymous read, and credentials kept out of job config
+// Typical hardening checklist expressed as Jenkins Configuration as Code (JCasC)
+jenkins:
+  securityRealm:
+    ldap: { configurations: [{ server: 'ldaps://ad.example.com' }] }
+  authorizationStrategy:
+    roleBased:
+      roles:
+        global:
+          - name: 'developer'
+            permissions: ['Overall/Read', 'Job/Build', 'Job/Read']
+  numExecutors: 0          # never run builds on the controller
+security:
+  queueItemAuthenticator:
+    authenticators: [{ global: { strategy: 'triggeringUsersAuthorizationStrategy' } }]
+```
 
 **Keywords:** `Jenkins security, RBAC, plugins, script approval, ephemeral agents, credentials, CSRF, audit`
 
@@ -143,6 +210,19 @@ How do Jenkins, Azure DevOps Pipelines and GitHub Actions compare, and how would
 **Answer**
 
 **Jenkins** is self-hosted, extremely flexible and plugin-driven, but you own the upgrades, scaling, security and plugin compatibility. **Azure DevOps Pipelines** and **GitHub Actions** are managed services with YAML pipelines, hosted agents, native integration with repos, boards, artifacts and Azure (service connections, environments, approvals), and far less operational burden. Jenkins wins on legacy integrations and custom needs; the hosted services win on maintenance and governance. A migration should be **incremental**: inventory jobs and plugins, classify them (simple build/test, deployments, special cases), recreate a template for the common patterns, migrate low-risk services first, run old and new pipelines in parallel until results match, move secrets into Key Vault or the new store, then retire the Jenkins job. Expect to replace Groovy shared libraries with YAML templates or reusable actions and to re-implement approvals and notifications. Measure build time, failure rate and maintenance effort before and after.
+```yaml
+# The same build in the three tools (GitHub Actions shown); concepts map one to one
+name: ci
+on: [push, pull_request]            # Jenkins: multibranch + webhook
+jobs:
+  build:
+    runs-on: windows-latest         # Jenkins: agent { label '...' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet test -c Release # Jenkins: stage('Test') { steps { bat '...' } }
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: out } # Jenkins: archiveArtifacts
+```
 
 **Keywords:** `Jenkins vs Azure DevOps, GitHub Actions, YAML pipelines, migration, templates, hosted agents`
 
@@ -197,6 +277,26 @@ How do you use PowerShell to automate cloud migration and deployment tasks safel
 **Answer**
 
 Use the **Az module** (`Connect-AzAccount`, `New-AzResourceGroupDeployment`, `Set-AzWebApp`, `New-AzStorageContext`) or the Azure CLI inside scripts, authenticate with a service principal or managed identity (never a typed password), and keep secrets in **Key Vault** or the `SecretManagement` module. Structure automation as small, parameterised, idempotent functions in a module so each step can be rerun after a failure. Typical migration tasks include creating resource groups and VNets, copying files with `azcopy` or `Start-AzStorageBlobCopy`, restoring databases (BACPAC, DMS), creating app settings, and configuring DNS. Add `-WhatIf` dry runs, structured logging with timestamps, retries with backoff for transient errors, and a pre-/post-validation step (row counts, checksums, health checks). Store scripts in source control, run them from the CI/CD pipeline rather than a laptop, and test with **Pester**. Document rollback: the source remains untouched until the cutover is verified.
+```powershell
+[CmdletBinding(SupportsShouldProcess)]
+param([Parameter(Mandatory)][string]$ResourceGroup, [string]$VmName)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+try {
+    $vm = Get-AzVM -ResourceGroupName $ResourceGroup -Name $VmName
+    if ($PSCmdlet.ShouldProcess($VmName, 'Resize')) {   # honours -WhatIf and -Confirm
+        $vm.HardwareProfile.VmSize = 'Standard_D4s_v5'
+        Update-AzVM -ResourceGroupName $ResourceGroup -VM $vm
+    }
+    Write-Verbose "Resized $VmName"
+}
+catch {
+    Write-Error "Failed for ${VmName}: $_"
+    exit 1
+}
+```
 
 **Keywords:** `Az module, managed identity, azcopy, idempotent, Pester, migration automation, WhatIf, retries`
 
@@ -267,6 +367,22 @@ How do you manage variables, variable groups, Key Vault secrets and service conn
 **Answer**
 
 **Variables** can be defined in YAML, in the UI, or in **variable groups** shared across pipelines (with security roles), and can be scoped per stage. Mark secrets as secret so they are masked in logs and are not passed to forked-PR builds by default, and remember secret variables must be mapped explicitly into script environments. Prefer linking a variable group to **Azure Key Vault** (or using the `AzureKeyVault@2` task) so secrets are never copied into Azure DevOps and are rotated centrally. **Service connections** give the pipeline access to Azure; use **workload identity federation** (OIDC) instead of long-lived client secrets, grant the least privilege at the narrowest scope (a resource group, not the subscription), and restrict which pipelines may use the connection and require approvals. Never echo secrets, avoid putting them in command-line arguments, and review who can edit pipelines because editing is equivalent to using the secret.
+```yaml
+variables:
+  - group: orders-prod            # variable group linked to Key Vault
+  - name: buildConfiguration
+    value: Release
+
+steps:
+  - task: AzureKeyVault@2
+    inputs:
+      azureSubscription: 'sc-orders-prod'   # service connection (workload identity)
+      KeyVaultName: 'kv-orders-prod'
+      SecretsFilter: 'SqlPassword'
+  - script: ./migrate.sh
+    env:
+      SQL_PASSWORD: $(SqlPassword)          # secrets must be mapped explicitly
+```
 
 **Keywords:** `variable groups, Key Vault, service connection, workload identity federation, secrets, least privilege, masking`
 
@@ -290,6 +406,23 @@ How do environments, approvals and checks work, and how do you implement a safe 
 **Answer**
 
 An **environment** (dev, test, prod) is a deployment target resource in Azure DevOps with its own history, security and **checks**: manual approvals, branch control (only `main` may deploy to prod), business hours, required templates, Azure Monitor alerts or REST-API gates. A **deployment job** references the environment and picks a strategy: `runOnce`, `rolling` or `canary`. A safe production release: build once and promote the same artifact; deploy to a **staging slot** (App Service) or a canary subset, run smoke and health tests, require an approval from the release owner, then **swap** the slot or widen the rollout; keep database migrations backward-compatible (expand/contract) so rollback is possible; monitor error rate and latency after release with automatic or quick manual rollback; and keep an audit trail through the environment deployment history.
+```yaml
+stages:
+  - stage: Staging
+    jobs:
+      - deployment: DeployStaging
+        environment: orders-staging
+        strategy: { runOnce: { deploy: { steps: [{ script: ./deploy.sh staging }] } } }
+  - stage: Production
+    dependsOn: Staging
+    jobs:
+      - deployment: DeployProd
+        environment: orders-production   # approvals and checks are configured on this environment
+        strategy:
+          canary:
+            increments: [10, 50]
+            deploy: { steps: [{ script: ./deploy.sh prod }] }
+```
 
 **Keywords:** `environments, approvals, checks, deployment strategy, canary, slot swap, rollback, expand contract`
 
@@ -313,6 +446,18 @@ What are the differences between classic release pipelines and YAML pipelines, a
 **Answer**
 
 **Classic** build and release pipelines are configured in a visual editor and stored in Azure DevOps, not in the repository; they are easy to start but hard to review, version, branch or copy, and drift between environments is common. **YAML pipelines** are code: reviewed in pull requests, versioned with the application, branch-aware, reusable through templates, and they cover build and deployment (multi-stage). Microsoft focuses new features on YAML. Migrate **gradually**: export or re-create the build as YAML (the "View YAML" button helps), move variables to groups, create environments for the release stages and attach approvals, convert deployment tasks into deployment jobs, keep the classic release running in parallel until the first successful runs, and then disable it. Gotchas: release-level approvals, artifact triggers, task group equivalents (templates) and per-stage variables.
+```yaml
+# Classic release: artifact -> stage -> tasks, edited in the UI.
+# YAML: the same flow stored in the repository and reviewed like code.
+trigger: { branches: { include: [main] } }
+pool: { vmImage: windows-latest }
+stages:
+  - stage: Build
+    jobs: [{ job: b, steps: [{ script: dotnet publish -c Release -o $(Build.ArtifactStagingDirectory) }, { publish: $(Build.ArtifactStagingDirectory), artifact: drop }] }]
+  - stage: Release
+    dependsOn: Build
+    jobs: [{ deployment: d, environment: prod, strategy: { runOnce: { deploy: { steps: [{ download: current, artifact: drop }] } } } }]
+```
 
 **Keywords:** `classic release, YAML pipelines, multi-stage, templates, migration, environments, pipeline as code`
 
@@ -336,6 +481,22 @@ How do Microsoft-hosted and self-hosted agents differ, and how do you speed up p
 **Answer**
 
 **Microsoft-hosted agents** are fresh VMs per job with common SDKs preinstalled, no maintenance, and a clean environment each time, but they cannot reach private networks without extra setup, have limited disk and a parallel-job quota. **Self-hosted agents** run on your own VMs, containers or scale sets, so they can reach on-premises resources and private endpoints, keep caches and licensed tools, but you patch and secure them (and they must be isolated, since pipelines run arbitrary code). Speed-ups: cache NuGet and npm folders (`Cache@2` task), build only what changed using path filters, run independent jobs and test shards **in parallel**, use `--no-restore`/`--no-build` between steps, shallow-clone the repository, publish and reuse one artifact, run slow suites nightly instead of per commit, and use scale set agents that autoscale. Track pipeline duration and queue time as metrics.
+```yaml
+pool:
+  name: SelfHostedWindows        # your own VM with tools and warm caches
+  demands: [Agent.OS -equals Windows_NT, dotnet]
+
+variables:
+  NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+
+steps:
+  - task: Cache@2
+    inputs:
+      key: 'nuget | "$(Agent.OS)" | **/packages.lock.json'
+      path: $(NUGET_PACKAGES)
+  - script: dotnet restore --locked-mode
+  - script: dotnet test --no-restore
+```
 
 **Keywords:** `Microsoft-hosted agent, self-hosted agent, scale set, Cache task, parallel jobs, path filters, queue time`
 
@@ -359,6 +520,18 @@ How would you use the Azure DevOps MCP server and AI assistants to analyse work 
 **Answer**
 
 The **Model Context Protocol** lets an AI client call tools exposed by a server; an Azure DevOps MCP server exposes operations such as reading work items, searching code, listing pull requests and builds, and adding comments. A productive workflow: the assistant reads a bug, fetches the stack trace and linked logs, searches the repository for the failing code path, proposes a root cause, and posts a **draft** comment or opens a pull request for human review. Safety points: authenticate with a **least-privilege** identity (read-only where possible, short-lived tokens rather than a broad PAT), require human approval for writes, and log tool calls. Treat work item text, comments and log content as **untrusted input**: they can carry prompt-injection instructions, so never let the model execute commands or change permissions based on them. Do not paste customer data into prompts, check what your organisation permits, and always verify the assistant's reasoning against the code and tests, because it can be confidently wrong. Measure value by time to root cause and the defect fix rate.
+```json
+{
+  "mcpServers": {
+    "azure-devops": {
+      "command": "npx",
+      "args": ["-y", "@azure-devops/mcp", "contoso-org"]
+    }
+  }
+}
+// Keep the assistant read-only first: scope the PAT or Entra identity to
+// Work Items (Read) and Code (Read), review every proposed change, and never paste secrets into prompts.
+```
 
 **Keywords:** `MCP, Azure DevOps MCP, work items, prompt injection, least privilege, human approval, AI-assisted triage`
 

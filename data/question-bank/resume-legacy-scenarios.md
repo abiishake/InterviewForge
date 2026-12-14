@@ -47,6 +47,16 @@ How does ADO.NET connection pooling work, and what causes pool exhaustion?
 **Answer**
 
 Opening a physical database connection is expensive, so ADO.NET keeps a **pool** per distinct connection string (and identity). `Open()` takes an idle connection from the pool, and `Close()` or `Dispose()` returns it rather than closing the socket; the default maximum is 100 connections. If code opens connections and does not close them (missing `using`, an exception path that skips disposal, a `DataReader` left open, long transactions), the pool empties and new requests wait until the timeout, producing "Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool". Prevention: always wrap connections, commands and readers in `using`, open late and close early, do not hold a connection while calling slow services or while rendering the page, avoid creating connection strings with different text per user (that creates separate pools), and tune `Max Pool Size` only after fixing leaks. Diagnose with performance counters or `sys.dm_exec_sessions`/`sp_who2` showing many sleeping connections from the app.
+```csharp
+// Pooling is keyed by the exact connection string; Close or Dispose returns the connection to the pool
+using (var conn = new SqlConnection(cs))     // "Max Pool Size=100;Connection Timeout=15"
+{
+    conn.Open();
+    // use it briefly
+}   // leaked connections (no using, open readers) cause: "timeout expired ... all pooled connections were in use"
+
+SqlConnection.ClearAllPools();   // last resort, e.g. after a failover
+```
 
 **Keywords:** `connection pooling, pool exhaustion, using, Max Pool Size, connection leak, sys.dm_exec_sessions`
 
@@ -70,6 +80,19 @@ How do you call stored procedures and manage transactions safely from ADO.NET?
 **Answer**
 
 Set `CommandType.StoredProcedure`, use **parameters** (never string concatenation, to prevent SQL injection and to allow plan reuse), give each parameter an explicit type and size, and read output parameters and return values after execution. For multi-statement work use a **local transaction** (`conn.BeginTransaction()`, assign it to each command, `Commit`/`Rollback`) or `TransactionScope`, which can escalate to a distributed transaction (MSDTC) if more than one resource manager or connection is involved, so keep scopes small and on one connection when possible. Choose the isolation level deliberately and keep transactions short to reduce blocking. Handle `SqlException` by number: deadlock (1205) can be retried, duplicate key (2627, 2601) maps to a business conflict, and timeouts (-2) need investigation, not blind retry. Benefits of stored procedures are plan reuse, permissions at the procedure level and fewer round trips, but logic spread between the database and the app is harder to test and version, so keep business rules in one place.
+```csharp
+using var conn = new SqlConnection(cs);
+conn.Open();
+using var tx = conn.BeginTransaction();
+try
+{
+    using var cmd = new SqlCommand("dbo.PlaceOrder", conn, tx) { CommandType = CommandType.StoredProcedure };
+    cmd.Parameters.Add("@CustomerId", SqlDbType.Int).Value = customerId;
+    var id = (int)cmd.ExecuteScalar();
+    tx.Commit();
+}
+catch { tx.Rollback(); throw; }
+```
 
 **Keywords:** `stored procedure, SqlParameter, output parameter, SqlTransaction, TransactionScope, MSDTC, deadlock 1205`
 
@@ -93,6 +116,20 @@ How does ASP.NET MVC 5 with Razor work, and how does it differ from ASP.NET Core
 **Answer**
 
 ASP.NET MVC 5 runs on .NET Framework and IIS through `System.Web`. A request goes through routing (`RouteConfig`, attribute routes), a controller factory, **filters** (authorization, action, result, exception), **model binding and validation** (data annotations, `ModelState`), the action, and a **Razor** view rendered with HTML helpers, partial views and layouts, with bundling and minification through `System.Web.Optimization`. Configuration is in `Web.config` and `Global.asax`. **ASP.NET Core MVC** is a rewrite: cross-platform, a middleware pipeline, built-in dependency injection, `appsettings.json` and the options pattern, tag helpers and view components, Kestrel hosting, no `System.Web`, much better performance, and side-by-side deployment. Migrating means replacing `HttpContext.Current`, `Global.asax`, bundling, `Web.config` settings, `HttpModule`/`HttpHandler` code with middleware, and swapping libraries that target only .NET Framework. Use the .NET Upgrade Assistant and incremental strangler techniques (YARP) for large apps.
+```csharp
+// ASP.NET MVC 5 (System.Web, Global.asax, web.config, IIS only)
+public class OrdersController : Controller
+{
+    public ActionResult Index() => View(db.Orders.ToList());
+}
+// ASP.NET Core MVC: no System.Web, Program.cs and DI built in, Kestrel, middleware pipeline
+public class OrdersController : Controller
+{
+    private readonly AppDbContext _db;
+    public OrdersController(AppDbContext db) => _db = db;
+    public async Task<IActionResult> Index() => View(await _db.Orders.ToListAsync());
+}
+```
 
 **Keywords:** `ASP.NET MVC 5, Razor, filters, model binding, Global.asax, System.Web, ASP.NET Core, migration`
 
@@ -116,6 +153,20 @@ How does ASP.NET Web API 2 work (routing, message handlers, OWIN) and how does i
 **Answer**
 
 Web API 2 (.NET Framework) offers **attribute routing** (`[Route]`, `[RoutePrefix]`), **content negotiation** with formatters (JSON.NET, XML), `IHttpActionResult` return types, **message handlers** (`DelegatingHandler`, a request/response pipeline similar to middleware), **filters** for authentication, authorisation and exceptions, and it can be self-hosted or hosted on IIS. **OWIN/Katana** decouples the app from `System.Web` with a middleware pipeline (`Startup.Configuration(IAppBuilder)`) used for authentication (cookies, OAuth bearer, OpenID Connect) and SignalR. ASP.NET Core unifies MVC and Web API into one framework with `ControllerBase`, `[ApiController]` (automatic model validation, binding inference, ProblemDetails), minimal APIs, built-in DI and middleware, `System.Text.Json`, and Kestrel. Differences to remember when migrating: `HttpResponseMessage` and `IHttpActionResult` become `ActionResult<T>`, `HttpConfiguration` registration becomes `Program.cs`, `ApiController` becomes `ControllerBase`, and message handlers become middleware or filters.
+```csharp
+// Web API 2: attribute routing and a message handler, hosted by OWIN
+public class ApiKeyHandler : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+    {
+        if (!req.Headers.Contains("X-Api-Key")) return req.CreateResponse(HttpStatusCode.Unauthorized);
+        return await base.SendAsync(req, ct);
+    }
+}
+config.MapHttpAttributeRoutes();
+config.MessageHandlers.Add(new ApiKeyHandler());
+// ASP.NET Core: the same idea is middleware (app.Use) or endpoint filters; controllers return IActionResult.
+```
 
 **Keywords:** `Web API 2, attribute routing, DelegatingHandler, OWIN, Katana, content negotiation, ApiController, migration`
 
@@ -139,6 +190,14 @@ How do Entity Framework 6 and EF Core differ, and what must change when migratin
 **Answer**
 
 EF6 targets .NET Framework (and runs on .NET Core 3.0+ in compatibility mode) with an EDMX designer or Code First; EF Core is a rewrite that is lighter, faster, cross-platform and actively developed. Differences: **no EDMX** in Core, no automatic lazy loading unless you add proxies, **no implicit many-to-many** until EF Core 5 (now supported with skip navigations), **different query translation** (client evaluation is restricted, so some LINQ that silently ran in memory now throws), split queries and `AsNoTrackingWithIdentityResolution`, global query filters, owned types, value converters, compiled queries, bulk `ExecuteUpdate`/`ExecuteDelete`, and different migration tooling (`dotnet ef`) and model-building APIs (`OnModelCreating` Fluent API changes, `HasKey`, `HasColumnType`). Migration plan: switch to Code First or reverse-engineer the model, run tests, rewrite the queries that fail translation, review performance with logging, and consider moving gradually through the **EF6-on-.NET-Core** bridge before porting fully. Existing migrations history cannot be reused unchanged.
+```csharp
+// EF6                                           // EF Core
+public class Ctx : DbContext                     public class Ctx : DbContext {
+{ public Ctx() : base("name=Default") {}           public Ctx(DbContextOptions<Ctx> o) : base(o) {}
+  public DbSet<Order> Orders { get; set; } }       public DbSet<Order> Orders => Set<Order>(); }
+// Changes to plan for: configuration moves to DI, EDMX and ObjectContext are gone, lazy loading is opt-in,
+// Include syntax and many-to-many mapping differ, and some queries translate differently (test them).
+```
 
 **Keywords:** `EF6, EF Core, EDMX, lazy loading, query translation, global query filters, migration, ExecuteUpdate`
 
@@ -162,6 +221,17 @@ How did AJAX work in ASP.NET Web Forms (UpdatePanel, ScriptManager, page methods
 **Answer**
 
 In Web Forms, **UpdatePanel** with `ScriptManager` performs **partial-page postbacks**: the browser still submits the whole form including **ViewState**, the server runs the full page lifecycle, and only the HTML of the updated panels is sent back and swapped in. It is easy to adopt but heavy, couples UI to the lifecycle, can lose client-side state and breaks scripts bound to replaced elements (re-bind after `endRequest`). **Page methods** and `[WebMethod]` endpoints or ASMX/WCF services return JSON without the page lifecycle and are called with `$.ajax` or `fetch`. jQuery `$.ajax` calls to MVC actions or Web API give much leaner payloads. Modernise by moving data operations to JSON APIs (Web API or Core), replacing `UpdatePanel` areas with small client components (Vue, Angular, or plain `fetch`), shrinking ViewState (disable it where unused), and protecting endpoints with anti-forgery or token authentication and validation. Add progress and error handling for each call, because the postback model hid network errors.
+```js
+// Old: UpdatePanel posts the whole form and the server re-renders the panel
+// Modern: call a JSON endpoint and update only what changed
+const res = await fetch("/api/orders/42/status", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+  body: JSON.stringify({ status: "Shipped" })
+});
+if (!res.ok) { showError(await res.text()); return; }   // the postback model hid network errors
+document.getElementById("status").textContent = (await res.json()).status;
+```
 
 **Keywords:** `UpdatePanel, ScriptManager, partial postback, ViewState, WebMethod, $.ajax, fetch, modernisation`
 
@@ -185,6 +255,12 @@ Why were Silverlight and AngularJS retired, and how do you migrate applications 
 **Answer**
 
 **Silverlight** depended on a browser plug-in; modern browsers dropped plug-in (NPAPI) support, mobile never supported it, and Microsoft ended support on **12 October 2021**. **AngularJS (1.x)** reached end of life on **31 December 2021** (a long-term-support extension ended then), meaning no more security fixes, and it cannot be used with modern tooling. Both are risks for security and hiring. A migration approach: **inventory and prioritise** screens by usage and risk; move the business logic that lives in the client or in WCF/RIA services into a proper API (ASP.NET Core Web API) first; then rebuild UI screens in a supported framework (Angular, React, Vue, or Blazor WebAssembly for teams that want to stay in C# and XAML-like thinking). For AngularJS, **`ngUpgrade`** lets Angular and AngularJS run in one hybrid app, and you convert component by component (`downgradeComponent`/`upgradeModule`), starting with leaf components and services. Keep behaviour tests (end-to-end) as the safety net, run the old and new screens side by side behind a flag, and retire the old ones when the traffic is gone.
+```text
+Silverlight   Plugin removed from browsers (end of support 2021). Migrate to HTML5: Blazor WebAssembly, Angular, React or WPF/WinUI.
+AngularJS     End of life in January 2022. Migrate to Angular with ngUpgrade (run both side by side) or rewrite by feature.
+Approach      Inventory screens and services, extract the business logic into APIs first, migrate vertical slices,
+              keep the old and new UI running together behind a reverse proxy until the last page moves.
+```
 
 **Keywords:** `Silverlight, AngularJS, end of life, ngUpgrade, hybrid app, Blazor WebAssembly, WCF RIA services, strangler`
 
@@ -212,6 +288,13 @@ How would you design a production-time estimation and scheduling system like PMP
 **Answer**
 
 **Model the domain**: orders, products with a **bill of operations** (routing), work centres with capacity and calendars (shifts, holidays), setup and run times, and dependencies between operations. **Estimate** by walking the dependency graph: each operation's earliest start is the maximum of its predecessors' finish times and its work centre's availability; the **critical path** gives the minimum lead time, and delivery adds transport time. **Schedule** with forward scheduling (start now, find the finish) or backward scheduling (from the due date, find the latest start), then resolve capacity conflicts with simple priority rules (earliest due date, critical ratio) or constraint solvers if needed. Keep the scheduling logic **pure and deterministic** (a domain service with no I/O) so it is unit-testable with tables of inputs and expected plans. Expose it as an ASP.NET Core API that accepts a scenario and returns a plan, store actual milestones to compare plan with reality, and recalculate when a delay is recorded. Cache static master data, make long recalculations asynchronous with a background job, store results as versioned snapshots, and show the plan in an Angular Gantt-style UI.
+```text
+Inputs        Machine, material, mould, order quantity, set-up and cycle times, shift calendar, maintenance windows
+Estimator     time = setup + (quantity x cycle time) / efficiency, with historical efficiency per machine and product
+Scheduler     Forward scheduling by priority and due date, rebuild on change, flag conflicts instead of hiding them
+Architecture  Web UI -> API -> scheduling worker (queue) -> relational DB; audit every manual override
+Risks         Bad master data, optimistic estimates, long recalculation: cache and recalculate incrementally
+```
 
 **Keywords:** `scheduling, critical path, forward scheduling, backward scheduling, bill of operations, capacity, domain service, deterministic`
 
@@ -235,6 +318,13 @@ How would you design a data archiving platform like Viewbox that preserves data 
 **Answer**
 
 The priorities are **integrity, retention, and read-only access** over time. Pipeline: **extract** from each legacy source (database exports, files, ERP tables) with connectors, **validate** (row counts, checksums, referential checks), **transform** into a stable, documented archive format (normalised tables plus the original structure and metadata, so the data stays understandable without the old system), and **load** into immutable storage (write-once, WORM blob or database with restricted write access). Keep an **audit trail** of every import and access, hash the data to prove it has not changed, and apply **retention policies** per data class with legal-hold support and defensible deletion when the period ends. Provide a read-only **search and reporting** layer with fine-grained permissions (for auditors and tax authorities), data export in standard formats, and encryption at rest and in transit. Design for **long-term readability**: avoid proprietary formats, version the schema, and test restores regularly. In .NET, use an ASP.NET Web API and background workers for imports, MySQL or SQL Server for the archive catalogue, and queue-based processing so large loads can resume after failure.
+```text
+Ingest        Extract from the legacy system into immutable files plus metadata (checksum, source, extract date)
+Store         Write-once storage (WORM / immutable blob), encrypted, in a retention-aware folder structure
+Retention     Policy per document class: keep 10 years, then review, legal hold overrides deletion
+Search        Index metadata and OCR text separately from the files; read-only viewer with access audit
+Proof         Reconcile row counts and hashes after every load; keep the migration report as evidence
+```
 
 **Keywords:** `data archiving, retention policy, legal hold, immutability, WORM, audit trail, checksums, ETL, read-only access`
 
@@ -258,6 +348,14 @@ How would you plan a phased migration of VMs, databases, a corporate website and
 **Answer**
 
 **Discover and assess** first: inventory servers, dependencies and traffic with Azure Migrate, check database compatibility (Data Migration Assistant), and estimate cost. Build the **landing zone**: subscription and resource-group structure, networking (VNet, VPN or ExpressRoute), identity (Entra ID, RBAC), policies, monitoring and backup. Group workloads into **waves**, starting with low-risk ones: (1) file storage with AzCopy or Azure File Sync, (2) the corporate website (App Service or a VM, with DNS TTL lowered before cutover), (3) databases via backup/restore, DMS online migration or transactional replication into Azure SQL Managed Instance or Azure SQL Database, (4) VMs by lift-and-shift with Azure Site Recovery or Migrate replication, then modernise later. For each wave: run a pilot, **test** in Azure, schedule a cutover window, keep the source intact as the rollback path, validate (data checks, performance, security), then decommission after a stabilisation period. Automate the repeatable steps with PowerShell, ARM or Bicep templates and the CI/CD pipeline, and communicate downtime and responsibilities to the business.
+```text
+Phase 0  Discover: inventory VMs, dependencies, databases, sizes, licences (Azure Migrate)
+Phase 1  Landing zone: network, identity, policy, monitoring, cost controls
+Phase 2  Files and website: storage sync, static content to Blob/CDN, web app to App Service
+Phase 3  Databases: Azure DMS or backup/restore, continuous sync, cut over in a maintenance window
+Phase 4  VMs: replicate (Azure Site Recovery), test failover, cut over, keep a rollback path
+Phase 5  Optimise: right-size, reservations, decommission on-premises
+```
 
 **Keywords:** `Azure Migrate, landing zone, waves, DMS, Azure Site Recovery, AzCopy, cutover, rollback, lift and shift`
 
@@ -281,6 +379,13 @@ How do you use AI coding assistants such as Claude Code, GitHub Copilot and Devi
 **Answer**
 
 Use each tool for what it is good at. **Copilot** (inline completion and chat) speeds up routine code and tests inside the IDE; **agentic tools such as Claude Code** read many files, run commands and tests, and can map unfamiliar code (entry points, call chains, data flow), explain a stack trace, and propose multi-file changes; **Devin-style autonomous agents** take a ticket and produce a pull request, which needs the strictest review. A responsible workflow: give the agent **context** (a project instruction file describing architecture, conventions, how to build and test), start with read-only exploration and ask for a written plan, make small scoped changes on a branch, require **tests** (characterisation tests around legacy behaviour before refactoring), run the build and the suite, and review every diff as if a junior wrote it. Guardrails: never paste secrets or customer data, check organisational policy on code leaving the network, restrict tool permissions and network access, treat content from tickets or web pages as untrusted input, and own the result: the engineer is accountable for correctness and licence compliance. You can extend the tools with **custom skills, sub-agents and MCP servers** (for example Azure DevOps) to encode team procedures such as bug triage. Measure value (time to fix, defect rate, review effort), not volume of code.
+```text
+1. Give the assistant context: architecture notes, build and test commands, coding standards (a CLAUDE.md or similar)
+2. Ask for analysis first (map the module, list callers, find dead code); read the answers against the code
+3. Change in small steps, one commit per step, with tests run after each (characterisation tests for legacy code)
+4. Review every diff yourself; never paste secrets or customer data; use enterprise tools with data controls
+5. Keep humans responsible for design, security and merge decisions
+```
 
 **Keywords:** `Claude Code, GitHub Copilot, Devin, agentic coding, characterisation tests, MCP, skills, guardrails, code review`
 
@@ -304,6 +409,22 @@ How would you design a maintainable Selenium test suite for a legacy web applica
 **Answer**
 
 Use **Selenium WebDriver** (C# with NUnit or xUnit) and keep tests maintainable with the **Page Object pattern**: each page or component class exposes intention-revealing methods (`LoginAs`, `SearchCase`) and hides locators, so a UI change is fixed in one place. Prefer stable locators (`data-testid` or ids; with Web Forms set `ClientIDMode="Static"` or locate by a stable suffix because generated ids change), avoid brittle XPath and index-based selectors, and use **explicit waits** (`WebDriverWait` with `ExpectedConditions`) rather than `Thread.Sleep`, since legacy postbacks and UpdatePanels make timing unpredictable. Make tests independent: create their own data through API calls or database seeds, clean up afterwards, and never depend on order. Run in headless mode on CI (Selenium Grid or cloud providers for browser coverage), capture screenshots and logs on failure, retry only known infrastructure flakiness, and keep the suite **small and focused on critical journeys** because UI tests are slow; cover business rules with unit and API tests (the test pyramid). **Playwright** adds auto-waiting, tracing, built-in parallelism and multi-browser support, so it is often more reliable for new work, but Selenium remains common in established enterprise suites and has broad language and grid support.
+```csharp
+// Page Object keeps selectors in one place; tests read like the user journey
+public class LoginPage(IWebDriver driver)
+{
+    private By User => By.Id("username");
+    private By Submit => By.CssSelector("[data-test=login]");
+    public OrdersPage SignIn(string name, string password)
+    {
+        driver.FindElement(User).SendKeys(name);
+        driver.FindElement(By.Id("password")).SendKeys(password);
+        driver.FindElement(Submit).Click();
+        return new OrdersPage(driver);
+    }
+}
+// Use explicit waits (WebDriverWait), data-test attributes, isolated test data and parallel-safe tests.
+```
 
 **Keywords:** `Selenium, Page Object, WebDriverWait, explicit waits, flaky tests, test pyramid, Selenium Grid, Playwright`
 
@@ -327,6 +448,15 @@ How would you triage a production bug by correlating the bug report, logs and th
 **Answer**
 
 Work from evidence to hypothesis. (1) **Understand the report**: expected vs actual behaviour, who, when, which tenant or case, build version, and how to reproduce. (2) **Collect runtime evidence** for that time window: application logs, ELMAH or similar error logs, database log tables, APM traces (Datadog, New Relic, Application Insights), and correlate by timestamp, user, request or correlation id. (3) **Trace the stack** to the exact code and read the lines, callers and recent changes (`git blame`, `git log`, linked pull requests). (4) **Form hypotheses** and test them: reproduce locally or in a lower environment, add a failing test, check data conditions (nulls, duplicates, encoding, time zones). (5) **Write the finding**: root cause, evidence (log lines, code reference), impact, scope (who else is affected), proposed fix and test, and the confidence level, separating facts from assumptions. A credible analysis can be verified by someone else from the evidence, and distinguishes the **trigger** from the **underlying defect**. After the fix, add monitoring or a regression test so the class of issue is caught earlier.
+```text
+Report     Orders page shows a 500 for tenant 42 since build 1.8.3
+Logs       14:02:11 System.NullReferenceException at OrderMapper.Map(Order o) line 88  (ELMAH id 7f3c...)
+Code       Line 88 reads o.Customer.Address.City; git blame: change in PR 512 removed the default address
+Hypothesis Tenant 42 has customers without an address
+Evidence   SELECT COUNT(*) FROM Customers WHERE TenantId = 42 AND AddressId IS NULL  -> 17
+Fix        Null-safe mapping plus a regression test; add an alert on this exception
+Confidence High (reproduced locally with the failing record)
+```
 
 **Keywords:** `bug triage, root cause analysis, ELMAH, correlation id, logs, git blame, reproduction, regression test`
 
