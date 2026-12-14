@@ -145,5 +145,16 @@
   "read-output": "code-reading-and-debugging/what-does-it-print",
   "read-async": "code-reading-and-debugging/find-the-bug-async-and-concurrency",
   "read-data": "code-reading-and-debugging/find-the-bug-data-access-di-and-apis",
-  "read-review": "code-reading-and-debugging/review-this-pull-request"
+  "read-review": "code-reading-and-debugging/review-this-pull-request",
+  "res-vue": "frontend",
+  "res-bootstrap": "frontend",
+  "res-kendo": "frontend",
+  "res-jenkins": "devops-and-ci-cd",
+  "res-azdo": "devops-and-ci-cd",
+  "res-oracle": "databases-and-data",
+  "res-powerbi": "reporting-enterprise-tools",
+  "res-hotchocolate": "api-and-integration",
+  "res-spfx": "reporting-enterprise-tools",
+  "res-legacy-net": "legacy-modernization",
+  "res-scenarios": "interview-scenarios"
 }
