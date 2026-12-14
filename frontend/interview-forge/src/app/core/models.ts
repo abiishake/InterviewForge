@@ -25,8 +25,9 @@ export interface QuestionDetail extends Contribution {
   id: number; externalId?: string; topicId: number; topicName: string; sectionId: number; sectionName: string; text: string;
   difficulty: Difficulty; questionType?: string; isUserCreated: boolean; answerMarkdown: string; followUpsMarkdown?: string;
   tags: string[]; references: Reference[]; additionalTopics: TopicRef[]; userState: UserState; previousId?: number; nextId?: number;
-  createdAt: string; updatedAt: string;
+  createdAt: string; updatedAt: string; followUpItems?: FollowUpItem[];
 }
+export interface FollowUpItem { key: string; text: string; answer?: string | null; }
 export interface SaveQuestion {
   topicId?: number | null; sectionId?: number | null; newSectionName?: string | null; newTopicName?: string | null;
   text: string; answer: string; difficulty: Difficulty; tags: string[]; references: Reference[]; additionalTopicIds?: number[];

@@ -16,6 +16,7 @@ public interface IAppDbContext
     DbSet<QuestionReference> QuestionReferences { get; }
     DbSet<UserProgress> UserProgress { get; }
     DbSet<UserNote> UserNotes { get; }
+    DbSet<UserFollowUpAnswer> UserFollowUpAnswers { get; }
     DbSet<ActivityLog> ActivityLogs { get; }
     DbSet<Plan> Plans { get; }
     DbSet<PlanDay> PlanDays { get; }

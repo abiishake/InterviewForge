@@ -148,6 +148,16 @@ public class UserNote : AuditableEntity
     public string Body { get; set; } = "";
 }
 
+/// <summary>A member's private answer to one follow-up question. Keyed by a hash of the follow-up text so it survives re-imports that reorder the list.</summary>
+public class UserFollowUpAnswer : AuditableEntity
+{
+    public string UserId { get; set; } = "";
+    public int QuestionId { get; set; }
+    public Question Question { get; set; } = null!;
+    public string Key { get; set; } = "";
+    public string Body { get; set; } = "";
+}
+
 /// <summary>Append-only study log. Drives streaks, "completed today" and "recently incorrect".</summary>
 public class ActivityLog
 {

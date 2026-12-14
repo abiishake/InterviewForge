@@ -274,6 +274,7 @@ public sealed class UserAdminService(IAppDbContext db, ICurrentUser actor, ICloc
         // Private study data goes with the account; other people's data is never touched.
         await db.UserProgress.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
         await db.UserNotes.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
+        await db.UserFollowUpAnswers.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
         await db.ActivityLogs.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
         await db.Plans.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
         await db.Feedback.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);

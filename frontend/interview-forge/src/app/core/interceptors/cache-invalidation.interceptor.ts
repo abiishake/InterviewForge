@@ -5,7 +5,7 @@ import { ReferenceDataService } from '../services/reference-data.service';
 
 /** Shared-content writes change the lists that ReferenceDataService caches. Progress and note writes do not (they revalidate). */
 const STRUCTURE = /^\/api\/(sections|topics|algorithms|questions|admin)(\/|$)/;
-const PERSONAL = /\/(progress|note)$/;
+const PERSONAL = /\/(progress|note|followup-answer)$/;
 
 export const cacheInvalidationInterceptor: HttpInterceptorFn = (req, next) => {
   const ref = inject(ReferenceDataService);

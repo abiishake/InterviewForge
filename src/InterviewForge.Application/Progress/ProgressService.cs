@@ -18,6 +18,31 @@ public sealed class ProgressService(IAppDbContext db, ICurrentUser user, IClock 
     { await PersonalStateGate.WaitAsync(ct); try { return await SaveNoteCoreAsync(questionId,req,ct); } finally { PersonalStateGate.Release(); } }
     public const int MaxNoteLength = 20_000;
 
+    /// <summary>Saves (or clears, when blank) the signed-in member's private answer to one follow-up question.</summary>
+    public async Task<FollowUpItemDto> SaveFollowUpAnswerAsync(int questionId, SaveFollowUpAnswerRequest req, CancellationToken ct)
+    { await PersonalStateGate.WaitAsync(ct); try { return await SaveFollowUpAnswerCoreAsync(questionId, req, ct); } finally { PersonalStateGate.Release(); } }
+
+    private async Task<FollowUpItemDto> SaveFollowUpAnswerCoreAsync(int questionId, SaveFollowUpAnswerRequest req, CancellationToken ct)
+    {
+        new Validator().MaxLength("body", req.Body, MaxNoteLength).ThrowIfInvalid();
+        var raw = await db.Questions.AsNoTracking().Where(q => q.Id == questionId).Select(q => new { Found = true, F = q.Answer != null ? q.Answer.FollowUps : null }).FirstOrDefaultAsync(ct)
+                  ?? throw NotFoundException.For("Question", questionId);
+        // The key must belong to one of this question's real follow-ups; clients cannot invent entries.
+        var text = FollowUps.Parse(raw.F).FirstOrDefault(t => FollowUps.KeyFor(t) == req.Key)
+                   ?? throw new ValidationException("key", "Unknown follow-up question.");
+        var row = await db.UserFollowUpAnswers.FirstOrDefaultAsync(a => a.UserId == user.UserId && a.QuestionId == questionId && a.Key == req.Key, ct);
+        if (string.IsNullOrWhiteSpace(req.Body))
+        {
+            if (row is not null) { db.UserFollowUpAnswers.Remove(row); await db.SaveChangesAsync(ct); }
+            return new FollowUpItemDto(req.Key, text, null);
+        }
+        if (row is null) { row = new UserFollowUpAnswer { UserId = user.UserId, QuestionId = questionId, Key = req.Key }; db.UserFollowUpAnswers.Add(row); }
+        row.Body = req.Body; row.UpdatedAt = clock.UtcNow;
+        db.ActivityLogs.Add(new ActivityLog { UserId = user.UserId, QuestionId = questionId, Kind = ActivityKind.NoteSaved, OccurredAt = clock.UtcNow });
+        await db.SaveChangesAsync(ct);
+        return new FollowUpItemDto(req.Key, text, row.Body);
+    }
+
     private async Task<UserStateDto> UpdateProgressCoreAsync(int questionId, UpdateProgressRequest req, CancellationToken ct)
     {
         if (req.Status is { } s && !Enum.IsDefined(s)) throw new ValidationException("status", "Unknown status.");

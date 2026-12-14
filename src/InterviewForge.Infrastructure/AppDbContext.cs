@@ -18,6 +18,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<QuestionReference> QuestionReferences => Set<QuestionReference>();
     public DbSet<UserProgress> UserProgress => Set<UserProgress>();
     public DbSet<UserNote> UserNotes => Set<UserNote>();
+    public DbSet<UserFollowUpAnswer> UserFollowUpAnswers => Set<UserFollowUpAnswer>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<Plan> Plans => Set<Plan>();
     public DbSet<PlanDay> PlanDays => Set<PlanDay>();
@@ -112,6 +113,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.Property(x => x.UserId).HasMaxLength(100);
             e.HasIndex(x => new { x.UserId, x.QuestionId }).IsUnique();
+            e.HasOne(x => x.Question).WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<UserFollowUpAnswer>(e =>
+        {
+            e.Property(x => x.UserId).HasMaxLength(100);
+            e.Property(x => x.Key).HasMaxLength(32);
+            e.HasIndex(x => new { x.UserId, x.QuestionId, x.Key }).IsUnique();
             e.HasOne(x => x.Question).WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<ActivityLog>(e =>

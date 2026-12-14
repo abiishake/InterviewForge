@@ -85,6 +85,9 @@ public sealed class QuestionsController(ContentService content, ProgressService 
         var note = await progress.SaveNoteAsync(id, req, ct);
         return note is null ? NoContent() : Ok(note);
     }
+
+    [HttpPut("{id:int}/followup-answer")]
+    public Task<FollowUpItemDto> FollowUpAnswer(int id, SaveFollowUpAnswerRequest req, CancellationToken ct) => progress.SaveFollowUpAnswerAsync(id, req, ct);
 }
 
 [Authorize, ApiController, Route("api/tags")]

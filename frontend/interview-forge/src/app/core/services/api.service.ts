@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SKIP_ERROR_TOAST } from '../interceptors/http-context';
 import {
-  AlgorithmDetail, AlgorithmSummary, CreatePlan, Dashboard, Note, OverallProgress, Paged, Plan, PlanDayDetail, PlanDaySummary,
+  AlgorithmDetail, AlgorithmSummary, FollowUpItem, CreatePlan, Dashboard, Note, OverallProgress, Paged, Plan, PlanDayDetail, PlanDaySummary,
   QuestionDetail, QuestionFilter, QuestionSummary, ReviewBucket, ReviewOverview, SaveQuestion, SearchResult, Section, SectionDetail,
   Topic, UpdateProgress, UserState
 } from '../models';
@@ -79,6 +79,7 @@ export class ApiService {
   progress(id: number, body: UpdateProgress, ownErrorUi = false): Observable<UserState> {
     return this.http.post<UserState>(`${this.base}/questions/${id}/progress`, body, ownErrorUi ? { context: new HttpContext().set(SKIP_ERROR_TOAST, true) } : {});
   }
+  saveFollowUpAnswer(id: number, key: string, body: string) { return this.http.put<FollowUpItem>(`${this.base}/questions/${id}/followup-answer`, { key, body }); }
   saveNote(id: number, body: string) { return this.http.put<Note | null>(`${this.base}/questions/${id}/note`, { body }); }
   notes(page = 1, pageSize = 25): Observable<Paged<Note>> { return this.http.get<Paged<Note>>(`${this.base}/notes`, { params: this.params({ page, pageSize }) }); }
   tags(): Observable<string[]> { return this.http.get<string[]>(`${this.base}/tags`); }

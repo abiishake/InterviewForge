@@ -52,7 +52,20 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
                 <div class="label">Answer</div>
                 @if (revealed()) {
                   <div class="answer"><app-markdown [source]="q.answerMarkdown" /></div>
-                  @if (q.followUpsMarkdown) { <div class="label">Likely follow-ups</div><app-markdown [source]="q.followUpsMarkdown" /> }
+                  @if (q.followUpItems?.length) {
+                    <div class="label">Likely follow-ups</div>
+                    <ol class="fu">
+                      @for (f of q.followUpItems; track f.key) {
+                        <li>
+                          <div class="fu-q"><app-markdown [source]="f.text" /></div>
+                          <label class="fu-l" [for]="'fu-' + f.key">My answer <span class="dim small">(private)</span></label>
+                          <textarea [id]="'fu-' + f.key" rows="3" [ngModel]="f.answer ?? ''" (ngModelChange)="followUpEdited(f.key, $event)" (blur)="flushFollowUp(f.key)"
+                            placeholder="Write how you would answer this follow-up… (Markdown, saved automatically)"></textarea>
+                          <span class="dim small" aria-live="polite">{{ followUpStates()[f.key] === 'saving' ? 'Saving…' : followUpStates()[f.key] === 'saved' ? 'Saved ✓' : followUpStates()[f.key] === 'dirty' ? 'Unsaved…' : '' }}</span>
+                        </li>
+                      }
+                    </ol>
+                  } @else if (q.followUpsMarkdown) { <div class="label">Likely follow-ups</div><app-markdown [source]="q.followUpsMarkdown" /> }
                   @if (q.references.length) {
                     <div class="label">References</div>
                     <ul class="refs">@for (r of q.references; track r.url) { <li><a [href]="r.url" target="_blank" rel="noopener noreferrer">{{ r.title }} ↗</a></li> }</ul>
@@ -147,6 +160,10 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
     .reveal { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 36px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--bg-sunken); color: var(--text-muted); cursor: pointer; font: 14px var(--font); transition: border-color var(--dur-1), color var(--dur-1); }
     .reveal:hover { border-color: var(--accent); color: var(--text); }
     .refs { margin: 0; padding-left: 1.2em; }
+    .fu { margin: 0; padding-left: 1.3em; display: grid; gap: 16px; }
+    .fu-q { font-weight: 500; } .fu-q app-markdown { display: block; }
+    .fu-l { display: block; margin: 8px 0 4px; font-size: 12px; color: var(--text-dim); font-weight: 400; }
+    .fu textarea { min-height: 80px; }
     .nav { margin: 14px 0; } .big { min-height: 44px; padding: 0 20px; }
     .facts { margin: 0; padding: 6px 14px; }
     .facts > div { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
@@ -243,6 +260,7 @@ export class QuestionDetailComponent {
       const topic = this.topic() ? Number(this.topic()) : undefined;
       untracked(() => {
         this.flushNote();
+        this.followUpStates.set({});
         this.q.set(null); this.notFound.set(false); this.revealed.set(false); this.previewNote.set(false);
         this.loads.next({ id, topic });
       });
@@ -259,10 +277,37 @@ export class QuestionDetailComponent {
   private flushNote(): void {
     const q = this.q();
     if (q && this.noteState() === 'dirty') this.api.saveNote(q.id, this.note).subscribe();
+    this.flushAllFollowUps();
   }
 
+  // Private answers to follow-up questions: edited locally at once, saved after a short pause, tagged with the question id.
+  readonly followUpStates = signal<Record<string, 'dirty' | 'saving' | 'saved'>>({});
+  private followUpPending = new Map<string, { qid: number; body: string; timer: ReturnType<typeof setTimeout> }>();
+
+  followUpEdited(key: string, body: string): void {
+    const q = this.q(); if (!q?.followUpItems) return;
+    if ((q.followUpItems.find(f => f.key === key)?.answer ?? '') === body && !this.followUpPending.has(key)) return;
+    this.q.set({ ...q, followUpItems: q.followUpItems.map(f => f.key === key ? { ...f, answer: body } : f) });
+    this.setFollowUpState(key, 'dirty');
+    clearTimeout(this.followUpPending.get(key)?.timer);
+    this.followUpPending.set(key, { qid: q.id, body, timer: setTimeout(() => this.flushFollowUp(key), 800) });
+  }
+
+  flushFollowUp(key: string): void {
+    const p = this.followUpPending.get(key); if (!p) return;
+    clearTimeout(p.timer); this.followUpPending.delete(key);
+    this.setFollowUpState(key, 'saving');
+    this.api.saveFollowUpAnswer(p.qid, key, p.body).subscribe({
+      next: () => { if (this.q()?.id === p.qid && !this.followUpPending.has(key)) this.setFollowUpState(key, 'saved'); },
+      error: () => { if (this.q()?.id === p.qid) this.setFollowUpState(key, 'dirty'); }
+    });
+  }
+
+  private flushAllFollowUps(): void { for (const key of [...this.followUpPending.keys()]) this.flushFollowUp(key); }
+  private setFollowUpState(key: string, s: 'dirty' | 'saving' | 'saved'): void { this.followUpStates.update(m => ({ ...m, [key]: s })); }
+
   @HostListener('window:beforeunload', ['$event'])
-  warnUnsaved(e: BeforeUnloadEvent): void { if (this.noteState() === 'dirty') { this.flushNote(); e.preventDefault(); } }
+  warnUnsaved(e: BeforeUnloadEvent): void { if (this.noteState() === 'dirty' || this.followUpPending.size) { this.flushNote(); e.preventDefault(); } }
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

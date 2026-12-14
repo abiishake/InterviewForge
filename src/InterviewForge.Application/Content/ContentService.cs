@@ -219,9 +219,12 @@ public sealed class ContentService(IAppDbContext db, ICurrentUser user, Progress
         int? prev = idx > 0 ? siblings[idx - 1] : null;
         int? next = idx >= 0 && idx < siblings.Count - 1 ? siblings[idx + 1] : null;
 
+        var myAnswers = await db.UserFollowUpAnswers.AsNoTracking().Where(a => a.UserId == uid && a.QuestionId == id).ToDictionaryAsync(a => a.Key, a => a.Body, ct);
+        var followUpItems = FollowUps.Parse(q.FollowUps).Select(t => { var k = FollowUps.KeyFor(t); return new FollowUpItemDto(k, t, myAnswers.GetValueOrDefault(k)); }).ToList();
+
         var state = new UserStateDto(p?.Status ?? ProgressStatus.NotStarted, p?.LastRating, p?.IsFavorite ?? false, p?.PersonalDifficulty, p?.NextReviewAt, p?.ReviewCount ?? 0, note);
         return new QuestionDetailDto(q.Id, q.ExternalId, q.TopicId, q.TopicName, q.SectionId, q.SectionName, q.Text,
-            p?.PersonalDifficulty ?? q.Difficulty, q.QuestionType, q.IsUserCreated, q.Answer, q.FollowUps, q.Tags, q.Refs, q.Extra, state, prev, next, q.CreatedAt, q.UpdatedAt, q.CreatedByUserId, q.AddedBy, user.IsAdmin || q.CreatedByUserId == uid);
+            p?.PersonalDifficulty ?? q.Difficulty, q.QuestionType, q.IsUserCreated, q.Answer, q.FollowUps, q.Tags, q.Refs, q.Extra, state, prev, next, q.CreatedAt, q.UpdatedAt, q.CreatedByUserId, q.AddedBy, user.IsAdmin || q.CreatedByUserId == uid, followUpItems);
     }
 
     public async Task<QuestionDetailDto> CreateQuestionAsync(SaveQuestionRequest req, CancellationToken ct)

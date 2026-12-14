@@ -30,7 +30,12 @@ public sealed record QuestionDetailDto(
     int Id, string? ExternalId, int TopicId, string TopicName, int SectionId, string SectionName, string Text,
     Difficulty Difficulty, string? QuestionType, bool IsUserCreated, string AnswerMarkdown, string? FollowUpsMarkdown,
     IReadOnlyList<string> Tags, IReadOnlyList<ReferenceDto> References, IReadOnlyList<TopicRefDto> AdditionalTopics,
-    UserStateDto UserState, int? PreviousId, int? NextId, DateTime CreatedAt, DateTime UpdatedAt, string? CreatedByUserId = null, string? AddedBy = null, bool CanEdit = false);
+    UserStateDto UserState, int? PreviousId, int? NextId, DateTime CreatedAt, DateTime UpdatedAt, string? CreatedByUserId = null, string? AddedBy = null, bool CanEdit = false,
+    IReadOnlyList<FollowUpItemDto>? FollowUpItems = null);
+
+/// <summary>One follow-up question with the signed-in member's private answer (if any).</summary>
+public sealed record FollowUpItemDto(string Key, string Text, string? Answer);
+public sealed record SaveFollowUpAnswerRequest(string Key, string Body);
 
 public sealed record TopicRefDto(int Id, string Name, int SectionId, string SectionName);
 
