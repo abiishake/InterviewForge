@@ -2154,6 +2154,25 @@ Each major skill area is covered by one or more interview topics
 -   Enums vs union types
 -   Typed API clients and runtime validation of untrusted data
 
+
+### Handbook Deep Dive
+
+-   Everyday types, narrowing and functions
+-   Object types, classes and modules
+-   Declaration files and the type-checker model
+
+### Type Manipulation Deep Dive
+
+-   Conditional, mapped and template literal types
+-   keyof, typeof, indexed access and infer
+-   Recursive and distributive type patterns
+
+### Modern Features and Compiler Configuration
+
+-   Standard decorators and using declarations
+-   moduleResolution, verbatimModuleSyntax, erasableSyntaxOnly
+-   Strictness flags and project references
+
 ------------------------------------------------------------------------
 
 # 35. Angular
@@ -2235,6 +2254,97 @@ Each major skill area is covered by one or more interview topics
 -   TestBed, component harnesses, HttpTestingController
 -   End-to-end testing with Playwright or Cypress
 
+
+### Templates, Directives and Pipes
+
+-   Control flow, bindings and template references
+-   Attribute and structural directives, host bindings
+-   Custom and pure pipes
+
+### NgModules and Standalone Migration
+
+-   NgModule metadata and feature modules
+-   Standalone components and migration schematics
+-   Lazy loading with modules and standalone
+
+### Dependency Injection Deep Dive
+
+-   Injector hierarchy, providers and tokens
+-   inject(), multi providers and factory providers
+-   Resolution modifiers and tree-shakable providers
+
+### Change Detection Tuning
+
+-   OnPush, zone.js and zoneless change detection
+-   Profiling and avoiding unnecessary checks
+-   Signals, markForCheck and detectChanges
+
+### Compiler, Build and CLI
+
+-   AOT compilation and the build pipeline
+-   Bundling, budgets and source maps
+-   Builders and optimisation settings
+
+### Security and Accessibility
+
+-   XSS protection, sanitisation and trusted types
+-   CSRF and XSRF handling
+-   ARIA, focus management and accessible components
+
+### i18n, Animations and PWA
+
+-   Internationalisation and localisation
+-   Animations and route transitions
+-   Service workers and installable apps
+
+### HTTP Client Deep Dive
+
+-   Typed requests, params and error handling
+-   Interceptors, retries and caching
+-   Progress events, JSONP and testing
+
+### Testing Deep Dive
+
+-   TestBed, harnesses and component tests
+-   Mocking services and HTTP
+-   Async testing and code coverage
+
+### Observables and RxJS Fundamentals
+
+-   Observables, observers and subscriptions
+-   Operators and higher-order mapping
+-   Unsubscription and memory leaks
+
+### Forms Deep Dive
+
+-   Reactive and template-driven forms
+-   Custom validators and ControlValueAccessor
+-   Dynamic forms and typed forms
+
+### Router Deep Dive
+
+-   Route configuration, params and resolvers
+-   Guards, lazy loading and preloading
+-   Router events and navigation extras
+
+### Error Reference and Debugging
+
+-   Common compiler and runtime error codes
+-   Reading stack traces and DevTools
+-   Diagnosing dependency injection and template errors
+
+### CLI and Workspace Configuration
+
+-   angular.json, schematics and builders
+-   Workspaces, libraries and monorepos
+-   Environment and build configuration
+
+### Core API Essentials
+
+-   Core decorators and lifecycle hooks
+-   ViewChild, ContentChild and content projection
+-   Signals, effects and resources API surface
+
 ------------------------------------------------------------------------
 
 # 36. React
@@ -2302,6 +2412,25 @@ Each major skill area is covered by one or more interview topics
 -   Mock Service Worker for API mocks
 -   Accessible components, focus management, ARIA
 -   Playwright end-to-end tests
+
+
+### Hooks Reference Deep Dive
+
+-   useState, useReducer, useEffect and useLayoutEffect
+-   useMemo, useCallback, useRef and useTransition
+-   Custom hooks and rules of hooks
+
+### Components and Legacy APIs
+
+-   Component, PureComponent and class lifecycle
+-   Context, refs and forwardRef
+-   Fragment, StrictMode, Suspense and Profiler
+
+### React 19 and Server Components APIs
+
+-   Server Components and server functions
+-   use, useActionState and useOptimistic
+-   Static and streaming rendering APIs
 
 ------------------------------------------------------------------------
 

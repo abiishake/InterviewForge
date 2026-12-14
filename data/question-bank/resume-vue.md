@@ -77,6 +77,16 @@ How do computed, watch and watchEffect differ?
 **Answer**
 
 `computed` derives a **cached, lazy, side-effect-free** value; it recomputes only when its tracked dependencies change, so use it for anything that is a pure function of state (filtered lists, totals, validity flags). `watch(source, cb)` runs a **side effect** when a specific source changes and gives you the old and new value; it is lazy by default (`immediate: true` to run at once) and supports `deep`, `flush: 'post'` and cancellation through the `onCleanup` callback. `watchEffect(fn)` runs immediately and **auto-tracks** whatever it reads, which is concise but implicit. Rules of thumb: derive with `computed`, react with `watch` (API calls on a changed filter, saving drafts), and prefer explicit `watch` when you need the previous value or precise control. Avoid mutating state inside `computed`, and debounce the callback when the source is a text input.
+```js
+import { ref, computed, watch, watchEffect } from 'vue'
+const price = ref(10), qty = ref(2)
+
+const total = computed(() => price.value * qty.value)        // cached, derived, no side effects
+
+watch(qty, (now, before) => console.log(before, '->', now))  // explicit source, old and new values
+
+watchEffect(() => console.log('total is', total.value))      // runs now, tracks what it reads
+```
 
 **Keywords:** `computed, watch, watchEffect, flush, onCleanup, caching, side effects`
 
@@ -100,6 +110,20 @@ How do components communicate in Vue 3: props, emits, v-model, slots and provide
 **Answer**
 
 Data flows **down through props and up through emitted events**. Props are read-only, so a child must never mutate them; it emits an event and the parent changes state. `v-model` on a component is sugar for a `modelValue` prop plus an `update:modelValue` event, and `defineModel()` (Vue 3.4+) removes the boilerplate; you can have several named models (`v-model:title`). **Slots** let a parent inject markup, with scoped slots passing data back to the slot content (a table that renders a custom cell template). **provide/inject** passes data to any descendant without prop drilling (themes, a form context), and should carry refs so it stays reactive. For state shared by unrelated components use a Pinia store instead of deep provide chains. Type props and emits with TypeScript generics so a wrong payload fails at compile time.
+```html
+<!-- Parent -->
+<OrderRow :order="order" v-model:qty="qty" @remove="onRemove">
+  <template #actions="{ order }"><button>Edit {{ order.id }}</button></template>
+</OrderRow>
+
+<!-- Child (script setup) -->
+<script setup>
+const props = defineProps({ order: Object })
+const qty = defineModel('qty')
+const emit = defineEmits(['remove'])
+</script>
+<!-- Deep trees: provide('theme', theme) in an ancestor, inject('theme') in a descendant. -->
+```
 
 **Keywords:** `props, emits, v-model, defineModel, slots, scoped slots, provide, inject`
 
@@ -123,6 +147,17 @@ What are the component lifecycle hooks, and what changed from Vue 2 to Vue 3?
 **Answer**
 
 In the Composition API the hooks are `onBeforeMount`, `onMounted`, `onBeforeUpdate`, `onUpdated`, `onBeforeUnmount`, `onUnmounted`, plus `onErrorCaptured`, `onActivated` and `onDeactivated` for `<KeepAlive>`. `setup` itself replaces `beforeCreate` and `created`. Vue 3 renamed `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`. Typical use: fetch data in `onMounted` (or with `<Suspense>`), and release timers, event listeners and subscriptions in `onUnmounted` to avoid leaks. Other important Vue 3 changes: Proxy reactivity, fragments (several root nodes), `Teleport`, `Suspense`, `v-model` rework, the removal of filters and of `$on/$off/$once` (so event buses need a library), `emits` declaration, and a smaller, tree-shakable runtime. Vue 2 reached end of life on 31 December 2023, so legacy apps need a migration plan using the `@vue/compat` build.
+```js
+import { onMounted, onUpdated, onBeforeUnmount } from 'vue'
+// Vue 2 name -> Vue 3 Composition API
+// beforeCreate / created -> setup() itself
+// mounted        -> onMounted
+// updated        -> onUpdated
+// beforeDestroy  -> onBeforeUnmount
+// destroyed      -> onUnmounted
+onMounted(() => window.addEventListener('resize', onResize))
+onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+```
 
 **Keywords:** `lifecycle, onMounted, onUnmounted, KeepAlive, Vue 2 to Vue 3, migration build, Fragments`
 
@@ -177,6 +212,17 @@ How do Vue Router navigation guards and lazy-loaded routes work?
 **Answer**
 
 Vue Router maps URLs to components, supports nested routes, dynamic params (`/cases/:id`), named routes and `meta` fields. **Guards** run at three levels: global (`beforeEach`, `beforeResolve`, `afterEach`), per route (`beforeEnter`) and in the component (`onBeforeRouteLeave`, `onBeforeRouteUpdate`). A guard returns `true`, `false`, or a location to redirect to; the usual pattern is checking an auth store and redirecting to login with a `redirect` query. Guards are a UX convenience only, so the API must still authorise every request. **Lazy loading** uses dynamic imports (`component: () => import('./views/CaseView.vue')`), so Vite or webpack emits a separate chunk per route and the initial bundle stays small. Reuse of a component between `/cases/1` and `/cases/2` does not re-run `onMounted`, so watch `route.params` or use `onBeforeRouteUpdate`.
+```js
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/orders', component: () => import('./views/Orders.vue'), meta: { requiresAuth: true } },
+  ],
+})
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !auth.isSignedIn) return { name: 'login', query: { next: to.fullPath } }
+})
+```
 
 **Keywords:** `Vue Router, navigation guards, meta, lazy loading, dynamic import, route params, code splitting`
 
@@ -234,6 +280,14 @@ How do v-if and v-show differ, and why does the key attribute matter in v-for?
 **Answer**
 
 `v-if` **conditionally renders**: the element and its child components are created and destroyed, so it has a higher toggle cost but zero cost while hidden. `v-show` always renders and only toggles `display: none`, so it is cheaper for frequent toggling. `v-if` can be paired with `v-else`; `v-show` cannot. In Vue 3, `v-if` has higher priority than `v-for` on the same element, so do not combine them: filter with a `computed` first. The `key` in `v-for` gives each item a stable identity so the diff algorithm can move, reuse or remove the right DOM nodes and keep local component state attached to the correct row. Use a unique business id, never the array index for lists that can be reordered, filtered or inserted into, otherwise inputs keep stale text and animations misbehave.
+```html
+<!-- v-if adds and removes the element (cost on toggle); v-show only toggles display:none (cost on first render) -->
+<Spinner v-if="loading" />
+<Panel v-show="expanded" />
+
+<!-- key must be stable and unique so Vue can reuse the right elements -->
+<li v-for="o in orders" :key="o.id">{{ o.title }}</li>   <!-- not :key="index" when the list can reorder -->
+```
 
 **Keywords:** `v-if, v-show, v-for, key, diffing, rendering, computed filtering`
 
@@ -287,6 +341,16 @@ How do you add Vue to an existing server-rendered ASP.NET application such as We
 **Answer**
 
 Vue is designed for **incremental adoption**, so you do not need a rewrite. Build the Vue code with Vite into a small number of bundles and mount components onto **islands** of the server page: `createApp(Component, props).mount('#case-grid')`, passing initial data through `data-*` attributes or a JSON script block rendered by the server. In Web Forms avoid mounting inside an `UpdatePanel` or on elements the framework re-renders, and remember the server controls generate `ClientID` values that differ from what you wrote (use `ClientIDMode="Static"` or a wrapper `div`). Share authentication through the existing session or cookie, call JSON endpoints (Web API or page methods) with anti-forgery or bearer protection, and keep a single CSS framework so the islands match the host page. Avoid two-way fights over the same DOM: Vue owns its island and the server owns the rest. Over time, each screen can be replaced and the legacy page deleted, which is the strangler approach.
+```html
+<!-- Web Forms or MVC page: mount small Vue apps on islands, keep the server for the rest -->
+<div id="order-grid" data-api="/api/orders"></div>
+<script type="module">
+  import { createApp } from 'https://unpkg.com/vue@3/dist/vue.esm-browser.prod.js'
+  const el = document.getElementById('order-grid')
+  createApp({ data: () => ({ rows: [] }), async mounted() { this.rows = await (await fetch(el.dataset.api)).json() },
+              template: '<ul><li v-for="r in rows" :key="r.id">{{ r.name }}</li></ul>' }).mount(el)
+</script>
+```
 
 **Keywords:** `incremental adoption, islands, mount, Web Forms, ClientID, strangler, Vite bundle`
 
@@ -310,6 +374,18 @@ How do you improve the performance of a Vue application with large lists or heav
 **Answer**
 
 Measure first with Vue devtools (component render timeline) and the browser performance profiler. Then: use `shallowRef`/`markRaw` for large read-only data so Vue does not deep-proxy it; use `computed` rather than methods in templates for expensive derivations; `v-memo` or `v-once` for rarely changing subtrees; **virtual scrolling** for long lists (render only visible rows); server-side paging, sorting and filtering for big data sets; split code with lazy routes and `defineAsyncComponent`; debounce search inputs; avoid inline object or function props that force child re-renders; and keep component trees shallow. Keep the images lazy-loaded and the bundle analysed (`rollup-plugin-visualizer`). In legacy-hybrid apps also check that you are not mounting many separate Vue apps each loading its own copy of Vue.
+```html
+<script setup>
+import { shallowRef, defineAsyncComponent } from 'vue'
+const rows = shallowRef([])                         // avoid deep reactivity on huge arrays
+const Chart = defineAsyncComponent(() => import('./Chart.vue'))
+</script>
+<template>
+  <RecycleScroller :items="rows" :item-size="48" key-field="id" v-slot="{ item }">  <!-- virtual list -->
+    <OrderRow v-memo="[item.id, item.updatedAt]" :order="item" />
+  </RecycleScroller>
+</template>
+```
 
 **Keywords:** `performance, shallowRef, markRaw, v-memo, virtual scrolling, async components, debounce`
 
@@ -333,6 +409,18 @@ How do you test Vue components and composables?
 **Answer**
 
 The standard stack is **Vitest** (Vite-native, Jest-compatible API) with **Vue Test Utils** and `@testing-library/vue` for user-centric tests, and Playwright or Cypress for end-to-end tests. Mount the component with `mount` (real children) or `shallowMount` (stubbed children), interact through DOM events (`trigger('click')`, `setValue`), `await nextTick()` or the returned promise, and assert on rendered output and emitted events (`wrapper.emitted()`). Provide a test Pinia with `createTestingPinia` and a memory-history router. Mock the network with MSW or by stubbing the API module. Test composables as plain functions, wrapping them in a tiny host component only when they use lifecycle hooks. Test behaviour, not implementation: query by role or label, not by CSS class, and keep a few high-value end-to-end tests for login and the critical flows.
+```js
+import { mount } from '@vue/test-utils'
+import { test, expect } from 'vitest'
+import Counter from './Counter.vue'
+
+test('increments on click', async () => {
+  const wrapper = mount(Counter)
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.text()).toContain('1')
+})
+// Composables: call them inside a tiny host component, or test the pure logic directly.
+```
 
 **Keywords:** `Vitest, Vue Test Utils, Testing Library, createTestingPinia, MSW, Playwright, nextTick`
 
@@ -356,6 +444,12 @@ How do you compare Vue with Angular and React, and how would you justify a choic
 **Answer**
 
 **Angular** is a full framework: TypeScript only, opinionated structure, built-in DI, router, forms, HTTP and testing; strong for large teams and long-lived enterprise apps. **React** is a UI library: JSX, hooks, immutable updates, and you assemble routing, state and forms from the ecosystem; the largest ecosystem and hiring pool. **Vue** sits between: template-based single-file components, built-in fine-grained reactivity (no manual immutability or dependency arrays), official router and Pinia, gentle learning curve and excellent incremental adoption. Choose by context: an existing server-rendered ASP.NET app that needs interactive islands favours Vue; a big greenfield enterprise product with many teams favours Angular's conventions; an organisation with React skills and a design system favours React. Do not decide on benchmarks, since all three are fast enough; decide on team skills, hiring, existing code, long-term support and consistency. Having worked in all three, mention the concrete mapping: `ref/computed` vs signals vs `useState/useMemo`, and `v-model` vs reactive forms vs controlled inputs.
+```text
+Vue       Progressive, single-file components, gentle learning curve, official router and Pinia
+Angular   Full framework (DI, forms, HTTP, CLI) with strong conventions, good for large teams and TypeScript-first
+React     Library with the largest ecosystem, you choose routing and state, JSX instead of templates
+Choose by team skills, existing code, long-term support, hiring market and how much structure you want.
+```
 
 **Keywords:** `Vue vs Angular vs React, framework choice, reactivity model, ecosystem, trade-offs, signals`
 
@@ -379,6 +473,17 @@ What are composables, custom directives, Teleport and Suspense, and when do you 
 **Answer**
 
 A **composable** is a function (`useXyz`) that uses the Composition API to encapsulate stateful logic and returns refs and functions: `usePagedQuery`, `useDebounce`, `useUnsavedChangesGuard`. It replaces mixins and renderless components because the data source of every value is explicit and name clashes disappear. **Custom directives** (`v-focus`, `v-click-outside`) wrap low-level DOM access that does not fit a component. **Teleport** renders content in another place in the DOM (modals, toasts attached to `body`) while keeping it logically inside the component so props, events and CSS scope still work, and it helps escape `overflow: hidden` or `z-index` stacking problems. **Suspense** (still experimental) shows a fallback while async dependencies (`async setup`, async components) resolve. Use composables as the main reuse mechanism and the others sparingly.
+```js
+// Composable: reusable stateful logic
+export function useDebounced(source, ms = 300) {
+  const value = ref(source.value)
+  watch(source, v => { const t = setTimeout(() => (value.value = v), ms); onWatcherCleanup(() => clearTimeout(t)) })
+  return value
+}
+// Custom directive
+app.directive('focus', { mounted: el => el.focus() })
+// <Teleport to="body"><Modal /></Teleport>     <Suspense><AsyncPanel /><template #fallback>Loading</template></Suspense>
+```
 
 **Keywords:** `composables, custom directives, Teleport, Suspense, mixins, reuse`
 
