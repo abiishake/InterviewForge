@@ -54,7 +54,8 @@ const ids = new Map(); let withCode = 0, total = 0;
 const topicIds = new Set();
 const prompts = new Map(), links = new Map(), snippets = new Map();
 const review = process.argv.includes("--review");
-const titles = new Map();
+const titles = new Map(), normalizedTitles = new Map();
+let diagramCount = 0;
 
 for (const file of [legacy, ...splitFiles]) {
   if (!existsSync(file)) continue;
@@ -78,9 +79,18 @@ for (const file of [legacy, ...splitFiles]) {
       if (!prompt) fail(file, id + ": missing question text");
       else if (prompts.has(prompt)) fail(file, id + ": duplicate prompt of " + prompts.get(prompt));
       else prompts.set(prompt, id);
+      const title = q.title.toLowerCase().replace(/\s+/g, " ").trim();
+      if (normalizedTitles.has(title)) fail(file, id + ": duplicate title of " + normalizedTitles.get(title));
+      normalizedTitles.set(title, id);
+      for (const [, diagram] of q.body.join("\n").matchAll(/^`{3}architecture\n([\s\S]*?)^`{3}/gm)) {
+        diagramCount++;
+        const paths = diagram.trim().split("\n").map(line => line.split(" > ").map(node => node.trim()));
+        if (paths.length > 8 || paths.some(path => path.length < 2 || path.length > 8 ||
+          path.some(node => !node || node.length > 64))) fail(file, id + ": invalid architecture path");
+      }
 
       const [answer, references] = (q.answer ?? []).join("\n")
-        .split(/^\*\*(?:Official documentation|Recommended reading)\*\*\s*$/m);
+        .split(/^\*\*Official documentation\*\*\s*$/m);
       const entries = references?.trim().split("\n") ?? [];
       if (!entries.length || entries.length > 4) fail(file, id + ": expected 1-4 references");
       const seen = new Set();
@@ -157,7 +167,7 @@ console.log(`questions: ${total} (split-file questions with code: ${withCode}); 
 console.log(`legacy questions: ${legacyIds.length}, with a real-world code example: ${legacyIds.length - missing.length}`);
 if (process.argv.includes("--list-missing")) console.log("missing examples:\n" + missing.join("\n"));
 if (problems.length) { console.error(`\n${problems.length} problem(s):\n` + problems.map(p => " - " + p).join("\n")); process.exit(1); }
-console.log("Distinct documentation and reading links:", links.size);
+console.log("Distinct documentation links:", links.size, "architecture diagrams:", diagramCount);
 // Network checks are opt-in. Run only against reviewed local content, never untrusted pull requests.
 if (process.argv.includes("--check-links")) {
   let failures = 0;

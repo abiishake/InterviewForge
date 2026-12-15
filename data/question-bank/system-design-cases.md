@@ -15,6 +15,15 @@ Design a chat application such as WhatsApp or Slack.
 
 **Answer**
 
+**Architecture — Conversation delivery**
+
+```architecture
+Sender > Socket gateway > Chat service > Message log
+Message log > Fan-out queue > Recipient gateway > Device
+```
+
+**Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
+
 **Clarify first:** one-to-one and group chat, delivery and read receipts, history on several devices, maximum group size. Assume 10 million daily users sending 40 messages each.
 
 **Estimate:** 400 million messages a day is about 4,600 per second on average and roughly 15,000 at peak. At 200 bytes each, that is about 80 GB a day before replication and indexes. Connections are the harder number: 3 million concurrent sockets at 50,000 per server needs about 60 gateway servers.
@@ -84,6 +93,15 @@ END
 Design a social news feed.
 
 **Answer**
+
+**Architecture — Feed ranking**
+
+```architecture
+Author > Post store > Fan-out workers > Inbox index
+Inbox index > Visibility filter > Ranker > Reader
+```
+
+**Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
 **Clarify first:** following rather than mutual friends, newest first or ranked, media included, how fresh it must be. Assume 50 million daily users who open the feed 10 times a day, and 10 million new posts a day.
 
@@ -162,6 +180,15 @@ static class Feed
 Design a collaborative document editor such as Google Docs.
 
 **Answer**
+
+**Architecture — Collaborative editing**
+
+```architecture
+Editor > Session server > Operation log > Snapshot builder
+Operation log > Broadcast hub > Peer editors
+```
+
+**Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
 **Clarify first:** plain or rich text, number of people editing at once, offline editing, history, comments. Assume up to 50 simultaneous editors per document, with remote edits visible within 200 ms.
 
@@ -244,6 +271,15 @@ Design a payment ledger or digital wallet.
 
 **Answer**
 
+**Architecture — Ledger reconciliation**
+
+```architecture
+Payment command > Ledger service > Balanced journal
+Balanced journal > Projection worker > Balance view
+```
+
+**Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
+
 **Clarify first:** top up, transfer and withdraw, which currencies, external card processor or bank, audit rules. Correctness beats speed here. State that early.
 
 **Principles**
@@ -312,6 +348,15 @@ END
 Design a system that delivers webhooks to customers reliably.
 
 **Answer**
+
+**Architecture — Webhook operations**
+
+```architecture
+Domain transaction > Outbox > Delivery queue > HTTP worker
+HTTP worker > Attempt history > Retry scheduler > Delivery queue
+```
+
+**Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
 **Clarify first:** how many customers and events, how long to retry, whether order matters, whether customers can replay. Promise **at-least-once** delivery and say so in the documentation. Exactly once is not possible over HTTP, because a lost response looks the same as a lost request.
 
@@ -389,6 +434,15 @@ Design a distributed job scheduler.
 
 **Answer**
 
+**Architecture — Scheduler recovery**
+
+```architecture
+Schedule store > Due scan > Run queue > Worker
+Worker > Run history > Reconciler > Run queue
+```
+
+**Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
+
 **Clarify first:** one-off and recurring jobs, how precise the timing must be, job duration, what to do about missed runs. Assume 10 million scheduled jobs, 2,000 starting per second at peak, accurate to a few seconds.
 
 **First say whether to build it.** Hangfire, Quartz.NET, Azure Functions timers or Temporal cover most needs. Build only when scale, isolation between customers or workflow rules demand it.
@@ -459,6 +513,15 @@ CREATE PROCEDURE CompleteJob @Id INT, @Token BIGINT, @Next DATETIME2 AS
 Design a file storage and sync service such as Dropbox.
 
 **Answer**
+
+**Architecture — File synchronization**
+
+```architecture
+Client > Chunk upload > Object store
+Client > Manifest service > Revision store > Change stream
+```
+
+**Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
 **Clarify first:** file size limit, number of devices, sharing, version history, offline edits. Assume 50 million users with 10 GB each, which is 500 PB before deduplication. That rules out storing files in a database.
 
@@ -532,6 +595,15 @@ Design a video upload and streaming platform such as YouTube.
 
 **Answer**
 
+**Architecture — Video delivery**
+
+```architecture
+Upload > Source bucket > Transcode queue > Rendition store
+Rendition store > Manifest publisher > CDN > Player
+```
+
+**Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
+
 **Clarify first:** upload and playback only or also live, maximum length, devices, how soon a video must be available. Assume 100,000 uploads and 50 million views a day, with an average view of 5 minutes at 3 Mbps.
 
 **Estimate:** one view is 3 Mbps x 300 s / 8, about 110 MB. 50 million views is about 5.6 PB a day, or roughly 520 Gbps on average. Delivery cost dominates everything, so the **CDN** is the centre of the design.
@@ -588,6 +660,15 @@ Real-world example: an HLS master playlist, which is all the player needs to swi
 Design search autocomplete.
 
 **Answer**
+
+**Architecture — Search suggestions**
+
+```architecture
+Catalog > Change stream > Prefix index
+Query > Suggestion API > Prefix index > Ranked results
+```
+
+**Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
 **Clarify first:** suggestions from popular queries or from a catalogue, how many to show, personalised or not, languages. Assume 5 suggestions, under 100 ms, and 20 million searches a day.
 
@@ -668,6 +749,15 @@ Design a rate limiter shared by many API servers.
 
 **Answer**
 
+**Architecture — Quota enforcement**
+
+```architecture
+Client > Gateway > Quota check > Service
+Quota check > Atomic counter store > Expiry
+```
+
+**Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
+
 **Clarify first:** limit by user, API key or IP address, one limit or several, whether short bursts are allowed, and how exact it must be. Assume 50 servers, 100,000 requests per second, and no more than 2 ms of added latency.
 
 **Where it goes:** at the gateway, before expensive work. ASP.NET Core has rate limiting middleware, but it counts **per process**. With 50 servers, a limit of 100 could become 5,000.
@@ -735,6 +825,15 @@ return { allowed and 1 or 0, math.floor(tokens), retryAfter }
 Design the matching system of a ride-hailing app such as Uber.
 
 **Answer**
+
+**Architecture — Dispatch coordination**
+
+```architecture
+Driver updates > Location index > Candidate search
+Candidate search > Offer service > Assignment store > Rider
+```
+
+**Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
 **Clarify first:** focus on finding a driver, and leave pricing, payment and maps as separate services. Assume 1 million drivers online, each sending a location every 4 seconds, and 500 ride requests per second.
 
@@ -824,6 +923,15 @@ near, same
 Design a metrics and monitoring platform.
 
 **Answer**
+
+**Architecture — Telemetry aggregation**
+
+```architecture
+Applications > Collector > Partitioned log > Rollups
+Dashboard > Query service > Time-series store
+```
+
+**Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
 **Clarify first:** metrics only or also logs and traces, how long to keep data, how fast alerts must fire. Assume 10,000 servers, each sending 500 series every 10 seconds.
 

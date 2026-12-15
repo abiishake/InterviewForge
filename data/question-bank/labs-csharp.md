@@ -24,8 +24,6 @@ The first result is `[2,7,4]`. Apply the sign filter before the tail limit so re
 
 **Real-world example**
 
-Extract the last three positive deposits in arrival order. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where(n => n>0).TakeLast(3);
@@ -38,6 +36,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[3,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -72,8 +72,6 @@ The first result is `[[4,2],[2,-1],[7,4]]`. Chunks never overlap and the final a
 
 **Real-world example**
 
-Break a sensor log into adjacent pairs including a partial tail. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Chunk(2);
@@ -86,6 +84,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[[0,0],[3,5]]` |
 | `[]` | `[]` |
 | `[-5]` | `[[-5]]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -120,8 +120,6 @@ The first result is `[3]`. Capture zero-based positions before filtering because
 
 **Real-world example**
 
-Find the positions of negative corrections. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Select((v,i) => (v,i)).Where(p => p.v<0).Select(p => p.i);
@@ -134,6 +132,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[]` |
 | `[]` | `[]` |
 | `[-5]` | `[0]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -168,8 +168,6 @@ The first result is `[4,2,-1,7,4]`. Only the preceding value matters and a globa
 
 **Real-world example**
 
-Collapse consecutive duplicate readings but preserve later recurrences. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where((v,i) => i==0 ? true : v!=x[i-1]);
@@ -182,6 +180,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,3,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -216,8 +216,6 @@ The first result is `[7]`. Offsetting the right sequence by one creates consecut
 
 **Real-world example**
 
-Find readings exceeding the preceding observation. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Zip(x.Skip(1)).Where(p => p.Second>p.First).Select(p => p.Second);
@@ -230,6 +228,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[3,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -264,8 +264,6 @@ The first result is `[4,-2,0,-3,8,-3]`. Prepending supplies one predecessor per 
 
 **Real-world example**
 
-Return signed changes including the jump from a zero baseline. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Zip(x.Prepend(0),(v,prev) => (long)v-prev);
@@ -278,6 +276,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,0,3,2]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -312,8 +312,6 @@ The first result is `[4,2,2]`. The first negative reading ends the prefix even w
 
 **Real-world example**
 
-Keep the initial run before the first reversal into negative territory. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.TakeWhile(n => n>=0);
@@ -326,6 +324,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,0,3,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -360,8 +360,6 @@ The first result is `[2,2,-1,7,4]`. The boundary element survives SkipWhile so a
 
 **Real-world example**
 
-Discard the warmup through the first positive signal. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SkipWhile(n => n<=0).Skip(1);
@@ -374,6 +372,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[5]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -408,8 +408,6 @@ The first result is `[4,2,2,-1]`. The final two records are withheld regardless 
 
 **Real-world example**
 
-Exclude two unconfirmed entries at the end of a journal. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SkipLast(2);
@@ -422,6 +420,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,0]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -456,8 +456,6 @@ The first result is `[2,-1,4]`. An odd zero-based index corresponds to an even o
 
 **Real-world example**
 
-Keep every second sample starting with the second. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where((v,i) => i%2==1);
@@ -470,6 +468,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -504,8 +504,6 @@ The first result is `[-1,2,4]`. Remove repeated levels before filling the quota 
 
 **Real-world example**
 
-Report the three smallest distinct observed levels. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Distinct().Order().Take(3);
@@ -518,6 +516,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,3,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -552,8 +552,6 @@ The first result is `4`. Stable ordering resolves equal magnitudes by input posi
 
 **Real-world example**
 
-Select the runner-up magnitude while retaining the original sign. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.OrderByDescending(n => Math.Abs((long)n)).Skip(1).Cast<int?>().FirstOrDefault();
@@ -566,6 +564,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `3` |
 | `[]` | `null` |
 | `[-5]` | `null` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -600,8 +600,6 @@ The first result is `2`. Every distinct code accounts for one allowed occurrence
 
 **Real-world example**
 
-Count excess copies beyond the first occurrence of each code. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Length-x.Distinct().Count();
@@ -614,6 +612,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `1` |
 | `[]` | `0` |
 | `[-5]` | `0` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -648,8 +648,6 @@ The first result is `[2,4]`. CountBy builds one frequency per value and the fina
 
 **Real-world example**
 
-List repeated codes once in ascending order. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.CountBy(v => v).Where(p => p.Value>1).Select(p => p.Key).Order();
@@ -662,6 +660,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -696,8 +696,6 @@ The first result is `[4,6,8,7,14,18]`. Each output sums the inclusive prefix and
 
 **Real-world example**
 
-Show a running account balance after each adjustment. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Select((_,i) => x.Take(i+1).Sum(v => (long)v));
@@ -710,6 +708,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,0,3,8]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -744,8 +744,6 @@ The first result is `-448`. The multiplicative identity defines the empty case a
 
 **Real-world example**
 
-Compute the product of all nonzero signed factors. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where(n => n!=0).Aggregate(1L,(p,n) => checked(p*n));
@@ -758,6 +756,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `15` |
 | `[]` | `1` |
 | `[-5]` | `-5` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -792,8 +792,6 @@ The first result is `59`. Each step shifts prior decisions one place and puts th
 
 **Real-world example**
 
-Convert a stream of flags into a left-to-right binary mask. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Aggregate(0L,(m,n) => checked(m*2+(n>0?1:0)));
@@ -806,6 +804,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `3` |
 | `[]` | `0` |
 | `[-5]` | `0` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -840,8 +840,6 @@ The first result is `[{"sign":-1,"total":-1},{"sign":1,"total":19}]`. Grouping b
 
 **Real-world example**
 
-Split payments into refunds, free items and charges with totals. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.GroupBy(Math.Sign).OrderBy(g => g.Key).Select(g => new { sign=g.Key,total=g.Sum(n => (long)n) });
@@ -854,6 +852,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[{"sign":0,"total":0},{"sign":1,"total":8}]` |
 | `[]` | `[]` |
 | `[-5]` | `[{"sign":-1,"total":-5}]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -888,8 +888,6 @@ The first result is `[[4,7,4],[2,2,-1]]`. C# remainder follows the dividend sign
 
 **Real-world example**
 
-Allocate each reading to a nonnegative bucket modulo three. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.GroupBy(n => (n%3+3)%3).OrderBy(g => g.Key).Select(g => g.ToArray());
@@ -902,6 +900,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[[0,0,3],[5]]` |
 | `[]` | `[]` |
 | `[-5]` | `[[-5]]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -936,8 +936,6 @@ The first result is `[4,2]`. The equality test excludes both singletons and valu
 
 **Real-world example**
 
-Report only levels occurring exactly twice. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.GroupBy(v => v).Where(g => g.Count()==2).Select(g => g.Key);
@@ -950,6 +948,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -984,8 +984,6 @@ The first result is `[4,2,2,-1,7,4]`. The fallback contributes one element only 
 
 **Real-world example**
 
-Replace missing daily data with a single sentinel observation. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.DefaultIfEmpty(-99);
@@ -998,6 +996,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,0,3,5]` |
 | `[]` | `[-99]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1032,8 +1032,6 @@ The first result is `-1`. A from-end index counts back from the end and nullable
 
 **Real-world example**
 
-Read the third most recent observation without throwing. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Cast<int?>().ElementAtOrDefault(^3);
@@ -1046,6 +1044,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `0` |
 | `[]` | `null` |
 | `[-5]` | `null` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1080,8 +1080,6 @@ The first result is `[4]`. The predicate is never evaluated on empty input, but 
 
 **Real-world example**
 
-Find all maximal positive values with their input positions. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Index().Where(p => p.Item>0 && p.Item==x.Max()).Select(p => p.Index);
@@ -1094,6 +1092,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[3]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1128,8 +1128,6 @@ The first result is `[[0,5],[1,2]]`. Starting each inner search after the outer 
 
 **Real-world example**
 
-Generate all unordered pairs of positions with equal values. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SelectMany((v,i) => Enumerable.Range(i+1,x.Length-i-1).Where(j => x[j]==v).Select(j => new[]{i,j}));
@@ -1142,6 +1140,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[[0,1]]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1176,8 +1176,6 @@ The first result is `[2,2,2,4]`. There are length minus two complete windows and
 
 **Real-world example**
 
-Produce overlapping three-point medians. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = Enumerable.Range(0,Math.Max(0,x.Length-2)).Select(i => x.Skip(i).Take(3).Order().ElementAt(1));
@@ -1190,6 +1188,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,3]` |
 | `[]` | `[]` |
 | `[-5]` | `[]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1224,8 +1224,6 @@ The first result is `[-1,7]`. Set difference removes allowed values and also col
 
 **Real-world example**
 
-Find distinct active codes outside an allowed set. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Except(new[]{0,2,4}).Order();
@@ -1238,6 +1236,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[3,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1272,8 +1272,6 @@ The first result is `true`. The quantifier belongs on the required set because e
 
 **Real-world example**
 
-Check whether every mandatory checkpoint occurred. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = new[]{2,4}.All(x.Contains);
@@ -1286,6 +1284,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `false` |
 | `[]` | `false` |
 | `[-5]` | `false` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1320,8 +1320,6 @@ The first result is `[4,-99,2,-99,2,-99,-1,-99,7,-99,4]`. Only noninitial sample
 
 **Real-world example**
 
-Interleave a separator between adjacent samples without a trailing marker. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SelectMany((n,i) => i==0 ? new[]{n} : new[]{-99,n});
@@ -1334,6 +1332,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[0,-99,0,-99,3,-99,5]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1368,8 +1368,6 @@ The first result is `[7,4,2,-1,4,2]`. Reverse operates on the outer batch sequen
 
 **Real-world example**
 
-Reverse the order of two-item batches while preserving order within batches. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Chunk(2).Reverse().SelectMany(g => g);
@@ -1382,6 +1380,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `[3,5,0,0]` |
 | `[]` | `[]` |
 | `[-5]` | `[-5]` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1416,8 +1416,6 @@ The first result is `false`. Every adjacent pair must satisfy the order and zero
 
 **Real-world example**
 
-Detect whether a shipment history is nondecreasing. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Zip(x.Skip(1)).All(p => p.First<=p.Second);
@@ -1430,6 +1428,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[0,0,3,5]` | `true` |
 | `[]` | `true` |
 | `[-5]` | `true` |
+
+**Boundary check** — Run the query over a single-use iterator and count source reads. Materializing once can be useful if multiple consumers need the same snapshot.
 
 **Official documentation**
 
@@ -1468,8 +1468,6 @@ The first result is `["A1","B-3",""]`. The grouping comparer merges case variant
 
 **Real-world example**
 
-Preserve the first spelling of each case-insensitive label explicitly. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.GroupBy(s => s,StringComparer.OrdinalIgnoreCase).Select(g => g.First());
@@ -1482,6 +1480,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `["north","east"]` |
 | `[]` | `[]` |
 | `[" "]` | `[" "]` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1516,8 +1516,6 @@ The first result is `["","A1","A1","a1","B-3"]`. ThenBy preserves the primary wi
 
 **Real-world example**
 
-Order labels by width with ordinal tie breaking. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.OrderBy(s => s.Length).ThenBy(s => s,StringComparer.Ordinal);
@@ -1530,6 +1528,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `["east","NORTH","north"]` |
 | `[]` | `[]` |
 | `[" "]` | `[" "]` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1564,8 +1564,6 @@ The first result is `"B-3"`. MaxBy selects the first maximal string and returns 
 
 **Real-world example**
 
-Find the longest nonblank tag with a stable tie rule. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Where(s => !string.IsNullOrWhiteSpace(s)).MaxBy(s => s.Length);
@@ -1578,6 +1576,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `"north"` |
 | `[]` | `null` |
 | `[" "]` | `null` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1612,8 +1612,6 @@ The first result is `{"A":[0,4],"1":[0,1,4],"a":[1],"B":[2],"-":[2],"3":[2]}`. D
 
 **Real-world example**
 
-Build a reverse index from each character to its source rows. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.SelectMany((s,i) => s.Distinct().Select(c => (c,i))).GroupBy(p => p.c).ToDictionary(g => g.Key,g => g.Select(p => p.i).ToArray());
@@ -1626,6 +1624,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `{"n":[0],"o":[0],"r":[0],"t":[0,2],"h":[0],"N":[1],"O":[1],"R":[1],"T":[1],"H":[1],"e":[2],"a":[2],"s":[2]}` |
 | `[]` | `{}` |
 | `[" "]` | `{" ":[0]}` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1660,8 +1660,6 @@ The first result is `[1]`. Grouping preserves source order and the indexed recor
 
 **Real-world example**
 
-Retrieve the second appearance of a label ignoring case. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Index().GroupBy(p => p.Item,StringComparer.OrdinalIgnoreCase).Where(g => g.Count()>1).Select(g => g.ElementAt(1).Index);
@@ -1674,6 +1672,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `[1]` |
 | `[]` | `[]` |
 | `[" "]` | `[]` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1708,8 +1708,6 @@ The first result is `9`. Summing lengths avoids allocating a combined string and
 
 **Real-world example**
 
-Count all UTF-16 units across nonempty names without concatenation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Sum(s => (long)s.Length);
@@ -1722,6 +1720,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `14` |
 | `[]` | `0` |
 | `[" "]` | `1` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1756,8 +1756,6 @@ The first result is `["1","1","3","1"]`. The length guard protects the from-end 
 
 **Real-world example**
 
-Retain tags ending in a digit and return their numeric suffix characters. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Where(s => s.Length>0 && char.IsAsciiDigit(s[^1])).Select(s => s[^1]);
@@ -1770,6 +1768,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `[]` |
 | `[]` | `[]` |
 | `[" "]` | `[]` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1804,8 +1804,6 @@ The first result is `["A1","a1","A1"]`. An absent lookup key yields an empty seq
 
 **Real-world example**
 
-Build a label lookup that tolerates duplicate keys and missing groups. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.ToLookup(s => s.Length)[2].ToArray();
@@ -1818,6 +1816,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `[]` |
 | `[]` | `[]` |
 | `[" "]` | `[]` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1852,8 +1852,6 @@ The first result is `"A1 / a1 / B-3 / A1"`. Dropping blank entries before joinin
 
 **Real-world example**
 
-Remove blank labels and emit one delimited search field. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = string.Join(" / ",x.Where(s => !string.IsNullOrWhiteSpace(s)));
@@ -1866,6 +1864,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `"north / NORTH / east"` |
 | `[]` | `""` |
 | `[" "]` | `""` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1900,8 +1900,6 @@ The first result is `[{"code":"A1","known":true},{"code":"a1","known":true},{"co
 
 **Real-world example**
 
-Match catalog codes to display names while retaining unknown codes. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.GroupJoin(new[]{"A1","B2"},s => s,k => k,(s,g) => new { code=s,known=g.Any() },StringComparer.OrdinalIgnoreCase);
@@ -1914,6 +1912,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `["north","NORTH","east"]` | `[{"code":"north","known":false},{"code":"NORTH","known":false},{"code":"east","known":false}]` |
 | `[]` | `[]` |
 | `[" "]` | `[{"code":" ","known":false}]` |
+
+**Boundary check** — Test labels that differ only by case. An implicit comparer can turn a business rule about equivalence into a machine-dependent decision.
 
 **Official documentation**
 
@@ -1952,8 +1952,6 @@ The first result is `"42"`. A missing separator gives minus one and adding one t
 
 **Real-world example**
 
-Recover the final path segment after the last slash. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x[(x.LastIndexOf('/')+1)..].Trim();
@@ -1967,6 +1965,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"No separator"` |
 | `""` | `""` |
 | `"café"` | `"café"` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2001,8 +2001,6 @@ The first result is `["Order","AB/42"]`. The count limits the number of returned
 
 **Real-world example**
 
-Split a composite identifier at just the first dash. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.Split('-',2,StringSplitOptions.TrimEntries);
@@ -2016,6 +2014,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `["No separator"]` |
 | `""` | `[""]` |
 | `"café"` | `["café"]` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2050,8 +2050,6 @@ The first result is `["Order","AB/42"]`. Combining trimming with removal drops w
 
 **Real-world example**
 
-Normalize a hyphenated list while removing empty fields. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.Split('-',StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -2065,6 +2063,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `["No separator"]` |
 | `""` | `[]` |
 | `"café"` | `["café"]` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2099,8 +2099,6 @@ The first result is `"***********42  "`. Clamp the prefix length at zero so shor
 
 **Real-world example**
 
-Mask all but the final four UTF-16 units of a reference. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = new string('*',Math.Max(0,x.Length-4))+x[Math.Max(0,x.Length-4)..];
@@ -2114,6 +2112,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"********ator"` |
 | `""` | `""` |
 | `"café"` | `"café"` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2148,8 +2148,6 @@ The first result is `"  Order-"`. Padding handles short inputs while slicing sep
 
 **Real-world example**
 
-Make a fixed-width left-aligned label of exactly eight units. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.PadRight(8,'.')[..8];
@@ -2163,6 +2161,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"No separ"` |
 | `""` | `"........"` |
 | `"café"` | `"café...."` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2197,8 +2197,6 @@ The first result is `0`. Each successful substitution removes exactly two units 
 
 **Real-world example**
 
-Count nonoverlapping pairs of adjacent dashes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = (x.Length-x.Replace("--","").Length)/2;
@@ -2212,6 +2210,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `0` |
 | `""` | `0` |
 | `"café"` | `0` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2246,8 +2246,6 @@ The first result is `7`. A single search locates the earliest delimiter regardle
 
 **Real-world example**
 
-Find the first occurrence of any supported path delimiter. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.IndexOfAny(new[]{'-','/'});
@@ -2261,6 +2259,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `-1` |
 | `""` | `-1` |
 | `"café"` | `-1` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2295,8 +2295,6 @@ The first result is `"Order-AB/42"`. Trim consumes any run of the specified char
 
 **Real-world example**
 
-Strip only surrounding spaces and dashes without touching inner punctuation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.Trim(' ','-');
@@ -2310,6 +2308,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"No separator"` |
 | `""` | `""` |
 | `"café"` | `"café"` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2344,8 +2344,6 @@ The first result is `true`. Removing leading whitespace before an ordinal compar
 
 **Real-world example**
 
-Recognize a case-insensitive order prefix after indentation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.TrimStart().StartsWith("order-",StringComparison.OrdinalIgnoreCase);
@@ -2359,6 +2357,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `false` |
 | `""` | `false` |
 | `"café"` | `false` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2393,8 +2393,6 @@ The first result is `"  Order#-AB/42  "`. Integer division picks the lower midpo
 
 **Real-world example**
 
-Insert an audit marker at the midpoint of an ASCII identifier. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.Insert(x.Length/2,"#");
@@ -2408,6 +2406,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"No sep#arator"` |
 | `""` | `"#"` |
 | `"café"` | `"ca#fé"` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2442,8 +2442,6 @@ The first result is `"  Order-AB/4"`. Remove with one argument deletes everythin
 
 **Real-world example**
 
-Delete up to three trailing units safely. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.Remove(Math.Max(0,x.Length-3));
@@ -2457,6 +2455,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"No separa"` |
 | `""` | `""` |
 | `"café"` | `"c"` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2491,8 +2491,6 @@ The first result is `"42 "`. Bound the requested length by the remaining input s
 
 **Real-world example**
 
-Render a three-unit excerpt starting at the first digit. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.IndexOfAny("0123456789".ToCharArray()) is int i && i>=0 ? x.Substring(i,Math.Min(3,x.Length-i)) : "";
@@ -2506,6 +2504,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `""` |
 | `""` | `""` |
 | `"café"` | `""` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2540,8 +2540,6 @@ The first result is `"ORDER-AB/42"`. Invariant casing avoids environment-depende
 
 **Real-world example**
 
-Create a canonical uppercase identifier independent of machine culture. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = x.Trim().ToUpperInvariant();
@@ -2555,6 +2553,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"NO SEPARATOR"` |
 | `""` | `""` |
 | `"café"` | `"CAFÉ"` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2589,8 +2589,6 @@ The first result is `15`. The encoded byte count can exceed the string length be
 
 **Real-world example**
 
-Show the UTF-8 bytes required for an exported label. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = Encoding.UTF8.GetByteCount(x);
@@ -2604,6 +2602,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `12` |
 | `""` | `0` |
 | `"café"` | `5` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2639,8 +2639,6 @@ The first result is `"ICBPcmRlci1BQi80MiAg"`. UTF-8 first determines the bytes a
 
 **Real-world example**
 
-Encode a label for a Base64 transport field. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "  Order-AB/42  ";
 var result = Convert.ToBase64String(Encoding.UTF8.GetBytes(x));
@@ -2654,6 +2652,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"No separator"` | `"Tm8gc2VwYXJhdG9y"` |
 | `""` | `""` |
 | `"café"` | `"Y2Fmw6k="` |
+
+**Boundary check** — Include an empty string and leading whitespace. Trimming before a positional operation changes the offsets observed by callers.
 
 **Official documentation**
 
@@ -2693,8 +2693,6 @@ The first result is `2`. A valid surrogate pair contributes one scalar while com
 
 **Real-world example**
 
-Count Unicode scalar values without splitting surrogate pairs. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "é";
 var result = x.EnumerateRunes().Count();
@@ -2708,6 +2706,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"🎉Z"` | `2` |
 | `"👨‍👩‍👧"` | `5` |
 | `""` | `0` |
+
+**Boundary check** — Compare a precomposed accent with the same letter and a combining mark. UTF-16 length alone cannot measure user-visible characters.
 
 **Official documentation**
 
@@ -2742,8 +2742,6 @@ The first result is `"é"`. Text element boundaries preserve composed display u
 
 **Real-world example**
 
-Reverse text by grapheme cluster without separating accents. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "é";
 var result = String.Concat(StringInfo.ParseCombiningCharacters(x).Reverse().Select(i => StringInfo.GetNextTextElement(x,i)));
@@ -2757,6 +2755,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"🎉Z"` | `"Z🎉"` |
 | `"👨‍👩‍👧"` | `"👨‍👩‍👧"` |
 | `""` | `""` |
+
+**Boundary check** — Compare a precomposed accent with the same letter and a combining mark. UTF-16 length alone cannot measure user-visible characters.
 
 **Official documentation**
 
@@ -2791,8 +2791,6 @@ The first result is `["0065","0301"]`. The width specifies a minimum of four hex
 
 **Real-world example**
 
-Convert a label to a sequence of hexadecimal code points. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "é";
 var result = x.EnumerateRunes().Select(r => r.Value.ToString("X4")).ToArray();
@@ -2806,6 +2804,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"🎉Z"` | `["1F389","005A"]` |
 | `"👨‍👩‍👧"` | `["1F468","200D","1F469","200D","1F467"]` |
 | `""` | `[]` |
+
+**Boundary check** — Compare a precomposed accent with the same letter and a combining mark. UTF-16 length alone cannot measure user-visible characters.
 
 **Official documentation**
 
@@ -2840,8 +2840,6 @@ The first result is `false`. The basic multilingual plane ends at U+FFFF and hig
 
 **Real-world example**
 
-Locate a supplementary scalar before converting text to a legacy encoding. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "é";
 var result = x.EnumerateRunes().Any(r => !r.IsBmp);
@@ -2855,6 +2853,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"🎉Z"` | `true` |
 | `"👨‍👩‍👧"` | `true` |
 | `""` | `false` |
+
+**Boundary check** — Compare a precomposed accent with the same letter and a combining mark. UTF-16 length alone cannot measure user-visible characters.
 
 **Official documentation**
 
@@ -2889,8 +2889,6 @@ The first result is `"e"`. Decomposition exposes accents as separate scalars and
 
 **Real-world example**
 
-Strip nonspacing accent marks after canonical decomposition. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "é";
 var result = string.Concat(x.Normalize(NormalizationForm.FormD).EnumerateRunes().Where(r => Rune.GetUnicodeCategory(r)!=UnicodeCategory.NonSpacingMark));
@@ -2904,6 +2902,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"🎉Z"` | `"🎉Z"` |
 | `"👨‍👩‍👧"` | `"👨‍👩‍👧"` |
 | `""` | `""` |
+
+**Boundary check** — Compare a precomposed accent with the same letter and a combining mark. UTF-16 length alone cannot measure user-visible characters.
 
 **Official documentation**
 
@@ -2942,8 +2942,6 @@ The first result is `["A12","B034"]`. Both word boundaries matter because an oth
 
 **Real-world example**
 
-Extract complete alphanumeric ticket codes with one uppercase prefix. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Matches(x,@"\b[A-Z][0-9]+\b").Select(m => m.Value);
@@ -2957,6 +2955,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `[]` |
 | `""` | `[]` |
 | `"cat cat dog"` | `[]` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -2991,8 +2991,6 @@ The first result is `"A## B### X"`. Matching one ASCII digit at a time creates o
 
 **Real-world example**
 
-Redact every digit while preserving punctuation and field width. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Replace(x,@"[0-9]","#");
@@ -3006,6 +3004,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `"####-##-##"` |
 | `""` | `""` |
 | `"cat cat dog"` | `"cat cat dog"` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3040,8 +3040,6 @@ The first result is `"A12 B034 X"`. Capture groups preserve leading zeros and co
 
 **Real-world example**
 
-Swap the components of an ISO-shaped date without validating it. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Replace(x,@"\b([0-9]{4})-([0-9]{2})-([0-9]{2})\b","$3/$2/$1");
@@ -3055,6 +3053,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `"08/05/1999"` |
 | `""` | `""` |
 | `"cat cat dog"` | `"cat cat dog"` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3089,8 +3089,6 @@ The first result is `false`. The backreference requires the captured word to rec
 
 **Real-world example**
 
-Detect repeated adjacent words in a transcript. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.IsMatch(x,@"\b(\w+)\s+\1\b",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(250));
@@ -3104,6 +3102,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `false` |
 | `""` | `false` |
 | `"cat cat dog"` | `true` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3138,8 +3138,6 @@ The first result is `["A","12 B","034 X"]`. The two zero-width assertions identi
 
 **Real-world example**
 
-Split mixed identifiers where letters give way to digits. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Split(x,@"(?<=[A-Za-z])(?=[0-9])");
@@ -3153,6 +3151,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `["1999-05-08"]` |
 | `""` | `[""]` |
 | `"cat cat dog"` | `["cat cat dog"]` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3187,8 +3187,6 @@ The first result is `[[1,2],[5,3]]`. A greedy run spans contiguous digits and th
 
 **Real-world example**
 
-Return the location and length of each decimal run. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Matches(x,@"[0-9]+").Select(m => new[]{m.Index,m.Length});
@@ -3202,6 +3200,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `[[0,4],[5,2],[8,2]]` |
 | `""` | `[]` |
 | `"cat cat dog"` | `[]` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3236,8 +3236,6 @@ The first result is `"034"`. Right-to-left search starts at the end and an unsuc
 
 **Real-world example**
 
-Find the last number in a log without collecting every match. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Match(x,@"[0-9]+",RegexOptions.RightToLeft).Value;
@@ -3251,6 +3249,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `"08"` |
 | `""` | `""` |
 | `"cat cat dog"` | `""` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3285,8 +3285,6 @@ The first result is `"A12\\ B034\\ X"`. Escaping turns regular-expression metach
 
 **Real-world example**
 
-Treat punctuation in a user filter as literal search text. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Escape(x);
@@ -3300,6 +3298,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `"1999-05-08"` |
 | `""` | `""` |
 | `"cat cat dog"` | `"cat\\ cat\\ dog"` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3334,8 +3334,6 @@ The first result is `"A13 B35 X"`. A match evaluator computes a new value per oc
 
 **Real-world example**
 
-Replace numeric runs with their integer successors. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.Replace(x,@"[0-9]+",m => (BigInteger.Parse(m.Value)+1).ToString());
@@ -3349,6 +3347,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `"2000-6-9"` |
 | `""` | `""` |
 | `"cat cat dog"` | `"cat cat dog"` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3384,8 +3384,6 @@ The first result is `false`. Absolute anchors prevent a valid substring or a fin
 
 **Real-world example**
 
-Validate a whole field containing only uppercase letters and digits. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A12 B034 X";
 var result = Regex.IsMatch(x,@"\A[A-Z0-9]+\z");
@@ -3399,6 +3397,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"1999-05-08"` | `false` |
 | `""` | `false` |
 | `"cat cat dog"` | `false` |
+
+**Boundary check** — Try a long near-match ending in a disallowed character. Measure failure time and configure a match timeout for untrusted input.
 
 **Official documentation**
 
@@ -3437,8 +3437,6 @@ The first result is `"2024-03-29"`. Adding a calendar month clamps a nonexistent
 
 **Real-world example**
 
-Schedule the next monthly anniversary for a date near month end. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = DateTime.Parse(x).AddMonths(1).ToString("yyyy-MM-dd");
@@ -3451,6 +3449,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `"2023-02-28"` |
 | `"2021-01-01"` | `"2021-02-01"` |
 | `"2026-12-31"` | `"2027-01-31"` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3485,8 +3485,6 @@ The first result is `"10/01/2023"`. Zero-based month blocks locate the current q
 
 **Real-world example**
 
-Find the previous quarter opening date. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = new DateTime(DateTime.Parse(x).Year,((DateTime.Parse(x).Month-1)/3)*3+1,1).AddMonths(-3).ToString("d");
@@ -3499,6 +3497,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `"10/01/2022"` |
 | `"2021-01-01"` | `"10/01/2020"` |
 | `"2026-12-31"` | `"07/01/2026"` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3533,8 +3533,6 @@ The first result is `"2024-W09"`. The ISO week year can differ from the calendar
 
 **Real-world example**
 
-Build an ISO week key with the correct week year. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = $"{ISOWeek.GetYear(DateTime.Parse(x))}-W{ISOWeek.GetWeekOfYear(DateTime.Parse(x)):00}";
@@ -3547,6 +3545,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `"2023-W05"` |
 | `"2021-01-01"` | `"2020-W53"` |
 | `"2026-12-31"` | `"2026-W53"` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3582,8 +3582,6 @@ The first result is `"02/26/2024"`. Sunday has numeric value zero and rotating b
 
 **Real-world example**
 
-Get the Monday starting the current work week. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = DateTime.Parse(x).AddDays(-(((int)DateTime.Parse(x).DayOfWeek+6)%7)).ToString("d");
@@ -3596,6 +3594,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `"01/30/2023"` |
 | `"2021-01-01"` | `"12/28/2020"` |
 | `"2026-12-31"` | `"12/28/2026"` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3630,8 +3630,6 @@ The first result is `306`. Day-of-year subtraction incorporates leap day and exc
 
 **Real-world example**
 
-Count days remaining after a date in its calendar year. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = new DateTime(DateTime.Parse(x).Year,12,31).DayOfYear-DateTime.Parse(x).DayOfYear;
@@ -3644,6 +3642,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `334` |
 | `"2021-01-01"` | `364` |
 | `"2026-12-31"` | `0` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3678,8 +3678,6 @@ The first result is `"02/29/2024"`. Filtering the finite month by weekday before
 
 **Real-world example**
 
-Return the last business weekday of a month ignoring holidays. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = Enumerable.Range(1,DateTime.DaysInMonth(DateTime.Parse(x).Year,DateTime.Parse(x).Month)).Select(d => new DateTime(DateTime.Parse(x).Year,DateTime.Parse(x).Month,d)).Last(d => (int)d.DayOfWeek is >=1 and <=5).ToString("d");
@@ -3692,6 +3690,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `"01/31/2023"` |
 | `"2021-01-01"` | `"01/29/2021"` |
 | `"2026-12-31"` | `"12/31/2026"` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3726,8 +3726,6 @@ The first result is `738944`. The day number represents whole days since the beg
 
 **Real-world example**
 
-Turn an exact ISO date into a culture-neutral day number. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = DateOnly.ParseExact(x,"yyyy-MM-dd",CultureInfo.InvariantCulture).DayNumber;
@@ -3740,6 +3738,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `738550` |
 | `"2021-01-01"` | `737790` |
 | `"2026-12-31"` | `739980` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3775,8 +3775,6 @@ The first result is `["2028-02-29","2029-02-28"]`. Calculate each anniversary fr
 
 **Real-world example**
 
-Render an anniversary in a leap year and a common year. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "2024-02-29";
 var result = new[]{2028,2029}.Select(y => DateTime.Parse(x).AddYears(y-DateTime.Parse(x).Year).ToString("yyyy-MM-dd"));
@@ -3789,6 +3787,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `["2028-01-31","2029-01-31"]` |
 | `"2021-01-01"` | `["2028-01-01","2029-01-01"]` |
 | `"2026-12-31"` | `["2028-12-31","2029-12-31"]` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3823,8 +3823,6 @@ The first result is `2023`. Shifting dates back three months puts the fiscal bou
 
 **Real-world example**
 
-Derive a sortable fiscal year starting in April. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = DateTime.Parse(x).AddMonths(-3).Year;
@@ -3837,6 +3835,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `2022` |
 | `"2021-01-01"` | `2020` |
 | `"2026-12-31"` | `2026` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3871,8 +3871,6 @@ The first result is `4`. Walking back exactly Day positions visits the first day
 
 **Real-world example**
 
-Count occurrences of Friday before and including the supplied day of its month. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2024-02-29";
 var result = Enumerable.Range(0,DateTime.Parse(x).Day).Count(i => DateTime.Parse(x).AddDays(-i).DayOfWeek==DayOfWeek.Friday);
@@ -3885,6 +3883,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2023-01-31"` | `4` |
 | `"2021-01-01"` | `1` |
 | `"2026-12-31"` | `4` |
+
+**Boundary check** — Repeat the calculation at month end in leap and ordinary years. Reversing a month adjustment need not restore the original date.
 
 **Official documentation**
 
@@ -3923,8 +3923,6 @@ The first result is `1735671600`. Unix seconds represent an absolute instant and
 
 **Real-world example**
 
-Convert an event timestamp to whole Unix seconds before and after the epoch. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2025-01-01T00:30:00+05:30";
 var result = DateTimeOffset.Parse(x).ToUnixTimeSeconds();
@@ -3936,6 +3934,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2025-01-01T00:30:00+05:30"` | `1735671600` |
 | `"1970-01-01T00:00:00Z"` | `0` |
 | `"1969-12-31T23:59:59.900Z"` | `-1` |
+
+**Boundary check** — Check a timestamp on each side of midnight in two offsets. An identical instant can correspond to two different local calendar dates.
 
 **Official documentation**
 
@@ -3970,8 +3970,6 @@ The first result is `"2025-01-01T00:30:00.0000000+05:30"`. Offset conversion cha
 
 **Real-world example**
 
-Display one event at a fixed half-hour offset without changing its instant. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2025-01-01T00:30:00+05:30";
 var result = DateTimeOffset.Parse(x).ToOffset(TimeSpan.FromMinutes(330)).ToString("O");
@@ -3983,6 +3981,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2025-01-01T00:30:00+05:30"` | `"2025-01-01T00:30:00.0000000+05:30"` |
 | `"1970-01-01T00:00:00Z"` | `"1970-01-01T05:30:00.0000000+05:30"` |
 | `"1969-12-31T23:59:59.900Z"` | `"1970-01-01T05:29:59.9000000+05:30"` |
+
+**Boundary check** — Check a timestamp on each side of midnight in two offsets. An identical instant can correspond to two different local calendar dates.
 
 **Official documentation**
 
@@ -4017,8 +4017,6 @@ The first result is `true`. Compare dates only after selecting the two intended 
 
 **Real-world example**
 
-Detect an instant crossing a UTC day boundary relative to its recorded date. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2025-01-01T00:30:00+05:30";
 var result = DateTimeOffset.Parse(x).Date!=DateTimeOffset.Parse(x).UtcDateTime.Date;
@@ -4030,6 +4028,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2025-01-01T00:30:00+05:30"` | `true` |
 | `"1970-01-01T00:00:00Z"` | `false` |
 | `"1969-12-31T23:59:59.900Z"` | `false` |
+
+**Boundary check** — Check a timestamp on each side of midnight in two offsets. An identical instant can correspond to two different local calendar dates.
 
 **Official documentation**
 
@@ -4064,8 +4064,6 @@ The first result is `330`. TotalMinutes includes the hour component whereas the 
 
 **Real-world example**
 
-Measure the recorded zone displacement in signed minutes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2025-01-01T00:30:00+05:30";
 var result = (int)DateTimeOffset.Parse(x).Offset.TotalMinutes;
@@ -4077,6 +4075,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2025-01-01T00:30:00+05:30"` | `330` |
 | `"1970-01-01T00:00:00Z"` | `0` |
 | `"1969-12-31T23:59:59.900Z"` | `0` |
+
+**Boundary check** — Check a timestamp on each side of midnight in two offsets. An identical instant can correspond to two different local calendar dates.
 
 **Official documentation**
 
@@ -4111,8 +4111,6 @@ The first result is `17356716000000000`. Subtracting offset-aware timestamps yie
 
 **Real-world example**
 
-Compute the exact tick distance from the Unix origin. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "2025-01-01T00:30:00+05:30";
 var result = (DateTimeOffset.Parse(x)-DateTimeOffset.UnixEpoch).Ticks;
@@ -4124,6 +4122,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"2025-01-01T00:30:00+05:30"` | `17356716000000000` |
 | `"1970-01-01T00:00:00Z"` | `0` |
 | `"1969-12-31T23:59:59.900Z"` | `-1000000` |
+
+**Boundary check** — Check a timestamp on each side of midnight in two offsets. An identical instant can correspond to two different local calendar dates.
 
 **Official documentation**
 
@@ -4162,8 +4162,6 @@ The first result is `0`. Clearing the lowest three bits moves negative inputs to
 
 **Real-world example**
 
-Round an integer down to the nearest multiple of eight. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = x & -8;
@@ -4179,6 +4177,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `24` |
 | `-9` | `-16` |
 | `-2147483648` | `-2147483648` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4213,8 +4213,6 @@ The first result is `0`. Adding one less than the page size accounts for a parti
 
 **Real-world example**
 
-Divide records into pages of ten rounding up nonnegative counts. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = (Math.Max(0L,x)+9)/10;
@@ -4230,6 +4228,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `4` |
 | `-9` | `0` |
 | `-2147483648` | `0` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4264,8 +4264,6 @@ The first result is `0`. The lower and upper bounds are inclusive and values ins
 
 **Real-world example**
 
-Clamp a signed adjustment to a two-sided tolerance. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = Math.Clamp(x,-5,12);
@@ -4281,6 +4279,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `12` |
 | `-9` | `-5` |
 | `-2147483648` | `-5` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4315,8 +4315,6 @@ The first result is `0`. Decimal division preserves the midpoint and the explici
 
 **Real-world example**
 
-Find the nearest multiple of ten with ties away from zero. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = Math.Round(x/10m,MidpointRounding.AwayFromZero)*10;
@@ -4332,6 +4330,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `30` |
 | `-9` | `-10` |
 | `-2147483648` | `-2147483650` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4366,8 +4366,6 @@ The first result is `[0,0]`. The quotient truncates toward zero and the remainde
 
 **Real-world example**
 
-Split seconds into signed whole minutes and a remainder. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = 0;
 var result = new[]{Math.DivRem(x,60,out int rem),rem};
@@ -4383,6 +4381,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `[0,31]` |
 | `-9` | `[0,-9]` |
 | `-2147483648` | `[-35791394,-8]` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4417,8 +4417,6 @@ The first result is `0`. Widening first creates space for the positive counterpa
 
 **Real-world example**
 
-Compute a safe absolute magnitude including the smallest signed integer. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = Math.Abs((long)x);
@@ -4434,6 +4432,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `31` |
 | `-9` | `9` |
 | `-2147483648` | `2147483648` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4468,8 +4468,6 @@ The first result is `true`. The guard excludes negatives and squaring the trunca
 
 **Real-world example**
 
-Test whether a nonnegative reading is a perfect square. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = x>=0 && (long)Math.Sqrt(x)*(long)Math.Sqrt(x)==x;
@@ -4485,6 +4483,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `false` |
 | `-9` | `false` |
 | `-2147483648` | `false` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4519,8 +4519,6 @@ The first result is `2`. Setting the low bit chooses the adjacent odd value at o
 
 **Real-world example**
 
-Find the next even integer strictly greater than a reading. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = ((long)x | 1)+1;
@@ -4536,6 +4534,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `32` |
 | `-9` | `-8` |
 | `-2147483648` | `-2147483646` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4570,8 +4570,6 @@ The first result is `0`. A widened product of consecutive integers is even and t
 
 **Real-world example**
 
-Compute a triangular total without iterating over each row. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = x<0 ? 0L : x*(x+1L)/2;
@@ -4587,6 +4585,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `496` |
 | `-9` | `0` |
 | `-2147483648` | `0` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4621,8 +4621,6 @@ The first result is `0`. The first remainder may be negative and the second wrap
 
 **Real-world example**
 
-Normalize a circular dial position to the interval zero through eleven. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = ((x%12)+12)%12;
@@ -4638,6 +4636,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `31` | `7` |
 | `-9` | `3` |
 | `-2147483648` | `4` |
+
+**Boundary check** — Run the arithmetic near both signed limits. Check intermediate types because widening the final result cannot repair earlier overflow.
 
 **Official documentation**
 
@@ -4676,8 +4676,6 @@ The first result is `0`. The population count measures set positions independent
 
 **Real-world example**
 
-Count enabled feature switches in a flag mask. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BitOperations.PopCount((uint)x);
@@ -4692,6 +4690,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `4` |
 | `128` | `1` |
 | `255` | `8` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -4726,8 +4726,6 @@ The first result is `32`. Trailing zeros count positions before the first set bi
 
 **Real-world example**
 
-Locate the lowest enabled bit with a defined empty-mask result. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BitOperations.TrailingZeroCount((uint)x);
@@ -4742,6 +4740,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `0` |
 | `128` | `7` |
 | `255` | `0` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -4776,8 +4776,6 @@ The first result is `1`. Subtracting unused high bits yields the significant len
 
 **Real-world example**
 
-Find the shortest positive bit width for displaying an unsigned value. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = Math.Max(1,32-BitOperations.LeadingZeroCount((uint)x));
@@ -4792,6 +4790,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `4` |
 | `128` | `8` |
 | `255` | `8` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -4826,8 +4826,6 @@ The first result is `0`. Already aligned capacities are retained and zero is a s
 
 **Real-world example**
 
-Round buffer capacity to the smallest covering power of two. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BitOperations.RoundUpToPowerOf2((uint)x);
@@ -4842,6 +4840,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `16` |
 | `128` | `128` |
 | `255` | `256` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -4876,8 +4876,6 @@ The first result is `false`. Only positive powers of two have one set bit and th
 
 **Real-world example**
 
-Check whether exactly one channel is selected. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BitOperations.IsPow2(x);
@@ -4892,6 +4890,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `false` |
 | `128` | `true` |
 | `255` | `false` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -4926,8 +4926,6 @@ The first result is `0`. A rotation retains the bit shifted out of the low end a
 
 **Real-world example**
 
-Move the low bit into the top position of a 32-bit register. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BitOperations.RotateRight((uint)x,1);
@@ -4942,6 +4940,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `2147483655` |
 | `128` | `64` |
 | `255` | `2147483775` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -4976,8 +4976,6 @@ The first result is `[]`. Each candidate mask isolates one position and the asce
 
 **Real-world example**
 
-Enumerate enabled positions in an eight-bit permission display. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = 0;
 var result = Enumerable.Range(0,8).Where(i => (x & (1<<i))!=0);
@@ -4992,6 +4990,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `[0,1,2,3]` |
 | `128` | `[7]` |
 | `255` | `[0,1,2,3,4,5,6,7]` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -5026,8 +5026,6 @@ The first result is `0`. Subtracting one flips the lowest set bit and the traili
 
 **Real-world example**
 
-Clear just the lowest active flag. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = x & (x-1);
@@ -5042,6 +5040,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `14` |
 | `128` | `0` |
 | `255` | `254` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -5076,8 +5076,6 @@ The first result is `4`. Exclusive OR sets precisely the positions where the two
 
 **Real-world example**
 
-Count bit changes needed to turn one status byte into 85. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BitOperations.PopCount((uint)(x^85));
@@ -5092,6 +5090,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `4` |
 | `128` | `5` |
 | `255` | `4` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -5126,8 +5126,6 @@ The first result is `0`. Reversing four bytes relocates the least significant by
 
 **Real-world example**
 
-Reverse byte order for a 32-bit numeric field. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = BinaryPrimitives.ReverseEndianness((uint)x);
@@ -5142,6 +5140,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `15` | `251658240` |
 | `128` | `2147483648` |
 | `255` | `4278190080` |
+
+**Boundary check** — Inspect the highest bit of a negative value. Arithmetic right shift extends the sign while logical right shift inserts zeros.
 
 **Official documentation**
 
@@ -5181,8 +5181,6 @@ The first result is `66051`. A network integer starts with its most significant 
 
 **Real-world example**
 
-Decode a signed network-order integer from four hex bytes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "00010203";
 var result = BinaryPrimitives.ReadInt32BigEndian(Convert.FromHexString(x));
@@ -5195,6 +5193,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"FF00AA55"` | `-16733611` |
 | `"7FFFFFFF"` | `2147483647` |
 | `"80000000"` | `-2147483648` |
+
+**Boundary check** — Compare a known byte pattern with a reversed copy. Encoding and decoding with the same incorrect byte order can conceal a protocol bug.
 
 **Official documentation**
 
@@ -5230,8 +5230,6 @@ The first result is `256`. The first byte contributes the low eight bits while t
 
 **Real-world example**
 
-Interpret the first two bytes as a little-endian unsigned length. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "00010203";
 var result = BinaryPrimitives.ReadUInt16LittleEndian(Convert.FromHexString(x));
@@ -5244,6 +5242,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"FF00AA55"` | `255` |
 | `"7FFFFFFF"` | `65407` |
 | `"80000000"` | `128` |
+
+**Boundary check** — Compare a known byte pattern with a reversed copy. Encoding and decoding with the same incorrect byte order can conceal a protocol bug.
 
 **Official documentation**
 
@@ -5279,8 +5279,6 @@ The first result is `"00:01:02:03"`. BitConverter preserves byte order and gives
 
 **Real-world example**
 
-Build a colon-separated hardware address fragment. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "00010203";
 var result = BitConverter.ToString(Convert.FromHexString(x)).Replace('-',':');
@@ -5293,6 +5291,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"FF00AA55"` | `"FF:00:AA:55"` |
 | `"7FFFFFFF"` | `"7F:FF:FF:FF"` |
 | `"80000000"` | `"80:00:00:00"` |
+
+**Boundary check** — Compare a known byte pattern with a reversed copy. Encoding and decoding with the same incorrect byte order can conceal a protocol bug.
 
 **Official documentation**
 
@@ -5327,8 +5327,6 @@ The first result is `0`. Each byte toggles the corresponding accumulator bits an
 
 **Real-world example**
 
-Compute an XOR check byte over a packet. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "00010203";
 var result = Convert.FromHexString(x).Aggregate(0,(a,b) => a^b);
@@ -5341,6 +5339,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"FF00AA55"` | `0` |
 | `"7FFFFFFF"` | `128` |
 | `"80000000"` | `128` |
+
+**Boundary check** — Compare a known byte pattern with a reversed copy. Encoding and decoding with the same incorrect byte order can conceal a protocol bug.
 
 **Official documentation**
 
@@ -5375,8 +5375,6 @@ The first result is `[0,0]`. Right shift extracts the high nibble while a four-b
 
 **Real-world example**
 
-Split a packet header into two four-bit fields. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "00010203";
 var result = new[]{Convert.FromHexString(x)[0]>>4,Convert.FromHexString(x)[0]&15};
@@ -5389,6 +5387,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"FF00AA55"` | `[15,15]` |
 | `"7FFFFFFF"` | `[7,15]` |
 | `"80000000"` | `[8,0]` |
+
+**Boundary check** — Compare a known byte pattern with a reversed copy. Encoding and decoding with the same incorrect byte order can conceal a protocol bug.
 
 **Official documentation**
 
@@ -5427,8 +5427,6 @@ The first result is `12.34`. At an exact midpoint the retained hundredths digit 
 
 **Real-world example**
 
-Round a unit price to cents using the even-neighbor rule. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "12.345";
 var result = decimal.Round(decimal.Parse(x),2,MidpointRounding.ToEven);
@@ -5442,6 +5440,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"-1.225"` | `-1.22` |
 | `"0"` | `0` |
 | `"1234.00"` | `1234.0` |
+
+**Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 
 **Official documentation**
 
@@ -5476,8 +5476,6 @@ The first result is `0.345`. Truncation discards digits toward zero and leaves t
 
 **Real-world example**
 
-Find the signed fractional part of a monetary amount. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "12.345";
 var result = decimal.Parse(x)-decimal.Truncate(decimal.Parse(x));
@@ -5491,6 +5489,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"-1.225"` | `-0.225` |
 | `"0"` | `0` |
 | `"1234.00"` | `0.0` |
+
+**Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 
 **Official documentation**
 
@@ -5525,8 +5525,6 @@ The first result is `3`. The scale counts decimal places in the representation e
 
 **Real-world example**
 
-Determine the stored decimal scale including trailing zeros. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "12.345";
 var result = decimal.Parse(x).Scale;
@@ -5540,6 +5538,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"-1.225"` | `3` |
 | `"0"` | `0` |
 | `"1234.00"` | `2` |
+
+**Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 
 **Official documentation**
 
@@ -5574,8 +5574,6 @@ The first result is `1235`. Ceiling moves toward positive infinity so a negative
 
 **Real-world example**
 
-Compute a whole-cent ceiling for amounts with fractional cents. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "12.345";
 var result = decimal.Ceiling(decimal.Parse(x)*100m);
@@ -5589,6 +5587,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"-1.225"` | `-122` |
 | `"0"` | `0` |
 | `"1234.00"` | `123400` |
+
+**Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 
 **Official documentation**
 
@@ -5623,8 +5623,6 @@ The first result is `"12.35"`. The three sections specify positive, negative and
 
 **Real-world example**
 
-Format a signed ledger entry with parentheses for credits. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "12.345";
 var result = decimal.Parse(x).ToString("#,##0.00;(#,##0.00);'zero'",CultureInfo.InvariantCulture);
@@ -5638,6 +5636,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"-1.225"` | `"(1.23)"` |
 | `"0"` | `"zero"` |
 | `"1234.00"` | `"1,234.00"` |
+
+**Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 
 **Official documentation**
 
@@ -5676,8 +5676,6 @@ The first result is `"Number"`. TryGetProperty separates a missing key from an e
 
 **Real-world example**
 
-Distinguish a numeric identifier from a quoted identifier without coercion. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).TryGetProperty("id",out var id) ? id.ValueKind.ToString() : "absent";
@@ -5690,6 +5688,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"{\"id\":null}"` | `"Null"` |
 | `"{\"id\":\"09\",\"tags\":[]}"` | `"String"` |
 | `"{}"` | `"absent"` |
+
+**Boundary check** — Compare a missing property with an explicit JSON null. Test the value kind before using a typed accessor.
 
 **Official documentation**
 
@@ -5725,8 +5725,6 @@ The first result is `2`. Enumerating the object yields immediate property entrie
 
 **Real-world example**
 
-Count the number of top-level properties in a JSON object. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).EnumerateObject().Count();
@@ -5739,6 +5737,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"{\"id\":null}"` | `1` |
 | `"{\"id\":\"09\",\"tags\":[]}"` | `2` |
 | `"{}"` | `0` |
+
+**Boundary check** — Compare a missing property with an explicit JSON null. Test the value kind before using a typed accessor.
 
 **Official documentation**
 
@@ -5774,8 +5774,6 @@ The first result is `2`. Checking the token kind prevents calling an array acces
 
 **Real-world example**
 
-Read an optional JSON array length without treating absence as an empty array. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).TryGetProperty("tags",out var tags) && tags.ValueKind==JsonValueKind.Array ? tags.GetArrayLength() : -1;
@@ -5788,6 +5786,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"{\"id\":null}"` | `-1` |
 | `"{\"id\":\"09\",\"tags\":[]}"` | `0` |
 | `"{}"` | `-1` |
+
+**Boundary check** — Compare a missing property with an explicit JSON null. Test the value kind before using a typed accessor.
 
 **Official documentation**
 
@@ -5823,8 +5823,6 @@ The first result is `[]`. Only properties present in the payload are visited and
 
 **Real-world example**
 
-Collect property names whose JSON values are explicitly null. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).EnumerateObject().Where(p => p.Value.ValueKind==JsonValueKind.Null).Select(p => p.Name);
@@ -5837,6 +5835,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"{\"id\":null}"` | `["id"]` |
 | `"{\"id\":\"09\",\"tags\":[]}"` | `[]` |
 | `"{}"` | `[]` |
+
+**Boundary check** — Compare a missing property with an explicit JSON null. Test the value kind before using a typed accessor.
 
 **Official documentation**
 
@@ -5872,8 +5872,6 @@ The first result is `{"id":"7","tags":"[\"x\",\"y\"]"}`. Raw text preserves quot
 
 **Real-world example**
 
-Extract the raw JSON representation of each field for a patch preview. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).EnumerateObject().ToDictionary(p => p.Name,p => p.Value.GetRawText());
@@ -5886,6 +5884,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"{\"id\":null}"` | `{"id":"null"}` |
 | `"{\"id\":\"09\",\"tags\":[]}"` | `{"id":"\"09\"","tags":"[]"}` |
 | `"{}"` | `{}` |
+
+**Boundary check** — Compare a missing property with an explicit JSON null. Test the value kind before using a typed accessor.
 
 **Official documentation**
 
@@ -5925,8 +5925,6 @@ The first result is `["A","B"]`. Elements limits traversal to one level so entri
 
 **Real-world example**
 
-Select only direct child item values in a catalog. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = XElement.Parse(x).Elements("item").Select(e => e.Value);
@@ -5938,6 +5936,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `["A","B"]` |
 | `"<r><group><item id='2'>C</item></group></r>"` | `[]` |
 | `"<r/>"` | `[]` |
+
+**Boundary check** — Add a default namespace to the input. Matching by local text alone can merge elements from unrelated vocabularies.
 
 **Official documentation**
 
@@ -5972,8 +5972,6 @@ The first result is `[1,-1]`. A nullable attribute conversion handles missing at
 
 **Real-world example**
 
-Read all descendant item identifiers with a default for absent attributes. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = XElement.Parse(x).Descendants("item").Select(e => (int?)e.Attribute("id") ?? -1);
@@ -5985,6 +5983,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `[1,-1]` |
 | `"<r><group><item id='2'>C</item></group></r>"` | `[2]` |
 | `"<r/>"` | `[]` |
+
+**Boundary check** — Add a default namespace to the input. Matching by local text alone can merge elements from unrelated vocabularies.
 
 **Official documentation**
 
@@ -6019,8 +6019,6 @@ The first result is `"r/item/item"`. DescendantsAndSelf includes the root and en
 
 **Real-world example**
 
-Produce a flattened breadcrumb of element names in document order. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = string.Join("/",XElement.Parse(x).DescendantsAndSelf().Select(e => e.Name.LocalName));
@@ -6032,6 +6030,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `"r/item/item"` |
 | `"<r><group><item id='2'>C</item></group></r>"` | `"r/group/item"` |
 | `"<r/>"` | `"r"` |
+
+**Boundary check** — Add a default namespace to the input. Matching by local text alone can merge elements from unrelated vocabularies.
 
 **Official documentation**
 
@@ -6066,8 +6066,6 @@ The first result is `2`. Text and attributes do not create child elements so a t
 
 **Real-world example**
 
-Count terminal elements in a document tree. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = XElement.Parse(x).DescendantsAndSelf().Count(e => !e.HasElements);
@@ -6079,6 +6077,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `2` |
 | `"<r><group><item id='2'>C</item></group></r>"` | `1` |
 | `"<r/>"` | `1` |
+
+**Boundary check** — Add a default namespace to the input. Matching by local text alone can merge elements from unrelated vocabularies.
 
 **Official documentation**
 
@@ -6113,8 +6113,6 @@ The first result is `["r","r"]`. Descendant selection guarantees a parent within
 
 **Real-world example**
 
-List the parent element of each nested item. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = XElement.Parse(x).Descendants("item").Select(e => e.Parent!.Name.LocalName);
@@ -6126,6 +6124,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `["r","r"]` |
 | `"<r><group><item id='2'>C</item></group></r>"` | `["group"]` |
 | `"<r/>"` | `[]` |
+
+**Boundary check** — Add a default namespace to the input. Matching by local text alone can merge elements from unrelated vocabularies.
 
 **Official documentation**
 
@@ -6164,8 +6164,6 @@ The first result is `"https://example.com"`. For these credential-free HTTP addr
 
 **Real-world example**
 
-Derive a normalized origin without a path or fragment. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(x).GetLeftPart(UriPartial.Authority);
@@ -6177,6 +6175,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"https://example.com"` |
 | `"http://localhost:8080/"` | `"http://localhost:8080"` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `"https://example.com"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6211,8 +6211,6 @@ The first result is `["/","a%20b/","c"]`. Segments operates on the escaped path 
 
 **Real-world example**
 
-Read path segments without splitting the query string. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(x).Segments;
@@ -6224,6 +6222,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `["/","a%20b/","c"]` |
 | `"http://localhost:8080/"` | `["/"]` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `["/","files/","a.tar.gz"]` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6258,8 +6258,6 @@ The first result is `false`. The comparison uses the scheme default so an explic
 
 **Real-world example**
 
-Detect whether an address uses a nonstandard port. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = !new Uri(x).IsDefaultPort;
@@ -6271,6 +6269,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `false` |
 | `"http://localhost:8080/"` | `true` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `false` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6305,8 +6305,6 @@ The first result is `""`. Extract the escaped path first because query text can 
 
 **Real-world example**
 
-Determine an extension without including URL parameters. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = Path.GetExtension(new Uri(x).AbsolutePath);
@@ -6318,6 +6316,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `""` |
 | `"http://localhost:8080/"` | `""` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `".gz"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6352,8 +6352,6 @@ The first result is `"https://example.com/a%20b/next.json"`. Relative resolution
 
 **Real-world example**
 
-Resolve a sibling resource relative to a document address. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(new Uri(x),"next.json").AbsoluteUri;
@@ -6365,6 +6363,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"https://example.com/a%20b/next.json"` |
 | `"http://localhost:8080/"` | `"http://localhost:8080/next.json"` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `"https://example.com/files/next.json"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6399,8 +6399,6 @@ The first result is `"https%3A%2F%2FExample.COM%3A443%2Fa%2520b%2Fc%3Fq%3D1%23to
 
 **Real-world example**
 
-Create a query-safe representation of an entire return URL. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = Uri.EscapeDataString(x);
@@ -6412,6 +6410,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"https%3A%2F%2FExample.COM%3A443%2Fa%2520b%2Fc%3Fq%3D1%23top"` |
 | `"http://localhost:8080/"` | `"http%3A%2F%2Flocalhost%3A8080%2F"` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `"https%3A%2F%2Fexample.com%2Ffiles%2Fa.tar.gz%3Fv%3D2"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6446,8 +6446,6 @@ The first result is `"/a b/c"`. Separate the components before unescaping becaus
 
 **Real-world example**
 
-Decode the human-readable path without decoding the authority. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = Uri.UnescapeDataString(new Uri(x).AbsolutePath);
@@ -6459,6 +6457,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"/a b/c"` |
 | `"http://localhost:8080/"` | `"/"` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `"/files/a.tar.gz"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6493,8 +6493,6 @@ The first result is `443`. The URI parser supplies a known default for the schem
 
 **Real-world example**
 
-Read the effective port even when omitted in the input. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(x).Port;
@@ -6506,6 +6504,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `443` |
 | `"http://localhost:8080/"` | `8080` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `443` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6540,8 +6540,6 @@ The first result is `"https://example.com/a%20b/c?q=1"`. Changing the fragment t
 
 **Real-world example**
 
-Build a copy of an address with its fragment removed. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new UriBuilder(x){Fragment=""}.Uri.AbsoluteUri;
@@ -6553,6 +6551,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"https://example.com/a%20b/c?q=1"` |
 | `"http://localhost:8080/"` | `"http://localhost:8080/"` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `"https://example.com/files/a.tar.gz?v=2"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6587,8 +6587,6 @@ The first result is `"example.com"`. IdnHost exposes the host in a form usable f
 
 **Real-world example**
 
-Choose the DNS host label without credentials or port. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(x).IdnHost;
@@ -6600,6 +6598,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"example.com"` |
 | `"http://localhost:8080/"` | `"localhost"` |
 | `"https://example.com/files/a.tar.gz?v=2"` | `"example.com"` |
+
+**Boundary check** — Resolve a relative segment against base addresses with and without a trailing slash. The final path component can be replaced during resolution.
 
 **Official documentation**
 
@@ -6638,8 +6638,6 @@ The first result is `"archive.tar.bak"`. Changing the extension replaces only th
 
 **Real-world example**
 
-Swap the final suffix for a backup extension. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "archive.tar.gz";
 var result = Path.ChangeExtension(x,"bak");
@@ -6654,6 +6652,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `".config"` | `".bak"` |
 | `"logs/2026/sample.csv"` | `"logs/2026/sample.bak"` |
 | `"logs/"` | `"logs/.bak"` |
+
+**Boundary check** — Try rooted and relative segments using the target operating system. Joining strings does not establish that the result stays inside a chosen folder.
 
 **Official documentation**
 
@@ -6688,8 +6688,6 @@ The first result is `"archive.tar"`. The directory portion is removed before the
 
 **Real-world example**
 
-Get the basename without the final file type. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "archive.tar.gz";
 var result = Path.GetFileNameWithoutExtension(x);
@@ -6704,6 +6702,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `".config"` | `""` |
 | `"logs/2026/sample.csv"` | `"sample"` |
 | `"logs/"` | `""` |
+
+**Boundary check** — Try rooted and relative segments using the target operating system. Joining strings does not establish that the result stays inside a chosen folder.
 
 **Official documentation**
 
@@ -6738,8 +6738,6 @@ The first result is `false`. The final character determines this lexical test an
 
 **Real-world example**
 
-Detect directory separators at the end of an input path. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "archive.tar.gz";
 var result = Path.EndsInDirectorySeparator(x);
@@ -6754,6 +6752,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `".config"` | `false` |
 | `"logs/2026/sample.csv"` | `false` |
 | `"logs/"` | `true` |
+
+**Boundary check** — Try rooted and relative segments using the target operating system. Joining strings does not establish that the result stays inside a chosen folder.
 
 **Official documentation**
 
@@ -6788,8 +6788,6 @@ The first result is `""`. The directory portion excludes the filename and normal
 
 **Real-world example**
 
-Extract the parent directory portion of a relative import path. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "archive.tar.gz";
 var result = Path.GetDirectoryName(x)?.Replace('\\','/');
@@ -6804,6 +6802,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `".config"` | `""` |
 | `"logs/2026/sample.csv"` | `"logs/2026"` |
 | `"logs/"` | `"logs"` |
+
+**Boundary check** — Try rooted and relative segments using the target operating system. Joining strings does not establish that the result stays inside a chosen folder.
 
 **Official documentation**
 
@@ -6838,8 +6838,6 @@ The first result is `true`. The check searches the last path component for a dot
 
 **Real-world example**
 
-Decide whether an extension is present even for dot-prefixed files. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "archive.tar.gz";
 var result = Path.HasExtension(x);
@@ -6854,6 +6852,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `".config"` | `true` |
 | `"logs/2026/sample.csv"` | `true` |
 | `"logs/"` | `false` |
+
+**Boundary check** — Try rooted and relative segments using the target operating system. Joining strings does not establish that the result stays inside a chosen folder.
 
 **Official documentation**
 
@@ -6892,8 +6892,6 @@ The first result is `true`. The library recognizes both IPv4 and IPv6 loopback f
 
 **Real-world example**
 
-Recognize local loopback addresses in both IP families. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "127.0.0.1";
 var result = IPAddress.TryParse(x,out var ip) && IPAddress.IsLoopback(ip);
@@ -6907,6 +6905,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"::1"` | `true` |
 | `"::ffff:192.0.2.5"` | `false` |
 | `"invalid"` | `false` |
+
+**Boundary check** — Include both native IPv4 and an IPv4-mapped IPv6 address. Choose a normalization policy before using an address as a lookup key.
 
 **Official documentation**
 
@@ -6941,8 +6941,6 @@ The first result is `"InterNetwork"`. The address family records the parsed repr
 
 **Real-world example**
 
-Report the protocol family for a parsed network address. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "127.0.0.1";
 var result = IPAddress.TryParse(x,out var ip) ? ip.AddressFamily.ToString() : "invalid";
@@ -6956,6 +6954,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"::1"` | `"InterNetworkV6"` |
 | `"::ffff:192.0.2.5"` | `"InterNetworkV6"` |
 | `"invalid"` | `"invalid"` |
+
+**Boundary check** — Include both native IPv4 and an IPv4-mapped IPv6 address. Choose a normalization policy before using an address as a lookup key.
 
 **Official documentation**
 
@@ -6990,8 +6990,6 @@ The first result is `"127.0.0.1"`. Only the mapped form has an embedded IPv4 add
 
 **Real-world example**
 
-Normalize mapped IPv4 addresses without truncating native IPv6 addresses. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "127.0.0.1";
 var result = IPAddress.TryParse(x,out var ip) ? (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip).ToString() : null;
@@ -7005,6 +7003,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"::1"` | `"::1"` |
 | `"::ffff:192.0.2.5"` | `"192.0.2.5"` |
 | `"invalid"` | `null` |
+
+**Boundary check** — Include both native IPv4 and an IPv4-mapped IPv6 address. Choose a normalization policy before using an address as a lookup key.
 
 **Official documentation**
 
@@ -7039,8 +7039,6 @@ The first result is `"7F000001"`. The byte array exposes the address in network 
 
 **Real-world example**
 
-Render address bytes as a fixed network-order hexadecimal field. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "127.0.0.1";
 var result = IPAddress.TryParse(x,out var ip) ? Convert.ToHexString(ip.GetAddressBytes()) : null;
@@ -7054,6 +7052,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"::1"` | `"00000000000000000000000000000001"` |
 | `"::ffff:192.0.2.5"` | `"00000000000000000000FFFFC0000205"` |
 | `"invalid"` | `null` |
+
+**Boundary check** — Include both native IPv4 and an IPv4-mapped IPv6 address. Choose a normalization policy before using an address as a lookup key.
 
 **Official documentation**
 
@@ -7092,8 +7092,6 @@ The first result is `65`. ReadByte returns an integer so the end-of-stream senti
 
 **Real-world example**
 
-Read the leading byte and distinguish an empty stream from a zero byte. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "ABC";
 var result = new MemoryStream(Encoding.UTF8.GetBytes(x)).ReadByte();
@@ -7106,6 +7104,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"é"` | `195` |
 | `""` | `-1` |
 | `"0123456789"` | `48` |
+
+**Boundary check** — Check stream position before reading a second time. A successful first read can leave the cursor at the end even though the buffer still contains data.
 
 **Official documentation**
 
@@ -7141,8 +7141,6 @@ The first result is `3`. The array-backed constructor uses a fixed backing buffe
 
 **Real-world example**
 
-Find the initial capacity of a stream wrapping existing bytes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "ABC";
 var result = new MemoryStream(Encoding.UTF8.GetBytes(x)).Capacity;
@@ -7155,6 +7153,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"é"` | `2` |
 | `""` | `0` |
 | `"0123456789"` | `10` |
+
+**Boundary check** — Check stream position before reading a second time. A successful first read can leave the cursor at the end even though the buffer still contains data.
 
 **Official documentation**
 
@@ -7190,8 +7190,6 @@ The first result is `"QUI="`. ToArray copies the selected region rather than exp
 
 **Real-world example**
 
-Copy just a leading byte segment into a new independent array. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "ABC";
 var result = new MemoryStream(Encoding.UTF8.GetBytes(x),0,Math.Min(2,Encoding.UTF8.GetByteCount(x))).ToArray();
@@ -7204,6 +7202,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"é"` | `"w6k="` |
 | `""` | `""` |
 | `"0123456789"` | `"MDE="` |
+
+**Boundary check** — Check stream position before reading a second time. A successful first read can leave the cursor at the end even though the buffer still contains data.
 
 **Official documentation**
 
@@ -7239,8 +7239,6 @@ The first result is `false`. The explicit writable flag controls mutation indepe
 
 **Real-world example**
 
-Detect whether a stream constructed from bytes accepts writes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "ABC";
 var result = new MemoryStream(Encoding.UTF8.GetBytes(x),false).CanWrite;
@@ -7253,6 +7251,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"é"` | `false` |
 | `""` | `false` |
 | `"0123456789"` | `false` |
+
+**Boundary check** — Check stream position before reading a second time. A successful first read can leave the cursor at the end even though the buffer still contains data.
 
 **Official documentation**
 

@@ -41,9 +41,10 @@ Next steps: (1) a load test before each release, from 10 March.
 Contact: Maria Keller, on weekdays from 8:00 to 18:00.
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Postmortem culture](https://sre.google/sre-book/postmortem-culture/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `customer communication, outage, root cause, trust, status update`
 
@@ -95,9 +96,10 @@ app.MapGet("/reports/stock.csv", async (ClaimsPrincipal user, IVariantFeatureMan
 });
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `scope negotiation, stakeholder management, MVP, deadline, expectations`
 
@@ -154,9 +156,10 @@ v1.MapGet("/orders/{id:int}", async (int id, OrderService orders, CancellationTo
     await orders.GetAsync(id, ct) is { } o ? Results.Ok(OrderV1.From(o)) : Results.NotFound());
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [API design and versioning](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `API versioning, deprecation, Sunset header, backward compatibility, migration`
 
@@ -223,9 +226,10 @@ public sealed class ApprovalRules(ITenantSettings settings)
 }
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Feature management](https://learn.microsoft.com/en-us/azure/azure-app-configuration/feature-management-dotnet-reference)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `multi-tenant, customisation, entitlements, strategy pattern, product decisions`
 
@@ -283,9 +287,10 @@ app.Use(async (ctx, next) =>
 });
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `performance, percentiles, real user monitoring, tracing, customer support`
 
@@ -350,9 +355,10 @@ public sealed class AuditInterceptor(ICurrentActor actor, TimeProvider clock) : 
 }
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Postmortem culture](https://sre.google/sre-book/postmortem-culture/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `audit trail, SaveChangesInterceptor, temporal tables, traceability, dispute`
 
@@ -419,9 +425,10 @@ else
     builder.Services.AddHttpClient<ICreditCheck, CreditCheckClient>();
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Contract testing](https://docs.pact.io/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `contract-first, OpenAPI, mock, cross-team dependency, integration risk`
 
@@ -481,9 +488,10 @@ public static class ServiceDefaultsExtensions
 </PropertyGroup>
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [NuGet versioning](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `NuGet, semantic versioning, Obsolete, shared library, package validation`
 
@@ -539,9 +547,10 @@ builder.Services.AddScoped<ITaxEngine>(sp =>
 // Last pull request: delete OldTaxEngine, the keys and the setting
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Trunk-based development](https://dora.dev/capabilities/trunk-based-development/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `trunk-based development, merge conflict, feature flags, small pull requests, branch by abstraction`
 
@@ -598,9 +607,10 @@ deploy-production:
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Change approval](https://dora.dev/capabilities/streamlining-change-approval/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `change management, CAB, compliance, separation of duties, deployment automation, audit evidence`
 
@@ -649,9 +659,10 @@ git log --oneline origin/main..feature/new-billing                           # r
 **/*.g.cs                    linguist-generated=true
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Code review guidance](https://google.github.io/eng-practices/review/reviewer/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `code review, pull request size, review quality, generated code, collaboration`
 
@@ -717,9 +728,10 @@ public class ModuleRules
 /src/Shop.Billing/   @example-org/team-billing
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Working agreements](https://www.atlassian.com/team-playbook/plays/working-agreements)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `modular monolith, architecture tests, CODEOWNERS, module boundaries, team ownership`
 
@@ -771,9 +783,10 @@ dotnet list package --outdated
 grep -rnE "https?://|Server=|AddHttpClient" --include=*.cs --include=*.json --include=*.config . | head -50
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `legacy takeover, onboarding, documentation, risk, access`
 
@@ -837,9 +850,10 @@ public class OrderTests(ShopFactory factory) : IClassFixture<ShopFactory>
 }
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `characterization test, WebApplicationFactory, Testcontainers, test strategy, legacy code`
 
@@ -898,9 +912,10 @@ internal sealed class CreateInvoiceWhenOrderPlaced(BillingDb db) : IEventHandler
 }
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Common architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `modular monolith, microservices, architecture decision, team size, operational cost`
 
@@ -954,9 +969,10 @@ app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("ready") });
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `health checks, OpenTelemetry, uptime monitoring, small team, alerts`
 
@@ -1015,9 +1031,10 @@ app.MapPost("/orders/{id:int}/confirm", (int id, IBackgroundJobClient jobs) =>
 });
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [DACI decision framework](https://www.atlassian.com/team-playbook/plays/daci)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `build vs buy, identity provider, Hangfire, total cost, vendor lock-in`
 
@@ -1081,9 +1098,10 @@ Feature: Import products from Excel (first version)
     Then the file is rejected with "At most 5000 rows are possible"
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `estimation, requirements, spike, vertical slice, uncertainty`
 
@@ -1132,9 +1150,10 @@ app.MapPost("/orders/{id:int}/split", async (int id, SplitOrder input, IVariantF
 });
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Safe deployment](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `go/no-go, risk assessment, release decision, feature flag, quality`
 
@@ -1191,9 +1210,10 @@ support.MapPost("/invoices/{id:int}/resend", async (int id, SupportAction action
 });
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Eliminating toil](https://sre.google/sre-book/eliminating-toil/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `interrupt work, capacity planning, support rotation, root cause, self-service`
 
@@ -1247,9 +1267,10 @@ public async Task<bool> RedeemOnceAsync(string code, int customerId, Cancellatio
         .ExecuteUpdateAsync(s => s.SetProperty(v => v.RedeemedBy, customerId), ct) == 1;
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Code review guidance](https://google.github.io/eng-practices/review/reviewer/)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `AI-generated code, code review, ownership, mentoring, team rules`
 
@@ -1315,9 +1336,10 @@ public class LateOrderTests
 }
 ```
 
-**Recommended reading**
+**Official documentation**
 
 - [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+- [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `acceptance criteria, feedback loop, demo, requirements, example mapping`
 

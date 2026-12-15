@@ -29,6 +29,9 @@ import { SkeletonComponent } from '../../shared/ui/skeleton.component';
           <div class="panel stat"><b>{{ r.completedQuestions }}</b><span>completed</span></div>
         </div>
 
+        @if (r.totalQuestions) {
+          <a class="btn primary mt" routerLink="/interview" [queryParams]="{ resumeId: r.id }">Practice my skills &middot; up to 12 questions</a>
+        }
         @if (missing().length) {
           <section class="panel mt">
             <div class="panel-head"><b>Not in the knowledge base yet</b></div>

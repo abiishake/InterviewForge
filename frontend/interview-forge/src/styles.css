@@ -419,3 +419,47 @@ app-question-detail :is(textarea, summary, button, a, select) { scroll-margin-bl
     @keyframes reading-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   }
 }
+.md figure.architecture {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  container-type: inline-size;
+}
+.md figure.architecture ol {
+  display: flex;
+  list-style: none;
+  gap: 1.65rem;
+  padding: 0;
+  margin: 0;
+}
+.md figure.architecture ol + ol { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border); }
+.md figure.architecture li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: .55rem;
+  margin: 0;
+  padding: .65rem .35rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.md figure.architecture li:first-child { border-color: var(--accent); }
+.md figure.architecture li:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  left: 100%;
+  width: 1.65rem;
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+@container (max-width: 30rem) {
+  .md figure.architecture ol { flex-direction: column; }
+  .md figure.architecture li:not(:last-child)::after { content: '↓'; left: auto; top: 100%; }
+}

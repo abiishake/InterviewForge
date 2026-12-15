@@ -24,8 +24,6 @@ The first result is `[3,0,3,-2]`. Negative indexing locates the penultimate slot
 
 **Real-world example**
 
-Remove the penultimate item without changing a shared array. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.length<2 ? x : x.toSpliced(-2,1);
@@ -38,6 +36,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[1,3]` |
 | `[]` | `[]` |
 | `[0]` | `[0]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -73,8 +73,6 @@ The first result is `[3,0,3,8,42]`. The copying update accepts a negative index 
 
 **Real-world example**
 
-Replace the last draft item in an immutable update. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.length ? x.with(-1,42) : [];
@@ -87,6 +85,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[1,2,42]` |
 | `[]` | `[]` |
 | `[0]` | `[42]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -122,8 +122,6 @@ The first result is `4`. Backward predicate search returns minus one if no adjus
 
 **Real-world example**
 
-Locate the last index that needs a refund. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.findLastIndex(n=>n<0);
@@ -136,6 +134,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `-1` |
 | `[]` | `-1` |
 | `[0]` | `-1` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -171,8 +171,6 @@ The first result is `-2`. The backward scan stops at the last qualifying element
 
 **Real-world example**
 
-Return the latest nonzero reading without losing its sign. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.findLast(n=>n!==0) ?? null;
@@ -185,6 +183,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `3` |
 | `[]` | `null` |
 | `[0]` | `null` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -220,8 +220,6 @@ The first result is `[-2,8,3,0,3]`. The copying reverse produces a new container
 
 **Real-world example**
 
-Generate a reverse priority view without reordering its source. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.toReversed();
@@ -234,6 +232,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[3,2,1]` |
 | `[]` | `[]` |
 | `[0]` | `[0]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -269,8 +269,6 @@ The first result is `[3,3,8,-2]`. Guard the missing case because an index of min
 
 **Real-world example**
 
-Remove just the first occurrence of the cancellation marker. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.includes(0)?x.toSpliced(x.indexOf(0),1):x;
@@ -283,6 +281,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[1,2,3]` |
 | `[]` | `[]` |
 | `[0]` | `[]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -318,8 +318,6 @@ The first result is `[]`. The entries iterator supplies an index alongside each 
 
 **Real-world example**
 
-Find fixed points where a value equals its array position. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = [...x.entries()].filter(([i,v])=>i===v);
@@ -332,6 +330,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[]` |
 | `[]` | `[]` |
 | `[0]` | `[[0,0]]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -367,8 +367,6 @@ The first result is `[0,0,0,2,2,2,3,3,3,3,3,3,3,3]`. Returning an array per sour
 
 **Real-world example**
 
-Expand positive quantities into one dispatch entry per unit. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.flatMap((n,i)=>Array(Math.max(0,n)).fill(i));
@@ -381,6 +379,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[0,1,1,2,2,2]` |
 | `[]` | `[]` |
 | `[0]` | `[]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -416,8 +416,6 @@ The first result is `-4`. Right reduction places each new operand on the left an
 
 **Real-world example**
 
-Compute a right-associated subtraction for an expression editor. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.reduceRight((acc,n)=>n-acc,0);
@@ -430,6 +428,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `2` |
 | `[]` | `0` |
 | `[0]` | `0` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -465,8 +465,6 @@ The first result is `2`. The predicate runs against prefix totals and the repeat
 
 **Real-world example**
 
-Find the earliest balance that breaks a spending limit. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.map((_,i)=>x.slice(0,i+1).reduce((a,b)=>a+b,0)).findIndex(s=>s>5);
@@ -479,6 +477,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `2` |
 | `[]` | `-1` |
 | `[0]` | `-1` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -514,8 +514,6 @@ The first result is `[[3,0,3,8],[-2]]`. Converting the comparison to zero or one
 
 **Real-world example**
 
-Separate rejected numbers from approved ones in one pass. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.reduce((a,n)=>(a[Number(n<0)].push(n),a),[[],[]]);
@@ -528,6 +526,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[[1,2,3],[]]` |
 | `[]` | `[[],[]]` |
 | `[0]` | `[[0],[]]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -563,8 +563,6 @@ The first result is `false`. The length guard excludes trivial cycles and compar
 
 **Real-world example**
 
-Test whether a cyclic list returns to its initial value. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.length>1 && Object.is(x[0],x.at(-1));
@@ -577,6 +575,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `false` |
 | `[]` | `false` |
 | `[0]` | `false` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -612,8 +612,6 @@ The first result is `[3,0,99,3,8,-2]`. An absent marker maps to insertion at pos
 
 **Real-world example**
 
-Insert a priority item directly after the first zero. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.toSpliced(x.indexOf(0)+1,0,99);
@@ -626,6 +624,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[99,1,2,3]` |
 | `[]` | `[99]` |
 | `[0]` | `[0,99]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -661,8 +661,6 @@ The first result is `[5,false]`. Deletion removes the indexed property and leave
 
 **Real-world example**
 
-Expose the difference between deleting a property and removing a slot. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = (()=>{const a=[...x];delete a[0];return [a.length,0 in a]})();
@@ -675,6 +673,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `[3,false]` |
 | `[]` | `[0,false]` |
 | `[0]` | `[1,false]` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -710,8 +710,6 @@ The first result is `2`. Testing the original position avoids the index correcti
 
 **Real-world example**
 
-Identify the first index after a threshold by using a constrained search. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,0,3,8,-2];
 const result = x.findIndex((v,i)=>i>=2 && v>1);
@@ -724,6 +722,8 @@ console.log(JSON.stringify(result));
 | `[1,2,3]` | `2` |
 | `[]` | `-1` |
 | `[0]` | `-1` |
+
+**Boundary check** — Freeze the source array and try the operation again. A passing output assertion alone can miss a mutation that affects a second consumer.
 
 **Official documentation**
 
@@ -763,8 +763,6 @@ The first result is `false`. Disjointness accepts the empty set and stops once a
 
 **Real-world example**
 
-Check whether two permission lists have no overlap. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","cd","ab"];
 const result = new Set(x).isDisjointFrom(new Set(["abc","cd"]));
@@ -777,6 +775,8 @@ console.log(JSON.stringify(result));
 | `["cd","ef"]` | `false` |
 | `[]` | `true` |
 | `["zz"]` | `true` |
+
+**Boundary check** — Try two separate objects with identical fields. Membership for objects uses reference identity even when their serialized forms match.
 
 **Official documentation**
 
@@ -812,8 +812,6 @@ The first result is `["ab","ef"]`. The result keeps members appearing on exactly
 
 **Real-world example**
 
-Find the symmetric difference between requested and available flags. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","cd","ab"];
 const result = [...new Set(x).symmetricDifference(new Set(["cd","ef"]))];
@@ -826,6 +824,8 @@ console.log(JSON.stringify(result));
 | `["cd","ef"]` | `[]` |
 | `[]` | `["cd","ef"]` |
 | `["zz"]` | `["zz","cd","ef"]` |
+
+**Boundary check** — Try two separate objects with identical fields. Membership for objects uses reference identity even when their serialized forms match.
 
 **Official documentation**
 
@@ -861,8 +861,6 @@ The first result is `true`. An empty choice satisfies the containment rule and d
 
 **Real-world example**
 
-Decide whether all selected items are within an allowed vocabulary. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","cd","ab"];
 const result = new Set(x).isSubsetOf(new Set(["ab","cd"]));
@@ -875,6 +873,8 @@ console.log(JSON.stringify(result));
 | `["cd","ef"]` | `false` |
 | `[]` | `true` |
 | `["zz"]` | `false` |
+
+**Boundary check** — Try two separate objects with identical fields. Membership for objects uses reference identity even when their serialized forms match.
 
 **Official documentation**
 
@@ -910,8 +910,6 @@ The first result is `["ab","cd","final"]`. Iterating the union keeps existing in
 
 **Real-world example**
 
-Create a combined ordered list of distinct migration steps. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","cd","ab"];
 const result = [...new Set(x).union(new Set(["ab","final"]))];
@@ -924,6 +922,8 @@ console.log(JSON.stringify(result));
 | `["cd","ef"]` | `["cd","ef","ab","final"]` |
 | `[]` | `["ab","final"]` |
 | `["zz"]` | `["zz","ab","final"]` |
+
+**Boundary check** — Try two separate objects with identical fields. Membership for objects uses reference identity even when their serialized forms match.
 
 **Official documentation**
 
@@ -959,8 +959,6 @@ The first result is `["cd","ab"]`. Adding an existing member alone preserves its
 
 **Real-world example**
 
-Move a previously viewed page to the end of a recency set. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","cd","ab"];
 const result = (()=>{const s=new Set(x);s.delete("ab");s.add("ab");return [...s]})();
@@ -973,6 +971,8 @@ console.log(JSON.stringify(result));
 | `["cd","ef"]` | `["cd","ef","ab"]` |
 | `[]` | `["ab"]` |
 | `["zz"]` | `["zz","ab"]` |
+
+**Boundary check** — Try two separate objects with identical fields. Membership for objects uses reference identity even when their serialized forms match.
 
 **Official documentation**
 
@@ -1012,8 +1012,6 @@ The first result is `["2","12","b","a"]`. Integer-index property names enumerate
 
 **Real-world example**
 
-Explain why numeric-looking keys jump ahead of named fields. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.keys(x);
@@ -1026,6 +1024,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `["name","id"]` |
 | `{}` | `[]` |
 | `{"a":null}` | `["a"]` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1061,8 +1061,6 @@ The first result is `[4,1,0,3]`. Object.values visits enumerable own string keys
 
 **Real-world example**
 
-Collect values for an export while excluding inherited fields. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.values(Object.assign(Object.create({hidden:9}),x));
@@ -1075,6 +1073,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `["Ana",1]` |
 | `{}` | `[]` |
 | `{"a":null}` | `[null]` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1110,8 +1110,6 @@ The first result is `{"2":4,"12":1,"b":0,"a":3}`. Destructuring binds the exclud
 
 **Real-world example**
 
-Remove one private field without deleting it on the source. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = (({id,...publicFields})=>publicFields)(x);
@@ -1124,6 +1122,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `{"name":"Ana"}` |
 | `{}` | `{}` |
 | `{"a":null}` | `{"a":null}` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1159,8 +1159,6 @@ The first result is `[["12",1],["2",4],["a",3],["b",0]]`. Sorting entries keeps 
 
 **Real-world example**
 
-Turn a dictionary into sorted name and value pairs. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0);
@@ -1173,6 +1171,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `[["id",1],["name","Ana"]]` |
 | `{}` | `[]` |
 | `{"a":null}` | `[["a",null]]` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1208,8 +1208,6 @@ The first result is `3`. A destructuring default runs only for undefined, leavin
 
 **Real-world example**
 
-Determine whether adding a default would overwrite an explicit null. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = (({a=10})=>a)(x);
@@ -1222,6 +1220,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `10` |
 | `{}` | `10` |
 | `{"a":null}` | `null` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1257,8 +1257,6 @@ The first result is `false`. Descriptor flags control writes independently of wh
 
 **Real-world example**
 
-Prevent replacement of a property while allowing enumeration. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.getOwnPropertyDescriptor(Object.defineProperty({...x},"id",{value:1,enumerable:true,writable:false}),"id").writable;
@@ -1271,6 +1269,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `false` |
 | `{}` | `false` |
 | `{"a":null}` | `false` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1306,8 +1306,6 @@ The first result is `true`. Freezing the newly created key array locks that snap
 
 **Real-world example**
 
-Create an immutable list of field names without freezing source records. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.isFrozen(Object.freeze(Object.keys(x)));
@@ -1320,6 +1318,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `true` |
 | `{}` | `true` |
 | `{"a":null}` | `true` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1355,8 +1355,6 @@ The first result is `false`. A spread expression constructs a distinct reference
 
 **Real-world example**
 
-Compare an object to an equivalent clone by identity. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.is(x,{...x});
@@ -1369,6 +1367,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `false` |
 | `{}` | `false` |
 | `{"a":null}` | `false` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1404,8 +1404,6 @@ The first result is `["2","12","b","a","Symbol(audit)"]`. Reflect includes symbo
 
 **Real-world example**
 
-Report all keys including a symbol-based marker. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Reflect.ownKeys({...x,[Symbol("audit")]:1}).map(String);
@@ -1418,6 +1416,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `["name","id","Symbol(audit)"]` |
 | `{}` | `["Symbol(audit)"]` |
 | `{"a":null}` | `["a","Symbol(audit)"]` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1453,8 +1453,6 @@ The first result is `{"2":4,"12":1,"B":0,"A":3}`. Mapping pairs preserves the va
 
 **Real-world example**
 
-Convert field names to uppercase while preserving their values. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.fromEntries(Object.entries(x).map(([k,v])=>[k.toUpperCase(),v]));
@@ -1467,6 +1465,8 @@ console.log(JSON.stringify(result));
 | `{"name":"Ana","id":1}` | `{"NAME":"Ana","ID":1}` |
 | `{}` | `{}` |
 | `{"a":null}` | `{"A":null}` |
+
+**Boundary check** — Include an inherited property and a symbol key. Compare the collected keys with the own enumerable strings expected by JSON consumers.
 
 **Official documentation**
 
@@ -1506,8 +1506,6 @@ The first result is `[["ab",0],["abc",2]]`. Repeated assignment replaces the sto
 
 **Real-world example**
 
-Resolve the last position of each lookup key. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","abc","abc"];
 const result = [...new Map(x.map((s,i)=>[s,i])).entries()];
@@ -1520,6 +1518,8 @@ console.log(JSON.stringify(result));
 | `["k","orange"]` | `[["k",0],["orange",1]]` |
 | `[]` | `[]` |
 | `["x","y","z"]` | `[["x",0],["y",1],["z",2]]` |
+
+**Boundary check** — Test a missing entry alongside an explicitly stored undefined value. Use has when the distinction matters.
 
 **Official documentation**
 
@@ -1555,8 +1555,6 @@ The first result is `2`. The iterator follows insertion order and an exhausted i
 
 **Real-world example**
 
-Report the first value inserted into a key-value cache. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","abc","abc"];
 const result = new Map(x.map(s=>[s,s.length])).values().next().value ?? null;
@@ -1569,6 +1567,8 @@ console.log(JSON.stringify(result));
 | `["k","orange"]` | `1` |
 | `[]` | `null` |
 | `["x","y","z"]` | `1` |
+
+**Boundary check** — Test a missing entry alongside an explicitly stored undefined value. Use has when the distinction matters.
 
 **Official documentation**
 
@@ -1604,8 +1604,6 @@ The first result is `[[2,"ab"],[3,"abc"]]`. Testing key presence prevents later 
 
 **Real-world example**
 
-Index a list by length while preserving the earliest representative. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","abc","abc"];
 const result = [...x.reduce((m,s)=>m.has(s.length)?m:m.set(s.length,s),new Map())];
@@ -1618,6 +1616,8 @@ console.log(JSON.stringify(result));
 | `["k","orange"]` | `[[1,"k"],[6,"orange"]]` |
 | `[]` | `[]` |
 | `["x","y","z"]` | `[[1,"x"]]` |
+
+**Boundary check** — Test a missing entry alongside an explicitly stored undefined value. Use has when the distinction matters.
 
 **Official documentation**
 
@@ -1653,8 +1653,6 @@ The first result is `1`. Map distinguishes numbers from strings but ordinary obj
 
 **Real-world example**
 
-Detect a collision between numeric and textual keys after conversion to an object. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","abc","abc"];
 const result = Object.keys(Object.fromEntries(new Map([[x.length,"n"],[String(x.length),"s"]]))).length;
@@ -1667,6 +1665,8 @@ console.log(JSON.stringify(result));
 | `["k","orange"]` | `1` |
 | `[]` | `1` |
 | `["x","y","z"]` | `1` |
+
+**Boundary check** — Test a missing entry alongside an explicitly stored undefined value. Use has when the distinction matters.
 
 **Official documentation**
 
@@ -1702,8 +1702,6 @@ The first result is `0`. Nullish fallback keeps a cached zero whereas a truthine
 
 **Real-world example**
 
-Implement a cache miss that preserves zero as a valid score. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = ["ab","abc","abc"];
 const result = new Map(x.map((s,i)=>[s,i])).get("ab") ?? -1;
@@ -1716,6 +1714,8 @@ console.log(JSON.stringify(result));
 | `["k","orange"]` | `-1` |
 | `[]` | `-1` |
 | `["x","y","z"]` | `-1` |
+
+**Boundary check** — Test a missing entry alongside an explicitly stored undefined value. Use has when the distinction matters.
 
 **Official documentation**
 
@@ -1755,8 +1755,6 @@ The first result is `"https://a/b"`. The split limit retains only the first fiel
 
 **Real-world example**
 
-Remove a query component at its first question mark. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.split("?",1)[0];
@@ -1771,6 +1769,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `"aAaA"` |
 | `""` | `""` |
 | `"invoice-009"` | `"invoice-009"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -1806,8 +1806,6 @@ The first result is `"https…"`. Reserving one slot for the ellipsis keeps the 
 
 **Real-world example**
 
-Cap a preview at six characters including its ellipsis. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.length>6?x.slice(0,5)+"…":x;
@@ -1822,6 +1820,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `"aAaA"` |
 | `""` | `""` |
 | `"invoice-009"` | `"invoi…"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -1857,8 +1857,6 @@ The first result is `false`. The optional end position restricts the candidate p
 
 **Real-world example**
 
-Test an extension at a specific prefix boundary. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.endsWith(".B",3);
@@ -1873,6 +1871,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `false` |
 | `""` | `false` |
 | `"invoice-009"` | `false` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -1908,8 +1908,6 @@ The first result is `-1`. The second search begins one position after the first 
 
 **Real-world example**
 
-Find the second lowercase a even when the first is at zero. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.indexOf("a",x.indexOf("a")+1);
@@ -1924,6 +1922,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `2` |
 | `""` | `-1` |
 | `"invoice-009"` | `-1` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -1959,8 +1959,6 @@ The first result is `"1"`. Anchoring the digit run at the end excludes embedded 
 
 **Real-world example**
 
-Extract trailing digits while keeping leading zeroes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.match(/[0-9]+$/)?.[0] ?? "";
@@ -1975,6 +1973,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `""` |
 | `""` | `""` |
 | `"invoice-009"` | `"009"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2010,8 +2010,6 @@ The first result is `["https://a/b?x=1"]`. Positive runs of nonspace characters 
 
 **Real-world example**
 
-Tokenize a label on whitespace without manufacturing an empty token. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.match(/\S+/g) ?? [];
@@ -2026,6 +2024,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `["aAaA"]` |
 | `""` | `[]` |
 | `"invoice-009"` | `["invoice-009"]` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2061,8 +2061,6 @@ The first result is `""`. A string delimiter treats the dot literally and removi
 
 **Real-world example**
 
-Produce a literal dotted hierarchy with the last level removed. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.split(".").slice(0,-1).join(".");
@@ -2077,6 +2075,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `""` |
 | `""` | `""` |
 | `"invoice-009"` | `""` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2112,8 +2112,6 @@ The first result is `"https://a/b?x=1"`. Padding repeats and truncates the fill 
 
 **Real-world example**
 
-Build a fixed-width account label with a repeating fill pattern. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.padStart(10,"ab");
@@ -2128,6 +2126,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `"abababaAaA"` |
 | `""` | `"ababababab"` |
 | `"invoice-009"` | `"invoice-009"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2163,8 +2163,6 @@ The first result is `["h",false]`. The method returns an empty string out of bou
 
 **Real-world example**
 
-Distinguish a missing first character from an empty character value. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = [x.charAt(0),x[0]===undefined];
@@ -2179,6 +2177,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `["a",false]` |
 | `""` | `["",true]` |
 | `"invoice-009"` | `["i",false]` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2214,8 +2214,6 @@ The first result is `"https://a/b?x=1"`. Only the right edge is trimmed so initi
 
 **Real-world example**
 
-Preserve a leading indent and remove trailing whitespace only. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.trimEnd();
@@ -2230,6 +2228,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `"aAaA"` |
 | `""` | `""` |
 | `"invoice-009"` | `"invoice-009"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2265,8 +2265,6 @@ The first result is `[8]`. A global iterator yields match records with source of
 
 **Real-world example**
 
-Enumerate all case-insensitive letter matches with positions. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = [...x.matchAll(/a/gi)].map(m=>m.index);
@@ -2281,6 +2279,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `[0,1,2,3]` |
 | `""` | `[]` |
 | `"invoice-009"` | `[]` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2316,8 +2316,6 @@ The first result is `"https://a/b?x=1"`. A string search replaces one occurrence
 
 **Real-world example**
 
-Replace only the first delimiter in a dotted identifier. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.replace(".","/");
@@ -2332,6 +2330,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `"aAaA"` |
 | `""` | `""` |
 | `"invoice-009"` | `"invoice-009"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2367,8 +2367,6 @@ The first result is `""`. Offsets are resolved from the end and an inverted inte
 
 **Real-world example**
 
-Read a negative slice with the start and end in reverse order. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.slice(-1,-3);
@@ -2383,6 +2381,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `""` |
 | `""` | `""` |
 | `"invoice-009"` | `""` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2418,8 +2418,6 @@ The first result is `"---------------"`. The repeat count is an integer count of
 
 **Real-world example**
 
-Repeat a short underline to match a field width. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = "-".repeat(x.length);
@@ -2434,6 +2432,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `"----"` |
 | `""` | `""` |
 | `"invoice-009"` | `"-----------"` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2469,8 +2469,6 @@ The first result is `false`. A match indicates no cased differences in this fixt
 
 **Real-world example**
 
-Compare case without folding accents in an ordinal ASCII fixture. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "https://a/b?x=1";
 const result = x.toUpperCase()===x.toLowerCase();
@@ -2485,6 +2483,8 @@ console.log(JSON.stringify(result));
 | `"aAaA"` | `false` |
 | `""` | `true` |
 | `"invoice-009"` | `false` |
+
+**Boundary check** — Include an emoji and a combining accent. Indexing by code unit and iterating by code point can produce different boundaries.
 
 **Official documentation**
 
@@ -2524,8 +2524,6 @@ The first result is `false`. Ordinary equality treats both zeros alike while Obj
 
 **Real-world example**
 
-Identify a numeric field that JavaScript converts to negative zero. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Object.is(Number(x),-0);
@@ -2543,6 +2541,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `false` |
 | `"-2"` | `false` |
 | `""` | `false` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2578,8 +2578,6 @@ The first result is `true`. The inner conversion accepts whitespace and scientif
 
 **Real-world example**
 
-Check if an input represents an integer after numeric conversion. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Number.isInteger(Number(x));
@@ -2597,6 +2595,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `false` |
 | `"-2"` | `true` |
 | `""` | `true` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2632,8 +2632,6 @@ The first result is `[false,true]`. Number requires a complete numeric represent
 
 **Real-world example**
 
-Contrast full-field conversion with floating point prefix parsing. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = [Number.isNaN(Number(x)),Number.isNaN(parseFloat(x))];
@@ -2651,6 +2649,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `[false,false]` |
 | `"-2"` | `[false,false]` |
 | `""` | `[false,true]` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2686,8 +2686,6 @@ The first result is `false`. The explicit blank check prevents automatic convers
 
 **Real-world example**
 
-Reject empty strings and unbounded numeric input. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = x.trim()!=="" && Number.isFinite(Number(x));
@@ -2705,6 +2703,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `false` |
 | `"-2"` | `true` |
 | `""` | `false` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2740,8 +2740,6 @@ The first result is `0`. Bitwise coercion truncates fractional values and maps n
 
 **Real-world example**
 
-Expose the signed 32-bit conversion used in a binary protocol. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Number(x) >> 0;
@@ -2759,6 +2757,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `0` |
 | `"-2"` | `-2` |
 | `""` | `0` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2794,8 +2794,6 @@ The first result is `"0.00e+0"`. The precision argument controls digits after th
 
 **Real-world example**
 
-Show a price in exponential notation with two fractional digits. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Number(x).toExponential(2);
@@ -2813,6 +2811,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `"Infinity"` |
 | `"-2"` | `"-2.00e+0"` |
 | `""` | `"0.00e+0"` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2848,8 +2848,6 @@ The first result is `0`. Unsigned right shift by zero converts to the low 32 bit
 
 **Real-world example**
 
-Extract the unsigned representation used by a checksum index. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Number(x) >>> 0;
@@ -2867,6 +2865,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `0` |
 | `"-2"` | `4294967294` |
 | `""` | `0` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2902,8 +2902,6 @@ The first result is `"0"`. Rounding to float32 may discard precision before a va
 
 **Real-world example**
 
-Compute the nearest single-precision approximation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = String(Math.fround(Number(x)));
@@ -2921,6 +2919,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `"Infinity"` |
 | `"-2"` | `"-2"` |
 | `""` | `"0"` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -2956,8 +2956,6 @@ The first result is `"0"`. Radix conversion formats the numeric value and does n
 
 **Real-world example**
 
-Render a base-sixteen status code after parsing a decimal field. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Number(x).toString(16);
@@ -2975,6 +2973,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `"Infinity"` |
 | `"-2"` | `"-2"` |
 | `""` | `"0"` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -3010,8 +3010,6 @@ The first result is `false`. The spacing between representable values grows with
 
 **Real-world example**
 
-Inspect loss of significance when adding a tiny correction. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "  ";
 const result = Number(x)+Number.EPSILON===Number(x);
@@ -3029,6 +3027,8 @@ console.log(JSON.stringify(result));
 | `"Infinity"` | `true` |
 | `"-2"` | `false` |
 | `""` | `false` |
+
+**Boundary check** — Try an empty string, whitespace and trailing text. Whole-value numeric conversion and prefix parsing accept different inputs.
 
 **Official documentation**
 
@@ -3068,8 +3068,6 @@ The first result is `2`. JavaScript counts months from zero and a reporting inte
 
 **Real-world example**
 
-Build a month number for a human-facing UTC report. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = new Date(x).getUTCMonth()+1;
@@ -3081,6 +3079,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `2` |
 | `"2026-01-31T12:00:00Z"` | `1` |
 | `"1970-01-01T00:00:00Z"` | `1` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3116,8 +3116,6 @@ The first result is `29`. Day zero borrows the final day from the preceding mont
 
 **Real-world example**
 
-Calculate the last date number of a UTC month. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = new Date(Date.UTC(new Date(x).getUTCFullYear(),new Date(x).getUTCMonth()+1,0)).getUTCDate();
@@ -3129,6 +3127,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `29` |
 | `"2026-01-31T12:00:00Z"` | `31` |
 | `"1970-01-01T00:00:00Z"` | `31` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3164,8 +3164,6 @@ The first result is `"2024-03-01T00:01:20.000Z"`. The numeric timestamp uses mil
 
 **Real-world example**
 
-Advance an event by exactly ninety elapsed seconds. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = new Date(Date.parse(x)+90000).toISOString();
@@ -3177,6 +3175,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `"2024-03-01T00:01:20.000Z"` |
 | `"2026-01-31T12:00:00Z"` | `"2026-01-31T12:01:30.000Z"` |
 | `"1970-01-01T00:00:00Z"` | `"1970-01-01T00:01:30.000Z"` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3212,8 +3212,6 @@ The first result is `"2024-02-29T23:59:50.000Z"`. Fixed-width UTC timestamps per
 
 **Real-world example**
 
-Recover a timestamp from its UTC components without dropping the time of day. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = new Date(Date.UTC(...[+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10),+x.slice(11,13),+x.slice(14,16),+x.slice(17,19)])).toISOString();
@@ -3225,6 +3223,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `"2024-02-29T23:59:50.000Z"` |
 | `"2026-01-31T12:00:00Z"` | `"2026-01-31T12:00:00.000Z"` |
 | `"1970-01-01T00:00:00Z"` | `"1970-01-01T00:00:00.000Z"` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3260,8 +3260,6 @@ The first result is `"Thu, 29 Feb 2024 23:59:50 GMT"`. The UTC formatter uses an
 
 **Real-world example**
 
-Generate an HTTP date header in GMT. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = new Date(x).toUTCString();
@@ -3273,6 +3271,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `"Thu, 29 Feb 2024 23:59:50 GMT"` |
 | `"2026-01-31T12:00:00Z"` | `"Sat, 31 Jan 2026 12:00:00 GMT"` |
 | `"1970-01-01T00:00:00Z"` | `"Thu, 01 Jan 1970 00:00:00 GMT"` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3308,8 +3308,6 @@ The first result is `86390000`. The explicit UTC midnight is appropriate for the
 
 **Real-world example**
 
-Measure time elapsed since the beginning of a UTC day. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = Date.parse(x)-Date.parse(x.slice(0,10)+"T00:00:00Z");
@@ -3321,6 +3319,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `86390000` |
 | `"2026-01-31T12:00:00Z"` | `43200000` |
 | `"1970-01-01T00:00:00Z"` | `0` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3356,8 +3356,6 @@ The first result is `null`. Invalid dates serialize to null through toJSON where
 
 **Real-world example**
 
-Detect invalid date values before producing JSON. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = new Date(x+"?").toJSON();
@@ -3369,6 +3367,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `null` |
 | `"2026-01-31T12:00:00Z"` | `null` |
 | `"1970-01-01T00:00:00Z"` | `null` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3404,8 +3404,6 @@ The first result is `4`. Rotating the zero-based Sunday convention yields the Mo
 
 **Real-world example**
 
-Get the calendar weekday with Sunday represented as seven. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "2024-02-29T23:59:50Z";
 const result = ((new Date(x).getUTCDay()+6)%7)+1;
@@ -3417,6 +3415,8 @@ console.log(JSON.stringify(result));
 | `"2024-02-29T23:59:50Z"` | `4` |
 | `"2026-01-31T12:00:00Z"` | `6` |
 | `"1970-01-01T00:00:00Z"` | `4` |
+
+**Boundary check** — Change the host time zone and repeat the check. Mixing UTC setters with local getters can move the displayed result across midnight.
 
 **Official documentation**
 
@@ -3456,8 +3456,6 @@ The first result is `[-2,-3]`. Negative fractional values separate the two opera
 
 **Real-world example**
 
-Compare truncation and rounding toward negative infinity. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = [Math.trunc(x),Math.floor(x)];
@@ -3473,6 +3471,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `[1,1]` |
 | `4` | `[4,4]` |
 | `81` | `[81,81]` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3508,8 +3508,6 @@ The first result is `false`. A tie at negative one half moves toward positive in
 
 **Real-world example**
 
-Detect a rounded negative zero in a chart label. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = Object.is(Math.round(x),-0);
@@ -3525,6 +3523,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `false` |
 | `4` | `false` |
 | `81` | `false` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3560,8 +3560,6 @@ The first result is `4.825971404805461`. Hypot combines orthogonal components in
 
 **Real-world example**
 
-Compute the length of a vector without manually squaring its coordinates. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = Math.hypot(x,4);
@@ -3577,6 +3575,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `4.272001872658765` |
 | `4` | `5.656854249492381` |
 | `81` | `81.09870529176159` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3612,8 +3612,6 @@ The first result is `-2.6999999996355e-10`. The specialized exponential-minus-on
 
 **Real-world example**
 
-Estimate a tiny compounded rate without subtracting nearly equal values. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = Math.expm1(x/1e10);
@@ -3629,6 +3627,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `1.5000000001125e-10` |
 | `4` | `4.0000000008e-10` |
 | `81` | `8.100000032805e-09` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3664,8 +3664,6 @@ The first result is `-1.3924766500838337`. The cube root accepts negative real n
 
 **Real-world example**
 
-Recover the real cube root of a negative reading. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = Math.cbrt(x);
@@ -3681,6 +3679,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `1.1447142425533319` |
 | `4` | `1.5874010519681996` |
 | `81` | `4.326748710922225` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3716,8 +3716,6 @@ The first result is `"NaN"`. A change below minus one gives no real logarithm wh
 
 **Real-world example**
 
-Find the domain boundary for a logarithmic growth chart. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = String(Math.log1p(x));
@@ -3733,6 +3731,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `"0.9162907318741551"` |
 | `4` | `"1.6094379124341003"` |
 | `81` | `"4.406719247264253"` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3768,8 +3768,6 @@ The first result is `2`. The inputs are converted to 32-bit integers and multipl
 
 **Real-world example**
 
-Generate an exact low-word product for integer hashing. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = Math.imul(x,2147483647);
@@ -3785,6 +3783,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `2147483647` |
 | `4` | `-4` |
 | `81` | `2147483567` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3820,8 +3820,6 @@ The first result is `-1.925501978805837`. A two-argument angle retains quadrant 
 
 **Real-world example**
 
-Locate a point relative to the negative horizontal axis. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = -2.7;
 const result = Math.atan2(x,-1);
@@ -3837,6 +3835,8 @@ console.log(JSON.stringify(result));
 | `1.5` | `2.1587989303424644` |
 | `4` | `1.8157749899217608` |
 | `81` | `1.5831413786391213` |
+
+**Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 
 **Official documentation**
 
@@ -3876,8 +3876,6 @@ The first result is `"{\"id\":7}"`. The replacer array controls included propert
 
 **Real-world example**
 
-Restrict serialized output to a property allowlist at every nesting depth. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"price":4,"draft":true,"id":7};
 const result = JSON.stringify(x,["id","nested"]);
@@ -3889,6 +3887,8 @@ console.log(JSON.stringify(result));
 | `{"price":4,"draft":true,"id":7}` | `"{\"id\":7}"` |
 | `{"id":0,"nested":{"price":8}}` | `"{\"id\":0,\"nested\":{}}"` |
 | `{}` | `"{}"` |
+
+**Boundary check** — Compare an undefined property with an undefined array element. JSON omits the property but retains the array position as null.
 
 **Official documentation**
 
@@ -3924,8 +3924,6 @@ The first result is `{"price":400,"draft":true,"id":7}`. The reviver receives ch
 
 **Real-world example**
 
-Transform a numeric field during deserialization. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"price":4,"draft":true,"id":7};
 const result = JSON.parse(JSON.stringify(x),(k,v)=>k==="price"?v*100:v);
@@ -3937,6 +3935,8 @@ console.log(JSON.stringify(result));
 | `{"price":4,"draft":true,"id":7}` | `{"price":400,"draft":true,"id":7}` |
 | `{"id":0,"nested":{"price":8}}` | `{"id":0,"nested":{"price":800}}` |
 | `{}` | `{}` |
+
+**Boundary check** — Compare an undefined property with an undefined array element. JSON omits the property but retains the array position as null.
 
 **Official documentation**
 
@@ -3972,8 +3972,6 @@ The first result is `"{\"price\":4,\"id\":7}"`. Returning undefined from the rep
 
 **Real-world example**
 
-Remove draft markers from a JSON payload without mutating source objects. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"price":4,"draft":true,"id":7};
 const result = JSON.stringify(x,(k,v)=>k==="draft"?undefined:v);
@@ -3985,6 +3983,8 @@ console.log(JSON.stringify(result));
 | `{"price":4,"draft":true,"id":7}` | `"{\"price\":4,\"id\":7}"` |
 | `{"id":0,"nested":{"price":8}}` | `"{\"id\":0,\"nested\":{\"price\":8}}"` |
 | `{}` | `"{}"` |
+
+**Boundary check** — Compare an undefined property with an undefined array element. JSON omits the property but retains the array position as null.
 
 **Official documentation**
 
@@ -4020,8 +4020,6 @@ The first result is `"[\"price\",\"draft\",\"id\"]"`. The serializer calls toJSO
 
 **Real-world example**
 
-Choose a custom wire representation for a model wrapper. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"price":4,"draft":true,"id":7};
 const result = JSON.stringify({payload:x,toJSON(){return Object.keys(this.payload)}});
@@ -4033,6 +4031,8 @@ console.log(JSON.stringify(result));
 | `{"price":4,"draft":true,"id":7}` | `"[\"price\",\"draft\",\"id\"]"` |
 | `{"id":0,"nested":{"price":8}}` | `"[\"id\",\"nested\"]"` |
 | `{}` | `"[]"` |
+
+**Boundary check** — Compare an undefined property with an undefined array element. JSON omits the property but retains the array position as null.
 
 **Official documentation**
 
@@ -4068,8 +4068,6 @@ The first result is `["price","draft","id",""]`. The reviver observes nested val
 
 **Real-world example**
 
-Inspect the property visitation order of a JSON parser. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"price":4,"draft":true,"id":7};
 const result = (()=>{const seen=[];JSON.parse(JSON.stringify(x),(k,v)=>(seen.push(k),v));return seen})();
@@ -4081,6 +4079,8 @@ console.log(JSON.stringify(result));
 | `{"price":4,"draft":true,"id":7}` | `["price","draft","id",""]` |
 | `{"id":0,"nested":{"price":8}}` | `["id","price","nested",""]` |
 | `{}` | `[""]` |
+
+**Boundary check** — Compare an undefined property with an undefined array element. JSON omits the property but retains the array position as null.
 
 **Official documentation**
 
@@ -4116,8 +4116,6 @@ The first result is `"{\n\\t\"price\": 4,\n\\t\"draft\": true,\n\\t\"id\": 7\n}"
 
 **Real-world example**
 
-Format a response using tab indentation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = {"price":4,"draft":true,"id":7};
 const result = JSON.stringify(x,null,"\\t");
@@ -4129,6 +4127,8 @@ console.log(JSON.stringify(result));
 | `{"price":4,"draft":true,"id":7}` | `"{\n\\t\"price\": 4,\n\\t\"draft\": true,\n\\t\"id\": 7\n}"` |
 | `{"id":0,"nested":{"price":8}}` | `"{\n\\t\"id\": 0,\n\\t\"nested\": {\n\\t\\t\"price\": 8\n\\t}\n}"` |
 | `{}` | `"{}"` |
+
+**Boundary check** — Compare an undefined property with an undefined array element. JSON omits the property but retains the array position as null.
 
 **Official documentation**
 
@@ -4168,8 +4168,6 @@ The first result is `"255"`. Keeping the low eight bits implements modulo 256 ev
 
 **Real-world example**
 
-Wrap a counter into an unsigned eight-bit field. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "-257";
 const result = String(BigInt.asUintN(8,BigInt(x)));
@@ -4182,6 +4180,8 @@ console.log(JSON.stringify(result));
 | `"255"` | `"255"` |
 | `"256"` | `"0"` |
 | `"9007199254740993"` | `"1"` |
+
+**Boundary check** — Keep large inputs as decimal strings until BigInt conversion. Converting through Number first can permanently discard low bits.
 
 **Official documentation**
 
@@ -4217,8 +4217,6 @@ The first result is `"-1"`. The highest retained bit carries a negative weight u
 
 **Real-world example**
 
-Interpret the same byte pattern as a signed integer. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "-257";
 const result = String(BigInt.asIntN(8,BigInt(x)));
@@ -4231,6 +4229,8 @@ console.log(JSON.stringify(result));
 | `"255"` | `"-1"` |
 | `"256"` | `"0"` |
 | `"9007199254740993"` | `"1"` |
+
+**Boundary check** — Keep large inputs as decimal strings until BigInt conversion. Converting through Number first can permanently discard low bits.
 
 **Official documentation**
 
@@ -4266,8 +4266,6 @@ The first result is `"-25"`. BigInt division discards the fractional remainder t
 
 **Real-world example**
 
-Divide a signed arbitrary-precision quantity into batches. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "-257";
 const result = String(BigInt(x)/10n);
@@ -4280,6 +4278,8 @@ console.log(JSON.stringify(result));
 | `"255"` | `"25"` |
 | `"256"` | `"25"` |
 | `"9007199254740993"` | `"900719925474099"` |
+
+**Boundary check** — Keep large inputs as decimal strings until BigInt conversion. Converting through Number first can permanently discard low bits.
 
 **Official documentation**
 
@@ -4315,8 +4315,6 @@ The first result is `"{\"id\":\"-257\"}"`. Ordinary JSON has no BigInt represent
 
 **Real-world example**
 
-Serialize an arbitrary-precision identifier through a JSON replacer. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "-257";
 const result = JSON.stringify({id:BigInt(x)},(_,v)=>typeof v==="bigint"?String(v):v);
@@ -4329,6 +4327,8 @@ console.log(JSON.stringify(result));
 | `"255"` | `"{\"id\":\"255\"}"` |
 | `"256"` | `"{\"id\":\"256\"}"` |
 | `"9007199254740993"` | `"{\"id\":\"9007199254740993\"}"` |
+
+**Boundary check** — Keep large inputs as decimal strings until BigInt conversion. Converting through Number first can permanently discard low bits.
 
 **Official documentation**
 
@@ -4364,8 +4364,6 @@ The first result is `"-2"`. Arithmetic right shift propagates the sign for negat
 
 **Real-world example**
 
-Reconstruct the high part of a signed value after dropping a byte. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "-257";
 const result = String(BigInt(x)>>8n);
@@ -4378,6 +4376,8 @@ console.log(JSON.stringify(result));
 | `"255"` | `"0"` |
 | `"256"` | `"1"` |
 | `"9007199254740993"` | `"35184372088832"` |
+
+**Boundary check** — Keep large inputs as decimal strings until BigInt conversion. Converting through Number first can permanently discard low bits.
 
 **Official documentation**
 
@@ -4413,8 +4413,6 @@ The first result is `false`. Parsing directly into BigInt retains the low bit th
 
 **Real-world example**
 
-Compute the parity of an identifier larger than a safe number. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = "-257";
 const result = BigInt(x)%2n===0n;
@@ -4427,6 +4425,8 @@ console.log(JSON.stringify(result));
 | `"255"` | `false` |
 | `"256"` | `true` |
 | `"9007199254740993"` | `false` |
+
+**Boundary check** — Keep large inputs as decimal strings until BigInt conversion. Converting through Number first can permanently discard low bits.
 
 **Official documentation**
 
@@ -4466,8 +4466,6 @@ The first result is `["odd3","odd1"]`. Settled records retain input order and th
 
 **Real-world example**
 
-Collect error messages from a partially successful batch. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,1,2];
 const result = (await Promise.allSettled(x.map(n=>n%2?Promise.reject("odd"+n):Promise.resolve(n)))).filter(p=>p.status==="rejected").map(p=>p.reason);
@@ -4479,6 +4477,8 @@ console.log(JSON.stringify(result));
 | `[3,1,2]` | `["odd3","odd1"]` |
 | `[]` | `[]` |
 | `[0,7]` | `["odd7"]` |
+
+**Boundary check** — Reverse the settlement order while preserving input order. Capture both the aggregate result and any side effects from work that continues after rejection.
 
 **Official documentation**
 
@@ -4514,8 +4514,6 @@ The first result is `[3,1,2]`. The aggregate rejection contains the individual r
 
 **Real-world example**
 
-Report every rejection when a fallback chain has no successful result. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,1,2];
 const result = await Promise.any(x.map(n=>Promise.reject(n))).catch(e=>e.errors);
@@ -4527,6 +4525,8 @@ console.log(JSON.stringify(result));
 | `[3,1,2]` | `[3,1,2]` |
 | `[]` | `[]` |
 | `[0,7]` | `[0,7]` |
+
+**Boundary check** — Reverse the settlement order while preserving input order. Capture both the aggregate result and any side effects from work that continues after rejection.
 
 **Official documentation**
 
@@ -4562,8 +4562,6 @@ The first result is `312`. Each step chains to the previous promise so a later u
 
 **Real-world example**
 
-Sequence asynchronous updates using the preceding completion. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,1,2];
 const result = await x.reduce((p,n)=>p.then(a=>a*10+n),Promise.resolve(0));
@@ -4575,6 +4573,8 @@ console.log(JSON.stringify(result));
 | `[3,1,2]` | `312` |
 | `[]` | `0` |
 | `[0,7]` | `7` |
+
+**Boundary check** — Reverse the settlement order while preserving input order. Capture both the aggregate result and any side effects from work that continues after rejection.
 
 **Official documentation**
 
@@ -4610,8 +4610,6 @@ The first result is `3`. Promise resolution adopts the eventual state of the nes
 
 **Real-world example**
 
-Resolve nested thenables returned by an adapter. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,1,2];
 const result = await Promise.resolve({then(done){done(Promise.resolve(x.length))}});
@@ -4623,6 +4621,8 @@ console.log(JSON.stringify(result));
 | `[3,1,2]` | `3` |
 | `[]` | `0` |
 | `[0,7]` | `2` |
+
+**Boundary check** — Reverse the settlement order while preserving input order. Capture both the aggregate result and any side effects from work that continues after rejection.
 
 **Official documentation**
 
@@ -4658,8 +4658,6 @@ The first result is `8`. A catch callback returning an ordinary number fulfills 
 
 **Real-world example**
 
-Recover from a failure without leaving the next handler rejected. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,1,2];
 const result = await Promise.reject(x.length).catch(n=>n+1).then(v=>v*2);
@@ -4671,6 +4669,8 @@ console.log(JSON.stringify(result));
 | `[3,1,2]` | `8` |
 | `[]` | `2` |
 | `[0,7]` | `6` |
+
+**Boundary check** — Reverse the settlement order while preserving input order. Capture both the aggregate result and any side effects from work that continues after rejection.
 
 **Official documentation**
 
@@ -4706,8 +4706,6 @@ The first result is `[true,false]`. Resolving a native promise through the same 
 
 **Real-world example**
 
-Compare promise identity with an async forwarding function. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [3,1,2];
 const result = (()=>{const p=Promise.resolve(x);return [p===Promise.resolve(p),p===(async()=>p)()]})();
@@ -4719,6 +4717,8 @@ console.log(JSON.stringify(result));
 | `[3,1,2]` | `[true,false]` |
 | `[]` | `[true,false]` |
 | `[0,7]` | `[true,false]` |
+
+**Boundary check** — Reverse the settlement order while preserving input order. Capture both the aggregate result and any side effects from work that continues after rejection.
 
 **Official documentation**
 
@@ -4758,8 +4758,6 @@ The first result is `[0,255,2,4]`. Clamped conversion saturates out-of-range val
 
 **Real-world example**
 
-Clamp pixel intensities instead of wrapping them. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [-1,256,2.5,3.5];
 const result = [...new Uint8ClampedArray(x)];
@@ -4771,6 +4769,8 @@ console.log(JSON.stringify(result));
 | `[-1,256,2.5,3.5]` | `[0,255,2,4]` |
 | `[4,9,16]` | `[4,9,16]` |
 | `[]` | `[]` |
+
+**Boundary check** — Inspect the original buffer after mutation. A view can share storage, so testing only the returned bytes can miss changes visible elsewhere.
 
 **Official documentation**
 
@@ -4806,8 +4806,6 @@ The first result is `16`. The typed array reserves four bytes per element regard
 
 **Real-world example**
 
-Determine byte storage required by a float sample buffer. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [-1,256,2.5,3.5];
 const result = new Float32Array(x).byteLength;
@@ -4819,6 +4817,8 @@ console.log(JSON.stringify(result));
 | `[-1,256,2.5,3.5]` | `16` |
 | `[4,9,16]` | `12` |
 | `[]` | `0` |
+
+**Boundary check** — Inspect the original buffer after mutation. A view can share storage, so testing only the returned bytes can miss changes visible elsewhere.
 
 **Official documentation**
 
@@ -4854,8 +4854,6 @@ The first result is `[-1,9,9,9]`. The subarray references the original buffer so
 
 **Real-world example**
 
-Demonstrate mutation through a shared typed array view. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [-1,256,2.5,3.5];
 const result = (()=>{const a=new Int16Array(x);a.subarray(1).fill(9);return [...a]})();
@@ -4867,6 +4865,8 @@ console.log(JSON.stringify(result));
 | `[-1,256,2.5,3.5]` | `[-1,9,9,9]` |
 | `[4,9,16]` | `[4,9,9]` |
 | `[]` | `[]` |
+
+**Boundary check** — Inspect the original buffer after mutation. A view can share storage, so testing only the returned bytes can miss changes visible elsewhere.
 
 **Official documentation**
 
@@ -4902,8 +4902,6 @@ The first result is `[255,255,0,3]`. The operation handles overlap by copying in
 
 **Real-world example**
 
-Copy overlapping bytes inside a packet without an intermediate buffer. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [-1,256,2.5,3.5];
 const result = [...new Uint8Array(x).copyWithin(1,0,2)];
@@ -4915,6 +4913,8 @@ console.log(JSON.stringify(result));
 | `[-1,256,2.5,3.5]` | `[255,255,0,3]` |
 | `[4,9,16]` | `[4,4,9]` |
 | `[]` | `[]` |
+
+**Boundary check** — Inspect the original buffer after mutation. A view can share storage, so testing only the returned bytes can miss changes visible elsewhere.
 
 **Official documentation**
 
@@ -4950,8 +4950,6 @@ The first result is `[0,128,1,1]`. Typed array mapping writes into a result of t
 
 **Real-world example**
 
-Predict whether a typed array can retain fractions produced by mapping. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [-1,256,2.5,3.5];
 const result = [...new Int16Array(x).map(v=>v/2)];
@@ -4963,6 +4961,8 @@ console.log(JSON.stringify(result));
 | `[-1,256,2.5,3.5]` | `[0,128,1,1]` |
 | `[4,9,16]` | `[2,4,8]` |
 | `[]` | `[]` |
+
+**Boundary check** — Inspect the original buffer after mutation. A view can share storage, so testing only the returned bytes can miss changes visible elsewhere.
 
 **Official documentation**
 
@@ -4998,8 +4998,6 @@ The first result is `65280`. A zero-initialized two-byte buffer supplies missing
 
 **Real-world example**
 
-Write two unsigned bytes and decode one big-endian word. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```javascript
 const x = [-1,256,2.5,3.5];
 const result = (()=>{const b=new Uint8Array(2);b.set(x.slice(0,2));return new DataView(b.buffer).getUint16(0,false)})();
@@ -5011,6 +5009,8 @@ console.log(JSON.stringify(result));
 | `[-1,256,2.5,3.5]` | `65280` |
 | `[4,9,16]` | `1033` |
 | `[]` | `0` |
+
+**Boundary check** — Inspect the original buffer after mutation. A view can share storage, so testing only the returned bytes can miss changes visible elsewhere.
 
 **Official documentation**
 

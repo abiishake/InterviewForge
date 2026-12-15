@@ -29,6 +29,9 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
           <div actions><a class="btn ghost" routerLink="/"><app-icon name="x" [size]="16" /> Exit</a></div>
         </app-page-header>
         <div class="pools">
+          <button class="pool" (click)="start('mock')"><b>Mixed mock interview</b>
+            <span class="muted small">12 random questions &middot; aim for 24 minutes. Explain your decision, give an example and discuss a trade-off before revealing each answer.</span>
+          </button>
           <button class="pool" (click)="start('due')"><span class="pico due"><app-icon name="refresh" [size]="20" /></span><b>Due now</b><span class="muted small">Spaced-review questions that are due</span><span class="go">Start <app-icon name="arrow-right" [size]="14" /></span></button>
           <button class="pool" (click)="start('notstarted')"><span class="pico new"><app-icon name="bolt" [size]="20" /></span><b>Not started</b><span class="muted small">30 random questions you have not touched</span><span class="go">Start <app-icon name="arrow-right" [size]="14" /></span></button>
         </div>
@@ -51,6 +54,10 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
           <span class="dim small mono">{{ index() + 1 }}/{{ queue().length }}</span>
           <span class="timer mono" [attr.aria-label]="'Elapsed ' + elapsed()"><app-icon name="clock" [size]="14" /> {{ elapsed() }}</span>
         </div>
+        @if (mock()) {
+          <p class="muted small" role="status">Mock interview &middot; {{ queue().length * 2 }} minute target &middot;
+            {{ overTarget() ? 'Target reached. Finish at your own pace.' : 'Give a decision, example and trade-off.' }}</p>
+        }
         <article class="panel qcard">
           <div class="panel-head"><span class="dim small crumb">{{ q.sectionName }} / {{ q.topicName }}</span><span class="spacer"></span><app-difficulty [value]="q.difficulty" /></div>
           <div class="qbody">
@@ -78,7 +85,17 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
           <div class="panel-body">
             <span class="pico new big-ico"><app-icon name="check" [size]="26" /></span>
             <h2>Session complete</h2>
-            <p class="muted">{{ rated() }} question(s) rated in {{ elapsed() }}. Difficult ones are now in your review queue.</p>
+            <p class="muted">{{ rated() }} rated in {{ elapsed() }}.</p>
+            <h3>Readiness self-check</h3>
+            <p>{{ confident() }} of {{ queue().length }} marked Easy or Okay. {{ queue().length - rated() }} unrated.</p>
+            @if (revisit().size) {
+              <p>Rehearse a worked example for each of these topics.</p>
+              @for (item of revisit().values(); track item.id) {
+                <p><a [routerLink]="['/questions', item.id]">{{ item.topicName }}</a> &middot; {{ item.count }} difficult</p>
+              }
+            }
+            @else if (rated() === queue().length) { <p>Try another round and defend a different solution.</p> }
+            <p class="dim small">Based on your own ratings for this session only.</p>
             <div class="tiles">@for (c of summary(); track c.label) { <app-stat-tile [label]="c.label" [value]="c.count" [tone]="c.label === 'Easy' || c.label === 'Okay' ? 'ok' : (c.count ? 'warn' : '')" /> }</div>
             <div class="row mt"><a class="btn primary" routerLink="/review">Go to review</a><button class="btn" (click)="reset()">New session</button><a class="btn ghost" routerLink="/">Exit</a></div>
           </div>
@@ -131,6 +148,7 @@ export class InterviewComponent {
   private shortcuts = inject(ShortcutService);
   private ref = inject(ReferenceDataService);
   readonly topic = input<string>();
+  readonly resumeId = input<string>();
   readonly bucket = input<ReviewBucket>();
   readonly sections = computed(() => this.ref.sections() ?? []);
   readonly queue = signal<QuestionSummary[]>([]);
@@ -156,6 +174,10 @@ export class InterviewComponent {
     const s = Math.max(0, Math.floor(((this.stoppedAt || this.now()) - this.startedAt) / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   });
+  readonly confident = computed(() => this.counts().Easy + this.counts().Okay);
+  readonly revisit = signal(new Map<string, { id: number; topicName: string; count: number }>());
+  readonly mock = signal(false);
+  readonly overTarget = computed(() => this.now() - this.startedAt >= this.queue().length * 120000);
   readonly summary = computed(() => (Object.keys(LABELS) as RecallRating[]).map(k => ({ label: LABELS[k], count: this.counts()[k] })));
 
   constructor() {
@@ -163,24 +185,40 @@ export class InterviewComponent {
     const tick = setInterval(() => { if (this.startedAt && !this.stoppedAt) this.now.set(Date.now()); }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
     effect(() => {
-      const t = this.topic(), b = this.bucket();
+      const t = this.topic(), b = this.bucket(), resume = this.resumeId();
       untracked(() => {
-        if (t) this.load(this.api.topicQuestions(Number(t), 'All').pipe(map(p => p.items)));
+        if (resume) this.load(this.api.resume(Number(resume)).pipe(map(r => {
+          // Take turns across skills so one large topic cannot fill the round.
+          const pools = r.skills.filter(s => s.inKnowledgeBase).map(s => [...s.questions]);
+          const chosen = new Map<number, QuestionSummary>();
+          while (chosen.size < 12 && pools.some(p => p.length)) {
+            for (const pool of pools) {
+              if (!pool.length || chosen.size >= 12) continue;
+              const [q] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+              chosen.set(q.id, q);
+            }
+          }
+          return [...chosen.values()];
+        })));
+        else if (t) this.load(this.api.topicQuestions(Number(t), 'All').pipe(map(p => p.items)));
         else if (b) this.load(this.api.reviewQueue(b).pipe(map(p => p.items)));
       });
     });
   }
 
   /** F3: pools are built on the server (section filter, random order, limit), never by filtering one page client-side. */
-  start(kind: 'due' | 'notstarted' | 'section', sectionId?: number): void {
-    if (kind === 'due') this.load(this.api.reviewQueue('Due', 1, 50).pipe(map(p => p.items)));
+  start(kind: 'mock' | 'due' | 'notstarted' | 'section', sectionId?: number): void {
+    if (kind === 'mock') this.load(this.api.questions({ random: true, limit: 12 }).pipe(map(p => p.items)), true);
+    else if (kind === 'due') this.load(this.api.reviewQueue('Due', 1, 50).pipe(map(p => p.items)));
     else if (kind === 'notstarted') this.load(this.api.questions({ filter: 'NotStarted', random: true, limit: 30 }).pipe(map(p => p.items)));
     else this.load(this.api.questions({ sectionId, random: true, limit: 40 }).pipe(map(p => p.items)));
   }
 
-  private load(source: Observable<QuestionSummary[]>): void {
+  private load(source: Observable<QuestionSummary[]>, mock = false): void {
+    this.mock.set(mock);
     this.loading.set(true); this.emptyPool.set(false); this.rated.set(0);
     this.cache.clear();
+    this.revisit.set(new Map());
     this.counts.set({ Easy: 0, Okay: 0, Hard: 0, DidNotKnow: 0 });
     source.subscribe({ next: items => this.begin(items), error: () => this.loading.set(false) });
   }
@@ -229,21 +267,23 @@ export class InterviewComponent {
   rate(r: RecallRating): void {
     const q = this.current();
     if (!q || !this.revealed()) return; // show() hides the answer again, so a double tap or key repeat cannot rate twice
-    this.count(r, 1);
+    if (r === 'Hard' || r === 'DidNotKnow') {
+      const key = JSON.stringify([q.sectionName, q.topicName]);
+      this.revisit.update(topics => new Map(topics).set(key, {
+        id: q.id, topicName: q.topicName, count: (topics.get(key)?.count ?? 0) + 1
+      }));
+    }
+    // Self-assessment records the local response once, independent of persistence retries.
+    this.rated.update(n => n + 1);
+    this.counts.update(c => ({ ...c, [r]: c[r] + 1 }));
     this.save(q.id, r);
     this.skip();
-  }
-
-  private count(r: RecallRating, delta: number): void {
-    this.rated.update(n => n + delta);
-    this.counts.update(c => ({ ...c, [r]: c[r] + delta }));
   }
 
   private save(id: number, r: RecallRating): void {
     this.api.progress(id, { rating: r }, true).subscribe({
       error: () => {
-        this.count(r, -1);
-        this.toast.show('Could not save your last rating.', 'error', 0, { label: 'Retry', run: () => { this.count(r, 1); this.save(id, r); } });
+        this.toast.show('Could not save your last rating.', 'error', 0, { label: 'Retry', run: () => { this.save(id, r); } });
       }
     });
   }

@@ -43,7 +43,9 @@ ORDER BY shop;
 [["N",250],["S",50],["W",0]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical. Run the statement on a fresh copy of the sample to isolate the calculation from unrelated records.
+**Follow-up** — What changes if the row `[6,"W","B",0,120]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["N",250],["S",50]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -97,7 +99,9 @@ ORDER BY sku;
 [["A",50],["B",0],["C",0]]
 ```
 
-A SQL filter keeps only true predicates. A missing comparison operand may produce an unknown result and needs an explicit policy if unknown records should qualify.
+**Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["A",0],["B",0],["C",0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -153,7 +157,9 @@ ORDER BY shop;
 [["N"]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -208,7 +214,9 @@ ORDER BY sku;
 [["A",50.0],["B",120.0],["C",26.0]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[2,"N","B",1,120]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["A",50.0],["C",26.0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -263,7 +271,9 @@ ORDER BY sku;
 [["C",25,30]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -318,7 +328,9 @@ ORDER BY shop;
 [["N",71.43],["S",28.57]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["N",100.0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -371,7 +383,9 @@ ORDER BY 1,2;
 [["A","B"],["A","C"],["B","C"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[2,"N","B",1,120]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["A","C"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -428,7 +442,9 @@ ORDER BY sku;
 [["A",1],["B",1]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["B",1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -484,7 +500,9 @@ ORDER BY id;
 [[1],[2],[4]]
 ```
 
-A SQL filter keeps only true predicates. A missing comparison operand may produce an unknown result and needs an explicit policy if unknown records should qualify.
+**Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[[2],[4]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -536,7 +554,9 @@ FROM sales;
 [[8,1]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[[6,1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -589,7 +609,9 @@ ORDER BY gap,id;
 [[1,0],[4,0],[2,20],[5,70],[6,100],[3,150]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[[1,0],[4,0],[2,20],[5,70],[6,100]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -644,7 +666,9 @@ ORDER BY shop;
 [["N"]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical. Run the statement on a fresh copy of the sample to isolate the calculation from unrelated records.
+**Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["N"],["S"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -701,7 +725,9 @@ ORDER BY shop;
 [["N",120],["S",100]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["N",120]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -758,7 +784,9 @@ ORDER BY sku;
 [["A"],["B"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["B"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -814,7 +842,9 @@ ORDER BY shop;
 [["N","A,B,C"],["S","C"]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
+
+With all other sample rows unchanged, the same query returns `[["N","A,B,C"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -876,7 +906,9 @@ ORDER BY acct;
 [["a",3],["b",2]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["a",3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -933,7 +965,9 @@ ORDER BY acct;
 [["a",4],["b",2]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["a",4],["b",0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -990,7 +1024,9 @@ ORDER BY id;
 [[6],[7]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[7]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1045,7 +1081,9 @@ ORDER BY id;
 [[1,-10],[2,2],[3,4],[4,-2],[5,-3],[6,0],[7,0]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[2,2],[3,4],[4,-2],[5,-3],[6,0],[7,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1102,7 +1140,9 @@ ORDER BY id;
 [[3],[4],[5],[6],[7]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[3,"a",-14]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[5],[6],[7]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1157,7 +1197,9 @@ ORDER BY id;
 [[1,0],[2,0],[3,10],[4,-4],[5,-2],[6,2],[7,3]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[1,0],[3,10],[4,-4],[5,0],[6,2],[7,5]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1214,7 +1256,9 @@ ORDER BY acct,id;
 [["a",3],["b",5]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[3,"a",-14]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["a",1],["b",5]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1270,7 +1314,9 @@ ORDER BY acct;
 [["a",10,-2],["b",-2,-3]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["a",10,-2],["b",5,-3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1325,7 +1371,9 @@ ORDER BY id;
 [[1,0],[2,0],[3,1],[4,0],[5,1],[6,1],[7,0]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[2,0],[3,0],[4,1],[5,1],[6,0],[7,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1379,7 +1427,9 @@ ORDER BY id;
 [[1,0.313],[2,0.2],[3,0.438],[4,0.188],[5,0.5],[6,0.063],[7,0.3]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[6,"a",-2]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[1,0.333],[2,0.2],[3,0.467],[4,0.2],[5,0.5],[7,0.3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1435,7 +1485,9 @@ ORDER BY acct;
 [["a"],["b"]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["b"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1490,7 +1542,9 @@ ORDER BY id;
 [[1,1],[2,2],[3,0],[4,1],[5,1],[6,null],[7,null]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[[2,2],[3,0],[4,1],[5,1],[6,null],[7,null]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1548,7 +1602,9 @@ ORDER BY acct;
 [["a",6],["b",7]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["a",6]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1607,7 +1663,9 @@ ORDER BY acct;
 [["a",14],["b",3]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[3,"a",-14]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["a",2],["b",3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1665,7 +1723,9 @@ ORDER BY acct;
 [["a",1],["b",2]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
+
+With all other sample rows unchanged, the same query returns `[["b",2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1723,7 +1783,9 @@ ORDER BY s.id;
 [["Kai","Ira"],["Li","Jo"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Li","Jo"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1779,7 +1841,9 @@ ORDER BY s.id;
 [["Kai"],["Mo"],["Noa"]]
 ```
 
-A SQL filter keeps only true predicates. A missing comparison operand may produce an unknown result and needs an explicit policy if unknown records should qualify.
+**Follow-up** — What changes if the row `[3,"Kai",1,110]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Mo"],["Noa"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1837,7 +1901,9 @@ ORDER BY d;
 [["Li"],["Jo"],["Ira"]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[4,"Li",2,90]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1892,7 +1958,9 @@ FROM team JOIN staff USING(id);
 [[275]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[4,"Li",2,90]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[[145]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -1950,7 +2018,9 @@ ORDER BY d;
 [[0,1],[1,2],[2,2],[3,1]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2007,7 +2077,9 @@ ORDER BY id;
 [[1,"Ira"],[2,"Ira/Jo"],[3,"Ira/Kai"],[4,"Ira/Jo/Li"],[5,"Ira/Jo/Mo"],[6,"Ira/Jo/Li/Noa"]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2060,7 +2132,9 @@ ORDER BY a.id,b.id;
 [["Jo","Kai"],["Li","Mo"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[2,"Jo",1,80]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Li","Mo"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2113,7 +2187,9 @@ ORDER BY a.name;
 [["Ira"],["Jo"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[2,"Jo",1,80]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2168,7 +2244,9 @@ ORDER BY boss;
 [[1,30],[2,25],[4,0]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[6,"Noa",4,40]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[[1,30],[2,25]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2228,7 +2306,9 @@ ORDER BY sum(d),id LIMIT 1;
 [[2]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[4,"Li",2,90]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2284,7 +2364,9 @@ ORDER BY root;
 [[1,5],[2,3],[3,0],[4,1],[5,0],[6,0]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[[2,3],[3,0],[4,1],[5,0],[6,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2340,7 +2422,9 @@ ORDER BY id;
 [["Kai"],["Li"]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,"Jo",1,80]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Li"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2394,7 +2478,9 @@ ORDER BY m.id;
 [["Ira",100,190],["Jo",80,155],["Li",90,40]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Jo",80,155],["Li",90,40]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2449,7 +2535,9 @@ ORDER BY e.id;
 [["Ira",null],["Jo",null],["Kai",null],["Li","Ira"],["Mo","Ira"],["Noa","Jo"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Jo",null],["Kai",null],["Li",null],["Mo",null],["Noa","Jo"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2502,7 +2590,9 @@ ORDER BY pay,id;
 [["Noa",0.167],["Mo",0.333],["Jo",0.5],["Li",0.667],["Ira",0.833],["Kai",1.0]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
+
+With all other sample rows unchanged, the same query returns `[["Noa",0.2],["Mo",0.4],["Jo",0.6],["Li",0.8],["Kai",1.0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2565,7 +2655,9 @@ ORDER BY 1,2;
 [[1,2],[2,2],[2,3],[3,1],[3,3]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,1],[1,2],[2,2],[2,3],[3,1],[3,3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2622,7 +2714,9 @@ ORDER BY uid;
 [[1,2],[2,3],[3,2]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,1],[2,3],[3,2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2680,7 +2774,9 @@ ORDER BY joined;
 [[1,0,2],[2,0,1]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[3,2,45]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,0,2],[4,0,1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2740,7 +2836,9 @@ ORDER BY uid;
 [[1],[2]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2795,7 +2893,9 @@ ORDER BY day;
 [[1,10],[2,0],[3,0],[4,15]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,3,20]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,10],[2,0],[4,15]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2851,7 +2951,9 @@ ORDER BY uid;
 [[1,3],[2,2],[3,1]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,1,30]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,2],[2,3],[3,1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2908,7 +3010,9 @@ ORDER BY day;
 [[3],[4]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[4]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -2966,7 +3070,9 @@ ORDER BY uid;
 [[1,-50.0],[2,-66.7],[3,-66.7]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[2,1,30]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,-50.0],[2,0.0],[3,-66.7]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3021,7 +3127,9 @@ ORDER BY count(DISTINCT uid) DESC,day LIMIT 1;
 [[4]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,4,5]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3077,7 +3185,9 @@ ORDER BY uid;
 [[1,3],[2,3],[3,3]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `[1,4,5]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,4],[2,3],[3,3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3133,7 +3243,9 @@ WHERE w.uid=v.uid AND w.day>2 AND w.day>v.day);
 [[105]]
 ```
 
-A SQL filter keeps only true predicates. A missing comparison operand may produce an unknown result and needs an explicit policy if unknown records should qualify.
+**Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[95]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3188,7 +3300,9 @@ ORDER BY day;
 [[1,40.0],[2,42.5],[3,32.5],[4,25.0]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,3,20]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,40.0],[2,42.5],[4,37.5]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3245,7 +3359,9 @@ WHERE n=1 AND minutes<prev;
 [[3]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,4,5]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3303,7 +3419,9 @@ ORDER BY uid;
 [[3]]
 ```
 
-The named intermediate relation makes the transformation testable. Inspect that relation separately to verify its keys before computing the final result.
+**Follow-up** — What changes if the row `[1,3,20]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[2],[3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3358,7 +3476,9 @@ ORDER BY 1,2;
 [[1,2,2],[1,3,1],[2,3,1]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `[3,4,15]` is missing from `visits`?
+
+With all other sample rows unchanged, the same query returns `[[1,2,2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3413,7 +3533,9 @@ ORDER BY id;
 [[1,"b"],[2,null],[3,"c"],[4,null]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":false,\"price\":\"7\"}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[1,"b"],[3,"c"],[4,null]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3465,7 +3587,9 @@ ORDER BY id;
 [[2]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":false,\"price\":\"7\"}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3516,7 +3640,9 @@ WHERE json_type(body,'$.price') IN ('integer','real');
 [[15]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[null]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3568,7 +3694,9 @@ ORDER BY id;
 [[1],[2]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3621,7 +3749,9 @@ ORDER BY j.key;
 [["price"],["tags"],["user"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3675,7 +3805,9 @@ ORDER BY who;
 [["Ana","[1,3]"],["Bo","[2]"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":false,\"price\":\"7\"}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[["Ana","[1,3]"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3727,7 +3859,9 @@ ORDER BY id;
 [[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15,\"currency\":\"USD\"}"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3778,7 +3912,9 @@ ORDER BY id;
 [[1,"{\"tags\":[\"a\",\"b\"],\"paid\":true}"],[2,"{\"tags\":[],\"paid\":false}"],[3,"{\"tags\":[\"c\"]}"],[4,"{}"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[2,"{\"tags\":[],\"paid\":false}"],[3,"{\"tags\":[\"c\"]}"],[4,"{}"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3831,7 +3967,9 @@ ORDER BY e.id;
 [[1,5],[2,3],[3,3],[4,0]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[2,3],[3,3],[4,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3882,7 +4020,9 @@ ORDER BY e.id,j.key;
 [[1,0,"a"],[1,1,"b"],[3,0,"c"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[3,0,"c"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3934,7 +4074,9 @@ ORDER BY id;
 [[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\",\"review\"],\"paid\":true,\"price\":15}"],[2,"{\"user\":\"Bo\",\"tags\":[\"review\"],\"paid\":false,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\",\"review\"],\"price\":null}"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[2,"{\"user\":\"Bo\",\"tags\":[\"review\"],\"paid\":false,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\",\"review\"],\"price\":null}"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -3985,7 +4127,9 @@ ORDER BY id;
 [[1,"\"Ana\"","Ana"],[2,"\"Bo\"","Bo"],[3,"\"Ana\"","Ana"],[4,null,null]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[2,"\"Bo\"","Bo"],[3,"\"Ana\"","Ana"],[4,null,null]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4036,7 +4180,9 @@ ORDER BY id;
 [[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"],[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":true,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\"],\"price\":null}"],[4,"{}"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":true,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\"],\"price\":null}"],[4,"{}"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4088,7 +4234,9 @@ WHERE json_extract(body,'$.user') IS NOT NULL;
 [["{\"1\":\"Ana\",\"2\":\"Bo\",\"3\":\"Ana\"}"]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[["{\"2\":\"Bo\",\"3\":\"Ana\"}"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4140,7 +4288,9 @@ ORDER BY kind;
 [["integer",1],["missing",1],["null",1],["text",1]]
 ```
 
-The fixture assumes valid JSON. For imported data, decide whether to reject malformed documents on write or handle them before calling JSON functions.
+**Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
+
+With all other sample rows unchanged, the same query returns `[["missing",1],["null",1],["text",1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4197,7 +4347,9 @@ ORDER BY id;
 [[1,"Reports"],[2,null],[3,"img"],[4,"archive"],[5,"tmp"],[6,null]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[[2,null],[3,"img"],[4,"archive"],[5,"tmp"],[6,null]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4250,7 +4402,9 @@ ORDER BY id;
 [[1,1],[2,1],[3,1],[4,2],[5,0],[6,0]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[[2,1],[3,1],[4,2],[5,0],[6,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4304,7 +4458,9 @@ ORDER BY id;
 [[1],[3]]
 ```
 
-A SQL filter keeps only true predicates. A missing comparison operand may produce an unknown result and needs an explicit policy if unknown records should qualify.
+**Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[[3]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4357,7 +4513,9 @@ ORDER BY id;
 [["0001:Reports/May.csv"],["0002:notes.txt"],["0003:img/a.PNG"],["0004:archive/2024.tar.gz"],["0005:tmp/"],["0006:README"]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[["0001:Reports/May.csv"],["0002:notes.txt"],["0003:img/a.PNG"],["0005:tmp/"],["0006:README"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4411,7 +4569,9 @@ ORDER BY id;
 [[5]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[5,"tmp/"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4464,7 +4624,9 @@ ORDER BY id;
 [[1,"Reports > May.csv"],[2,"notes.txt"],[3,"img > a.PNG"],[4,"archive > 2024.tar.gz"],[5,"tmp > "],[6,"README"]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[[1,"Reports > May.csv"],[2,"notes.txt"],[3,"img > a.PNG"],[5,"tmp > "],[6,"README"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4517,7 +4679,9 @@ ORDER BY n DESC,id LIMIT 2;
 [["archive/2024.tar.gz",19],["Reports/May.csv",15]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[["Reports/May.csv",15],["notes.txt",9]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4571,7 +4735,9 @@ ORDER BY id;
 [[1,82],[6,82]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[[6,82]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4625,7 +4791,9 @@ ORDER BY initial;
 [["a",1],["i",1],["n",1],["r",2],["t",1]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `[2,"notes.txt"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[["a",1],["i",1],["r",2],["t",1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4679,7 +4847,9 @@ ORDER BY id;
 [[4]]
 ```
 
-A SQL filter keeps only true predicates. A missing comparison operand may produce an unknown result and needs an explicit policy if unknown records should qualify.
+**Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4736,7 +4906,9 @@ ORDER BY period;
 [["2024-02",1],["2024-03",3],["2025-01",1]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[["2024-03",3],["2025-01",1]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4789,7 +4961,9 @@ ORDER BY id;
 [[2]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[2,"2024-03-01 00:10:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4841,7 +5015,9 @@ ORDER BY id;
 [[1,null],[2,1200],[3,222900],[4,2402700],[5,23855400]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[5,"2025-01-01 12:00:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[1,null],[2,1200],[3,222900],[4,2402700]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4894,7 +5070,9 @@ ORDER BY id;
 [[1,"2024-03-03"],[2,"2024-03-03"],[3,"2024-03-03"],[4,"2024-03-31"],[5,"2025-01-05"]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[2,"2024-03-03"],[3,"2024-03-03"],[4,"2024-03-31"],[5,"2025-01-05"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4947,7 +5125,9 @@ ORDER BY id;
 [[1],[4]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[4]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -4999,7 +5179,9 @@ ORDER BY id;
 [[1,"2024-02-29 23:45:00"],[2,"2024-03-01 00:00:00"],[3,"2024-03-03 14:00:00"],[4,"2024-03-31 09:30:00"],[5,"2025-01-01 12:00:00"]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[2,"2024-03-01 00:00:00"],[3,"2024-03-03 14:00:00"],[4,"2024-03-31 09:30:00"],[5,"2025-01-01 12:00:00"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5051,7 +5233,9 @@ ORDER BY id;
 [[1,59],[2,60],[3,62],[4,90],[5,0]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[2,60],[3,62],[4,90],[5,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5104,7 +5288,9 @@ ORDER BY id;
 [[3],[4]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[3,"2024-03-03 14:05:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[4]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5156,7 +5342,9 @@ ORDER BY id;
 [[1,"2024-03-02 11:50:00"],[2,"2024-03-02 12:10:00"],[3,"2024-03-05 02:05:00"],[4,"2024-04-01 21:30:00"],[5,"2025-01-03 00:00:00"]]
 ```
 
-The sample uses normalized UTC timestamps. For local reporting, define a time zone before choosing calendar boundaries or daily groups.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[2,"2024-03-02 12:10:00"],[3,"2024-03-05 02:05:00"],[4,"2024-04-01 21:30:00"],[5,"2025-01-03 00:00:00"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5209,7 +5397,9 @@ ORDER BY id;
 [[1,0],[2,2],[3,1],[4,0],[5,0]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
+
+With all other sample rows unchanged, the same query returns `[[2,2],[3,1],[4,0],[5,0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5268,7 +5458,9 @@ ORDER BY sku;
 [["X",2],["Y",2]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `["a","X",4]` is missing from `stock`?
+
+With all other sample rows unchanged, the same query returns `[["Y",2]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5320,7 +5512,9 @@ ORDER BY bin,sku;
 [["a","X",1],["a","Y",3],["b","X",0],["c","Y",1],["c","Z",5]]
 ```
 
-The scalar calculation applies to each qualifying record. Verify nullable inputs separately because SQL NULL can propagate through an otherwise valid calculation.
+**Follow-up** — What changes if the row `["a","X",4]` is missing from `stock`?
+
+With all other sample rows unchanged, the same query returns `[["a","Y",3],["b","X",0],["c","Y",1],["c","Z",5]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5374,7 +5568,9 @@ ORDER BY bin,sku;
 [["b","X"],["c","Y"]]
 ```
 
-Window calculations retain the detail rows. A filter that depends on a window value belongs in a later query step.
+**Follow-up** — What changes if the row `["b","X",7]` is missing from `stock`?
+
+With all other sample rows unchanged, the same query returns `[["a","X"],["c","Y"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5428,7 +5624,9 @@ ORDER BY 1,2;
 [["a","Z"],["b","Y"],["b","Z"],["c","X"]]
 ```
 
-Check the multiplicity of the output against the business key. SQL keeps repeated records unless the query explicitly removes them.
+**Follow-up** — What changes if the row `["b","X",7]` is missing from `stock`?
+
+With all other sample rows unchanged, the same query returns `[["a","Z"],["c","X"]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 
@@ -5481,7 +5679,9 @@ ORDER BY bin;
 [["a",1],["b",0],["c",0]]
 ```
 
-Check the grain of each input before aggregating. Counting joined rows can change the answer even when the selected columns look identical.
+**Follow-up** — What changes if the row `["b","X",7]` is missing from `stock`?
+
+With all other sample rows unchanged, the same query returns `[["a",1],["c",0]]`. Compare this with the full result before changing the query.
 
 **Official documentation**
 

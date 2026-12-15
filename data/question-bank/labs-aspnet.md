@@ -24,8 +24,6 @@ The first result is `["red","blue"]`. The query parser groups repeated keys into
 
 **Real-world example**
 
-Collect all submitted values for a repeated query key. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).TryGetValue("a",out var values) ? values.ToArray() : Array.Empty<string>();
@@ -38,6 +36,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `["3"]` |
 | `"?q=a+b%2Bc"` | `[]` |
 | `""` | `[]` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -72,8 +72,6 @@ The first result is `["a"]`. Count refers to parsed entries for a key and a lite
 
 **Real-world example**
 
-Find query parameters with multiple supplied values. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).Where(p => p.Value.Count>1).Select(p => p.Key);
@@ -86,6 +84,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `[]` |
 | `"?q=a+b%2Bc"` | `[]` |
 | `""` | `[]` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -120,8 +120,6 @@ The first result is `null`. An unescaped plus represents a space in form-style p
 
 **Real-world example**
 
-Decode search terms containing literal plus signs and spaces. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).TryGetValue("q",out var search) ? search.ToString() : null;
@@ -134,6 +132,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `null` |
 | `"?q=a+b%2Bc"` | `"a b+c"` |
 | `""` | `null` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -168,8 +168,6 @@ The first result is `"/items?a=red&a=blue&b=&tag=A%26B%20%2B%20C"`. The helper s
 
 **Real-world example**
 
-Append an encoded search term to a URL with an optional query. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.AddQueryString("/items"+x,"tag","A&B + C");
@@ -182,6 +180,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `"/items?A=3&sort=desc&tag=A%26B%20%2B%20C"` |
 | `"?q=a+b%2Bc"` | `"/items?q=a+b%2Bc&tag=A%26B%20%2B%20C"` |
 | `""` | `"/items?tag=A%26B%20%2B%20C"` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -216,8 +216,6 @@ The first result is `""`. TryGetValue checks key presence independently from the
 
 **Real-world example**
 
-Distinguish an explicitly empty filter from an omitted filter. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).TryGetValue("b",out var field) ? field.ToString() : "(omitted)";
@@ -230,6 +228,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `"(omitted)"` |
 | `"?q=a+b%2Bc"` | `"(omitted)"` |
 | `""` | `"(omitted)"` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -264,8 +264,6 @@ The first result is `["a","b"]`. Sorting the parsed keys stabilizes diagnostics 
 
 **Real-world example**
 
-Order query parameter names for a diagnostics view. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).Keys.Order(StringComparer.OrdinalIgnoreCase);
@@ -278,6 +276,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `["A","sort"]` |
 | `"?q=a+b%2Bc"` | `["q"]` |
 | `""` | `[]` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -312,8 +312,6 @@ The first result is `"?a=red&a=blue&b="`. Filtering at the key level preserves r
 
 **Real-world example**
 
-Rebuild a query after dropping just the sort option. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryString.Create(QueryHelpers.ParseQuery(x).Where(p => !p.Key.Equals("sort",StringComparison.OrdinalIgnoreCase))).Value;
@@ -326,6 +324,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `"?A=3"` |
 | `"?q=a+b%2Bc"` | `"?q=a%20b%2Bc"` |
 | `""` | `""` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -361,8 +361,6 @@ The first result is `3`. Summing value counts differs from counting dictionary k
 
 **Real-world example**
 
-Count individual query entries after parsing repeated names. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).Sum(p => p.Value.Count);
@@ -375,6 +373,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"?A=3&sort=desc"` | `2` |
 | `"?q=a+b%2Bc"` | `1` |
 | `""` | `0` |
+
+**Boundary check** — Repeat a key with two distinct values and compare it with one value containing a comma. Converting to a string too early can erase that distinction.
 
 **Official documentation**
 
@@ -413,8 +413,6 @@ The first result is `"/orders/4"`. Segment matching requires a path boundary aft
 
 **Real-world example**
 
-Separate a mounted API prefix from its remaining request path. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "/api/orders/4";
 var result = new PathString(x).StartsWithSegments("/api",out var rest) ? rest.Value : null;
@@ -428,6 +426,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"/apix"` | `null` |
 | `"/api/a b"` | `"/a b"` |
 | `""` | `null` |
+
+**Boundary check** — Try both a complete path segment and a longer segment sharing its prefix. A string prefix test can silently match the wrong endpoint.
 
 **Official documentation**
 
@@ -462,8 +462,6 @@ The first result is `"/api/orders/4/details"`. PathString joins at the boundary 
 
 **Real-world example**
 
-Append a resource path without producing repeated boundary slashes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "/api/orders/4";
 var result = new PathString(x).Add(new PathString("/details")).Value;
@@ -477,6 +475,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"/apix"` | `"/apix/details"` |
 | `"/api/a b"` | `"/api/a b/details"` |
 | `""` | `"/details"` |
+
+**Boundary check** — Try both a complete path segment and a longer segment sharing its prefix. A string prefix test can silently match the wrong endpoint.
 
 **Official documentation**
 
@@ -511,8 +511,6 @@ The first result is `"/api/orders/4"`. Path escaping leaves structural slashes a
 
 **Real-world example**
 
-Encode a path containing a space for use in a URL. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "/api/orders/4";
 var result = new PathString(x).ToUriComponent();
@@ -526,6 +524,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"/apix"` | `"/apix"` |
 | `"/api/a b"` | `"/api/a%20b"` |
 | `""` | `""` |
+
+**Boundary check** — Try both a complete path segment and a longer segment sharing its prefix. A string prefix test can silently match the wrong endpoint.
 
 **Official documentation**
 
@@ -560,8 +560,6 @@ The first result is `false`. An ordinal comparison distinguishes uppercase segme
 
 **Real-world example**
 
-Compare an entire request path using an explicit ordinal case rule. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "/api/orders/4";
 var result = new PathString(x).Equals(new PathString("/api"),StringComparison.Ordinal);
@@ -575,6 +573,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"/apix"` | `false` |
 | `"/api/a b"` | `false` |
 | `""` | `false` |
+
+**Boundary check** — Try both a complete path segment and a longer segment sharing its prefix. A string prefix test can silently match the wrong endpoint.
 
 **Official documentation**
 
@@ -609,8 +609,6 @@ The first result is `"/api/orders/4?filter=a%2Fb%26c"`. Path and query are encod
 
 **Real-world example**
 
-Build a request target from a path and a filter containing punctuation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "/api/orders/4";
 var result = new PathString(x).Add(QueryString.Create("filter","a/b&c"));
@@ -624,6 +622,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"/apix"` | `"/apix?filter=a%2Fb%26c"` |
 | `"/api/a b"` | `"/api/a%20b?filter=a%2Fb%26c"` |
 | `""` | `"?filter=a%2Fb%26c"` |
+
+**Boundary check** — Try both a complete path segment and a longer segment sharing its prefix. A string prefix test can silently match the wrong endpoint.
 
 **Official documentation**
 
@@ -663,8 +663,6 @@ The first result is `8080`. HostString has no scheme from which to infer a defau
 
 **Real-world example**
 
-Identify an explicitly supplied HTTP host port. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "api.example.com:8080";
 var result = new HostString(x).Port;
@@ -677,6 +675,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"EXAMPLE.org"` | `null` |
 | `"[::1]:5050"` | `5050` |
 | `"localhost:443"` | `443` |
+
+**Boundary check** — Test an IPv6 host with brackets and a port. Splitting at the first colon confuses the address with the port separator.
 
 **Official documentation**
 
@@ -711,8 +711,6 @@ The first result is `"api.example.com"`. Host parsing recognizes brackets around
 
 **Real-world example**
 
-Extract an IPv6 host without splitting on its internal colons. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "api.example.com:8080";
 var result = new HostString(x).Host;
@@ -725,6 +723,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"EXAMPLE.org"` | `"EXAMPLE.org"` |
 | `"[::1]:5050"` | `"[::1]"` |
 | `"localhost:443"` | `"localhost"` |
+
+**Boundary check** — Test an IPv6 host with brackets and a port. Splitting at the first colon confuses the address with the port separator.
 
 **Official documentation**
 
@@ -759,8 +759,6 @@ The first result is `"https://api.example.com:8080/app/done?step=1"`. Use a trus
 
 **Real-world example**
 
-Create an absolute callback URL from a configured public host. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "api.example.com:8080";
 var result = UriHelper.BuildAbsolute("https",new HostString(x),"/app","/done",QueryString.Create("step","1"));
@@ -773,6 +771,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"EXAMPLE.org"` | `"https://EXAMPLE.org/app/done?step=1"` |
 | `"[::1]:5050"` | `"https://[::1]:5050/app/done?step=1"` |
 | `"localhost:443"` | `"https://localhost:443/app/done?step=1"` |
+
+**Boundary check** — Test an IPv6 host with brackets and a port. Splitting at the first colon confuses the address with the port separator.
 
 **Official documentation**
 
@@ -813,8 +813,6 @@ The first result is `true`. A dispatcher can reuse lookup logic while the respon
 
 **Real-world example**
 
-Route HEAD and GET to the same metadata lookup. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "GET";
 var result = new[]{"GET","HEAD"}.Contains(x,StringComparer.OrdinalIgnoreCase);
@@ -829,6 +827,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"patch"` | `false` |
 | `"OPTIONS"` | `false` |
 | `"TRACE"` | `false` |
+
+**Boundary check** — Try an unfamiliar method. A method classifier can recognize the standard set without guaranteeing that the endpoint accepts the request.
 
 **Official documentation**
 
@@ -863,8 +863,6 @@ The first result is `"GET"`. Known method tokens map to canonical values while a
 
 **Real-world example**
 
-Canonicalize recognized method spellings before aggregating metrics. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "GET";
 var result = HttpMethods.GetCanonicalizedValue(x);
@@ -879,6 +877,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"patch"` | `"PATCH"` |
 | `"OPTIONS"` | `"OPTIONS"` |
 | `"TRACE"` | `"TRACE"` |
+
+**Boundary check** — Try an unfamiliar method. A method classifier can recognize the standard set without guaranteeing that the endpoint accepts the request.
 
 **Official documentation**
 
@@ -913,8 +913,6 @@ The first result is `false`. The framework comparison recognizes PATCH independe
 
 **Real-world example**
 
-Select operations eligible for an explicit partial-update handler. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "GET";
 var result = HttpMethods.IsPatch(x);
@@ -929,6 +927,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"patch"` | `true` |
 | `"OPTIONS"` | `false` |
 | `"TRACE"` | `false` |
+
+**Boundary check** — Try an unfamiliar method. A method classifier can recognize the standard set without guaranteeing that the endpoint accepts the request.
 
 **Official documentation**
 
@@ -967,8 +967,6 @@ The first result is `"OK"`. The framework lookup supplies standard phrases for r
 
 **Real-world example**
 
-Generate a human-readable status label for a diagnostics report. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 200;
 var result = ReasonPhrases.GetReasonPhrase(x);
@@ -984,6 +982,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `429` | `"Too Many Requests"` |
 | `503` | `"Service Unavailable"` |
 | `599` | `""` |
+
+**Boundary check** — Compare a body-bearing response with a status that forbids content. A numeric success check alone cannot establish that JSON parsing is safe.
 
 **Official documentation**
 
@@ -1018,8 +1018,6 @@ The first result is `"2xx"`. Integer division retains the hundreds digit for val
 
 **Real-world example**
 
-Group response codes into status families for counters. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 200;
 var result = $"{x/100}xx";
@@ -1035,6 +1033,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `429` | `"4xx"` |
 | `503` | `"5xx"` |
 | `599` | `"5xx"` |
+
+**Boundary check** — Compare a body-bearing response with a status that forbids content. A numeric success check alone cannot establish that JSON parsing is safe.
 
 **Official documentation**
 
@@ -1069,8 +1069,6 @@ The first result is `false`. Comparing the named status code captures the endpoi
 
 **Real-world example**
 
-Identify a response code that carries no content after a successful delete. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 200;
 var result = x==StatusCodes.Status204NoContent;
@@ -1086,6 +1084,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `429` | `false` |
 | `503` | `false` |
 | `599` | `false` |
+
+**Boundary check** — Compare a body-bearing response with a status that forbids content. A numeric success check alone cannot establish that JSON parsing is safe.
 
 **Official documentation**
 
@@ -1125,8 +1125,6 @@ The first result is `["red","green","final"]`. Concatenation preserves existing 
 
 **Real-world example**
 
-Preserve a multi-value response header during middleware append. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = new string[] { "red", "green" };
 var result = new HeaderDictionary { ["X-Label"]=StringValues.Concat(new StringValues(x),"final") }["X-Label"].ToArray();
@@ -1140,6 +1138,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[""]` | `["","final"]` |
 | `[]` | `["final"]` |
 | `["x","x"]` | `["x","x","final"]` |
+
+**Boundary check** — Exercise repeated header fields and a quoted comma. Naive splitting can turn one field value into two unrelated entries.
 
 **Official documentation**
 
@@ -1175,8 +1175,6 @@ The first result is `0`. The HeaderDictionary indexer returns an empty StringVal
 
 **Real-world example**
 
-Read a missing header without throwing a dictionary exception. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "red", "green" };
 var result = new HeaderDictionary { ["X-Label"]=x }["X-Missing"].Count;
@@ -1190,6 +1188,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[""]` | `0` |
 | `[]` | `0` |
 | `["x","x"]` | `0` |
+
+**Boundary check** — Exercise repeated header fields and a quoted comma. Naive splitting can turn one field value into two unrelated entries.
 
 **Official documentation**
 
@@ -1224,8 +1224,6 @@ The first result is `true`. The helper recognizes empty collections and a single
 
 **Real-world example**
 
-Decide whether a header collection has any nonempty payload. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "red", "green" };
 var result = !StringValues.IsNullOrEmpty(new StringValues(x));
@@ -1239,6 +1237,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[""]` | `false` |
 | `[]` | `false` |
 | `["x","x"]` | `true` |
+
+**Boundary check** — Exercise repeated header fields and a quoted comma. Naive splitting can turn one field value into two unrelated entries.
 
 **Official documentation**
 
@@ -1274,8 +1274,6 @@ The first result is `"red,green"`. String conversion joins values with commas an
 
 **Real-world example**
 
-Inspect the flattened representation of multiple header values. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "red", "green" };
 var result = new StringValues(x).ToString();
@@ -1289,6 +1287,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[""]` | `""` |
 | `[]` | `""` |
 | `["x","x"]` | `"x,x"` |
+
+**Boundary check** — Exercise repeated header fields and a quoted comma. Naive splitting can turn one field value into two unrelated entries.
 
 **Official documentation**
 
@@ -1324,8 +1324,6 @@ The first result is `true`. Header lookup ignores letter case and assigning an e
 
 **Real-world example**
 
-Check a header using a different capitalization from the assignment. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = new string[] { "red", "green" };
 var result = new HeaderDictionary { ["X-Label"]=x }.ContainsKey("x-label");
@@ -1339,6 +1337,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `[""]` | `true` |
 | `[]` | `false` |
 | `["x","x"]` | `true` |
+
+**Boundary check** — Exercise repeated header fields and a quoted comma. Naive splitting can turn one field value into two unrelated entries.
 
 **Official documentation**
 
@@ -1377,8 +1377,6 @@ The first result is `"json"`. A plus suffix identifies a shared representation s
 
 **Real-world example**
 
-Extract the structured suffix from a response media type. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "application/problem+json; charset=utf-8";
 var result = MediaTypeHeaderValue.TryParse(x,out var m) ? m.Suffix.Value : null;
@@ -1392,6 +1390,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"application/json"` | `null` |
 | `"image/*"` | `null` |
 | `"bad"` | `null` |
+
+**Boundary check** — Add a charset parameter and vary whitespace. Compare parsed media types before treating two wire representations as different formats.
 
 **Official documentation**
 
@@ -1426,8 +1426,6 @@ The first result is `false`. An asterisk subtype expresses a range and parsing f
 
 **Real-world example**
 
-Detect a wildcard media subtype during negotiation. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "application/problem+json; charset=utf-8";
 var result = MediaTypeHeaderValue.TryParse(x,out var m) && m.MatchesAllSubTypes;
@@ -1441,6 +1439,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"application/json"` | `false` |
 | `"image/*"` | `true` |
 | `"bad"` | `false` |
+
+**Boundary check** — Add a charset parameter and vary whitespace. Compare parsed media types before treating two wire representations as different formats.
 
 **Official documentation**
 
@@ -1475,8 +1475,6 @@ The first result is `"utf-8"`. The charset parameter can be absent even on text 
 
 **Real-world example**
 
-Read a declared response character set without assuming UTF-8. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "application/problem+json; charset=utf-8";
 var result = MediaTypeHeaderValue.TryParse(x,out var m) ? m.Charset.Value : null;
@@ -1490,6 +1488,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"application/json"` | `null` |
 | `"image/*"` | `null` |
 | `"bad"` | `null` |
+
+**Boundary check** — Add a charset parameter and vary whitespace. Compare parsed media types before treating two wire representations as different formats.
 
 **Official documentation**
 
@@ -1524,8 +1524,6 @@ The first result is `true`. The concrete candidate belongs on the left of the su
 
 **Real-world example**
 
-Match application representations against a media range. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "application/problem+json; charset=utf-8";
 var result = MediaTypeHeaderValue.TryParse(x,out var m) && m.IsSubsetOf(new MediaTypeHeaderValue("application/*"));
@@ -1539,6 +1537,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"application/json"` | `true` |
 | `"image/*"` | `false` |
 | `"bad"` | `false` |
+
+**Boundary check** — Add a charset parameter and vary whitespace. Compare parsed media types before treating two wire representations as different formats.
 
 **Official documentation**
 
@@ -1577,8 +1577,6 @@ The first result is `{"name":["Ana Lee"],"age":["20"]}`. A URL-encoded form can 
 
 **Real-world example**
 
-Parse a form body into individual fields without losing duplicate submissions. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "name=Ana+Lee&age=20";
 var result = new FormReader(x).ReadForm().ToDictionary(p => p.Key,p => p.Value.ToArray());
@@ -1591,6 +1589,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"name=A%26B&name=C"` | `{"name":["A&B","C"]}` |
 | `"empty="` | `{"empty":[""]}` |
 | `""` | `{}` |
+
+**Boundary check** — Submit the same field twice. Check how model binding to a scalar differs from reading the full value collection.
 
 **Official documentation**
 
@@ -1625,8 +1625,6 @@ The first result is `"name"`. Reading one pair advances the reader only far enou
 
 **Real-world example**
 
-Inspect the first field of a streaming form reader. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "name=Ana+Lee&age=20";
 var result = new FormReader(x).ReadNextPair()?.Key;
@@ -1639,6 +1637,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"name=A%26B&name=C"` | `"name"` |
 | `"empty="` | `"empty"` |
 | `""` | `null` |
+
+**Boundary check** — Submit the same field twice. Check how model binding to a scalar differs from reading the full value collection.
 
 **Official documentation**
 
@@ -1677,8 +1677,6 @@ The first result is `"orders"`. The object constructor exposes public properties
 
 **Real-world example**
 
-Project anonymous route values into a case-insensitive route dictionary. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "orders";
 var result = new RouteValueDictionary(new { controller=x,action="List" })["Controller"];
@@ -1691,6 +1689,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"0"` | `"0"` |
 | `""` | `""` |
 | `"Products"` | `"Products"` |
+
+**Boundary check** — Try the same route with and without optional values. Verify the selected endpoint as well as the resulting route values.
 
 **Official documentation**
 
@@ -1725,8 +1725,6 @@ The first result is `"first"`. A missing indexer value becomes null and coalesci
 
 **Real-world example**
 
-Read a missing optional route value from a route bag. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "orders";
 var result = new RouteValueDictionary(new { slug=x })["page"] ?? "first";
@@ -1739,6 +1737,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"0"` | `"first"` |
 | `""` | `"first"` |
 | `"Products"` | `"first"` |
+
+**Boundary check** — Try the same route with and without optional values. Verify the selected endpoint as well as the resulting route values.
 
 **Official documentation**
 
@@ -1773,8 +1773,6 @@ The first result is `"orders"`. A generated HTML id has stricter first-character
 
 **Real-world example**
 
-Generate a lowercase DOM identifier using the built-in HTML ID sanitizer. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "orders";
 var result = Microsoft.AspNetCore.Mvc.Rendering.TagBuilder.CreateSanitizedId(x.ToLowerInvariant(),"-");
@@ -1787,6 +1785,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"0"` | `"z"` |
 | `""` | `""` |
 | `"Products"` | `"products"` |
+
+**Boundary check** — Try the same route with and without optional values. Verify the selected endpoint as well as the resulting route values.
 
 **Official documentation**
 
@@ -1826,8 +1826,6 @@ The first result is `"A&amp;B &lt;tag&gt;"`. HTML encoding replaces markup delim
 
 **Real-world example**
 
-Encode an untrusted label for an HTML text node. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A&B <tag>";
 var result = HtmlEncoder.Default.Encode(x);
@@ -1841,6 +1839,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"café"` | `"caf&#xE9;"` |
 | `"\"quoted\""` | `"&quot;quoted&quot;"` |
 | `""` | `""` |
+
+**Boundary check** — Round-trip a literal plus, a space and a percent sign. A second decoding pass can change data that was already decoded correctly.
 
 **Official documentation**
 
@@ -1875,8 +1875,6 @@ The first result is `"A\\u0026B \\u003Ctag\\u003E"`. JavaScript escaping represe
 
 **Real-world example**
 
-Escape a string value for a JavaScript string literal. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A&B <tag>";
 var result = JavaScriptEncoder.Default.Encode(x);
@@ -1890,6 +1888,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"café"` | `"caf\\u00E9"` |
 | `"\"quoted\""` | `"\\u0022quoted\\u0022"` |
 | `""` | `""` |
+
+**Boundary check** — Round-trip a literal plus, a space and a percent sign. A second decoding pass can change data that was already decoded correctly.
 
 **Official documentation**
 
@@ -1925,8 +1925,6 @@ The first result is `"A%26B%20%3Ctag%3E"`. The encoder represents data bytes usi
 
 **Real-world example**
 
-Encode a single URL parameter using the default URL encoder. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A&B <tag>";
 var result = UrlEncoder.Default.Encode(x);
@@ -1940,6 +1938,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"café"` | `"caf%C3%A9"` |
 | `"\"quoted\""` | `"%22quoted%22"` |
 | `""` | `""` |
+
+**Boundary check** — Round-trip a literal plus, a space and a percent sign. A second decoding pass can change data that was already decoded correctly.
 
 **Official documentation**
 
@@ -1975,8 +1975,6 @@ The first result is `"\"A\\u0026B \\u003Ctag\\u003E\""`. A JSON serializer provi
 
 **Real-world example**
 
-Serialize a label as a complete JSON string including its surrounding quotes. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "A&B <tag>";
 var result = JsonSerializer.Serialize(x);
@@ -1990,6 +1988,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"café"` | `"\"caf\\u00E9\""` |
 | `"\"quoted\""` | `"\"\\u0022quoted\\u0022\""` |
 | `""` | `"\"\""` |
+
+**Boundary check** — Round-trip a literal plus, a space and a percent sign. A second decoding pass can change data that was already decoded correctly.
 
 **Official documentation**
 
@@ -2029,8 +2029,6 @@ The first result is `"Default"`. The last delimiter determines the local key and
 
 **Real-world example**
 
-Extract the leaf name of a nested setting. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "Logging:LogLevel:Default";
 var result = ConfigurationPath.GetSectionKey(x);
@@ -2043,6 +2041,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"Servers:0:Name"` | `"Name"` |
 | `"Simple"` | `"Simple"` |
 | `"App:Region"` | `"Region"` |
+
+**Boundary check** — Set the same key in two configuration providers. Check which provider was registered last before diagnosing a missing override.
 
 **Official documentation**
 
@@ -2077,8 +2077,6 @@ The first result is `"Logging:LogLevel"`. The parent omits the last path segment
 
 **Real-world example**
 
-Navigate from a setting to its immediate configuration parent. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "Logging:LogLevel:Default";
 var result = ConfigurationPath.GetParentPath(x);
@@ -2091,6 +2089,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"Servers:0:Name"` | `"Servers:0"` |
 | `"Simple"` | `null` |
 | `"App:Region"` | `"App"` |
+
+**Boundary check** — Set the same key in two configuration providers. Check which provider was registered last before diagnosing a missing override.
 
 **Official documentation**
 
@@ -2125,8 +2125,6 @@ The first result is `"Production:Logging:LogLevel:Default"`. The configuration d
 
 **Real-world example**
 
-Build a hierarchical setting under a named deployment. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "Logging:LogLevel:Default";
 var result = ConfigurationPath.Combine("Production",x);
@@ -2139,6 +2137,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"Servers:0:Name"` | `"Production:Servers:0:Name"` |
 | `"Simple"` | `"Production:Simple"` |
 | `"App:Region"` | `"Production:App:Region"` |
+
+**Boundary check** — Set the same key in two configuration providers. Check which provider was registered last before diagnosing a missing override.
 
 **Official documentation**
 
@@ -2173,8 +2173,6 @@ The first result is `"Logging__LogLevel__Default"`. Double underscores are porta
 
 **Real-world example**
 
-Map a nested configuration key to an environment-variable spelling. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = "Logging:LogLevel:Default";
 var result = x.Replace(ConfigurationPath.KeyDelimiter,"__");
@@ -2187,6 +2185,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"Servers:0:Name"` | `"Servers__0__Name"` |
 | `"Simple"` | `"Simple"` |
 | `"App:Region"` | `"App__Region"` |
+
+**Boundary check** — Set the same key in two configuration providers. Check which provider was registered last before diagnosing a missing override.
 
 **Official documentation**
 
@@ -2225,8 +2225,6 @@ The first result is `0`. Ordinary registration appends descriptors for the same 
 
 **Real-world example**
 
-Count descriptors added by repeated service registration. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = Enumerable.Range(0,x).Aggregate(new ServiceCollection(),(s,i) => {s.AddSingleton<string>(i.ToString());return s;}).Count;
@@ -2238,6 +2236,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `0` | `0` |
 | `1` | `1` |
 | `3` | `3` |
+
+**Boundary check** — Resolve the service twice inside one scope and once in a second scope. Compare identities against the intended lifetime.
 
 **Official documentation**
 
@@ -2272,8 +2272,6 @@ The first result is `[]`. Each descriptor records its lifetime at registration a
 
 **Real-world example**
 
-Inspect service lifetimes before building a provider. Enumerate the result before comparing it. The rows show the materialized values in iteration order.
-
 ```csharp
 var x = 0;
 var result = Enumerable.Range(0,x).Select(i => new ServiceDescriptor(typeof(object),typeof(object),(ServiceLifetime)(i%3)).Lifetime.ToString());
@@ -2285,6 +2283,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `0` | `[]` |
 | `1` | `["Singleton"]` |
 | `3` | `["Singleton","Scoped","Transient"]` |
+
+**Boundary check** — Resolve the service twice inside one scope and once in a second scope. Compare identities against the intended lifetime.
 
 **Official documentation**
 
@@ -2319,8 +2319,6 @@ The first result is `false`. Named options separate configurations by a string k
 
 **Real-world example**
 
-Create a named options policy that matches only one tenant label. The table uses JSON notation. Quoted outputs are strings, even when their contents resemble numbers or structured data.
-
 ```csharp
 var x = 0;
 var result = new ConfigureNamedOptions<object>("tenant1",_ => {}).Name=="tenant"+x;
@@ -2332,6 +2330,8 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `0` | `false` |
 | `1` | `true` |
 | `3` | `false` |
+
+**Boundary check** — Resolve the service twice inside one scope and once in a second scope. Compare identities against the intended lifetime.
 
 **Official documentation**
 

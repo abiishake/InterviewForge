@@ -41,6 +41,15 @@ marked.use({
   renderer: {
     code({ text, lang }: { text: string; lang?: string }) {
       const language = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();
+      if (language === 'architecture') {
+        const paths = text.trim().split('\n').map(line => line.split(' > ').map(node => node.trim()));
+        if (paths.length <= 8 && paths.every(path => path.length >= 2 && path.length <= 8 &&
+          path.every(node => node.length > 0 && node.length <= 64))) {
+          return '<figure class="architecture">' + paths.map(path =>
+            '<ol>' + path.map(node => '<li>' + escapeHtml(node) + '</li>').join('') + '</ol>'
+          ).join('') + '</figure>';
+        }
+      }
       let body: string;
       let cls = '';
       try {
