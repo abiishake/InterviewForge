@@ -37,6 +37,21 @@ public class MultiUserTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {using var c=await Member("Alice");c.DefaultRequestHeaders.Remove("X-InterviewForge");Assert.Equal(HttpStatusCode.Forbidden,(await c.PostAsJsonAsync("/api/questions",Q())).StatusCode);}
     [Fact] public async Task Signout_revokes_browser_access()
     {using var c=await Member("Alice");Assert.Equal(HttpStatusCode.NoContent,(await c.PostAsync("/api/auth/logout",null)).StatusCode);Assert.Equal(HttpStatusCode.Unauthorized,(await c.GetAsync("/api/progress")).StatusCode);}
+    [Fact] public async Task Session_cookie_survives_browser_close()
+    {
+        using var c=factory.CreateClient();c.DefaultRequestHeaders.Add("X-InterviewForge","1");
+        var username="u"+Guid.NewGuid().ToString("N")[..20];const string password="Test-only-member-pass-123";
+        AssertPersistent(await c.PostAsJsonAsync("/api/auth/register",new{username,name="Persistent",email=Guid.NewGuid()+"@example.test",password}));
+        AssertPersistent(await c.PostAsJsonAsync("/api/auth/login",new{username,password}));
+        AssertPersistent(await c.PostAsync("/api/account/sessions/revoke-others",null));
+    }
+    private static void AssertPersistent(HttpResponseMessage r)
+    {
+        r.EnsureSuccessStatusCode();
+        var cookie=Assert.Single(r.Headers.GetValues("Set-Cookie"),x=>x.StartsWith("InterviewForge.Session="));
+        var expires=cookie.Split(';').Select(x=>x.Trim()).Single(x=>x.StartsWith("expires=",StringComparison.OrdinalIgnoreCase))["expires=".Length..];
+        Assert.InRange(DateTimeOffset.Parse(expires,System.Globalization.CultureInfo.InvariantCulture),DateTimeOffset.UtcNow.AddDays(29),DateTimeOffset.UtcNow.AddDays(31));
+    }
     [Fact] public async Task Signup_rejects_duplicate_username_case_insensitively()
     {using var c=factory.CreateClient();c.DefaultRequestHeaders.Add("X-InterviewForge","1");var u="dup"+Guid.NewGuid().ToString("N")[..10];
      (await c.PostAsJsonAsync("/api/auth/register",new{username=u,name="A",email=Guid.NewGuid()+"@example.test",password="Test-only-member-pass-123"})).EnsureSuccessStatusCode();

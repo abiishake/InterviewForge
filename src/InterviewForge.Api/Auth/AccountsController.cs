@@ -133,12 +133,7 @@ public sealed class AccountsController(AppDbContext db, PasswordHasher<Account> 
         return NoContent();
     }
 
-    private async Task SignInAsync(Account a, IEnumerable<string> roles)
-    {
-        var principal = SessionPrincipal.Build(a, roles);
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-        HttpContext.User = principal;
-    }
+    private Task SignInAsync(Account a, IEnumerable<string> roles) => SessionPrincipal.SignInAsync(HttpContext, a, roles);
 
     internal static object Shape(Account a, bool isAdmin) => new
     {

@@ -104,8 +104,6 @@ public sealed class AccountController(AppDbContext db, PasswordHasher<Account> h
     private async Task ResignInAsync(Account a)
     {
         var roles = await db.AccountRoles.Where(r => r.AccountId == a.Id).Select(r => r.Role).ToListAsync();
-        var principal = SessionPrincipal.Build(a, roles);
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-        HttpContext.User = principal;
+        await SessionPrincipal.SignInAsync(HttpContext, a, roles);
     }
 }

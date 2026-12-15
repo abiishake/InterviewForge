@@ -13,6 +13,8 @@ services:
     env_file: .env
     environment:
       ASPNETCORE_URLS: http://+:${APP_PORT:-8888}
+      # Keep cookie-signing keys on the data volume so rebuilds do not sign everyone out.
+      Auth__KeyDirectory: ${Auth__KeyDirectory:-/data/keys}
     ports:
       - "${HOST_PORT:-8888}:${APP_PORT:-8888}"
     volumes:

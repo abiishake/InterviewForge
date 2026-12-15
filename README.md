@@ -226,7 +226,7 @@ Errors always use:
 
 ## 7. Security notes
 
-- Username/password accounts use ASP.NET Core password hashing and HttpOnly, SameSite=Strict cookies. Disabled or deleted accounts, role changes and password resets take effect within 30 seconds because the cookie is re-validated against the account's security stamp. All study and content APIs require a session; ownership and admin roles are enforced server-side. Roles are stored separately from profiles.
+- Username/password accounts use ASP.NET Core password hashing and HttpOnly, SameSite=Strict cookies. Sign-ins survive closing the browser and last 30 days, extended by use; sign out on shared devices. Disabled or deleted accounts, role changes and password resets take effect within 30 seconds because the cookie is re-validated against the account's security stamp. All study and content APIs require a session; ownership and admin roles are enforced server-side. Roles are stored separately from profiles.
 - Administrators manage accounts under Administration (create, edit, disable, role, password reset, sign-out, delete) and every change is written to the audit log (365 days). Admin-set passwords are temporary and force a change at next sign-in. Public registration can be switched Open/Closed.
 - **Forgot the only admin password / no enabled admin?** Set `Admin__Password` (12+ chars) and restart: the `local` administrator is re-enabled with that temporary password and a forced change. Ordinary restarts never reset an enabled admin.
 - Behind a reverse proxy set `Proxy__Enabled=true` and `Proxy__KnownProxies__0=<proxy ip>` so the login rate limit sees real client addresses and HTTPS is detected. Caddy example: `example.com { reverse_proxy 127.0.0.1:8888 }`.

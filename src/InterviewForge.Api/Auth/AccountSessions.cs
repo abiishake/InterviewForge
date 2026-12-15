@@ -63,6 +63,19 @@ public sealed class PasswordService(PasswordHasher<Account> hasher) : IPasswordS
 
 public static class SessionPrincipal
 {
+    /// <summary>Sliding sign-in lifetime; overrides the cookie handler's default and is kept when the cookie is renewed.</summary>
+    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(30);
+
+    /// <summary>Issues a persistent cookie so closing the browser does not sign the user out.</summary>
+    public static async Task SignInAsync(HttpContext http, Account a, IEnumerable<string> roles)
+    {
+        var principal = Build(a, roles);
+        var now = DateTimeOffset.UtcNow;
+        await http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
+            new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now + Lifetime });
+        http.User = principal;
+    }
+
     public static ClaimsPrincipal Build(Account a, IEnumerable<string> roles, string scheme = CookieAuthenticationDefaults.AuthenticationScheme) =>
         Build(new AccountSnapshot(a.Id, a.IsDisabled, a.SecurityStamp, a.MustChangePassword, a.DisplayName, a.TimeZone, roles.ToHashSet()), scheme);
 
