@@ -40,9 +40,21 @@ import { StatTileComponent } from '../../shared/ui/stat-tile.component';
           <app-stat-tile label="Pace" icon="bolt" [value]="p.questionsPerDay" unit="/day" [sub]="p.studyMinutesPerDay + ' minutes a day'" />
           <app-stat-tile label="Needs review" icon="flag" [tone]="p.progress.needsReview ? 'warn' : ''" [value]="p.progress.needsReview" sub="in this plan" link="/review" />
         </div>
+        @if (p.status !== 'Completed' && p.questionsPerDay > 0 && p.progress.total > p.progress.completed) {
+          <p class="muted mt">At {{ p.questionsPerDay }} questions per study day, allow about
+            <strong>{{ studyDays(p) }} study {{ studyDays(p) === 1 ? 'day' : 'days' }}</strong> for the remaining planned questions.
+            @if (p.unscheduledCount) { This excludes {{ p.unscheduledCount }} unscheduled questions. }
+          </p>
+        }
         <section class="panel mt">
           <div class="panel-body">
             <app-meter class="lg" label="Plan progress" [value]="p.progress.completed" [total]="p.progress.total" [review]="p.progress.needsReview" />
+            @if (week(); as w) {
+              <div class="mt">
+                <app-meter [label]="'Week ' + w.number + ' target'" [value]="w.completed" [total]="w.total" />
+                <p class="small muted">Days {{ w.first }} to {{ w.last }} of your plan &middot; {{ w.total - w.completed }} questions remaining</p>
+              </div>
+            }
             @if (p.unscheduledCount > 0) {
               <p class="muted small unsched"><app-icon name="alert" [size]="14" /> {{ p.unscheduledCount }} eligible questions did not fit the plan. Increase questions/day or duration, then regenerate.</p>
             }
@@ -131,7 +143,18 @@ export class PlanOverviewComponent {
   private router = inject(Router);
   readonly plans = signal<Plan[]>([]);
   readonly plan = signal<Plan | null>(null);
+  studyDays(p: Plan): number { return Math.ceil((p.progress.total - p.progress.completed) / p.questionsPerDay); }
   readonly days = signal<PlanDaySummary[]>([]);
+  readonly week = computed(() => {
+    const plan = this.plan();
+    if (!plan || !this.days().length) return null;
+    const number = Math.ceil(Math.max(1, plan.currentDay) / 7);
+    const first = (number - 1) * 7 + 1;
+    const last = Math.min(number * 7, plan.durationDays);
+    const days = this.days().filter(d => d.dayNumber >= first && d.dayNumber <= last && d.status !== 'Skipped');
+    const total = days.reduce((n, d) => n + d.total, 0);
+    return total ? { number, first, last, total, completed: days.reduce((n, d) => n + d.completed, 0) } : null;
+  });
   readonly loading = signal(true);
   readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   /** Month-style grid: day 1 starts in the column of its weekday (Monday = 1). */

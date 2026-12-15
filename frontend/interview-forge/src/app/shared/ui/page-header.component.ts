@@ -23,7 +23,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
     .txt { min-width: 0; flex: 1 1 320px; }
     h1 { margin: 0; }
-    p { margin: 4px 0 0; color: var(--text-muted); font-size: 13.5px; max-width: 70ch; }
+    p { margin: 4px 0 0; color: var(--text-muted); font-size: 13.5px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .actions:empty { display: none; }
     /* pages wrap their buttons in <div actions>; flatten it so the buttons themselves get the flex gap */

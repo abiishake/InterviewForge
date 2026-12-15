@@ -40,7 +40,7 @@ import { StatTileComponent } from '../../shared/ui/stat-tile.component';
             <button class="btn sm ghost" (click)="copy()"><app-icon name="copy" [size]="14" /> {{ copied() ? 'Copied' : 'Copy' }}</button>
             <button class="btn sm" (click)="showCode.set(!showCode())">{{ showCode() ? 'Hide code' : 'Show code' }}</button></div>
           <div class="panel-body">
-            @if (showCode()) { <app-markdown [source]="a.implementation" /> } @else { <button type="button" class="reveal" (click)="showCode.set(true)"><app-icon name="lock" [size]="18" /> Try writing it yourself first, then show the code.</button> }
+            @if (showCode()) { <app-markdown [source]="a.implementation" [copyButtons]="false" /> } @else { <button type="button" class="reveal" (click)="showCode.set(true)"><app-icon name="lock" [size]="18" /> Try writing it yourself first, then show the code.</button> }
           </div>
         </section>
         <section class="panel mt" [class.off]="tab() !== 'examples'"><div class="panel-head"><h2>Example</h2></div><div class="panel-body"><app-markdown [source]="a.example" /></div></section>

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed,
 import { Title } from '@angular/platform-browser';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiService } from './core/services/api.service';
+import { RecentQuestionsService } from './core/services/recent-questions.service';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
 import { ToastService } from './core/services/toast.service';
@@ -14,16 +15,23 @@ import { CommandPaletteComponent, PaletteService } from './shared/ui/command-pal
 interface NavLink { label: string; path: string; icon: string; exact?: boolean; }
 interface NavGroup { title: string; icon: string; links: NavLink[]; }
 
-/** Information architecture: Home, Plan, Practice, Library and Me (plus Admin for administrators). */
 const GROUPS: NavGroup[] = [
   { title: 'Home', icon: 'grid', links: [{ label: 'Dashboard', path: '/', icon: 'grid', exact: true }] },
-  { title: 'Plan', icon: 'calendar', links: [{ label: 'Current plan', path: '/plan', icon: 'calendar' }, { label: 'Progress', path: '/progress', icon: 'chart' }] },
-  { title: 'Practice', icon: 'play', links: [{ label: 'Interview mode', path: '/interview', icon: 'play' }, { label: 'Review queue', path: '/review', icon: 'refresh' }] },
-  { title: 'Library', icon: 'book', links: [
-    { label: 'Sections', path: '/sections', icon: 'layers' }, { label: 'Topics', path: '/topics', icon: 'hash' }, { label: 'Search', path: '/search', icon: 'search' },
-    { label: 'Algorithms', path: '/algorithms', icon: 'code' }, { label: 'My content', path: '/mine', icon: 'folder' }, { label: 'Add question', path: '/questions/new', icon: 'plus-square' }] },
-  { title: 'Resume', icon: 'file', links: [{ label: 'Resume questions', path: '/resume', icon: 'file' }] },
-  { title: 'Me', icon: 'user', links: [{ label: 'Notes', path: '/notes', icon: 'note' }, { label: 'My feedback', path: '/feedback', icon: 'inbox' }, { label: 'Account', path: '/account', icon: 'user' }] }
+  { title: 'Learn', icon: 'book', links: [
+    { label: 'Sections', path: '/sections', icon: 'layers' }, { label: 'Topics', path: '/topics', icon: 'hash' },
+    { label: 'Algorithms', path: '/algorithms', icon: 'code' }, { label: 'Search', path: '/search', icon: 'search' }] },
+  { title: 'Practice', icon: 'play', links: [
+    { label: 'Current plan', path: '/plan', icon: 'calendar' }, { label: 'Interview mode', path: '/interview', icon: 'play' },
+    { label: 'Review queue', path: '/review', icon: 'refresh' }, { label: 'Resume questions', path: '/resume', icon: 'file' }] },
+  { title: 'Insights', icon: 'chart', links: [{ label: 'Progress', path: '/progress', icon: 'chart' }] },
+  { title: 'Personal', icon: 'user', links: [
+    { label: 'Notes', path: '/notes', icon: 'note' }, { label: 'My content', path: '/mine', icon: 'folder' },
+    { label: 'Add question', path: '/questions/new', icon: 'plus-square' }, { label: 'My feedback', path: '/feedback', icon: 'inbox' },
+    { label: 'Account', path: '/account', icon: 'user' }] }
+];
+const TABS: NavLink[] = [
+  { label: 'Home', path: '/', icon: 'grid', exact: true }, { label: 'Plan', path: '/plan', icon: 'calendar' },
+  { label: 'Practice', path: '/interview', icon: 'play' }, { label: 'Library', path: '/sections', icon: 'book' }
 ];
 const ADMIN: NavLink[] = [
   { label: 'Users', path: '/admin/users', icon: 'users' }, { label: 'Feedback', path: '/admin/feedback', icon: 'inbox' },
@@ -42,16 +50,36 @@ const COLLAPSE_KEY = 'if-nav-collapsed';
     <div class="navbar-progress" [class.active]="navigating()" [class.done]="navDone()" aria-hidden="true"><span></span></div>
     @if (showShell()) {
     <div class="shell" [class.nav-open]="navOpen()" [class.mini]="mini()" [class.immersive]="immersive()" [class.notabs]="immersive() || questionPage()">
-      <aside class="sidebar" id="primary-nav" [class.mini]="mini()" aria-label="Primary navigation">
+      <aside class="sidebar" id="primary-nav" [attr.inert]="phone() && !navOpen() ? '' : null" [class.mini]="mini()" aria-label="Primary navigation">
         <div class="side-top">
           <a routerLink="/" class="brand" aria-label="InterviewForge home"><span class="mark" aria-hidden="true">F</span><span class="lbl">Interview<b>Forge</b></span></a>
+          @if (navOpen()) {
+            <button id="close-navigation" type="button" class="iconbtn" aria-label="Close menu" (click)="closeNav()"><app-icon name="x" /></button>
+          }
           <button type="button" class="iconbtn collapse" (click)="toggleCollapsed()" [attr.aria-label]="mini() ? 'Expand sidebar' : 'Collapse sidebar'" [attr.aria-pressed]="collapsed()"><app-icon name="sidebar" [size]="18" /></button>
         </div>
-        <nav class="side-nav" aria-label="Primary">
+        <nav class="side-nav" aria-label="Primary" (click)="onNavClick($event)">
           @for (g of groups; track g.title) {
             @if (g.title !== 'Home') { <div class="group-title"><span class="lbl">{{ g.title }}</span></div> }
+            @if (g.title === 'Personal') {
+              <a routerLink="/review" [queryParams]="{bucket: 'Favorites'}" [class.active]="favorites()" [attr.aria-current]="favorites() ? 'page' : null" title="Favorites">
+                <app-icon name="star" [size]="18" /><span class="lbl">Favorites</span>
+              </a>
+              @if (recent.visits().length) {
+                <details class="recent" [open]="recentOpen() && !mini()">
+                  <summary title="Recent questions" (click)="toggleRecent($event)">
+                    <app-icon name="history" [size]="18" /><span class="lbl">Recent questions</span>
+                    <app-icon class="caret" name="chevron-right" [size]="14" />
+                  </summary>
+                  @for (v of recent.visits(); track v.id) {
+                    <a [routerLink]="['/questions', v.id]" routerLinkActive="active" ariaCurrentWhenActive="page" [title]="v.title"><span>{{ v.title }}</span></a>
+                  }
+                  <button type="button" (click)="recent.clear()">Clear recent list</button>
+                </details>
+              }
+            }
             @for (l of g.links; track l.path) {
-              <a [routerLink]="l.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: l.exact ?? false }" [attr.title]="mini() ? l.label : null">
+              <a [routerLink]="l.path" [class.active]="activePath() === l.path" [attr.aria-current]="activePath() === l.path ? 'page' : null" [attr.title]="mini() ? l.label : null">
                 <app-icon [name]="l.icon" [size]="18" /><span class="lbl">{{ l.label }}</span>
                 @if (l.path === '/review' && reviewDue() > 0) { <span class="count" [attr.aria-label]="reviewDue() + ' due'">{{ reviewDue() }}</span> }
               </a>
@@ -72,12 +100,12 @@ const COLLAPSE_KEY = 'if-nav-collapsed';
           </a>
         }
       </aside>
-      <div class="backdrop" (click)="navOpen.set(false)" aria-hidden="true"></div>
+      <div class="backdrop" (click)="closeNav()" aria-hidden="true"></div>
 
-      <div class="body">
+      <div class="body" [attr.inert]="navOpen() ? '' : null">
         <header class="topbar">
           @if (phone() && canGoBack()) { <button type="button" class="iconbtn" (click)="back()" aria-label="Back"><app-icon name="chevron-left" /></button> }
-          @else { <button type="button" class="iconbtn menu-btn" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="primary-nav" aria-label="Open menu"><app-icon name="menu" /></button> }
+          @else if (phone() || tablet()) { <button type="button" class="iconbtn menu-btn" (click)="openNav($event)" [attr.aria-expanded]="navOpen()" aria-controls="primary-nav" aria-label="Open menu"><app-icon name="menu" /></button> }
           <div class="crumb" aria-hidden="true">
             @if (section()) { <span class="sec">{{ section() }}</span><span class="sep">/</span> }
             <span class="cur">{{ pageTitle() }}</span>
@@ -90,12 +118,12 @@ const COLLAPSE_KEY = 'if-nav-collapsed';
         <main id="main" tabindex="-1"><router-outlet /></main>
       </div>
 
-      <nav class="tabbar" aria-label="Primary (mobile)">
-        @for (g of tabs; track g.title) {
-          <a [routerLink]="g.links[0].path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: g.links[0].exact ?? false }" [attr.aria-label]="g.title">
-            <span class="ti"><app-icon [name]="g.icon" />@if (g.title === 'Practice' && reviewDue() > 0) { <span class="dot" aria-hidden="true"></span> }</span><span>{{ g.title }}</span></a>
+      <nav class="tabbar" [attr.inert]="navOpen() ? '' : null" aria-label="Primary (mobile)">
+        @for (tab of tabs; track tab.path) {
+          <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: tab.exact ?? false }" [attr.aria-label]="tab.label">
+            <span class="ti"><app-icon [name]="tab.icon" />@if (tab.path === '/interview' && reviewDue() > 0) { <span class="dot" aria-hidden="true"></span> }</span><span>{{ tab.label }}</span></a>
         }
-        <button type="button" (click)="navOpen.set(!navOpen())" [attr.aria-expanded]="navOpen()" aria-controls="primary-nav"><span class="ti"><app-icon name="more" /></span><span>More</span></button>
+        <button type="button" (click)="openNav($event)" [attr.aria-expanded]="navOpen()" aria-controls="primary-nav"><span class="ti"><app-icon name="more" /></span><span>More</span></button>
       </nav>
     </div>
     } @else {
@@ -132,12 +160,22 @@ const COLLAPSE_KEY = 'if-nav-collapsed';
     .mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: var(--accent-ink); font: 800 14px/1 var(--font); flex: none; }
     .side-nav { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 10px 12px; scrollbar-width: thin; }
     .group-title { font: 600 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); padding: 16px 10px 6px; height: 34px; white-space: nowrap; }
-    .side-nav a { position: relative; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; margin: 1px 0; border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13.5px; white-space: nowrap;
+    .side-nav a { position: relative; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; margin: 2px 0; border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13.5px; white-space: nowrap;
       transition: background var(--dur-1), color var(--dur-1); }
     .side-nav a:hover { color: var(--text); background: var(--bg-hover); text-decoration: none; }
-    .side-nav a.active { color: var(--text); background: var(--bg-active); font-weight: 500; }
+    .side-nav a.active { color: var(--text); background: var(--accent-soft); font-weight: 600; }
     .side-nav a.active::before { content: ""; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
     .side-nav a.active app-icon { color: var(--accent-text); }
+    .recent summary { display: flex; align-items: center; gap: 10px; padding: 0 10px; min-height: 36px; font-size: 13.5px; cursor: pointer; color: var(--text-muted); border-radius: var(--radius-sm); }
+    .recent summary:hover { background: var(--bg-hover); }
+    .caret { margin-left: auto; }
+    .recent[open] .caret { transform: rotate(90deg); }
+    .recent a { padding-left: 20px; font-size: 13px; }
+    .recent a span { text-overflow: ellipsis; overflow: hidden; }
+    .recent button { background: none; color: var(--accent-text); border: 0; padding: 8px 20px; cursor: pointer; }
+    .mini .recent summary { justify-content: center; gap: 0; min-height: 40px; }
+    .mini .caret { display: none; }
+    .nav-open #close-navigation, .nav-open .side-nav :is(a, summary, button) { min-height: 44px; }
     .side-nav .count { margin-left: auto; }
     .side-foot { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); color: var(--text); flex: none; min-height: 58px; }
     .side-foot:hover { background: var(--bg-hover); text-decoration: none; }
@@ -158,7 +196,7 @@ const COLLAPSE_KEY = 'if-nav-collapsed';
     /* ---- top bar ---- */
     .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 6px; height: calc(var(--top-h) + var(--safe-top)); padding: var(--safe-top) var(--gutter) 0;
       background: color-mix(in srgb, var(--bg) 85%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: saturate(1.5) blur(12px); -webkit-backdrop-filter: saturate(1.5) blur(12px); }
-    .menu-btn { display: none; margin-left: -8px; }
+    .menu-btn { margin-left: -8px; }
     .crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; white-space: nowrap; }
     .crumb .sec { color: var(--text-dim); }
     .crumb .sep { color: var(--border-strong); }
@@ -222,11 +260,39 @@ export class AppComponent {
   private location = inject(Location);
   private title = inject(Title);
   readonly navOpen = signal(false);
-  private readonly url = signal(this.router.url);
+  /** Empty until the first navigation settles, so a deep link never marks Dashboard as the current page while loading. */
+  private readonly url = signal('');
   readonly groups = GROUPS;
   readonly admin = ADMIN;
-  // Resume lives in the drawer (More) on phones to keep the tab bar at five entries.
-  readonly tabs = GROUPS.filter(g => g.title !== 'Me' && g.title !== 'Resume');
+  readonly tabs = TABS;
+  readonly recent = inject(RecentQuestionsService);
+  readonly recentOpen = signal(false);
+  readonly favorites = computed(() => this.url().split('?')[0] === '/review' && this.router.parseUrl(this.url()).queryParams['bucket'] === 'Favorites');
+  readonly activePath = computed(() => {
+    if (this.favorites()) return null;
+    const path = this.url().split(/[?#]/)[0];
+    return GROUPS.flatMap(g => g.links).find(l => path === l.path || path.startsWith(l.path + '/'))?.path;
+  });
+  private opener?: HTMLElement;
+
+  openNav(event: Event): void {
+    this.opener = event.currentTarget as HTMLElement;
+    this.navOpen.set(true);
+    requestAnimationFrame(() => document.getElementById('close-navigation')?.focus());
+  }
+
+  onNavClick(event: MouseEvent): void {
+    if (this.navOpen() && (event.target as Element).closest('a')) this.navOpen.set(false);
+  }
+
+  toggleRecent(event: Event): void {
+    event.preventDefault();
+    if (this.mini()) {
+      if (this.tablet()) this.openNav(event);
+      else this.toggleCollapsed();
+      this.recentOpen.set(true);
+    } else this.recentOpen.update(open => !open);
+  }
 
   /** User preference: keep the desktop sidebar collapsed to an icon rail. */
   readonly collapsed = signal(readCollapsed());
@@ -240,6 +306,7 @@ export class AppComponent {
   /** Top-bar breadcrumb: the navigation group that owns the current page. */
   readonly section = computed(() => {
     const path = this.url().split('?')[0];
+    if (this.favorites()) return 'Personal';
     if (path.startsWith('/admin')) return 'Admin';
     let best: { g: string; len: number } | null = null;
     for (const g of GROUPS) for (const l of g.links) {
@@ -247,7 +314,7 @@ export class AppComponent {
         if (!best || l.path.length > best.len) best = { g: g.title, len: l.path.length };
       }
     }
-    if (!best && /^\/questions\//.test(path)) return 'Library';
+    if (!best && /^\/questions\//.test(path)) return 'Learn';
     return best && best.g !== 'Home' ? best.g : '';
   });
 
@@ -283,6 +350,15 @@ export class AppComponent {
 
   constructor() {
     const destroy = inject(DestroyRef);
+    effect(() => {
+      if (!this.auth.user()) {
+        this.recent.clear();
+        this.recentOpen.set(false);
+        this.reviewDue.set(0);
+        this.missingTopics.set(0);
+        this.reviewFetchedAt = 0;
+      }
+    });
     this.router.events.subscribe(e => {
       if (e instanceof NavigationStart) {
         clearTimeout(this.doneTimer);
@@ -308,7 +384,7 @@ export class AppComponent {
     if (typeof matchMedia === 'function') {
       const tq = matchMedia('(max-width: 1023px) and (min-width: 768px)');
       const pq = matchMedia('(max-width: 767px)');
-      const sync = () => { this.tablet.set(tq.matches); this.phone.set(pq.matches); };
+      const sync = () => { this.tablet.set(tq.matches); this.phone.set(pq.matches); if (!tq.matches && !pq.matches) this.navOpen.set(false); };
       sync();
       tq.addEventListener('change', sync); pq.addEventListener('change', sync);
       destroy.onDestroy(() => { tq.removeEventListener('change', sync); pq.removeEventListener('change', sync); });
@@ -318,8 +394,9 @@ export class AppComponent {
   private refreshReviewDue(): void {
     if (!this.auth.user() || Date.now() - this.reviewFetchedAt < 60_000) return;
     this.reviewFetchedAt = Date.now();
-    this.api.reviewOverview(true).subscribe({ next: r => this.reviewDue.set(r.dueNow), error: () => { this.reviewFetchedAt = 0; } });
-    if (this.auth.user()?.isAdmin) this.api.missingTopicCount().subscribe({ next: r => this.missingTopics.set(r.open), error: () => { /* badge is best effort */ } });
+    const account = this.auth.user()?.id;
+    this.api.reviewOverview(true).subscribe({ next: r => { if (this.auth.user()?.id === account) this.reviewDue.set(r.dueNow); }, error: () => { this.reviewFetchedAt = 0; } });
+    if (this.auth.user()?.isAdmin) this.api.missingTopicCount().subscribe({ next: r => { if (this.auth.user()?.id === account) this.missingTopics.set(r.open); }, error: () => { /* badge is best effort */ } });
   }
 
   toggleCollapsed(): void {
@@ -328,7 +405,11 @@ export class AppComponent {
   }
 
   @HostListener('document:keydown.escape')
-  closeNav(): void { this.navOpen.set(false); }
+  closeNav(): void {
+    if (!this.navOpen()) return;
+    this.navOpen.set(false);
+    requestAnimationFrame(() => this.opener?.focus({ preventScroll: true }));
+  }
 
   @HostListener('document:keydown', ['$event'])
   paletteKey(e: KeyboardEvent): void {
@@ -348,6 +429,7 @@ export class AppComponent {
 
   async signOut(): Promise<void> {
     await this.auth.logout();
+    this.recent.clear();
     await this.router.navigate(['/auth'], { replaceUrl: true });
   }
 }
