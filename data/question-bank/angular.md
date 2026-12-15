@@ -51,6 +51,10 @@ export class RatingComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular components](https://angular.dev/guide/components)
+
 **Keywords:**
 `standalone component, signal input, input.required, output, model, two-way binding, OnPush`
 
@@ -105,6 +109,10 @@ Real-world example: a claims table with empty state and error state.
 })
 export class ClaimsTableComponent { vm = inject(ClaimsViewModel); }
 ```
+
+**Official documentation**
+
+- [Angular components](https://angular.dev/guide/components)
 
 **Keywords:**
 `control flow, @if, @for, track, @empty, @switch, structural directive, DOM reuse`
@@ -170,6 +178,10 @@ export class SearchBoxComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular components](https://angular.dev/guide/components)
+
 **Keywords:**
 `ng-content, content projection, ngTemplateOutlet, viewChild, contentChild, template reference, slot`
 
@@ -219,6 +231,10 @@ export class RevenueChartComponent {
   }
 }
 ```
+
+**Official documentation**
+
+- [Angular components](https://angular.dev/guide/components)
 
 **Keywords:**
 `lifecycle hooks, ngOnInit, ngOnChanges, ngAfterViewInit, ngOnDestroy, afterNextRender, DestroyRef, SSR`
@@ -273,6 +289,10 @@ export class ClaimsSummaryComponent {
 // bootstrapApplication(AppComponent, { providers: [provideZonelessChangeDetection()] });
 ```
 
+**Official documentation**
+
+- [Angular signals](https://angular.dev/guide/signals)
+
 **Keywords:**
 `change detection, OnPush, signals, computed, Zone.js, zoneless, immutability, markForCheck`
 
@@ -317,6 +337,10 @@ export class ClaimsFilterStore {
   nextPage() { this.page.update(p => p + 1); }
 }
 ```
+
+**Official documentation**
+
+- [Angular signals](https://angular.dev/guide/signals)
 
 **Keywords:**
 `signal, computed, effect, linkedSignal, untracked, derived state, reactivity`
@@ -372,6 +396,11 @@ export class ClaimSearchComponent {
 }
 ```
 
+**Official documentation**
+
+- [RxJS](https://rxjs.dev/guide/overview)
+- [Angular signals](https://angular.dev/guide/signals)
+
 **Keywords:**
 `toSignal, toObservable, rxjs interop, debounceTime, switchMap, resource, typeahead`
 
@@ -416,6 +445,10 @@ export class ClaimsStore {
   readonly count = computed(() => this.claims().length);
 }
 ```
+
+**Official documentation**
+
+- [Angular signals](https://angular.dev/guide/signals)
 
 **Keywords:**
 `ExpressionChangedAfterItHasBeenChecked, change detection, unidirectional data flow, signals, ngAfterViewInit, dev mode`
@@ -472,6 +505,10 @@ export class ClaimEditorComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
 **Keywords:**
 `dependency injection, injector hierarchy, providedIn root, component providers, inject function, injection context`
 
@@ -524,6 +561,10 @@ export class Logger {
   info(msg: string) { this.sinks.forEach(s => s.write("info", msg)); }
 }
 ```
+
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
 
 **Keywords:**
 `InjectionToken, multi provider, useFactory, useClass, useValue, app initializer, configuration`
@@ -580,6 +621,10 @@ export class ClaimsFacade {
 export class ClaimsPageComponent { facade = inject(ClaimsFacade); constructor() { this.facade.load(); } }
 ```
 
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
 **Keywords:**
 `services, facade, store, separation of concerns, signals, HttpClient, testability`
 
@@ -627,6 +672,10 @@ save$ = this.changes$.pipe(concatMap(patch => this.api.patch(this.id, patch)));
 uploads$ = from(files).pipe(mergeMap(f => this.api.upload(f), 3));
 ```
 
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
+
 **Keywords:**
 `switchMap, mergeMap, concatMap, exhaustMap, flattening operators, race condition, cancellation`
 
@@ -670,6 +719,10 @@ export class LookupService {
 // countries$ = this.http.get<Country[]>("/api/lookups/countries");
 // <li *ngFor="let c of countries$ | async"> and <p>{{ (countries$ | async)?.length }}</p>
 ```
+
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
 
 **Keywords:**
 `hot observable, cold observable, shareReplay, refCount, BehaviorSubject, Subject, multicasting`
@@ -721,6 +774,10 @@ export class LiveClaimsComponent {
 // this.route.params.subscribe(p => this.api.get(p.id).subscribe(c => (this.claim = c)));
 ```
 
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
+
 **Keywords:**
 `takeUntilDestroyed, async pipe, unsubscribe, memory leak, toSignal, DestroyRef, nested subscribe`
 
@@ -764,6 +821,11 @@ search$ = this.term$.pipe(
   ),
 );
 ```
+
+**Official documentation**
+
+- [RxJS](https://rxjs.dev/guide/overview)
+- [RxJS operators](https://rxjs.dev/guide/operators)
 
 **Keywords:**
 `catchError, retry, backoff, switchMap, error handling, timeout, finalize, inner observable`
@@ -817,6 +879,10 @@ export class SelectivePreloadStrategy implements PreloadingStrategy {
 //   @loading (minimum 300ms) { <app-spinner /> }
 //   @error { <p>Chart unavailable</p> }
 ```
+
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
 
 **Keywords:**
 `lazy loading, loadComponent, preloading strategy, @defer, code splitting, canMatch, bundle budget`
@@ -873,6 +939,10 @@ export class ClaimDetailPage {
 }
 ```
 
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
+
 **Keywords:**
 `functional guard, CanActivateFn, CanMatch, resolver, withComponentInputBinding, UrlTree, route data`
 
@@ -923,6 +993,10 @@ export class ClaimsPage {
   }
 }
 ```
+
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
 
 **Keywords:**
 `route params, query params, queryParamsHandling, paramMap, router.navigate, deep link, replaceUrl`
@@ -988,6 +1062,10 @@ export class ClaimFormComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
+
 **Keywords:**
 `reactive forms, template-driven forms, typed forms, FormGroup, NonNullableFormBuilder, validators, getRawValue`
 
@@ -1035,6 +1113,10 @@ form = this.fb.group({
 
 // show error: form.hasError('dateRange') (group) vs form.controls.policyNumber.hasError('taken')
 ```
+
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
 
 **Keywords:**
 `custom validator, cross-field validation, async validator, ValidatorFn, updateOn blur, debounce, FormGroup`
@@ -1090,6 +1172,10 @@ export class InvoiceFormComponent {
 }
 // template: @for (line of lines.controls; track line; let i = $index) { <app-money-input [formControl]="line.controls.amount" /> }
 ```
+
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
 
 **Keywords:**
 `FormArray, ControlValueAccessor, NG_VALUE_ACCESSOR, dynamic forms, custom form control, setDisabledState`
@@ -1149,6 +1235,10 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
+
 **Keywords:**
 `HttpClient, HttpInterceptorFn, withInterceptors, ProblemDetails, correlation id, error handling, withCredentials`
 
@@ -1200,6 +1290,10 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) =>
 // provideHttpClient(withXsrfConfiguration({ cookieName: "XSRF-TOKEN", headerName: "X-XSRF-TOKEN" }), withInterceptors([unauthorizedInterceptor]))
 ```
 
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
+
 **Keywords:**
 `authentication, BFF, HttpOnly cookie, CSRF, XSRF-TOKEN, refresh token, OIDC, 401 handling`
 
@@ -1249,6 +1343,10 @@ this.http.get("/api/lookups/countries", { context: new HttpContext().set(SKIP_CA
 this.http.post("/api/payments", body, { headers: { "Idempotency-Key": crypto.randomUUID() } })
   .pipe(retry({ count: 2, delay: () => timer(500) }));
 ```
+
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
 
 **Keywords:**
 `HTTP caching, shareReplay, interceptor, idempotency key, retry, ETag, HttpContext, transfer cache`
@@ -1314,6 +1412,11 @@ export const loadClaims = createEffect((actions$ = inject(Actions), api = inject
 // component: claims = this.store.selectSignal(claimsFeature.selectClaims); this.store.dispatch(ClaimsActions.load());
 ```
 
+**Official documentation**
+
+- [NgRx Store](https://ngrx.io/guide/store)
+- [Angular signals](https://angular.dev/guide/signals)
+
 **Keywords:**
 `NgRx, actions, reducers, selectors, effects, store, immutability, createFeature`
 
@@ -1367,6 +1470,11 @@ export const ClaimsStore = signalStore(
   withHooks({ onInit: store => store.load() }),
 );
 ```
+
+**Official documentation**
+
+- [NgRx Store](https://ngrx.io/guide/store)
+- [Angular signals](https://angular.dev/guide/signals)
 
 **Keywords:**
 `signal store, signalStore, withState, withEntities, rxMethod, optimistic update, state management`
@@ -1433,6 +1541,10 @@ export class AuditLogComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
 **Keywords:**
 `virtual scrolling, cdk, trackBy, OnPush, pagination, performance profiling, large lists`
 
@@ -1483,6 +1595,10 @@ export class ThemeService {
 
 // Never: per-user data in a root singleton on the server (shared across requests)
 ```
+
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
 
 **Keywords:**
 `SSR, hydration, incremental hydration, transfer cache, isPlatformBrowser, prerender, LCP, hydration mismatch`
@@ -1538,6 +1654,10 @@ describe("ClaimBadgeComponent", () => {
 });
 ```
 
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
 **Keywords:**
 `TestBed, HttpTestingController, component harness, setInput, fakeAsync, Jest, Playwright, unit testing`
 
@@ -1584,6 +1704,10 @@ npx esbuild-visualizer --metadata dist/app/browser/stats.json --open
 import { format } from "date-fns/format";               // not: import * as dateFns from "date-fns"
 const pdf = await import("./pdf/export-pdf");             // loaded only when the user clicks "Export PDF"
 ```
+
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
 
 **Keywords:**
 `bundle size, budgets, angular.json, tree shaking, source map explorer, lazy loading, Brotli`

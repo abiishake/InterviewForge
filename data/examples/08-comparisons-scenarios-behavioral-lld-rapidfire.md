@@ -661,7 +661,8 @@ catch (PartitionException) { return await replica.GetAsync(id, ct) ?? throw new 
 Eventual consistency: replicas or read models converge after a short delay. Show "pending" instead of pretending it is instant.
 
 ```csharp
-var order = await db.Orders.FindAsync(id);                      // write side: status = Placed immediately
+var order = await db.Orders.SingleOrDefaultAsync(o => o.Id == id && o.AccountId == currentAccountId);
+if (order is null) return Results.NotFound();
 var summary = await readModel.GetSummaryAsync(id);             // read side: updated by an event a moment later (may be null briefly)
 return summary is null ? Results.Accepted($"/orders/{id}") : Results.Ok(summary);
 ```

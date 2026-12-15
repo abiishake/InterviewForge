@@ -38,6 +38,10 @@ type Row = Claim["owner"]["email"];                                     // neste
 type RowUnion = Claim["id" | "status"];                                 // string | ClaimStatus
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `keyof, typeof type operator, indexed access types, as const, derive types, single source of truth, ReturnType`
 
@@ -76,6 +80,10 @@ type C = IsNever<never>;                           // true  (without the tuple w
 type NonNullableProps<T> = { [K in keyof T]-?: Exclude<T[K], null | undefined> };
 type Unwrap<T> = T extends Promise<infer U> ? Unwrap<U> : T;     // recursive; Awaited<T> is the built-in version
 ```
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 
 **Keywords:**
 `conditional types, distributive conditional, naked type parameter, never, infer, Exclude, Extract, tuple wrapping, recursion`
@@ -126,6 +134,10 @@ const email = get({} as Claim, "owner.email");           // string
 type DeepReadonly<T> = T extends Function ? T : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `recursive types, DeepReadonly, template literal types, object paths, tail recursion, instantiation depth, type-level testing`
 
@@ -168,6 +180,10 @@ type Loaded = Awaited<ReturnType<typeof load>>;                      // { id: st
 type HandlerName<E extends string> = `on${Capitalize<E>}`;
 type ClickName = HandlerName<"click">;                               // "onClick"
 ```
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 
 **Keywords:**
 `Awaited, NoInfer, Extract, Exclude, InstanceType, ConstructorParameters, ThisType, Capitalize, Omit pitfall, utility types`
@@ -214,6 +230,10 @@ function createStore<const S extends Record<string, readonly string[]>>(shape: S
 const store = createStore({ statuses: ["Draft", "Approved"] });   // statuses: readonly ["Draft", "Approved"]
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `satisfies, const type parameter, as const, inference, literal types, type annotation widening, config objects`
 
@@ -255,6 +275,10 @@ function isClaim(x: unknown): x is Claim {
 const bad = (x: string | number): x is string => typeof x === "number";   // wrong direction
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `inferred type predicates, type guards, filter, TypeScript 5.5, narrowing, user-defined type guard, type safety`
 
@@ -293,6 +317,10 @@ function makeValidator<T>(schema: Schema<T>) { return (input: unknown): T => sch
 const validateClaim = makeValidator<Claim>;               // instantiation expression: a specialized function value
 const parsed = validateClaim(claimSchema)(JSON.parse(raw));
 ```
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 
 **Keywords:**
 `variance annotations, covariance, contravariance, invariance, in out, instantiation expressions, generics, TypeScript 4.7`

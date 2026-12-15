@@ -50,6 +50,10 @@ Dev
 
 Real-world example: a "win back inactive customers" email that silently goes to nobody, because one imported order has no customer id.
 
+**Official documentation**
+
+- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
+
 **Keywords:** `SQL, anti join, NOT EXISTS, NOT IN, NULL`
 
 **Follow-ups:**
@@ -109,6 +113,10 @@ MonthStart  Revenue
 
 Real-world example: a chart that draws a straight line from January to March because February is missing, hiding a whole month with no sales.
 
+**Official documentation**
+
+- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
+
 **Keywords:** `SQL, calendar table, LEFT JOIN, GENERATE_SERIES, GROUP BY`
 
 **Follow-ups:**
@@ -162,6 +170,10 @@ South   1     1        0          0.0
 **Compared with `PIVOT`:** conditional aggregation reads the table once, can mix counts, sums and ratios, and works in almost every database. `PIVOT` is shorter for a single measure. Both need the column list in advance, so unknown columns require dynamic SQL, or pivoting in the application or report.
 
 Real-world example: an operations dashboard that shows open, shipped and cancelled orders side by side with a single scan instead of three queries.
+
+**Official documentation**
+
+- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
 
 **Keywords:** `SQL, conditional aggregation, PIVOT, CASE, NULLIF`
 
@@ -221,6 +233,10 @@ OrderId  Sold    Paid    Outstanding
 **How to spot it:** compare `COUNT(*)` before and after adding each join. If the row count grows and you did not expect it, the join is on a key that is not unique.
 
 Real-world example: a finance report that was correct for years, until the business allowed split payments and revenue "grew" overnight.
+
+**Official documentation**
+
+- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
 
 **Keywords:** `SQL, fan-out, join duplication, aggregation, CTE`
 
@@ -285,6 +301,10 @@ WHERE NOT EXISTS (
 **Empty bundle:** the two versions differ. The first returns nobody and the second returns everyone. Ask which one the business expects.
 
 Real-world example: finding candidates who hold **all** required certificates, or users who have every permission that a role needs.
+
+**Official documentation**
+
+- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
 
 **Keywords:** `SQL, relational division, HAVING, COUNT DISTINCT`
 
@@ -351,6 +371,10 @@ You need the CTE because window functions are calculated after `WHERE`, so you c
 
 Real-world example: price comparison pages that show the second cheapest offer for each product, where two shops often have the same price.
 
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
+
 **Keywords:** `SQL, DENSE_RANK, ROW_NUMBER, RANK, window functions`
 
 **Follow-ups:**
@@ -406,6 +430,10 @@ AccountId  Id  Amount  Balance  Avg3
 An index on `(AccountId, TxDate, Id) INCLUDE (Amount)` removes the sort.
 
 Real-world example: a bank statement where two payments on the same day must each show their own balance.
+
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
 
 **Keywords:** `SQL, running total, ROWS BETWEEN, RANGE, window frame`
 
@@ -479,6 +507,10 @@ UserId  StartDay    Length
 
 Real-world example: the streak counter in a learning app, or finding the longest period a machine ran without a failure.
 
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
+
 **Keywords:** `SQL, gaps and islands, ROW_NUMBER, DATEADD, streak`
 
 **Follow-ups:**
@@ -542,6 +574,10 @@ UserId  SessionNo  StartsAt  EndsAt  Views
 
 Real-world example: web analytics that report visits and average visit length from raw page view events.
 
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
+
 **Keywords:** `SQL, sessionization, LAG, running sum, clickstream`
 
 **Follow-ups:**
@@ -602,6 +638,10 @@ Pro      2026-03-01  300      NULL
 For year-over-year on complete data, use `LAG(Revenue, 12)`.
 
 Real-world example: a management dashboard where a product launched last month should show "new", not "0% growth".
+
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
 
 **Keywords:** `SQL, LAG, growth rate, NULLIF, window functions`
 
@@ -665,6 +705,10 @@ RoomId  BusyFrom  BusyUntil  Bookings
 **Related check:** two intervals overlap when `a.Start < b.End AND a.End > b.Start`. Learn this one by heart, because booking systems need it everywhere.
 
 Real-world example: calculating how many hours a meeting room or machine was really in use, without counting overlapping bookings twice.
+
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
 
 **Keywords:** `SQL, intervals, overlap, MAX OVER, gaps and islands`
 
@@ -730,6 +774,10 @@ Keep the unique constraint in every version. Locks protect this code, and the co
 
 Real-world example: counters, user settings and "last seen" rows, where the bug appears only under load and looks random.
 
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+
 **Keywords:** `SQL, upsert, MERGE, UPDLOCK, HOLDLOCK, race condition`
 
 **Follow-ups:**
@@ -789,6 +837,10 @@ Id  Payload
 **Index:** a filtered index on `Id WHERE Status = 'Waiting'` stays small even after millions of finished jobs.
 
 Real-world example: an outbox table read by three instances of a background service. It is a good choice up to hundreds of messages a second. Beyond that, or when many consumers need the same message, use a broker.
+
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
 **Keywords:** `SQL, queue, READPAST, UPDLOCK, OUTPUT, concurrency`
 
@@ -853,6 +905,10 @@ RowsLeft  Batches
 Check foreign keys with cascading deletes and triggers first, because they multiply the work.
 
 Real-world example: a nightly clean-up that ran for months, then blocked checkout for 20 minutes after a holiday because there was three times as much to delete.
+
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
 **Keywords:** `SQL, batch delete, lock escalation, transaction log, partitioning`
 
@@ -919,6 +975,10 @@ B          40
 - **Deadlocks:** A to B and B to A at the same time lock the rows in opposite order. Always update them in a fixed order, for example by warehouse code, and retry on error 1205.
 
 Real-world example: the last 30 units promised to two stores during a sale.
+
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
 **Keywords:** `SQL, transaction, atomic update, XACT_ABORT, overselling, concurrency`
 
@@ -987,6 +1047,11 @@ Q  Id
 
 Real-world example: an email lookup that took 900 ms because EF Core sent `nvarchar` to a `varchar` column. Setting `IsUnicode(false)` in the mapping fixed it.
 
+**Official documentation**
+
+- [SQL index design](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:** `SQL, SARGable, index seek, implicit conversion, date range`
 
 **Follow-ups:**
@@ -1052,6 +1117,10 @@ The seek now returns rows already sorted, so the lookup and the sort are both go
 **If you need relief right now:** force yesterday's plan in Query Store, or clear only this plan from the cache. `OPTION (RECOMPILE)` also works, at the cost of compiling each time. Updating statistics may help, but often only because it triggers a recompile.
 
 Real-world example: a customer page that timed out on Monday mornings, only for the largest customer, after weekend index maintenance removed the cached plan.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:** `SQL, execution plan, key lookup, cardinality estimate, covering index, parameter sniffing`
 
@@ -1119,6 +1188,10 @@ Id  OrderCount  Status
 
 Real-world example: a deadlock that appeared only during the nightly customer import, because that was the one job that updated the tables the other way round.
 
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:** `SQL, deadlock, lock ordering, isolation level, 1205, retry`
 
 **Follow-ups:**
@@ -1182,6 +1255,10 @@ Id  Title
 
 Real-world example: a public API whose database load halved after its `page` parameter was replaced by an opaque cursor containing the last date and id.
 
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:** `SQL, keyset pagination, OFFSET, seek method, tie-breaker`
 
 **Follow-ups:**
@@ -1242,6 +1319,10 @@ Id  Total
 **In EF Core** you get option 2 for free by building the query step by step: `if (status != null) query = query.Where(o => o.Status == status);`. Writing the `IS NULL OR` version inside a single `Where` brings the problem back.
 
 Real-world example: an admin search with 12 optional filters, where one shared plan made "search by order number" scan 80 million rows.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:** `SQL, optional parameters, kitchen sink query, OPTION RECOMPILE, dynamic SQL, sp_executesql`
 

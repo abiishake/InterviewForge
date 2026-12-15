@@ -49,6 +49,10 @@ export function ClaimsPage({ claims }: { claims: Claim[] }) {
 }
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `JSX, props, children, composition, fragment, className, escaping, TypeScript props`
 
@@ -93,6 +97,10 @@ function ClaimEditorPage({ claimId }: { claimId: string }) {
   return <ClaimEditor key={claimId} claimId={claimId} />;
 }
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `keys, reconciliation, list rendering, index key, remount, state reset, virtual DOM`
@@ -145,6 +153,10 @@ function FeedbackForm({ onSend }: { onSend: (data: { email: string; message: str
 }
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `controlled component, uncontrolled component, ref, FormData, defaultValue, React Hook Form`
 
@@ -194,6 +206,10 @@ Tabs.Panel = function Panel({ id, children }: { id: string; children: ReactNode 
 // usage
 // <Tabs defaultTab="details"><Tabs.Tab id="details">Details</Tabs.Tab><Tabs.Panel id="details">...</Tabs.Panel></Tabs>
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `compound components, render props, higher-order component, custom hook, context, composition, prop drilling`
@@ -249,6 +265,11 @@ export function ClaimWizard() {
 }
 ```
 
+**Official documentation**
+
+- [useState](https://react.dev/reference/react/useState)
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useState, useReducer, functional update, batching, immutability, state snapshot, reducer`
 
@@ -300,6 +321,11 @@ function ClaimDetails({ claimId }: { claimId: string }) {
 }
 ```
 
+**Official documentation**
+
+- [useEffect](https://react.dev/reference/react/useEffect)
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useEffect, dependency array, cleanup, AbortController, Strict Mode, exhaustive-deps, race condition, derived state`
 
@@ -350,6 +376,10 @@ function Editor({ claimId }: { claimId: string }) {
 }
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `stale closure, useRef, functional update, useEffectEvent, setInterval, dependency array, mutable ref`
 
@@ -399,6 +429,11 @@ export function ClaimsTable({ claims }: { claims: Claim[] }) {
   );
 }
 ```
+
+**Official documentation**
+
+- [useMemo](https://react.dev/reference/react/useMemo)
+- [React Hooks](https://react.dev/reference/react/hooks)
 
 **Keywords:**
 `useMemo, useCallback, React.memo, referential equality, React Compiler, profiler, memoization`
@@ -454,6 +489,10 @@ function ClaimSearch() {
 }
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `custom hook, rules of hooks, useDebouncedValue, useLocalStorage, renderHook, hook order, reuse`
 
@@ -503,6 +542,10 @@ export const useSelection = create<{ ids: Set<string>; toggle: (id: string) => v
 }));
 const isSelected = useSelection(s => s.ids.has(claim.id));     // re-renders only when this value changes
 ```
+
+**Official documentation**
+
+- [Managing state](https://react.dev/learn/managing-state)
 
 **Keywords:**
 `state management, lifting state, context, Zustand, Redux Toolkit, server state, URL state, selectors`
@@ -565,6 +608,10 @@ export const useAuth = () => {
 export const useAuthActions = () => useContext(AuthActionsContext)!;     // components that only log out do not re-render on user changes
 ```
 
+**Official documentation**
+
+- [Managing state](https://react.dev/learn/managing-state)
+
 **Keywords:**
 `context, Provider, useMemo, context splitting, re-render, useContext, dependency injection`
 
@@ -625,6 +672,10 @@ export const store = configureStore({
 });
 ```
 
+**Official documentation**
+
+- [Managing state](https://react.dev/learn/managing-state)
+
 **Keywords:**
 `Redux Toolkit, createSlice, RTK Query, Immer, tag invalidation, Zustand, store, middleware`
 
@@ -673,6 +724,10 @@ function SaveBar() {
   return <button disabled={!online}>{online ? "Save" : "Offline - changes will sync"}</button>;
 }
 ```
+
+**Official documentation**
+
+- [Managing state](https://react.dev/learn/managing-state)
 
 **Keywords:**
 `useSyncExternalStore, tearing, concurrent rendering, external store, subscribe, getSnapshot, SSR`
@@ -725,6 +780,10 @@ function Shell({ children }: { children: ReactNode }) {
 // <Shell><HeavyChart data={bigData} /></Shell>
 ```
 
+**Official documentation**
+
+- [Render and commit](https://react.dev/learn/render-and-commit)
+
 **Keywords:**
 `reconciliation, re-render, virtual DOM, commit phase, memo, state colocation, pure rendering`
 
@@ -774,6 +833,10 @@ function ClaimsExplorer({ claims }: { claims: Claim[] }) {
 }
 const LazyChart = lazy(() => import("./RevenueChart"));
 ```
+
+**Official documentation**
+
+- [Render and commit](https://react.dev/learn/render-and-commit)
 
 **Keywords:**
 `concurrent rendering, useTransition, useDeferredValue, Suspense, lazy, isPending, scheduling`
@@ -829,6 +892,10 @@ export function AuditLog({ rows }: { rows: AuditRow[] }) {
 }
 ```
 
+**Official documentation**
+
+- [Render and commit](https://react.dev/learn/render-and-commit)
+
 **Keywords:**
 `virtualization, windowing, TanStack Virtual, react-window, infinite scroll, large lists, overscan`
 
@@ -883,6 +950,10 @@ export function Modal({ open, onClose, children }: { open: boolean; onClose: () 
   return createPortal(<div role="dialog" aria-modal="true" className="modal">{children}</div>, document.body);
 }
 ```
+
+**Official documentation**
+
+- [Render and commit](https://react.dev/learn/render-and-commit)
 
 **Keywords:**
 `error boundary, portal, React.lazy, Suspense, fallback, resilience, modal, accessibility`
@@ -941,6 +1012,11 @@ function ClaimsList() {
 }
 ```
 
+**Official documentation**
+
+- [useEffect](https://react.dev/reference/react/useEffect)
+- [Using effects](https://react.dev/learn/synchronizing-with-effects)
+
 **Keywords:**
 `TanStack Query, useQuery, useMutation, queryKey, staleTime, invalidation, cache, server state`
 
@@ -989,6 +1065,10 @@ export function useToggleFlag() {
 // React 19 alternative for form actions
 // const [optimisticLikes, addOptimistic] = useOptimistic(likes, (state, delta: number) => state + delta);
 ```
+
+**Official documentation**
+
+- [Using effects](https://react.dev/learn/synchronizing-with-effects)
 
 **Keywords:**
 `optimistic update, rollback, onMutate, onError, onSettled, useOptimistic, cache, mutation`
@@ -1048,6 +1128,10 @@ export function ClaimForm({ onCreated }: { onCreated: (c: Claim) => void }) {
 }
 ```
 
+**Official documentation**
+
+- [Using effects](https://react.dev/learn/synchronizing-with-effects)
+
 **Keywords:**
 `React Hook Form, Zod, zodResolver, validation, accessibility, aria-invalid, ProblemDetails, uncontrolled inputs`
 
@@ -1100,6 +1184,10 @@ export function SubscribeForm() {
   );
 }
 ```
+
+**Official documentation**
+
+- [Using effects](https://react.dev/learn/synchronizing-with-effects)
 
 **Keywords:**
 `React 19, Actions, useActionState, useFormStatus, useOptimistic, use hook, Server Actions, forms`
@@ -1160,6 +1248,10 @@ export function ClaimFilter({ initial }: { initial: string }) {
 }
 ```
 
+**Official documentation**
+
+- [Next.js App Router](https://nextjs.org/docs/app)
+
 **Keywords:**
 `Server Components, Client Components, use client, RSC payload, Next.js App Router, hydration, bundle size`
 
@@ -1208,6 +1300,10 @@ export async function POST(req: Request) {
   return Response.json({ revalidated: true });
 }
 ```
+
+**Official documentation**
+
+- [Next.js App Router](https://nextjs.org/docs/app)
 
 **Keywords:**
 `CSR, SSR, SSG, ISR, revalidate, Next.js, streaming, SEO, rendering strategy`
@@ -1271,6 +1367,10 @@ function RequireAuth() {
 }
 ```
 
+**Official documentation**
+
+- [Next.js App Router](https://nextjs.org/docs/app)
+
 **Keywords:**
 `React Router, nested routes, loader, errorElement, layout, protected route, lazy routes, Next.js`
 
@@ -1316,6 +1416,10 @@ function ThemeToggle() {
 
 function Field() { const id = useId(); return (<><label htmlFor={id}>Name</label><input id={id} /></>); }   // stable ids across server/client
 ```
+
+**Official documentation**
+
+- [Next.js App Router](https://nextjs.org/docs/app)
 
 **Keywords:**
 `hydration, SSR, hydration mismatch, useId, suppressHydrationWarning, deterministic rendering, Intl`
@@ -1373,6 +1477,10 @@ test("shows validation errors", async () => {
   expect(await screen.findAllByRole("alert")).not.toHaveLength(0);
 });
 ```
+
+**Official documentation**
+
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
 
 **Keywords:**
 `React Testing Library, user-event, getByRole, findBy, waitFor, Vitest, Jest, testing behaviour`
@@ -1433,6 +1541,10 @@ test("useDebouncedValue waits for the delay", async () => {
 });
 ```
 
+**Official documentation**
+
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+
 **Keywords:**
 `Mock Service Worker, MSW, renderHook, fake timers, API mocking, onUnhandledRequest, contract`
 
@@ -1489,6 +1601,10 @@ test("Disclosure has no obvious accessibility violations and works by keyboard",
 });
 ```
 
+**Official documentation**
+
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+
 **Keywords:**
 `accessibility, ARIA, focus management, aria-live, keyboard navigation, jest-axe, semantic HTML, WCAG`
 
@@ -1540,6 +1656,10 @@ test("customer submits a claim", async ({ page, seededPolicy }) => {
 
 // playwright.config.ts: use: { storageState: "auth.json", trace: "retain-on-failure" }, retries: process.env.CI ? 1 : 0
 ```
+
+**Official documentation**
+
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
 
 **Keywords:**
 `Playwright, end-to-end testing, locators, storageState, test pyramid, trace, flaky tests, API seeding`

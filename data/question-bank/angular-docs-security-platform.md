@@ -42,6 +42,10 @@ export class ArticleComponent {
 // Anti-pattern: this.sanitizer.bypassSecurityTrustHtml(userComment)   -> stored XSS
 ```
 
+**Official documentation**
+
+- [Angular security](https://angular.dev/best-practices/security)
+
 **Keywords:**
 `XSS, sanitization, security context, DomSanitizer, bypassSecurityTrust, innerHTML, resource URL, untrusted values`
 
@@ -81,6 +85,10 @@ bootstrapApplication(AppComponent, {
 // Never:
 // const tpl = `<div>${userInput}</div>`; compileTemplate(tpl);   // template injection
 ```
+
+**Official documentation**
+
+- [Angular security](https://angular.dev/best-practices/security)
 
 **Keywords:**
 `template injection, AOT, Content Security Policy, CSP nonce, Trusted Types, defense in depth, JIT`
@@ -122,6 +130,10 @@ export const crossOriginXsrf: HttpInterceptorFn = (req, next) => {
   return next(req.clone({ setHeaders: { "X-XSRF-TOKEN": token ?? "" }, withCredentials: true }));
 };
 ```
+
+**Official documentation**
+
+- [Angular security](https://angular.dev/best-practices/security)
 
 **Keywords:**
 `XSRF, CSRF, XSRF-TOKEN, X-XSRF-TOKEN, withXsrfConfiguration, double submit cookie, SameSite, antiforgery, absolute URL`
@@ -166,6 +178,10 @@ export class EmailFieldComponent { control = new FormControl("", { nonNullable: 
 router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
   .subscribe(() => document.querySelector<HTMLElement>("h1")?.focus());   // h1 needs tabindex="-1"
 ```
+
+**Official documentation**
+
+- [Angular security](https://angular.dev/best-practices/security)
 
 **Keywords:**
 `accessibility, a11y, ARIA, focus management, keyboard navigation, LiveAnnouncer, semantic HTML, aria-describedby, CDK a11y`
@@ -216,6 +232,10 @@ ng extract-i18n --output-path src/locale
 ng build --localize
 ```
 
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
+
 **Keywords:**
 `i18n, localization, $localize, ICU expression, plural, XLIFF, ng extract-i18n, LOCALE_ID, per-locale build, ngx-translate`
 
@@ -258,6 +278,10 @@ export class NotificationsComponent { items = input.required<{ id: string; text:
 
 // app.component.html: <div [@routeFade]="outlet.isActivated ? outlet.activatedRouteData['animation'] : ''"><router-outlet #outlet="outlet" /></div>
 ```
+
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
 
 **Keywords:**
 `Angular animations, trigger, transition, :enter, :leave, query, stagger, route animations, provideAnimations, reduced motion`
@@ -309,6 +333,10 @@ export class UpdateService {
 }
 ```
 
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
+
 **Keywords:**
 `service worker, PWA, ngsw-config.json, SwUpdate, SwPush, asset groups, data groups, offline, cache strategy, app update`
 
@@ -356,6 +384,10 @@ export class CsvService {
 }
 ```
 
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
+
 **Keywords:**
 `web worker, postMessage, structured clone, transferable, background thread, ng generate web-worker, main thread, CPU-bound`
 
@@ -398,6 +430,10 @@ export class HeroComponent { product = { image: "p1.jpg" }; }
 // providers: [provideImgixLoader("https://acme.imgix.net")]
 ```
 
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
+
 **Keywords:**
 `NgOptimizedImage, ngSrc, LCP, CLS, priority, srcset, image loader, lazy loading, Core Web Vitals`
 
@@ -436,6 +472,10 @@ export class XComponent {
 // opt out only when you cannot fix the component (third-party DOM mutation)
 // <legacy-widget ngSkipHydration />
 ```
+
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
 
 **Keywords:**
 `hydration, SSR, NG0500, ngSkipHydration, DOM manipulation, afterNextRender, provideClientHydration, transfer cache, mismatch`

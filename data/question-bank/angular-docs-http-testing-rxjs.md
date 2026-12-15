@@ -44,6 +44,10 @@ export class ClaimsApi {
 }
 ```
 
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
+
 **Keywords:**
 `HttpClient, observe response, responseType blob, HttpParams, HttpHeaders, immutable, cold observable, typed response`
 
@@ -87,6 +91,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) =>
 
 provideHttpClient(withInterceptors([correlationIdInterceptor, authInterceptor, loadingInterceptor, errorInterceptor]));
 ```
+
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
 
 **Keywords:**
 `HttpErrorResponse, error handling, interceptor chain, withInterceptors, ProblemDetails, status 0, retry, throwError, interceptor order`
@@ -139,6 +147,10 @@ export class UploadService {
 // component: progress = toSignal(this.uploads.upload(file), { initialValue: { state: "pending", percent: 0 } });
 ```
 
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
+
 **Keywords:**
 `reportProgress, HttpEventType, UploadProgress, FormData, file upload, observe events, multipart, cancellation`
 
@@ -183,6 +195,11 @@ app.UseCors("spa");
 // legacy only: JSONP request
 this.http.jsonp<Weather>("https://legacy.example.com/api/weather", "callback");   // requires provideHttpClient(withJsonpSupport())
 ```
+
+**Official documentation**
+
+- [Cross-origin requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+- [Angular HTTP client](https://angular.dev/guide/http)
 
 **Keywords:**
 `CORS, preflight, proxy.conf.json, same-origin policy, JSONP, withJsonpSupport, withCredentials, reverse proxy`
@@ -238,6 +255,10 @@ describe("ClaimRowComponent", () => {
 });
 ```
 
+**Official documentation**
+
+- [Angular testing](https://angular.dev/guide/testing)
+
 **Keywords:**
 `TestBed, ComponentFixture, detectChanges, debugElement, setInput, OnPush testing, standalone component test, shallow testing`
 
@@ -282,6 +303,10 @@ it("calls the API once after the debounce", fakeAsync(() => {
 }));
 ```
 
+**Official documentation**
+
+- [Angular testing](https://angular.dev/guide/testing)
+
 **Keywords:**
 `fakeAsync, tick, flush, flushMicrotasks, waitForAsync, whenStable, debounce testing, TestScheduler, discardPeriodicTasks`
 
@@ -290,7 +315,7 @@ it("calls the API once after the debounce", fakeAsync(() => {
 -   Why does a test fail with "1 periodic timer(s) still in the queue"?
 -   When would you use marble testing instead of `fakeAsync`?
 
-## ng-testing-advanced-003 --- How do you unit test services and HTTP calls with HttpTestingController?
+## ng-testing-advanced-003 --- Why does a service test pass without sending an HTTP request?
 
 **question_id:** `ng-testing-advanced-003`\
 **topic_id:** `ng-testing-advanced`\
@@ -299,9 +324,11 @@ it("calls the API once after the debounce", fakeAsync(() => {
 
 **Question**
 
-How do you unit test services and HTTP calls with `HttpTestingController`?
+A test calls a service method that returns an HttpClient observable and then calls verify(). It passes even after the URL becomes incorrect. How do you make the test fail for the wrong URL and check the response?
 
 **Answer**
+
+HttpClient observables are cold. Without a subscription there is no request, so verifying that no unmatched requests remain can pass vacuously. Subscribe first or capture the promise from firstValueFrom without awaiting it yet. Match the method and URL with expectOne, flush a known response, then assert the emitted value and verify that no unexpected requests remain.
 
 For a service **without** Angular dependencies, instantiate it directly (`new MyService()`) for a fast isolated test. For one with dependencies, use `TestBed.inject` and replace collaborators with spies or fakes via providers. For HTTP, add `provideHttpClient()` and `provideHttpClientTesting()` and inject `HttpTestingController`: calling the service makes a **pending** request that you match with `expectOne(url or predicate)`, assert on its method, params, headers and body, and complete it with `flush(body, { status, statusText })` or `error()`. End each test with `httpMock.verify()` so unexpected or unflushed requests fail the test. Test success, error mapping (status 0, 404, 500), retries and parameter building. Interceptors can be tested through the same setup by registering them in `provideHttpClient(withInterceptors([...]))`.
 
@@ -337,6 +364,10 @@ describe("ClaimsApi", () => {
   });
 });
 ```
+
+**Official documentation**
+
+- [Testing HTTP requests](https://angular.dev/guide/http/testing)
 
 **Keywords:**
 `HttpTestingController, provideHttpClientTesting, expectOne, flush, verify, service testing, TestBed.inject, mocks`
@@ -393,6 +424,10 @@ describe("HighlightDirective", () => {
 });
 ```
 
+**Official documentation**
+
+- [Angular testing](https://angular.dev/guide/testing)
+
 **Keywords:**
 `testing pipes, testing directives, host test component, By.directive, triggerEventHandler, TestBed, pure function`
 
@@ -443,6 +478,10 @@ it("shows loading then rows", async () => {
 });
 ```
 
+**Official documentation**
+
+- [Angular testing](https://angular.dev/guide/testing)
+
 **Keywords:**
 `shallow testing, overrideComponent, stub component, RouterTestingHarness, provideRouter, test doubles, harness, NO_ERRORS_SCHEMA`
 
@@ -489,6 +528,10 @@ async function load() {
 const p = new Promise(r => { console.log("runs immediately"); r(1); });       // eager, not cancellable
 ```
 
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
+
 **Keywords:**
 `observable, promise, lazy, cold observable, subscribe, unsubscribe, teardown, firstValueFrom, multi-value stream`
 
@@ -528,6 +571,10 @@ const vm$ = combineLatest({
 forkJoin({ countries: this.api.countries(), currencies: this.api.currencies() })
   .subscribe({ next: ({ countries, currencies }) => this.init(countries, currencies), error: () => this.fail() });
 ```
+
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
 
 **Keywords:**
 `observer, next error complete, creation functions, forkJoin, combineLatest, operators, pipe, startWith, distinctUntilChanged`
@@ -578,6 +625,10 @@ export class ClaimPageComponent {
 }
 ```
 
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
+
 **Keywords:**
 `async pipe, subscription, memory leak, markForCheck, OnPush, shareReplay, toSignal, template alias`
 
@@ -618,6 +669,10 @@ export class NotificationBus {
   publish(n: Notification) { this.subject.next(n); }
 }
 ```
+
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
 
 **Keywords:**
 `EventEmitter, Subject, BehaviorSubject, output, asObservable, event bus, component output, outputToObservable`

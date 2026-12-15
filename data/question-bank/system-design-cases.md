@@ -60,6 +60,10 @@ BEGIN
 END
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, chat, WebSocket, message ordering, delivery, presence`
 
 **Follow-ups:**
@@ -134,6 +138,10 @@ static class Feed
 99:star, 98:ana
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, news feed, fan-out, caching, celebrity problem, pagination`
 
 **Follow-ups:**
@@ -207,6 +215,10 @@ record Insert(int Position, string Text, int Site)
 the cats | the cats | same: True
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, real-time collaboration, operational transformation, CRDT, WebSocket, versioning`
 
 **Follow-ups:**
@@ -275,6 +287,10 @@ BEGIN
     COMMIT;
 END
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `system design, ledger, double entry, idempotency, reconciliation, consistency`
 
@@ -348,6 +364,10 @@ False
 False
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, webhooks, retries, HMAC, dead letter, idempotency, SSRF`
 
 **Follow-ups:**
@@ -410,6 +430,10 @@ CREATE PROCEDURE CompleteJob @Id INT, @Token BIGINT, @Next DATETIME2 AS
     UPDATE Job SET LeaseOwner = NULL, LeaseUntil = NULL, NextRunAt = @Next
     WHERE Id = @Id AND FencingToken = @Token;                          -- 0 rows: the lease was lost, discard the result
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `system design, scheduler, cron, lease, fencing token, idempotency, at-least-once`
 
@@ -483,6 +507,10 @@ static class Chunker
 3 chunks, upload 1: index 1
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, file sync, chunking, deduplication, object storage, conflict`
 
 **Follow-ups:**
@@ -535,6 +563,10 @@ Real-world example: an HLS master playlist, which is all the player needs to swi
 #EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,CODECS="avc1.640028,mp4a.40.2"
 1080p/index.m3u8
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `system design, video, transcoding, CDN, adaptive bitrate, HLS, pipeline`
 
@@ -607,6 +639,10 @@ dotnet | dotnet aspire
 0
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, autocomplete, typeahead, trie, top-k, caching, debounce`
 
 **Follow-ups:**
@@ -674,6 +710,10 @@ redis.call('EXPIRE', KEYS[1], math.ceil(capacity / rate) * 2)  -- idle customers
 local retryAfter = allowed and 0 or math.ceil((cost - tokens) / rate)
 return { allowed and 1 or 0, math.floor(tokens), retryAfter }
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `system design, rate limiting, Redis, token bucket, Lua, distributed, fail open`
 
@@ -760,6 +800,10 @@ sealed class DriverMap(double cellDegrees)
 near, same
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `system design, geospatial, geohash, H3, matching, location updates, concurrency`
 
 **Follow-ups:**
@@ -825,6 +869,10 @@ int P99(long[] buckets)
 p99 busy=50 quiet=1000
 average of p99s=525  real p99=100
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `system design, metrics, time series, cardinality, percentiles, downsampling, alerting`
 

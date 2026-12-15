@@ -44,6 +44,11 @@ export class Orders {
 }
 ```
 
+**Official documentation**
+
+- [NG0200](https://angular.dev/errors/NG0200)
+- [Angular errors](https://angular.dev/errors)
+
 **Keywords:**
 `NG0200, circular dependency, dependency injection, Injector.get, refactoring, interceptor, service design`
 
@@ -85,6 +90,11 @@ beforeEach(() => TestBed.configureTestingModule({
   providers: [provideHttpClient(), provideHttpClientTesting()],                            // supply what the component tree injects
 }));
 ```
+
+**Official documentation**
+
+- [NG0201](https://angular.dev/errors/NG0201)
+- [Angular errors](https://angular.dev/errors)
 
 **Keywords:**
 `NG0201, NullInjectorError, providers, providedIn root, InjectionToken, provideHttpClient, TestBed providers`
@@ -129,6 +139,11 @@ export class HealthService {
 }
 ```
 
+**Official documentation**
+
+- [NG0209](https://angular.dev/errors/NG0209)
+- [Angular errors](https://angular.dev/errors)
+
 **Keywords:**
 `NG0209, multi provider, ENVIRONMENT_INITIALIZER, APP_INITIALIZER, NG_VALIDATORS, InjectionToken, extension point`
 
@@ -170,6 +185,10 @@ Real-world example: the missing imports and fixes.
 export class ClaimsComponent {}
 ```
 
+**Official documentation**
+
+- [Angular errors](https://angular.dev/errors)
+
 **Keywords:**
 `NG8001, NG8002, NG8003, NG0301, NG0302, standalone imports, declarations, exports, CUSTOM_ELEMENTS_SCHEMA, template scope`
 
@@ -210,6 +229,11 @@ class RevenueChartStubFixed {}
 // NG0300 prevention: every selector gets the project prefix and follows the style guide (kebab-case components, camelCase directives)
 ```
 
+**Official documentation**
+
+- [NG0300](https://angular.dev/errors/NG0300)
+- [Angular errors](https://angular.dev/errors)
+
 **Keywords:**
 `NG0300, NG0912, selector collision, component id, style encapsulation, hydration, selector prefix`
 
@@ -248,6 +272,11 @@ this.fb.control("", { validators: [Validators.email], asyncValidators: [uniqueEm
 // third-party control without a value accessor: bridge it
 // <vendor-slider [(ngModel)]="volume" ngDefaultControl></vendor-slider>   // reads/writes the element's `value` property and `input` event
 ```
+
+**Official documentation**
+
+- [NG01203](https://angular.dev/errors/NG01203)
+- [Angular errors](https://angular.dev/errors)
 
 **Keywords:**
 `NG01203, NG01101, NG_VALUE_ACCESSOR, ControlValueAccessor, ngDefaultControl, async validator, AsyncValidatorFn`
@@ -292,6 +321,11 @@ export class LiveComponent {
   }
 }
 ```
+
+**Official documentation**
+
+- [NG0506](https://angular.dev/errors/NG0506)
+- [Angular errors](https://angular.dev/errors)
 
 **Keywords:**
 `NG0506, NgZone unstable, ApplicationRef.isStable, hydration, SSR, macrotask, setInterval, runOutsideAngular, afterNextRender`
@@ -340,6 +374,11 @@ export class XComponent {
 }
 ```
 
+**Official documentation**
+
+- [NG0602](https://angular.dev/errors/NG0602)
+- [Angular errors](https://angular.dev/errors)
+
 **Keywords:**
 `NG0602, reactive context, computed, effect, untracked, afterRender, signals, side effects, injection context`
 
@@ -380,6 +419,11 @@ Real-world example: a sandboxed embed with conditional variants.
 ```ts
 url = computed(() => this.sanitizer.bypassSecurityTrustResourceUrl(this.validatedEmbedUrl()));   // validated against an allow list first
 ```
+
+**Official documentation**
+
+- [NG0910](https://angular.dev/errors/NG0910)
+- [Angular errors](https://angular.dev/errors)
 
 **Keywords:**
 `NG0910, iframe, sandbox, security attributes, static attributes, resource URL, CSP, referrerpolicy`
@@ -424,6 +468,11 @@ export class EditorComponent {
 }
 ```
 
+**Official documentation**
+
+- [NG0950](https://angular.dev/errors/NG0950)
+- [Angular errors](https://angular.dev/errors)
+
 **Keywords:**
 `NG0950, NG0951, input.required, viewChild.required, contentChild.required, lifecycle timing, signal queries, afterNextRender`
 
@@ -457,6 +506,11 @@ Real-world example: the fix for both warnings.
 <img ngSrc="hero.jpg" width="400" height="300" priority sizes="(max-width: 600px) 100vw, 400px" alt="Our team" />
 <img ngSrc="gallery-1.jpg" width="400" height="300" alt="Gallery" />   <!-- lazy by default, below the fold -->
 ```
+
+**Official documentation**
+
+- [NG0913](https://angular.dev/errors/NG0913)
+- [Angular errors](https://angular.dev/errors)
 
 **Keywords:**
 `NG0913, NgOptimizedImage, oversized image, LCP, priority, lazy loading, srcset, Core Web Vitals`

@@ -36,6 +36,10 @@ claims = signal<Claim[]>([]);
 approve(c: Claim) { this.claims.update(list => list.map(x => (x.id === c.id ? { ...x, status: "Approved" } : x))); }
 ```
 
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
 **Keywords:**
 `OnPush, change detection, markForCheck, input reference, immutability, subtree skipping, signals, dirty marking`
 
@@ -82,6 +86,10 @@ export class MapComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
 **Keywords:**
 `zone.js, NgZone, runOutsideAngular, zone pollution, Angular DevTools, profiler, third-party library, zoneless`
 
@@ -121,6 +129,10 @@ scores = computed(() => new Map(this.claims().map(c => [c.id, heavyModel(c)])));
 export class RiskPipe implements PipeTransform { transform(c: Claim) { return heavyModel(c); } }
 // <li>{{ c | risk }}</li>
 ```
+
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
 
 **Keywords:**
 `slow computation, change detection, Angular DevTools profiler, pure pipe, computed, memoization, template method calls, reflow`
@@ -168,6 +180,10 @@ export class TickerComponent implements OnInit, OnDestroy {
 // this.cdr.markForCheck();
 ```
 
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
 **Keywords:**
 `ChangeDetectorRef, markForCheck, detectChanges, detach, reattach, OnPush, checkNoChanges, manual change detection`
 
@@ -213,6 +229,10 @@ export class ClaimComponent { claim!: Claim; }
 // In JIT these show up only at runtime, if that template is ever rendered.
 ```
 
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
+
 **Keywords:**
 `AOT, JIT, Ivy, template compilation, build errors, tree shaking, template type checking, security`
 
@@ -256,6 +276,10 @@ Real-world example: configuration and a bug that strict templates reveals.
 <!-- fix: guard it -->
 @if (claim; as c) { <app-claim-badge [status]="c.status" /> }
 ```
+
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
 
 **Keywords:**
 `strictTemplates, strict mode, tsconfig, template type checking, strictInjectionParameters, extended diagnostics, budgets`
@@ -302,6 +326,10 @@ ng build --configuration production --stats-json
 npx esbuild-visualizer --metadata dist/app/stats.json --open
 ```
 
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
+
 **Keywords:**
 `esbuild, Vite, application builder, bundle budgets, bundle analysis, lazy loading, tree shaking, build performance`
 
@@ -337,6 +365,10 @@ ng build --configuration production
 ng test --watch=false
 npx ng generate @angular/core:standalone      # optional follow-up migrations, one at a time
 ```
+
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
 
 **Keywords:**
 `ng update, Angular update guide, deprecations, semantic versioning, LTS, schematics, migrations, upgrade strategy`
@@ -381,6 +413,10 @@ export function provideDesignSystem(config: Partial<DesignSystemConfig> = {}): E
 }
 ```
 
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
+
 **Keywords:**
 `Angular library, ng-packagr, Angular Package Format, partial compilation, secondary entry points, peerDependencies, public API, schematics`
 
@@ -420,6 +456,10 @@ src/app/
       claims.spec.ts
     policies/
 ```
+
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
 
 **Keywords:**
 `style guide, naming conventions, LIFT, single responsibility, feature folders, selectors prefix, linting, project structure`

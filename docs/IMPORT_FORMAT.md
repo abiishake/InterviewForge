@@ -41,12 +41,26 @@ Markdown…
 
 Markdown… (URLs and code blocks allowed)
 
+**Official documentation**
+
+- [EF Core tracking queries](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
+
 **Keywords:** `a, b, c`        (may also be on the next line)
 
 **Follow-ups:**
 
 -   …
 ```
+
+### References and review
+
+End each answer with one to four distinct HTTPS links to relevant documentation. Use **Recommended reading** for interviews about judgment or personal experience. Edit these links as part of the answer Markdown. The same ownership and admin edit protections apply. Place references before the keywords. The importer appends any separate example after the answer.
+
+Run `node scripts/validate-content.mjs` from the repository root. CI uses this offline check. It rejects missing or malformed reference sections and prompts that match after case and whitespace normalization. The minimum answer length excludes references.
+
+Use `node scripts/validate-content.mjs --review` to flag similar titles and repeated code for editorial review. Compare the expected reasoning and edge cases before keeping related questions. Preserve each existing ID when revising a prompt.
+
+Run `node scripts/validate-content.mjs --check-links` only on trusted content. It makes public HTTP requests and reports affected question IDs. A rate limit or timeout needs a retry. A successful response still needs a relevance check.
 
 ### Split files (`data/question-bank/*.md`)
 

@@ -44,6 +44,10 @@ ng build -c staging
 ng config projects.web.architect.build.options.outputPath dist/portal
 ```
 
+**Official documentation**
+
+- [Angular CLI](https://angular.dev/cli)
+
 **Keywords:**
 `angular.json, architect, builder, configurations, fileReplacements, environment files, workspace configuration, ng config`
 
@@ -81,6 +85,10 @@ ng serve --ssl --proxy-config proxy.conf.json --port 4300 --open
 ng serve --host 0.0.0.0 --poll 2000
 ```
 
+**Official documentation**
+
+- [Angular CLI](https://angular.dev/cli)
+
 **Keywords:**
 `ng serve, proxy.conf.json, --ssl, --host, --poll, --hmr, Vite dev server, local development, WebSocket proxy`
 
@@ -115,6 +123,10 @@ ng update @angular/core@17 --force
 # re-run only the migrations of a package that were interrupted
 ng update @angular/core --migrate-only --from=16.0.0 --to=17.0.0
 ```
+
+**Official documentation**
+
+- [Angular CLI](https://angular.dev/cli)
 
 **Keywords:**
 `ng update, migration schematics, --create-commits, --allow-dirty, --force, --migrate-only, upgrade, Angular Update Guide`
@@ -158,6 +170,10 @@ ng add @angular/ssr
 ng generate @angular/core:standalone       # a migration schematic
 ```
 
+**Official documentation**
+
+- [Angular CLI](https://angular.dev/cli)
+
 **Keywords:**
 `ng generate, ng add, schematics, --dry-run, OnPush default, standalone, workspace defaults, custom schematic`
 
@@ -195,6 +211,10 @@ ng build --configuration production
 ng cache info
 ng cache clean
 ```
+
+**Official documentation**
+
+- [Angular CLI](https://angular.dev/cli)
 
 **Keywords:**
 `Angular CLI cache, ng cache, ng test, ng lint, ng e2e, ng deploy, CI pipeline, ChromeHeadless, code coverage`
@@ -244,6 +264,10 @@ export class PagerSignalComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular API](https://angular.dev/api)
+
 **Keywords:**
 `@Input required, alias, transform, booleanAttribute, numberAttribute, signal input, input coercion, ngOnChanges`
 
@@ -291,6 +315,10 @@ export class GlobalErrorHandler implements ErrorHandler {
 export const appConfig: ApplicationConfig = { providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }] };
 ```
 
+**Official documentation**
+
+- [Angular API](https://angular.dev/api)
+
 **Keywords:**
 `ErrorHandler, global error handling, monitoring, Application Insights, unhandled rejection, error boundary, zone`
 
@@ -337,6 +365,10 @@ export const appConfig: ApplicationConfig = {
   ],
 };
 ```
+
+**Official documentation**
+
+- [Angular API](https://angular.dev/api)
 
 **Keywords:**
 `APP_INITIALIZER, ENVIRONMENT_INITIALIZER, bootstrap, runtime configuration, multi provider, startup, blocking initialization`
@@ -387,6 +419,10 @@ export class ClaimDetailComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular API](https://angular.dev/api)
+
 **Keywords:**
 `DOCUMENT, PLATFORM_ID, isPlatformBrowser, Title service, Meta service, SSR, TransferState, SEO, afterNextRender`
 
@@ -430,6 +466,10 @@ export class OverlayService {
   }
 }
 ```
+
+**Official documentation**
+
+- [Angular API](https://angular.dev/api)
 
 **Keywords:**
 `ApplicationRef, ComponentRef, EnvironmentInjector, createComponent, createEnvironmentInjector, attachView, isStable, dynamic overlay`

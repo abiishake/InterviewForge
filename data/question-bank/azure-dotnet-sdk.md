@@ -34,6 +34,10 @@ builder.Services.AddAzureClients(clients =>
 });
 ```
 
+**Official documentation**
+
+- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+
 **Keywords:** `DefaultAzureCredential, ManagedIdentityCredential, ChainedTokenCredential, Azure.Identity, workload identity, credential chain, token cache`
 
 **Follow-ups:**
@@ -76,6 +80,10 @@ public sealed class OrderPublisher(IAzureClientFactory<ServiceBusClient> factory
 }
 ```
 
+**Official documentation**
+
+- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+
 **Keywords:** `Microsoft.Extensions.Azure, AddAzureClients, singleton, thread safety, IAzureClientFactory, ClientOptions, named clients`
 
 **Follow-ups:**
@@ -117,6 +125,11 @@ catch (RequestFailedException ex) when (ex.Status == 409 || ex.Status == 412)
     logger.LogInformation("Invoice already uploaded; treating as success.");
 }
 ```
+
+**Official documentation**
+
+- [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
 
 **Keywords:** `Pageable, AsyncPageable, long-running operation, WaitUntil, RequestFailedException, retry policy, ETag, continuation token`
 
@@ -162,6 +175,10 @@ public async Task Returns_null_when_blob_missing()
 // integration: Azurite via docker  -> UseDevelopmentStorage=true
 var client = new BlobServiceClient("UseDevelopmentStorage=true");
 ```
+
+**Official documentation**
+
+- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
 
 **Keywords:** `mocking, Azure SDK, Azurite, ModelFactory, Moq, emulator, Testcontainers, Response.FromValue`
 
@@ -218,6 +235,10 @@ public sealed class OrderFunctions(IOrderHandler handler, ILogger<OrderFunctions
 }
 ```
 
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+
 **Keywords:** `Azure Functions, isolated worker, triggers, bindings, ConfigureFunctionsWebApplication, host.json, dependency injection, in-process retirement`
 
 **Follow-ups:**
@@ -253,6 +274,10 @@ az functionapp create -g rg-shop -n shop-orders-fn \
 az functionapp scale config always-ready set -g rg-shop -n shop-orders-fn \
   --settings http=2
 ```
+
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
 
 **Keywords:** `Flex Consumption, Premium plan, Consumption, Dedicated, cold start, always ready, scale to zero, VNet integration`
 
@@ -298,6 +323,10 @@ public static async Task<string> OrderOrchestrator([OrchestrationTrigger] TaskOr
 }
 ```
 
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+
 **Keywords:** `Durable Functions, orchestrator, activity, fan-out fan-in, replay, determinism, durable timer, human interaction`
 
 **Follow-ups:**
@@ -310,7 +339,7 @@ public static async Task<string> OrderOrchestrator([OrchestrationTrigger] TaskOr
 **topic_id:** `azd-messaging`
 **priority:** `Core`
 
-## azd-messaging-001 --- How do you choose between Service Bus, Event Hubs, Event Grid and Storage Queues?
+## azd-messaging-001 --- How would you route commands, notifications and replayable telemetry in one service?
 
 **question_id:** `azd-messaging-001`\
 **topic_id:** `azd-messaging`\
@@ -319,9 +348,11 @@ public static async Task<string> OrderOrchestrator([OrchestrationTrigger] TaskOr
 
 **Question**
 
-How do you choose between Azure Service Bus, Event Hubs, Event Grid and Storage Queues?
+A fulfillment service needs one worker to handle each shipment command, subscribers to react to uploaded labels, and analysts to replay conveyor telemetry. Which Azure clients would you use and how would failure recovery differ?
 
 **Answer**
+
+Use Service Bus for commands with settlement and dead-letter handling, Event Grid for label notifications with retries and a configured dead-letter destination, and Event Hubs for the retained telemetry stream. Give analytics consumers their own consumer group and recover from checkpoints within retention. Commands and notifications need idempotent processing because delivery can repeat.
 
 Classify the message. **Commands/work items** that must be processed reliably by one consumer (order processing, payments): **Service Bus** - queues, topics/subscriptions, sessions (ordering), dead-lettering, duplicate detection, transactions, scheduled delivery, at-least-once with locks. **Streams of events/telemetry** at high volume that many consumers read at their own pace and may replay: **Event Hubs** - partitions, consumer groups, retention, capture to storage, Kafka-compatible endpoint. **Reactive notifications that something happened** (blob created, resource changed, custom domain events) with push delivery and filtering to webhooks/functions/queues: **Event Grid**. **Simple, cheap, large queues** without ordering or advanced features: **Storage Queues**. Rules of thumb: need DLQ, sessions or topics -> Service Bus; need throughput and replay -> Event Hubs; need to react to Azure events -> Event Grid; need minimal cost/simplicity -> Storage Queue. All are at-least-once, so consumers must be idempotent.
 
@@ -336,6 +367,10 @@ Blob uploaded (invoices container)
 Clickstream / audit telemetry
    -> Event Hubs "audit-events" (8 partitions) -> Stream Analytics / consumer groups / Capture to ADLS
 ```
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:** `Service Bus, Event Hubs, Event Grid, Storage Queue, messaging, event vs command, dead letter, at-least-once`
 
@@ -388,6 +423,11 @@ processor.ProcessErrorAsync += args => { logger.LogError(args.Exception, "Servic
 await processor.StartProcessingAsync();
 ```
 
+**Official documentation**
+
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `ServiceBusProcessor, dead-letter queue, MaxDeliveryCount, idempotency, duplicate detection, sessions, settlement, prefetch`
 
 **Follow-ups:**
@@ -433,6 +473,10 @@ processor.ProcessErrorAsync += args => { logger.LogError(args.Exception, "Partit
 await processor.StartProcessingAsync();
 ```
 
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `Event Hubs, partition, consumer group, checkpoint, EventProcessorClient, partition key, Capture, throughput units`
 
 **Follow-ups:**
@@ -473,6 +517,11 @@ foreach (var msg in (await queue.ReceiveMessagesAsync(maxMessages: 16, visibilit
 }
 // az eventgrid system-topic event-subscription create --name pdf-created --system-topic-name shop-blob //   -g rg --endpoint-type servicebusqueue --endpoint $QUEUE_ID --included-event-types Microsoft.Storage.BlobCreated --subject-ends-with .pdf
 ```
+
+**Official documentation**
+
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:** `Storage Queue, Event Grid, visibility timeout, DequeueCount, poison queue, event subscription, dead-letter, at-least-once`
 
@@ -520,6 +569,10 @@ app.UseAzureAppConfiguration();
 app.MapGet("/checkout/express", [FeatureGate("ExpressCheckout")] () => Results.Ok("Express checkout"));
 ```
 
+**Official documentation**
+
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
+
 **Keywords:** `Azure App Configuration, feature flags, Key Vault reference, Microsoft.FeatureManagement, sentinel key, dynamic refresh, managed identity`
 
 **Follow-ups:**
@@ -557,6 +610,10 @@ azd infra gen                  # optional: materialise Bicep to customise
 azd pipeline config            # set up CI/CD with OIDC (no stored secrets)
 azd down --purge               # tear everything down
 ```
+
+**Official documentation**
+
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
 
 **Keywords:** `Aspire, azd, Azure Developer CLI, app host, Container Apps, Bicep, ServiceDefaults, azd up, federated credentials`
 
@@ -598,6 +655,10 @@ az role assignment create --assignee "$(az ad signed-in-user show --query id -o 
   --role "Storage Blob Data Contributor" --scope "$STORAGE_ID"
 ```
 
+**Official documentation**
+
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
+
 **Keywords:** `Azure CLI, azd, Azurite, emulators, user secrets, dev containers, RBAC, developer identity`
 
 **Follow-ups:**
@@ -636,6 +697,10 @@ Rejected: AKS (no requirement for custom operators/GPU; ops cost), App Service (
 Revisit when: multi-region active/active or service mesh policies required
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `App Service, Container Apps, AKS, Virtual Machines, Functions, hosting decision, PaaS, workload fit`
 
 **Follow-ups:**
@@ -673,6 +738,10 @@ az sql mi create -g rg-shop -n shop-mi --subnet "$SUBNET_ID" --capacity 8 --tier
   --admin-user sqladmin --admin-password "$MI_PASSWORD"
 az dms project create -g rg-shop --service-name shop-dms -n sql-to-mi --source-platform SQL --target-platform SQLMI
 ```
+
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:** `rehost, replatform, refactor, Azure Migrate, AppCAT, Azure Database Migration Service, Managed Instance, strangler fig`
 
@@ -714,6 +783,10 @@ Real-world example: a YARP strangler proxy routing migrated paths to the new app
 }
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `.NET Framework migration, Upgrade Assistant, strangler fig, YARP, .NET Standard, multi-targeting, CoreWCF, incremental modernization`
 
 **Follow-ups:**
@@ -752,6 +825,10 @@ az datamigration sql-managed-instance create -g rg-shop --managed-instance-name 
 # 4. cutover: stop writes, apply last log backup, switch connection string, keep source read-only for rollback
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `Azure SQL Database, Managed Instance, SQL on VM, Database Migration Service, online migration, compatibility, cutover, BACPAC`
 
 **Follow-ups:**
@@ -789,6 +866,11 @@ COPY --from=build C:/out/ .
 # config via environment variables / mounted secrets, not baked into web.config
 # web.config: <sessionState mode="Custom" customProvider="Redis"> to survive scale-out
 ```
+
+**Official documentation**
+
+- [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:** `ASP.NET Framework, App Service, Windows containers, Migration Assistant, session state, machineKey, replatform, IIS`
 
@@ -832,6 +914,10 @@ IEmbeddingGenerator<string, Embedding<float>> embed = openAi.GetEmbeddingClient(
 
 var response = await chat.GetResponseAsync("Say hello in French.");
 ```
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:** `Azure OpenAI, deployment, quota, tokens per minute, provisioned throughput, Entra ID, Cognitive Services OpenAI User, AzureOpenAIClient`
 
@@ -880,6 +966,11 @@ SearchResults<KbDoc> results = await searchClient.SearchAsync<KbDoc>(question, o
 await foreach (var r in results.GetResultsAsync()) Console.WriteLine($"{r.Score:F2} {r.Document.Title}");
 ```
 
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
 **Keywords:** `Azure AI Search, hybrid search, vector search, BM25, semantic ranker, RRF, HNSW, integrated vectorization, security filter`
 
 **Follow-ups:**
@@ -921,6 +1012,10 @@ foreach (var doc in op.Value.Documents)
         await invoices.SaveAsync(vendor!.Content, total!.Content, ct);
 }
 ```
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:** `Document Intelligence, Azure AI Speech, Azure AI Vision, Azure AI Language, Content Safety, prebuilt models, confidence score, OCR`
 

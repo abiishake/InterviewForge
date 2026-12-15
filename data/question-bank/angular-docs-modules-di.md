@@ -40,6 +40,10 @@ export class ClaimsModule {}
 // vs standalone: bootstrapApplication(AppComponent, appConfig);
 ```
 
+**Official documentation**
+
+- [NgModules](https://angular.dev/guide/ngmodules/overview)
+
 **Keywords:**
 `NgModule, declarations, imports, exports, providers, bootstrap, shared module, feature module, compilation scope`
 
@@ -79,6 +83,10 @@ export class GreetingModule {
 @NgModule({ providers: [CartService] }) export class ShopModule {}
 // FIX: @Injectable({ providedIn: "root" }) export class CartService {}
 ```
+
+**Official documentation**
+
+- [NgModules](https://angular.dev/guide/ngmodules/overview)
 
 **Keywords:**
 `forRoot, forChild, ModuleWithProviders, lazy loading, singleton service, providedIn root, module injector`
@@ -123,6 +131,10 @@ bootstrapApplication(AppComponent, appConfig);
 { path: "claims", loadChildren: () => import("./claims/claims.routes").then(m => m.CLAIMS_ROUTES) }
 ```
 
+**Official documentation**
+
+- [NgModules](https://angular.dev/guide/ngmodules/overview)
+
 **Keywords:**
 `standalone migration, ng generate schematic, bootstrapApplication, provideRouter, provideHttpClient, loadComponent, incremental adoption`
 
@@ -164,6 +176,10 @@ export const ADMIN_ROUTES: Routes = [{
 // legacy module equivalent
 // { path: "admin", loadChildren: () => import("./admin/admin.module").then(m => m.AdminModule) }
 ```
+
+**Official documentation**
+
+- [NgModules](https://angular.dev/guide/ngmodules/overview)
 
 **Keywords:**
 `lazy loading, loadChildren, loadComponent, route providers, environment injector, code splitting, canMatch`
@@ -211,6 +227,10 @@ export class RequiresFormDirective {
 }
 ```
 
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
 **Keywords:**
 `element injector, environment injector, NullInjectorError, Optional, Self, SkipSelf, Host, inject options, resolution`
 
@@ -251,6 +271,10 @@ export const appConfig: ApplicationConfig = {
   ],
 };
 ```
+
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
 
 **Keywords:**
 `useClass, useValue, useFactory, useExisting, provider, InjectionToken, abstract class token, alias, deps`
@@ -301,6 +325,10 @@ it("redirects anonymous users", () => {
 });
 ```
 
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
 **Keywords:**
 `inject function, injection context, NG0203, runInInjectionContext, Injector, toSignal, functional guard`
 
@@ -344,6 +372,10 @@ export class LibCardComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
 **Keywords:**
 `lightweight injection token, tree shaking, ContentChild, abstract class token, library design, bundle size`
 
@@ -385,6 +417,10 @@ export class TabComponent {
   nav = inject(TabsKeyboardNav, { optional: true });      // null: viewProviders are not visible to projected content
 }
 ```
+
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
 
 **Keywords:**
 `viewProviders, providers, element injector, content projection, encapsulation, compound component`

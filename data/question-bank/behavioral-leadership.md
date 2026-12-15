@@ -39,6 +39,10 @@ Result: We launched three weeks late, with zero invoice corrections afterwards.
 Lesson: I now compare old and new output on production data in week one, not at the end. On the next migration that caught two hidden rules before we had estimated anything.
 ```
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:** `failure, accountability, learning, STAR`
 
 **Follow-ups:**
@@ -84,6 +88,10 @@ Result: We shipped option A on the date, and the automation 12 days later.
 
 Change: External access is now a listed dependency with an owner and a date before we commit.
 ```
+
+**Recommended reading**
+
+- [Retrospectives](https://www.atlassian.com/team-playbook/plays/retrospective)
 
 **Keywords:** `deadline, communication, scope, risk, estimation`
 
@@ -133,6 +141,10 @@ Guardrail: Alert at 60% of tested throughput, with a review date three months la
 Result: Teams were unblocked in a week. Real traffic settled near 400/s, so no change was needed.
 ```
 
+**Recommended reading**
+
+- [DACI decision framework](https://www.atlassian.com/team-playbook/plays/daci)
+
 **Keywords:** `ambiguity, decision making, reversible decisions, risk, spike`
 
 **Follow-ups:**
@@ -179,6 +191,10 @@ Result: Lead time returned to 2 days, and p95 latency dropped because a network 
 Lesson: I now write an "extract when..." condition in the decision record and wait for it.
 ```
 
+**Recommended reading**
+
+- [Retrospectives](https://www.atlassian.com/team-playbook/plays/retrospective)
+
 **Keywords:** `technical decision, humility, sunk cost, ADR, reversal`
 
 **Follow-ups:**
@@ -222,6 +238,10 @@ Action: I reread my last ten reviews and saw that most comments were about style
 
 Check: After six weeks I asked two of those developers directly. Both said reviews were now useful, and average time to merge had dropped from three days to one and a half.
 ```
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `feedback, growth, self-awareness, communication`
 
@@ -271,6 +291,10 @@ Result: 34 minutes became 11. Median pull request size fell by about a third.
 Handover: The pipeline is documented, and a weekly check warns if it goes over 15 minutes.
 ```
 
+**Recommended reading**
+
+- [Retrospectives](https://www.atlassian.com/team-playbook/plays/retrospective)
+
 **Keywords:** `initiative, ownership, developer experience, impact`
 
 **Follow-ups:**
@@ -318,6 +342,10 @@ Agreement: I built shared fixtures that cut local runs to 2 minutes. We agreed t
 
 Result: Review cycles fell from about four rounds to two, and we later presented the fixtures to the other teams together.
 ```
+
+**Recommended reading**
+
+- [Working agreements](https://www.atlassian.com/team-playbook/plays/working-agreements)
 
 **Keywords:** `conflict, collaboration, empathy, communication`
 
@@ -367,6 +395,10 @@ Action:
 Result: All five teams adopted it in seven weeks. The next cross-service incident was located in 20 minutes, and one team extended the package to our message consumers.
 ```
 
+**Recommended reading**
+
+- [DACI decision framework](https://www.atlassian.com/team-playbook/plays/daci)
+
 **Keywords:** `influence, stakeholders, cross-team, adoption, trust`
 
 **Follow-ups:**
@@ -413,6 +445,10 @@ Alternative: Five-minute refresh, a visible "last updated" time and a manual ref
 Result: Accepted, and shipped within the sprint. Usage data showed that 90% of views came before 9:30. Nobody asked for real time again.
 ```
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:** `pushback, product, trade-offs, scope, customer value`
 
 **Follow-ups:**
@@ -456,6 +492,10 @@ Action: I ran one 45-minute session with all three and a clickable prototype. We
 
 Result: Two changes in the next two months, both handled by configuration without a release.
 ```
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `requirements, change management, prioritisation, stakeholders, agile`
 
@@ -505,6 +545,10 @@ Later: I wrote a one-page proposal, and the team chose Result for expected failu
 Comment: "Summary of our call: merging as is. The general rule is in the new guide, section 4."
 ```
 
+**Recommended reading**
+
+- [Code review guidance](https://google.github.io/eng-practices/review/reviewer/)
+
 **Keywords:** `code review, conflict, standards, de-escalation`
 
 **Follow-ups:**
@@ -550,6 +594,10 @@ Changes:
 
 Result: Review time fell to under a day. "Default if I hear nothing" unblocked most questions without waiting, and no default we applied had to be rolled back.
 ```
+
+**Recommended reading**
+
+- [Working agreements](https://www.atlassian.com/team-playbook/plays/working-agreements)
 
 **Keywords:** `remote work, async communication, time zones, documentation, handover`
 
@@ -603,6 +651,10 @@ Month 3: They presented to the other teams. A reviewer found a real gap in the r
 Result: They ran the launch and the on-call handover. Two months later they mentored a new starter on the same process, and they were promoted in the next cycle.
 ```
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:** `mentoring, coaching, growth, delegation, promotion`
 
 **Follow-ups:**
@@ -653,6 +705,10 @@ Skill: diagnosing a slow endpoint (30 minutes, same code for everyone)
 
 Evidence: "Asked for query counts before reading the code. Suggested a projection, then a test asserting the number of queries. Needed no hints." Score: 4
 ```
+
+**Recommended reading**
+
+- [Structured interviews](https://www.opm.gov/policy-data-oversight/assessment-and-selection/structured-interviews/)
 
 **Keywords:** `hiring, interviewing, bias, rubric, calibration`
 
@@ -705,6 +761,10 @@ Check-ins: 10 minutes daily in week 1, then weekly: "What was confusing? What sl
 Measure: Time to first merged change, and setup problems found per new starter.
 ```
 
+**Recommended reading**
+
+- [Working agreements](https://www.atlassian.com/team-playbook/plays/working-agreements)
+
 **Keywords:** `onboarding, documentation, buddy, first week, developer experience`
 
 **Follow-ups:**
@@ -754,6 +814,10 @@ What I did: At the design review I would have used a queue, and they chose a sch
 Result: Finished a week early. They now lead our storage work.
 ```
 
+**Recommended reading**
+
+- [DACI decision framework](https://www.atlassian.com/team-playbook/plays/daci)
+
 **Keywords:** `delegation, trust, micromanagement, leadership, risk`
 
 **Follow-ups:**
@@ -800,6 +864,10 @@ Action:
 Result: We shipped that project to customers in 15 days. Nobody left in the following year, and the person who had been looking chose to lead the import feature.
 ```
 
+**Recommended reading**
+
+- [Retrospectives](https://www.atlassian.com/team-playbook/plays/retrospective)
+
 **Keywords:** `motivation, morale, change, transparency, burnout`
 
 **Follow-ups:**
@@ -844,6 +912,10 @@ Real-world example: the comparison I would share.
 ```prose
 Message to B: "We are doing the tax change first because of a legal date on the 30th. Yours starts on the 2nd and I have reserved the time. If the customer needs something sooner, we can give them a one-off file on Thursday. Would that keep the deal moving?"
 ```
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `prioritisation, stakeholders, trade-offs, cost of delay, communication`
 
@@ -894,6 +966,10 @@ Future: I'm looking for a role where I can do that on a larger scale and influen
 Hooks planted: the gradual migration, and the reliability work.
 ```
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:** `introduction, pitch, career story, relevance`
 
 **Follow-ups:**
@@ -939,6 +1015,10 @@ Short stay: "The role turned out to be mostly maintenance, while we had both exp
 Technology: "We're staying on .NET Framework for the next few years, which is reasonable for that business. I want to keep working with modern .NET."
 ```
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:** `motivation, job change, professionalism`
 
 **Follow-ups:**
@@ -982,6 +1062,10 @@ Specific: "Two things. I tried your scheduling product, and I noticed it keeps w
 Research notes to prepare: product tried, one engineering post read, one question about each.
 ```
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:** `motivation, company research, fit`
 
 **Follow-ups:**
@@ -1022,6 +1106,10 @@ Strength: "I'm good at finding the cause of production problems. Last year I ran
 
 Weakness: "I tend to go quiet when I'm deep in a problem, and people don't know where I am. A project manager told me it made them nervous. I now post a two-line update at the end of each day, even when the update is 'no progress, trying X tomorrow'. I have done it for a year, and it came up as a positive in my last review."
 ```
+
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `strengths, weakness, self-awareness, improvement`
 
@@ -1069,6 +1157,10 @@ Counter: "I'd like to accept. Based on the on-call duties and the lead responsib
 
 Closing: "That works for me. Could you send the updated offer in writing so I can sign it?"
 ```
+
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `salary, negotiation, offer, total compensation, market range`
 
@@ -1122,6 +1214,10 @@ People: "Why is this position open?"
 Closing: "Is there anything about my background that gives you doubts? I'd like to address it."
 ```
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:** `questions to ask, due diligence, team health, role clarity`
 
 **Follow-ups:**
@@ -1163,6 +1259,10 @@ Management: "I've mentored three developers and enjoyed it more than I expected.
 
 Undecided: "I'm choosing between staff engineer and management. This year I'm testing both: I lead our architecture group and I manage an intern. What paths have people on this team taken?"
 ```
+
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:** `career goals, staff engineer, engineering manager, growth`
 

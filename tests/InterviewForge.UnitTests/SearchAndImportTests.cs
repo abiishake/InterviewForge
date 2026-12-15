@@ -49,8 +49,14 @@ public class SearchAndImportTests
         var topicsAfterFirst = await f.Db.Topics.CountAsync();
         var second = await importer.ImportAsync(dir);
 
-        // 250 legacy-bank questions (one duplicate is skipped) plus the per-subject files in data/question-bank.
-        Assert.True(first.QuestionsCreated >= 250 + 90, $"expected the split question-bank files to be imported, got {first.QuestionsCreated}");
+        var files = Directory.EnumerateFiles(Path.Combine(dir, "question-bank"), "*.md", SearchOption.AllDirectories)
+            .Append(Path.Combine(dir, "dotnet_10_year_interview_question_bank.md"));
+        var seedIds = files.SelectMany(path => QuestionBankParser.Parse(File.ReadAllText(path)))
+            .SelectMany(t => t.Questions).Select(q => q.QuestionId).Order().ToArray();
+        var imported = await f.Db.Questions.Select(q => new { q.ExternalId, q.Answer!.Body }).ToListAsync();
+        Assert.Equal(seedIds.Length, first.QuestionsCreated);
+        Assert.Equal(seedIds, imported.Select(q => q.ExternalId).Order().ToArray());
+        Assert.All(imported, q => Assert.Matches(@"\*\*(Official documentation|Recommended reading)\*\*\s+- \[.+?\]\(https://", q.Body));
         Assert.Equal(0, second.QuestionsCreated);
         Assert.Equal(first.QuestionsCreated, second.QuestionsUnchanged);
         Assert.Equal(0, second.TopicsCreated);

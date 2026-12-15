@@ -53,6 +53,10 @@ public class InvoiceAccessTests(ShopFactory factory) : IClassFixture<ShopFactory
 }
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `IDOR, broken access control, resource-based authorization, global query filter, security incident`
 
 **Follow-ups:**
@@ -112,6 +116,10 @@ Real-world example: NuGet audit as a build error, with a safe version set centra
 dotnet nuget why Shop.sln System.Text.Json      # who brings it in?
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `CVE, transitive dependency, NuGetAudit, central package management, patching`
 
 **Follow-ups:**
@@ -163,6 +171,10 @@ dotnet user-secrets set "ConnectionStrings:Shop" "Server=localhost;Database=Shop
 gitleaks git .
 gitleaks git --pre-commit --staged .
 ```
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
 **Keywords:** `secret leak, rotation, git history, secret scanning, managed identity`
 
@@ -227,6 +239,10 @@ app.MapPost("/login", async (LoginRequest r, SignInManager<AppUser> signIn) =>
 }).RequireRateLimiting("login");
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `credential stuffing, brute force, MFA, rate limiting, account lockout`
 
 **Follow-ups:**
@@ -281,6 +297,10 @@ builder.Services.AddRedaction(r =>
     r.SetRedactor<ErasingRedactor>(new DataClassificationSet(Taxonomy.Personal)));
 // Written: registration.CustomerId = 4711, registration.Email = ""
 ```
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
 **Keywords:** `PII, log redaction, GDPR, retention, data classification`
 
@@ -340,6 +360,10 @@ JOIN   sys.database_principals r ON r.principal_id = rm.role_principal_id
 JOIN   sys.database_principals m ON m.principal_id = rm.member_principal_id;
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `audit, least privilege, just-in-time access, managed identity, access review`
 
 **Follow-ups:**
@@ -397,6 +421,10 @@ app.Run();
 <!-- Shared business code runs in both worlds during the migration -->
 <TargetFrameworks>net48;net10.0</TargetFrameworks>
 ```
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:** `strangler fig, YARP, migration, System.Web, incremental modernisation`
 
@@ -459,6 +487,10 @@ public class PriceCalculatorCharacterization
 }
 ```
 
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
 **Keywords:** `characterization test, refactoring, seam, snapshot test, legacy code`
 
 **Follow-ups:**
@@ -517,6 +549,10 @@ Option 2. Orders and Customers stay as they are.
 - Old and new billing run in parallel for 2 months, and we compare the results.
 - We review after 3 months. If fewer than 40% of invoices use the new module, we reconsider.
 ```
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:** `rewrite, refactoring, technical debt, decision record, risk`
 
@@ -582,6 +618,10 @@ foreach ($repo in Get-Content ./repos.txt) {
 }
 ```
 
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
 **Keywords:** `.NET upgrade, LTS, STS, end of support, global.json, automation`
 
 **Follow-ups:**
@@ -640,6 +680,10 @@ union withsource = TableName *
   }
 }
 ```
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:** `FinOps, cloud cost, right-sizing, autoscaling, log volume, tagging`
 

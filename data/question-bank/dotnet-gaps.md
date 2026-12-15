@@ -29,6 +29,10 @@ var getter = (Func<Order, decimal>)Delegate.CreateDelegate(typeof(Func<Order, de
 decimal total = getter(order);
 ```
 
+**Official documentation**
+
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+
 **Keywords:** `reflection, Type, attributes, Activator, source generators, AOT, trimming`
 
 **Follow-ups:**
@@ -62,6 +66,13 @@ Get-Website | Where-Object State -eq 'Stopped' | Start-Website
 Connect-AzAccount -Identity
 Get-AzResource -ResourceGroupName rg-shop-prod | Select-Object Name, ResourceType, Location
 ```
+
+**Official documentation**
+
+- [Python tutorial](https://docs.python.org/3/tutorial/)
+- [PowerShell language](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_language_keywords)
+- [Visual Basic](https://learn.microsoft.com/en-us/dotnet/visual-basic/)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
 
 **Keywords:** `PowerShell, Python, VB.NET, automation, Az module, legacy, scripting`
 
@@ -103,6 +114,10 @@ public sealed class PlaceOrderHandler(IOrderRepository orders, IClock clock)
 public sealed class EfOrderRepository(ShopDb db) : IOrderRepository { /* EF Core implementation */ }
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `hexagonal, ports and adapters, clean architecture, dependency rule, domain, testability`
 
 **Follow-ups:**
@@ -140,6 +155,10 @@ public void Billing_must_not_depend_on_Shipping_internals()
 }
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `modular monolith, bounded context, module boundaries, architecture tests, NetArchTest, microservices`
 
 **Follow-ups:**
@@ -176,6 +195,10 @@ await tx.CommitAsync(ct);                                   // a relay publishes
 try { db.ProcessedMessages.Add(new(msg.MessageId)); await db.SaveChangesAsync(ct); await HandleAsync(msg); }
 catch (DbUpdateException) { /* already processed */ }
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `API Gateway, outbox, inbox, idempotent consumer, dual write, at-least-once, YARP`
 
@@ -221,6 +244,10 @@ Real-world example: a strangler route: YARP forwards migrated paths to ASP.NET C
 }
 ```
 
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
 **Keywords:** `Web Forms, ViewState, page lifecycle, strangler fig, YARP, code-behind, modernisation`
 
 **Follow-ups:**
@@ -257,6 +284,10 @@ public async Task<Customer?> GetAsync(int id, CancellationToken ct)
     return await r.ReadAsync(ct) ? new Customer(r.GetInt32(0), r.GetString(1)) : null;
 }
 ```
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:** `ADO.NET, SqlCommand, stored procedures, WCF, CoreWCF, repository, characterization tests`
 
@@ -298,6 +329,10 @@ SELECT * FROM Tree ORDER BY Depth;
 ```
 Use temp tables when you need to reuse a large intermediate result with indexes or statistics.
 
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:** `CTE, recursive CTE, WITH, hierarchy, MAXRECURSION, temp table, window functions`
 
 **Follow-ups:**
@@ -332,6 +367,10 @@ RESTORE DATABASE ShopRestore FROM DISK = 'D:\bak\shop_full.bak' WITH NORECOVERY,
 RESTORE DATABASE ShopRestore FROM DISK = 'D:\bak\shop_diff.bak' WITH NORECOVERY;
 RESTORE LOG ShopRestore FROM DISK = 'D:\bak\shop_log1.trn' WITH STOPAT = '2026-11-10T08:15:00', RECOVERY;
 ```
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:** `backup, restore, full, differential, transaction log, recovery model, RPO, STOPAT`
 
@@ -375,6 +414,10 @@ builder.Services.AddAuthentication(o => { o.DefaultScheme = CookieAuthentication
         });
     });
 ```
+
+**Official documentation**
+
+- [Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/)
 
 **Keywords:** `SAML, IdP, SP, assertion, SSO, OIDC, signature validation, federation`
 
@@ -421,6 +464,10 @@ jobs:
         with: { image-ref: shop-api:${{ github.sha }}, severity: 'CRITICAL,HIGH', exit-code: '1' }
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `DevSecOps, SAST, DAST, SCA, SBOM, secret scanning, container scanning, shift left`
 
 **Follow-ups:**
@@ -459,6 +506,10 @@ var query = (await gen.GenerateAsync(["How do I rotate a certificate?"]))[0];
 var top = chunks.Zip(docs).OrderByDescending(p => TensorPrimitives.CosineSimilarity(query.Vector.Span, p.Second.Vector.Span)).Take(4);
 ```
 
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+
 **Keywords:** `embeddings, vector search, RAG, chunking, HNSW, hybrid search, reranking, cosine similarity`
 
 **Follow-ups:**
@@ -492,6 +543,10 @@ Real-world example: a repository guidance file and guardrails that scope what an
 - Do not add dependencies without noting the licence and justification in the PR.
 # Permissions: agent token = read repo + open PR only; no deploy or production credentials.
 ```
+
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 
 **Keywords:** `AI coding agents, Copilot, Claude Code, Devin, code review, sandbox, prompt, guardrails`
 

@@ -43,6 +43,10 @@ for (int i = 0; i < 3; i++)
 
 Real-world example: starting work with `Task.Run(() => Process(i))` in a `for` loop. Several tasks process the same index, others are skipped, and the result changes between runs.
 
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
 **Keywords:** `C#, closures, captured variable, for, foreach`
 
 **Follow-ups:**
@@ -95,6 +99,11 @@ if (late.Any()) Notify(late.Count());     // enumerates twice; with EF Core this
 ```
 
 Real-world example: a method that returns a deferred query over a `DbContext`. By the time the caller enumerates it, the context has been disposed and it throws `ObjectDisposedException`.
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
 
 **Keywords:** `C#, LINQ, deferred execution, ToList, multiple enumeration`
 
@@ -162,6 +171,10 @@ public readonly record struct Counter(int Value)
 
 Real-world example: a `SpinLock` stored in a `readonly` field. Each call locks a copy, so the lock protects nothing.
 
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
 **Keywords:** `C#, struct, value type, defensive copy, readonly`
 
 **Follow-ups:**
@@ -225,6 +238,10 @@ await transaction.CommitAsync(ct);                                           // 
 ```
 
 Real-world example: a method that returned a pooled buffer in `try` and gave it back to the pool in `finally`. The caller received a buffer that was already being used by another request.
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
 
 **Keywords:** `C#, try, finally, return value, exceptions`
 
@@ -296,6 +313,10 @@ sealed class SalesReport() : Report("Sales");
 
 Real-world example: a base test class whose constructor calls a virtual `Configure()`. One derived class reads a field set in its own constructor and fails with a `NullReferenceException`, although the field is clearly assigned.
 
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
 **Keywords:** `C#, constructor order, virtual call, field initializer, inheritance`
 
 **Follow-ups:**
@@ -348,6 +369,10 @@ static bool Same<T>(T x, T y) => EqualityComparer<T>.Default.Equals(x, y);   // 
 ```
 
 Real-world example: a change tracker that stored old and new values as `object` and compared them with `!=`. Each save looked like a change, and the audit table filled up with "changed 5 to 5".
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
 
 **Keywords:** `C#, equality, boxing, reference equality, string interning`
 
@@ -417,6 +442,10 @@ var page = new Page(await user, await cart); // total time is about the slower o
 
 Real-world example: a `BackgroundService` that runs a long loop in `ExecuteAsync` before its first await. Before .NET 10 this stopped the whole host from starting, because startup ran that part synchronously.
 
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
 **Keywords:** `C#, async, await, execution order, Task, synchronous completion`
 
 **Follow-ups:**
@@ -484,6 +513,10 @@ public sealed record Order(int Id, ImmutableArray<string> Items)
 
 Real-world example: records used as cache keys with a list inside. Each lookup misses, because an equal-looking key is never equal, and the cache only grows.
 
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
 **Keywords:** `C#, record, value equality, with expression, shallow copy`
 
 **Follow-ups:**
@@ -536,6 +569,10 @@ int total = checked(max + 1);                                           // throw
 ```
 
 Real-world example: an invoice that differs by one cent between two systems, because one uses banker's rounding and the other rounds halves up.
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
 
 **Keywords:** `C#, Math.Round, floating point, decimal, integer overflow`
 
@@ -606,6 +643,10 @@ private async Task<decimal> GetPriceAsync()
 
 Real-world example: an application that worked for years, until someone replaced one synchronous call with `.Result` on an async SDK, and the site froze with the first request.
 
+**Official documentation**
+
+- [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
+
 **Keywords:** `C#, deadlock, sync over async, Result, SynchronizationContext`
 
 **Follow-ups:**
@@ -673,6 +714,10 @@ private Task SendConfirmationAsync(Order order, CancellationToken ct) => _email.
 
 Real-world example: an API that restarted several times a day whenever the email provider had a short outage.
 
+**Official documentation**
+
+- [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
+
 **Keywords:** `C#, async void, unhandled exception, fire and forget, BackgroundService`
 
 **Follow-ups:**
@@ -725,6 +770,10 @@ public async Task<string> ReadReportAsync(string path, CancellationToken ct)
 **The same bug in a `try`:** `try { return DoAsync(); } catch { ... }` never catches asynchronous errors, because the method has already left the `try` block.
 
 Real-world example: returning an EF Core query task from a method that creates its own `DbContext` with `using`. It fails with "Cannot access a disposed context instance", but only when the database is slow.
+
+**Official documentation**
+
+- [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
 
 **Keywords:** `C#, using, disposal, missing await, ObjectDisposedException`
 
@@ -784,6 +833,10 @@ Several `Lazy` objects may be created, which is cheap, but only the stored one i
 The update function of `AddOrUpdate` can also run several times, so it must have no side effects.
 
 Real-world example: usage-based billing that charged too little under load, and the difference grew with the number of threads.
+
+**Official documentation**
+
+- [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
 
 **Keywords:** `C#, race condition, ConcurrentDictionary, AddOrUpdate, GetOrAdd, Lazy`
 
@@ -851,6 +904,10 @@ var failedCount = all.Length - found.Count;
 
 Real-world example: a nightly export that contained 9,998 of 10,000 invoices on some nights, with no error in the log.
 
+**Official documentation**
+
+- [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
+
 **Keywords:** `C#, Parallel.ForEachAsync, List thread safety, shared state, Task.WhenAll`
 
 **Follow-ups:**
@@ -907,6 +964,10 @@ SQL Server now calculates the sum and sends only three columns. A projection nee
 **How to prevent it:** switch off lazy loading, log SQL during development, and add an integration test that counts the commands with a `DbCommandInterceptor`.
 
 Real-world example: a page that took 80 ms with test data and 14 seconds in production. Every query was fast on its own, so the database monitoring showed nothing unusual.
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
 
 **Keywords:** `EF Core, N+1, projection, Include, lazy loading`
 
@@ -973,6 +1034,11 @@ public class PriceService(IDbContextFactory<ShopContext> factory)
 
 Real-world example: a service changed to a singleton "for performance". Load tests with one user passed, and the first busy hour did not.
 
+**Official documentation**
+
+- [DbContext lifetime](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/)
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+
 **Keywords:** `dependency injection, captive dependency, singleton, scoped, DbContext`
 
 **Follow-ups:**
@@ -1034,6 +1100,10 @@ EF Core adds `AND RowVersion = @original` to the `UPDATE`. If no row matches, it
 **The common mistake:** loading the entity and comparing it with the version you **just loaded** protects only the few milliseconds between load and save. You must use the version the user had on their screen, which is why it travels with the form or in an `If-Match` header.
 
 Real-world example: price corrections that "undid themselves" every few weeks. The support team blamed a nightly job, but the cause was two people with the same page open.
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
 
 **Keywords:** `EF Core, lost update, optimistic concurrency, rowversion, disconnected entity`
 
@@ -1118,6 +1188,10 @@ In a real project use `Microsoft.Extensions.Http.Resilience` instead of your own
 
 Real-world example: duplicate charges found by customers rather than monitoring, because both charges were successful requests.
 
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+
 **Keywords:** `idempotency, retry, HttpClient, timeout, payments, Polly`
 
 **Follow-ups:**
@@ -1183,6 +1257,10 @@ Returning `IQueryable<Order>` is a one-word fix and works. The disadvantage is t
 **Other ways to move work into memory by accident:** calling `ToList()` or `AsEnumerable()` too early, and passing a `Func<Order, bool>` parameter instead of `Expression<Func<Order, bool>>`.
 
 Real-world example: a generic repository with `IEnumerable<T> Find(Func<T, bool> predicate)`. It was used in 60 places, and every one of them read a complete table.
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
 
 **Keywords:** `EF Core, IEnumerable, IQueryable, client evaluation, memory`
 
@@ -1275,6 +1353,10 @@ public record CancelOrderRequest([Required, StringLength(500)] string Reason);
 
 Real-world example: an insurance portal where changing the number in the address bar showed other people's documents. The code looked tidy, and every test used the owner's account.
 
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
 **Keywords:** `code review, IDOR, authorization, SQL injection, status codes, API`
 
 **Follow-ups:**
@@ -1350,6 +1432,10 @@ public class DashboardService(ShopContext db, HybridCache cache)
 - Is there a test with **two tenants**? That test would have found the worst bug.
 
 Real-world example: a cached response without the tenant in the key is a well-known way for SaaS products to show one customer's data to another.
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
 
 **Keywords:** `code review, caching, cache stampede, HybridCache, expiry, tenant isolation`
 
@@ -1437,6 +1523,10 @@ public class DocumentWorker(IDocumentQueue queue, IServiceScopeFactory scopes, I
 **Ask for monitoring too:** the age of the oldest message and the number of dead letters. "Is the process running?" does not tell you whether work is getting done.
 
 Real-world example: a worker that stopped after one corrupt PDF on a Friday evening. The health check stayed green, and customers found the problem on Monday.
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
 
 **Keywords:** `code review, BackgroundService, scope, graceful shutdown, poison message, idempotency`
 
