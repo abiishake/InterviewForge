@@ -41,6 +41,11 @@ function ClaimPage({ claim }: { claim: Claim }) {
 }
 ```
 
+**Official documentation**
+
+- [useState](https://react.dev/reference/react/useState)
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useState, lazy initializer, updater function, state snapshot, immutability, key reset, derived state, Strict Mode`
 
@@ -92,6 +97,10 @@ const lazyImage = useCallback((el: HTMLImageElement | null) => {
 }, []);
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useRef, ref.current, DOM ref, ref callback, ref cleanup, mutable value, impure render, timers`
 
@@ -140,6 +149,10 @@ const FieldLegacy = forwardRef<FieldHandle, React.ComponentProps<"input">>((prop
 // parent: const f = useRef<FieldHandle>(null);  <Field ref={f} />  <button onClick={() => f.current?.focus()}>Edit</button>
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `forwardRef, ref as prop, useImperativeHandle, React 19, imperative API, ref forwarding, encapsulation`
 
@@ -182,6 +195,11 @@ function Tooltip({ anchor, children }: { anchor: HTMLElement | null; children: R
 // useEffect(() => { analytics.track("tooltip_shown") }, []);              // not layout related: after paint is fine
 // useInsertionEffect(() => { document.head.appendChild(styleTag) }, []); // CSS-in-JS library internals only
 ```
+
+**Official documentation**
+
+- [useEffect](https://react.dev/reference/react/useEffect)
+- [React Hooks](https://react.dev/reference/react/hooks)
 
 **Keywords:**
 `useEffect, useLayoutEffect, useInsertionEffect, paint, layout measurement, flicker, CSS-in-JS, SSR`
@@ -227,6 +245,10 @@ function ChatRoom({ roomId, theme }: { roomId: string; theme: "light" | "dark" }
 // const send = useEffectEvent(() => api.post(roomId, text));  // hides that the effect depends on roomId
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useEffectEvent, Effect Event, effect dependencies, exhaustive-deps, reactive vs non-reactive logic, latest value, stale closure`
 
@@ -270,6 +292,10 @@ function TextField({ label, hint, error }: { label: string; hint?: string; error
 // two TextFields on one page get different ids, and the SSR output matches hydration
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useId, accessibility, label htmlFor, aria-describedby, hydration, identifierPrefix, unique ids, SSR`
 
@@ -312,6 +338,10 @@ function Search() {
 }
 const SlowResults = memo(function SlowResults({ query }: { query: string }) { /* expensive filtering/rendering */ return null; });
 ```
+
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
 
 **Keywords:**
 `useDeferredValue, startTransition, useTransition, concurrent rendering, debounce, memo, interruptible rendering, isPending`
@@ -360,6 +390,10 @@ function Comments({ comments, addComment }: { comments: Comment[]; addComment: (
 }
 ```
 
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
+
 **Keywords:**
 `useOptimistic, optimistic UI, Actions, Transition, form action, rollback, pending state, React 19`
 
@@ -404,6 +438,10 @@ function ClaimDetails({ claimPromise }: { claimPromise: Promise<Claim> }) {
   return <h1>{claim.title}</h1>;
 }
 ```
+
+**Official documentation**
+
+- [React Hooks](https://react.dev/reference/react/hooks)
 
 **Keywords:**
 `use API, Suspense, promise, context, conditional call, error boundary, streaming, React 19, Server Components`

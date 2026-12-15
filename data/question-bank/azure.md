@@ -40,6 +40,11 @@ resource worker 'Microsoft.App/containerApps@2024-03-01' = {
 }
 ```
 
+**Official documentation**
+
+- [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
+
 **Keywords:** `App Service, Container Apps, AKS, KEDA, scale to zero, revisions, Dapr`
 
 **Follow-ups:**
@@ -73,6 +78,11 @@ az webapp deployment slot swap -g rg-app -n shop-api --slot staging --target-slo
 # rollback = swap again
 az webapp deployment slot swap -g rg-app -n shop-api --slot staging --target-slot production
 ```
+
+**Official documentation**
+
+- [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
 
 **Keywords:** `deployment slots, swap, warm-up, slot settings, rollback, App Service`
 
@@ -118,6 +128,10 @@ resource dataNsg 'Microsoft.Network/networkSecurityGroups@2023-11-01' = {
 }
 ```
 
+**Official documentation**
+
+- [Azure networking](https://learn.microsoft.com/en-us/azure/networking/)
+
 **Keywords:** `VNet, subnet, NSG, service tags, application security group, flow logs, Azure Firewall`
 
 **Follow-ups:**
@@ -160,6 +174,10 @@ resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2023
 }
 ```
 
+**Official documentation**
+
+- [Azure networking](https://learn.microsoft.com/en-us/azure/networking/)
+
 **Keywords:** `private endpoint, service endpoint, private DNS zone, privatelink, DNS resolver`
 
 **Follow-ups:**
@@ -195,6 +213,10 @@ app.Use(async (ctx, next) =>
 });
 // Also set an App Service access restriction on the 'AzureFrontDoor.Backend' service tag.
 ```
+
+**Official documentation**
+
+- [Azure networking](https://learn.microsoft.com/en-us/azure/networking/)
 
 **Keywords:** `Application Gateway, Front Door, Load Balancer, Traffic Manager, CDN, WAF, DNS`
 
@@ -238,6 +260,10 @@ var sas = new BlobSasBuilder(BlobSasPermissions.Create | BlobSasPermissions.Writ
 var uri = new BlobUriBuilder(blobUri) { Sas = sas.ToSasQueryParameters(key, service.AccountName) }.ToUri();
 ```
 
+**Official documentation**
+
+- [Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction)
+
 **Keywords:** `SAS, user delegation, stored access policy, RBAC, managed identity, Blob Storage`
 
 **Follow-ups:**
@@ -280,6 +306,10 @@ Real-world example: a lifecycle rule: Cool at 30 days, Archive at 365 days, dele
 }
 ```
 
+**Official documentation**
+
+- [Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction)
+
 **Keywords:** `lifecycle policy, access tiers, Hot, Cool, Archive, soft delete, versioning, redundancy`
 
 **Follow-ups:**
@@ -317,6 +347,11 @@ foreach (var m in batch)
     await queue.DeleteMessageAsync(m.MessageId, m.PopReceipt);
 }
 ```
+
+**Official documentation**
+
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
+- [Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction)
 
 **Keywords:** `Queue Storage, Azure Files, Service Bus, storage account, visibility timeout, poison message`
 
@@ -358,6 +393,11 @@ public static async Task ProcessOrders([OrchestrationTrigger] TaskOrchestrationC
 }
 ```
 
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `Logic Apps, connectors, Functions, Durable Functions, orchestration, low-code`
 
 **Follow-ups:**
@@ -394,6 +434,10 @@ Real-world example: an APIM inbound policy that validates a JWT, rate-limits per
   <set-header name="x-functions-key" exists-action="override"><value>{{backend-key}}</value></set-header>
 </inbound>
 ```
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:** `API Management, policies, validate-jwt, rate limit, products, subscriptions, versions`
 
@@ -433,6 +477,10 @@ builder.Configuration.AddAzureKeyVault(vault, new DefaultAzureCredential());   /
 builder.Services.AddDbContext<AppDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `Key Vault, managed identity, DefaultAzureCredential, RBAC, secret rotation, private endpoint`
 
 **Follow-ups:**
@@ -467,6 +515,10 @@ az role assignment create --assignee $APP_MI_PRINCIPAL_ID --role "Key Vault Secr
   --scope /subscriptions/$SUB/resourceGroups/rg-shop-prod/providers/Microsoft.KeyVault/vaults/kv-shop-prod
 ```
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `RBAC, Entra ID, PIM, least privilege, scope, managed identity, conditional access`
 
 **Follow-ups:**
@@ -479,7 +531,7 @@ az role assignment create --assignee $APP_MI_PRINCIPAL_ID --role "Key Vault Secr
 **topic_id:** `az-data`
 **priority:** `Core`
 
-## az-data-001 --- How do you choose a Cosmos DB partition key and consistency level?
+## az-data-001 --- Why is one Cosmos DB tenant throttled when total usage looks low?
 
 **question_id:** `az-data-001`\
 **topic_id:** `az-data`\
@@ -488,9 +540,11 @@ az role assignment create --assignee $APP_MI_PRINCIPAL_ID --role "Key Vault Secr
 
 **Question**
 
-How do you choose a Cosmos DB partition key and consistency level?
+A multitenant container uses tenant ID as its partition key. One tenant drives most writes and sees 429 responses while the account has spare throughput. What should you measure and what does a new key cost?
 
 **Answer**
+
+Check normalized RU consumption by partition range and correlate hot ranges with logical keys and operation costs. A single tenant value concentrates writes. A key such as tenant plus a stable bucket can spread that workload, at the cost of querying multiple buckets for tenant-wide reads and narrowing the scope of transactional batches. Validate the distribution against a realistic traffic sample before migrating.
 
 Cosmos DB scales through **logical partitions** (all items sharing a partition-key value) mapped to physical partitions. A good key has high cardinality, spreads requests and storage evenly, and appears in most queries so they avoid cross-partition fan-out; a 20 GB logical-partition limit and hot keys are the main risks. Example: `tenantId` for multi-tenant data, or a synthetic `tenantId_month` key when one tenant is huge. Cost is measured in **RUs**, so model access patterns first. **Consistency levels** trade latency and availability against freshness: strong, bounded staleness, session (default, read-your-writes within a session), consistent prefix, eventual. Most apps use session; choose strong only when needed, as it limits multi-region writes.
 
@@ -504,6 +558,10 @@ var container = (await db.CreateContainerIfNotExistsAsync(
 var response = await container.ReadItemAsync<Order>(id, new PartitionKeyBuilder().Add(tenantId).Add(customerId).Build());
 Console.WriteLine($"RU charge: {response.RequestCharge}");
 ```
+
+**Official documentation**
+
+- [Cosmos DB partitioning](https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview)
 
 **Keywords:** `Cosmos DB, partition key, RU, consistency levels, session, hot partition, cross-partition query`
 
@@ -547,6 +605,10 @@ public async Task<Product?> GetAsync(int id)
 }
 ```
 
+**Official documentation**
+
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+
 **Keywords:** `Redis, eviction, TTL, ConnectionMultiplexer, failover, cache-aside, persistence`
 
 **Follow-ups:**
@@ -579,6 +641,10 @@ az sql failover-group create -g rg-data -s sql-prod-weu --name fog-shop \
   --partner-server sql-prod-neu --add-db shopdb --failover-policy Automatic --grace-period 1
 # apps use fog-shop.database.windows.net so no connection-string change is needed on failover
 ```
+
+**Official documentation**
+
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
 
 **Keywords:** `Azure SQL, PITR, backup, restore, geo-replication, failover group, RPO, RTO`
 
@@ -618,6 +684,10 @@ builder.Services.AddOpenTelemetry().UseAzureMonitor(o =>
 builder.Services.ConfigureOpenTelemetryTracerProvider(t => t.AddSource("Shop.Orders"));
 ```
 
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
+
 **Keywords:** `Application Insights, Azure Monitor, Log Analytics, KQL, OpenTelemetry, sampling, correlation`
 
 **Follow-ups:**
@@ -653,6 +723,10 @@ requests
 | take 10
 ```
 `requests` holds incoming operations; `summarize ... by` aggregates per operation; `percentile` gives tail latency, which is more honest than average. Join to `dependencies` or `exceptions` on `operation_Id` to see which downstream call caused the slowness. Turn the query into a log alert with a threshold and action group, and pin it to a workbook. Beware sampling: use `itemCount` (`sum(itemCount)`) when Application Insights sampling is active.
+
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
 
 **Keywords:** `KQL, requests, percentile, summarize, operation_Id, itemCount, alerts`
 
@@ -695,6 +769,10 @@ resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
 }
 output planId string = plan.id
 ```
+
+**Official documentation**
+
+- [Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/)
 
 **Keywords:** `ARM template, Bicep, what-if, modules, incremental mode, declarative, idempotent`
 
@@ -739,6 +817,10 @@ Real-world example: a pipeline that runs what-if on pull requests and deploys wi
     scriptLocation: inlineScript
     inlineScript: az deployment group create -g rg-shop-$(env) -f infra/main.bicep -p infra/$(env).bicepparam
 ```
+
+**Official documentation**
+
+- [Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/)
 
 **Keywords:** `Bicep, modules, parameter files, what-if, pipeline, OIDC, environments`
 

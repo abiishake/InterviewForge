@@ -39,6 +39,11 @@ function ClaimsTable({ claims }: { claims: Claim[] }) {
 // without useCallback, a new `select` each render would make memo useless
 ```
 
+**Official documentation**
+
+- [useMemo](https://react.dev/reference/react/useMemo)
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `memo, arePropsEqual, shallow comparison, useCallback, useMemo, React Compiler, referential equality, re-render`
 
@@ -82,6 +87,10 @@ function ClaimRows({ claim }: { claim: Claim }) {
   return (<><tr><td>{claim.title}</td></tr><tr><td colSpan={3}>{claim.notes}</td></tr></>);   // valid inside <tbody>
 }
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `Fragment, keyed fragment, short syntax, DOM wrapper, list rendering, key, valid HTML`
@@ -127,6 +136,10 @@ function Tab({ id, children }: { id: string; children: React.ReactNode }) {
 }
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `Children API, cloneElement, isValidElement, compound components, context, render props, composition, legacy patterns`
 
@@ -165,6 +178,10 @@ function Slot({ content }: { content: React.ReactNode | string }) {
 // jsx(Button, { color: "blue", children: "Save" })
 // which returns { $$typeof: Symbol(react.element), type: Button, props: { color: "blue", children: "Save" }, key: null, ref: null }
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `JSX, createElement, jsx runtime, React element, isValidElement, reconciliation, immutable description`
@@ -212,6 +229,10 @@ function Impure() {
 // createRoot(el).render(<StrictMode><App /></StrictMode>);
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `StrictMode, double render, effect cleanup, impure rendering, ref callback, development only, remount safety`
 
@@ -254,6 +275,10 @@ function App() {
 // Do not wrap everything: the profiler has a cost. Use it on suspect subtrees, and in DevTools "Record why each component rendered".
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `Profiler, onRender, actualDuration, baseDuration, React DevTools, flamegraph, performance measurement, INP`
 
@@ -292,6 +317,10 @@ export class ErrorBoundary extends React.Component<{ fallback: (e: Error, reset:
 // usage: isolate a widget so a crash does not take down the page
 // <ErrorBoundary fallback={(e, reset) => <button onClick={reset}>Retry ({e.message})</button>}><RevenueChart /></ErrorBoundary>
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `class component, lifecycle methods, PureComponent, shouldComponentUpdate, error boundary, getDerivedStateFromError, componentDidCatch`
@@ -341,6 +370,10 @@ function App() {
 }
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `Suspense, lazy, code splitting, fallback, nested boundaries, transitions, streaming SSR, error boundary`
 
@@ -380,6 +413,10 @@ it("shows the toast and hides it after 3 seconds", async () => {
 });
 ```
 
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
 **Keywords:**
 `act, testing, React Testing Library, async act, fake timers, flush effects, not wrapped in act warning`
 
@@ -417,6 +454,10 @@ function Workspace() {
   );
 }
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `Activity, hidden mode, state preservation, effect cleanup, pre-rendering, conditional rendering, background rendering`
@@ -461,6 +502,10 @@ function ClaimCard({ claim }: { claim: Claim }) {
 // CSS: respect reduced motion
 // @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
 ```
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
 
 **Keywords:**
 `ViewTransition, addTransitionType, View Transition API, shared element transition, startTransition, animation, prefers-reduced-motion`

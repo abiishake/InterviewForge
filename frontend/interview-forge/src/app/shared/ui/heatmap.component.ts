@@ -17,7 +17,7 @@ interface Cell { date: string; count: number; level: number; future: boolean; }
         }
       </div>
       <div class="legend" aria-hidden="true">
-        <span>{{ total() }} actions · {{ activeDays() }} active days</span><span class="spacer"></span>
+        <span>{{ total() }} {{ total() === 1 ? 'action' : 'actions' }} · {{ activeDays() }} active {{ activeDays() === 1 ? 'day' : 'days' }}</span><span class="spacer"></span>
         <span>Less</span><span class="c l0"></span><span class="c l1"></span><span class="c l2"></span><span class="c l3"></span><span>More</span>
       </div>
     </div>`,
@@ -39,9 +39,9 @@ export class HeatmapComponent {
   readonly weeks = input(5);
   /** Maximum cell size in px; cells shrink to fit narrow containers. */
   readonly cell = input(20);
-  readonly activeDays = computed(() => this.activity().filter(a => a.count > 0).length);
+  readonly activeDays = computed(() => this.cells().filter(a => !a.future && a.count > 0).length);
 
-  readonly total = computed(() => this.activity().reduce((s, a) => s + a.count, 0));
+  readonly total = computed(() => this.cells().reduce((s, a) => s + (a.future ? 0 : a.count), 0));
 
   readonly cells = computed<Cell[]>(() => {
     const byDate = new Map(this.activity().map(a => [a.date.slice(0, 10), a.count]));
@@ -62,8 +62,8 @@ export class HeatmapComponent {
   });
 
   readonly summary = computed(() => {
-    const active = this.cells().filter(c => c.count > 0).length;
-    return `Activity: ${this.total()} study actions across ${active} days in the last ${this.weeks()} weeks.`;
+    const active = this.activeDays();
+    return `Activity: ${this.total()} study actions across ${active} ${active === 1 ? 'day' : 'days'} in the last ${this.weeks()} weeks.`;
   });
 }
 

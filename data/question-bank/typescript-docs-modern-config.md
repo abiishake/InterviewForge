@@ -43,6 +43,10 @@ class ClaimsService {
 // Legacy (Angular/Nest/TypeORM today): { "experimentalDecorators": true, "emitDecoratorMetadata": true }
 ```
 
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
 **Keywords:**
 `decorators, TC39 decorators, experimentalDecorators, emitDecoratorMetadata, decorator context, Symbol.metadata, TypeScript 5.0, Angular, NestJS`
 
@@ -88,6 +92,10 @@ function readFirstLine(path: string) {
 }
 ```
 
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
 **Keywords:**
 `using declaration, explicit resource management, Symbol.dispose, await using, AsyncDisposable, DisposableStack, try finally, TypeScript 5.2`
 
@@ -130,6 +138,10 @@ Real-world example: a Node ESM service versus a Vite app.
 // import { parse } from "./parser";        // extensionless is fine: the bundler resolves it
 ```
 
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
 **Keywords:**
 `moduleResolution, nodenext, node16, bundler, ESM vs CommonJS, package.json type, exports map, file extensions, module setting`
 
@@ -170,6 +182,10 @@ export type { Claim };                                      // type re-export mu
 export const Status = { Draft: "Draft", Approved: "Approved" } as const;
 export type Status = (typeof Status)[keyof typeof Status];
 ```
+
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
 
 **Keywords:**
 `verbatimModuleSyntax, isolatedModules, erasableSyntaxOnly, import type, type stripping, esbuild, SWC, Babel, enums, parameter properties`
@@ -216,6 +232,10 @@ try { risky(); } catch (e) {                       // e: unknown (useUnknownInCa
 }
 ```
 
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
 **Keywords:**
 `strict mode, noUncheckedIndexedAccess, exactOptionalPropertyTypes, noImplicitOverride, noPropertyAccessFromIndexSignature, useUnknownInCatchVariables, tsconfig`
 
@@ -257,6 +277,10 @@ function name(id: string): string {
   return id ? cache.name : 123;             // error: 123 is not assignable to string (previously hidden by any)
 }
 ```
+
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
 
 **Keywords:**
 `TypeScript 5.6, TypeScript 5.7, TypeScript 5.8, always truthy check, never initialized variable, return expression checks, breaking changes, upgrade strategy`
@@ -303,6 +327,10 @@ npx tsc -b --verbose     # builds core, then api; unchanged projects are skipped
 npx tsc -b --watch
 ```
 
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
 **Keywords:**
 `project references, composite, tsc --build, incremental, tsbuildinfo, monorepo, isolatedDeclarations, extends, build performance`
 
@@ -347,6 +375,10 @@ export function buildApi(defs: ApiDefs) { return createClient(defs); }
 export function buildApi(defs: ApiDefs): ApiClient { return createClient(defs); }
 ```
 
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
 **Keywords:**
 `extendedDiagnostics, generateTrace, analyze-trace, type instantiation depth, compiler performance, large unions, interface vs intersection, skipLibCheck`
 
@@ -390,6 +422,10 @@ Real-world example: a layered configuration for a Vite app.
 // tsconfig.node.json: build scripts
 { "extends": ["./tsconfig.base.json"], "compilerOptions": { "module": "nodenext", "moduleResolution": "nodenext", "types": ["node"] }, "include": ["vite.config.ts", "scripts"] }
 ```
+
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
 
 **Keywords:**
 `tsconfig, extends, target, lib, paths, skipLibCheck, types, configDir, multiple tsconfig files, aliases`

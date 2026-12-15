@@ -45,6 +45,10 @@ export class FeedbackComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
+
 **Keywords:**
 `template-driven forms, ngModel, NgForm, name attribute, FormsModule, validation attributes, exportAs, two-way binding`
 
@@ -98,6 +102,10 @@ export class PrefsComponent {
 }
 ```
 
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
+
 **Keywords:**
 `typed forms, FormRecord, nonNullable, setValue, patchValue, getRawValue, disabled controls, UntypedFormGroup`
 
@@ -145,6 +153,10 @@ submit() {
   });
 }
 ```
+
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
 
 **Keywords:**
 `valueChanges, statusChanges, updateOn, setValidators, updateValueAndValidity, setErrors, server validation, ProblemDetails, PENDING`
@@ -198,6 +210,10 @@ export const routes: Routes = [
 // inside ClaimDetail: <a routerLink="../documents">Documents</a>  (relative to the current route)
 ```
 
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
+
 **Keywords:**
 `routerLink, routerLinkActive, pathMatch full, redirectTo, wildcard route, relative navigation, route order, title strategy`
 
@@ -239,6 +255,10 @@ app.UseStaticFiles();
 app.MapControllers();                            // /api/* handled first
 app.MapFallbackToFile("index.html");             // every other path -> SPA (deep links work)
 ```
+
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
 
 **Keywords:**
 `PathLocationStrategy, HashLocationStrategy, base href, deep link, History API, server fallback, withHashLocation, MapFallbackToFile`
@@ -286,6 +306,10 @@ export class NavigationState {
 // this.router.navigate([{ outlets: { help: ["tips"] } }]);   // URL: /claims(help:tips)
 ```
 
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
+
 **Keywords:**
 `router events, NavigationEnd, scroll restoration, anchorScrolling, named outlets, auxiliary routes, RouteReuseStrategy, withNavigationErrorHandler`
 
@@ -331,6 +355,10 @@ export const routes: Routes = [
 // ProfilePage: username = input.required<string>();   (with withComponentInputBinding)
 // <a [routerLink]="['/@jane']">Jane</a>   // generated link uses the segment, e.g. /@jane
 ```
+
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
 
 **Keywords:**
 `UrlMatcher, UrlMatchResult, posParams, custom route matching, UrlSegment, route order, parameter extraction`

@@ -1,8 +1,8 @@
 /* InterviewForge design system ("command center"): light, dark and system themes (data-theme on <html>).
    Dense, hairline-bordered surfaces; amber is the single action colour, teal encodes readiness/progress. */
 :root {
-  --radius: 10px;
-  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-sm: 8px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
@@ -19,7 +19,7 @@
   --border-strong: light-dark(#c9cfd8, #2e3a4a);
   --text: light-dark(#0f1720, #e3e9f0);
   --text-muted: light-dark(#4b5563, #95a2b3);
-  --text-dim: light-dark(#5f6b7a, #7d8a9c);
+  --text-dim: light-dark(#5f6b7a, #93a0b2);
   --on-ok: light-dark(#fff, #04140e);
   --on-warn: light-dark(#fff, #1a0d02);
   --accent: #f2b33d;
@@ -109,7 +109,7 @@ kbd { border: 1px solid var(--border-strong); border-bottom-width: 2px; border-r
 .card.link:active { transform: translateY(0) scale(.99); transition-duration: var(--dur-1); }
 .card h3 { margin-bottom: 4px; }
 /* a panel is a card with a hairline header row: title on the left, actions on the right */
-.panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
+.panel { box-shadow: 0 2px 6px light-dark(rgb(15 23 42 / 4%), rgb(0 0 0 / 12%)); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); min-width: 0; }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); min-height: 44px; }
 .panel-head h2, .panel-head h3 { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: 0; }
 .panel-head .spacer { flex: 1; }
@@ -223,7 +223,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .md code { background: var(--bg-sunken); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
 .md pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; overflow-x: auto; }
 .code-wrap { position: relative; margin: 0 0 .9em; }
-.code-wrap pre { margin: 0; }
+/* the top strip keeps the Copy button clear of the first line of code */
+.code-wrap pre { margin: 0; padding-top: 38px; }
 .md pre code.prose { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font); font-size: 14px; }
 .copy-btn { position: absolute; top: 6px; right: 6px; padding: 3px 9px; font: 12px var(--font); border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg-elev); color: var(--text-muted); cursor: pointer; opacity: .75; transition: opacity var(--dur-1); }
 .code-wrap:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
@@ -259,7 +260,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); width: 16
 .md .hljs-emphasis { font-style: italic; }
 .md .hljs-strong { font-weight: 700; }
 .md pre code { background: none; border: none; padding: 0; font-size: 13px; line-height: 1.55; }
-.md table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.md table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; font-size: 13.5px; }
 .md th, .md td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 .md th { background: var(--bg-sunken); }
 .md blockquote { border-left: 3px solid var(--border-strong); padding-left: 12px; color: var(--text-muted); }
@@ -384,3 +385,37 @@ html:has(dialog[open]) { overflow: hidden; }
 .page, .card, .panel { min-width: 0; }
 .card h3, .card p { overflow-wrap: anywhere; }
 .badge { max-width: 100%; }
+
+
+/* Keep study mode local to the active question, including on route changes. */
+app-root .shell:has(#main app-question-detail .study-focus) { grid-template-columns: minmax(0, 1fr); }
+app-root .shell:has(#main app-question-detail .study-focus) > .body { grid-column: 1; }
+app-root .shell:has(#main app-question-detail .study-focus) :is(.sidebar, .topbar) { display: none; }
+/* Leave the sticky study controls available while an Undo message is visible. */
+.shell:has(app-question-detail .actionbar) ~ .toasts {
+  bottom: calc(84px + var(--safe-bottom));
+  pointer-events: none;
+}
+.shell:has(app-question-detail .actionbar) ~ .toasts .toast { pointer-events: auto; }
+@media (max-width: 1199px) {
+  .shell:has(app-question-detail .actionbar) ~ .toasts { bottom: calc(132px + var(--safe-bottom)); }
+}
+app-question-detail .question .md { font-size: clamp(18px, 1.6vw, 22px); font-weight: 550; line-height: 1.5; letter-spacing: -.012em; }
+app-question-detail .answer .md { font-size: 16px; line-height: 1.8; }
+
+app-question-detail :is(textarea, summary, button, a, select) { scroll-margin-block: 85px 180px; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    app-question-detail .qbody { timeline-scope: --answer; }
+    app-question-detail .answer { view-timeline: --answer block; view-timeline-inset: 72px 130px; }
+    app-question-detail .reading {
+      position: sticky; top: calc(var(--top-h, 56px) + var(--safe-top)); z-index: 2;
+      height: 3px; margin-bottom: 14px; background: var(--accent); transform-origin: left;
+      animation: reading-progress linear both; animation-timeline: --answer;
+      animation-range: contain 0% contain 100%;
+    }
+    app-question-detail .study-focus .reading { top: 0; }
+    @keyframes reading-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  }
+}

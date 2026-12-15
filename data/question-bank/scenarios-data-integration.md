@@ -52,6 +52,10 @@ SELECT @@ROWCOUNT AS repaired;          -- compare with the expected number
 -- COMMIT;  or  ROLLBACK;
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `point-in-time restore, RPO, RTO, data recovery, least privilege, blameless`
 
 **Follow-ups:**
@@ -114,6 +118,10 @@ app.MapPut("/customers/{id:int}", async (int id, UpdateCustomer input, CrmDb db,
 });
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `optimistic concurrency, RowVersion, ETag, 409 Conflict, lost update`
 
 **Follow-ups:**
@@ -171,6 +179,10 @@ public Task TransferAsync(int fromId, int toId, int quantity, CancellationToken 
     });
 }
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `deadlock, lock order, isolation level, execution strategy, SQL Server`
 
@@ -238,6 +250,10 @@ public async Task PublishPendingAsync(CancellationToken ct)
 }
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `outbox pattern, dual write, at-least-once, Service Bus, consistency`
 
 **Follow-ups:**
@@ -296,6 +312,10 @@ public async Task<CorrectionReport> RunAsync(bool apply, CancellationToken ct)
 }
 ```
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `data correction, audit trail, dry run, reconciliation, stakeholder communication`
 
 **Follow-ups:**
@@ -348,6 +368,10 @@ var (from, to) = BusinessDay(new DateOnly(2026, 3, 29), "Europe/Berlin");
 Console.WriteLine((to - from).TotalHours);                      // 23
 var total = await db.Orders.Where(o => o.CreatedUtc >= from && o.CreatedUtc < to).SumAsync(o => o.Total);
 ```
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `time zone, UTC, DateTimeOffset, daylight saving, TimeZoneInfo`
 
@@ -410,6 +434,10 @@ builder.Services.AddHttpClient<PartnerClient>(c =>
         .AddTimeout(TimeSpan.FromSeconds(10)));
 ```
 
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `429, Retry-After, rate limiting, backoff, Polly, bulk API`
 
 **Follow-ups:**
@@ -469,6 +497,10 @@ app.MapPost("/webhooks/payments", async (HttpRequest request, ShopDb db, IOption
 });
 ```
 
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `webhook, idempotency, HMAC signature, inbox pattern, event ordering`
 
 **Follow-ups:**
@@ -527,6 +559,10 @@ processor.ProcessErrorAsync += args =>
 };
 await processor.StartProcessingAsync(ct);
 ```
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:** `poison message, dead-letter queue, retry policy, Service Bus, alerting`
 
@@ -597,6 +633,10 @@ public async Task ImportAsync(Guid runId, IDataReader rows, CancellationToken ct
 }
 ```
 
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `file import, staging table, batch, validation, SqlBulkCopy, resumable`
 
 **Follow-ups:**
@@ -659,6 +699,10 @@ public sealed class OrderSaga(ShopDb db, IOutbox outbox)
 }
 ```
 
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `saga, compensation, eventual consistency, state machine, refund`
 
 **Follow-ups:**
@@ -715,6 +759,10 @@ private async Task<IReadOnlyList<ProductDto>> RecommendationsOrEmptyAsync(int id
     }
 }
 ```
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:** `bulkhead, timeout, cascading failure, concurrency limiter, resilience`
 

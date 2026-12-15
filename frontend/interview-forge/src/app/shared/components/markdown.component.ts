@@ -120,7 +120,7 @@ export class MarkdownComponent {
 
   constructor() {
     // Runs only when the rendered HTML changes (after it is in the DOM), instead of after every change-detection pass.
-    afterRenderEffect(() => { this.html(); this.addCopyButtons(); });
+    afterRenderEffect(() => { this.html(); if (this.copyButtons()) this.addCopyButtons(); });
   }
 
   /** Adds a "Copy" button to every code block. */
@@ -146,5 +146,7 @@ export class MarkdownComponent {
     });
   }
   readonly source = input<string | null | undefined>('');
+  /** Set to false where the surrounding panel already offers its own copy action. */
+  readonly copyButtons = input(true);
   readonly html = computed<SafeHtml>(() => this.sanitizer.bypassSecurityTrustHtml(renderMarkdown(this.source())));
 }

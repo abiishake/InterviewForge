@@ -39,6 +39,10 @@ export class CardComponent {}
 // A global theme file belongs in styles.css, or in a component using ViewEncapsulation.None
 ```
 
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
 **Keywords:**
 `ViewEncapsulation, Emulated, ShadowDom, :host, :host-context, ng-deep, component styles, CSS scoping`
 
@@ -87,6 +91,10 @@ export class SelectionService {
 }
 ```
 
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
 **Keywords:**
 `component interaction, @Input, @Output, EventEmitter, input setter, ngOnChanges, shared service, one-way data flow`
 
@@ -131,6 +139,10 @@ export class HasRoleDirective {
 // is desugared to:
 // <ng-template [appHasRole]="'admin'"><button>Delete</button></ng-template>
 ```
+
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
 
 **Keywords:**
 `structural directive, ng-template, TemplateRef, ViewContainerRef, createEmbeddedView, ng-container, template context, ngTemplateContextGuard`
@@ -178,6 +190,10 @@ export class ClickOutsideDirective {
 // <div appHighlight="lightgreen" (appClickOutside)="close()">...</div>
 ```
 
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
 **Keywords:**
 `attribute directive, HostListener, HostBinding, ElementRef, Renderer2, exportAs, host metadata, DOM access`
 
@@ -224,6 +240,10 @@ export class ActionButtonComponent {}
 // <app-action-button tooltip="Save claim" [busy]="saving()">Save</app-action-button>
 ```
 
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
 **Keywords:**
 `hostDirectives, directive composition, standalone directive, inputs outputs aliasing, reuse, mixins`
 
@@ -264,6 +284,10 @@ export class FileSizePipe implements PipeTransform {
 // {{ (isAdmin ? file.size : 0) | fileSize | uppercase }}         // parentheses required around the ternary
 ```
 
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
 **Keywords:**
 `pure pipe, impure pipe, PipeTransform, async pipe, memoization, change detection, pipe precedence`
 
@@ -303,6 +327,10 @@ Real-world example: focusing an input, reading form state, and rendering a reusa
 </ng-template>
 <ng-container *ngTemplateOutlet="row; context: { $implicit: claims[0], index: 0 }" />
 ```
+
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
 
 **Keywords:**
 `template reference variable, exportAs, ngForm, let- variable, template context, ngTemplateOutlet, scope`
@@ -351,6 +379,10 @@ export class DashboardComponent {
 // ref.setInput("message", "Saved"); ref.onDestroy(() => ...);
 ```
 
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
 **Keywords:**
 `dynamic component, NgComponentOutlet, ViewContainerRef, createComponent, setInput, lazy loading, plug-in UI`
 
@@ -388,6 +420,10 @@ Real-world example: embedding a claim-status widget in a legacy page.
 // <claim-status claim-id="C-1001"></claim-status>
 // document.querySelector("claim-status").addEventListener("statusChanged", e => console.log(e.detail));
 ```
+
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
 
 **Keywords:**
 `Angular elements, custom element, web component, createCustomElement, micro frontend, embedding, interoperability`
@@ -429,6 +465,10 @@ Real-world example: an accessible progress bar and status chip.
 <button [disabled]="saving">Save</button>   <!-- property binding -->
 <td [attr.colspan]="columns">...</td>         <!-- attribute binding: colspan is an attribute (the DOM property is colSpan) -->
 ```
+
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
 
 **Keywords:**
 `property binding, attribute binding, class binding, style binding, aria attributes, DOM property, template expression`

@@ -66,7 +66,7 @@ import { ErrorStateComponent } from '../../shared/ui/error-state.component';
     :host { display: block; }
     .badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .name { color: var(--text); font-weight: 500; margin-right: 6px; }
-    .desc { font-size: 12.5px; margin-top: 2px; max-width: 70ch; }
+    .desc { font-size: 12.5px; margin-top: 2px; }
     .meter-col { width: 32%; }
     app-feedback-form { display: block; }
     @media (max-width: 760px) { .meter-col { width: auto; } }

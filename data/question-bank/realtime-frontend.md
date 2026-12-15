@@ -35,6 +35,10 @@ var conn = new HubConnectionBuilder()
     .WithAutomaticReconnect().Build();
 ```
 
+**Official documentation**
+
+- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
+
 **Keywords:** `WebSockets, SSE, long polling, SignalR, full duplex, fallback, Last-Event-ID`
 
 **Follow-ups:**
@@ -64,6 +68,10 @@ Real-world example: scaling a SignalR hub across instances with Azure SignalR Se
 builder.Services.AddSignalR().AddAzureSignalR();
 app.MapHub<NotificationsHub>("/hubs/notifications").RequireAuthorization();
 ```
+
+**Official documentation**
+
+- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
 
 **Keywords:** `SignalR, backplane, Azure SignalR Service, sticky sessions, access_token, hub, groups`
 
@@ -99,6 +107,10 @@ public sealed class OrderStatusConsumer(IHubContext<NotificationsHub> hub) : ICo
 }
 // Client on (re)connect: GET /api/orders/{id} to load current state, then apply pushed updates whose Version is newer.
 ```
+
+**Official documentation**
+
+- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
 
 **Keywords:** `real-time, Azure SignalR, event-driven, reconnect, source of truth, SSE, backpressure`
 
@@ -142,6 +154,10 @@ const Reports = lazy(() => import('./Reports'));
 <Suspense fallback={<Spinner />}><Reports /></Suspense>
 ```
 
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
 **Keywords:** `lazy loading, code splitting, tree shaking, dynamic import, bundle size, preload, Brotli`
 
 **Follow-ups:**
@@ -177,6 +193,10 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'account/**', renderMode: RenderMode.Client },   // authenticated area: plain CSR
 ];
 ```
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
 
 **Keywords:** `SSR, hydration, SSG, CSR, SEO, LCP, islands, server components`
 
@@ -220,6 +240,10 @@ new ModuleFederationPlugin({
 const Checkout = React.lazy(() => import('checkout/CheckoutApp'));
 ```
 
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
 **Keywords:** `microfrontends, Module Federation, shell, shared singleton, design system, independent deployment`
 
 **Follow-ups:**
@@ -256,6 +280,10 @@ registerRoute(({ request }) => request.destination === 'image' || request.destin
 registerRoute(({ url }) => url.pathname.startsWith('/api/catalog'),
   new StaleWhileRevalidate({ cacheName: 'catalog-api' }));   // never cache /api/account or other personal data
 ```
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
 
 **Keywords:** `PWA, service worker, manifest, cache-first, stale-while-revalidate, Workbox, offline`
 

@@ -40,6 +40,10 @@ public sealed class ProductPriceChangedHandler(OrderingDbContext db) : IIntegrat
 }
 ```
 
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
+
 **Keywords:** `data sovereignty, bounded context, microservice boundaries, eventual consistency, database per service, DDD, Conway's law`
 
 **Follow-ups:**
@@ -78,6 +82,10 @@ app.MapReverseProxy();
 app.Run();
 // appsettings: Routes -> "orders": { "ClusterId": "ordering", "AuthorizationPolicy": "customers", "RateLimiterPolicy": "api", "Match": { "Path": "/orders/{**catch-all}" } }
 ```
+
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
 **Keywords:** `API Gateway, BFF, YARP, Ocelot, Azure API Management, aggregation, rate limiting, reverse proxy`
 
@@ -123,6 +131,10 @@ foreach (var msg in await db.Outbox.Where(m => m.PublishedAt == null).OrderBy(m 
 await db.SaveChangesAsync(ct);
 ```
 
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
+
 **Keywords:** `integration events, event bus, asynchronous messaging, outbox pattern, saga, idempotency, RabbitMQ, Service Bus, command vs event`
 
 **Follow-ups:**
@@ -161,6 +173,10 @@ var v1 = app.NewApiVersionSet().HasDeprecatedApiVersion(new ApiVersion(1, 0)).Ha
 app.MapGet("/v{version:apiVersion}/orders/{id:guid}", (Guid id, IOrderQueries q) => q.GetAsync(id)).WithApiVersionSet(v1).MapToApiVersion(1, 0);
 app.MapGet("/v{version:apiVersion}/orders/{id:guid}", (Guid id, IOrderQueries q) => q.GetV2Async(id)).WithApiVersionSet(v1).MapToApiVersion(2, 0);
 ```
+
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
 **Keywords:** `API versioning, contract testing, Pact, backward compatibility, Protobuf, service discovery, OpenAPI, deprecation`
 
@@ -201,6 +217,12 @@ builder.Services.AddHealthChecks()
 app.MapHealthChecks("/health/live", new() { Predicate = r => r.Tags.Contains("live") });
 app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("ready") });
 ```
+
+**Official documentation**
+
+- [Circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
+- [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
 **Keywords:** `partial failure, retry, exponential backoff, circuit breaker, bulkhead, health checks, liveness, readiness, Polly`
 
@@ -254,6 +276,10 @@ public sealed class Order : Entity, IAggregateRoot
 }
 ```
 
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
 **Keywords:** `DDD, layers, domain model, application layer, infrastructure, persistence ignorance, aggregate root, eShopOnContainers, CRUD`
 
 **Follow-ups:**
@@ -301,6 +327,10 @@ public sealed record Address(string Street, string City, string Country, string 
 
 modelBuilder.Entity<Order>().OwnsOne(o => o.Address);
 ```
+
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
 **Keywords:** `value object, entity, aggregate root, enumeration class, seedwork, owned type, immutability, DDD`
 
@@ -354,6 +384,10 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options, I
 }
 ```
 
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
 **Keywords:** `domain events, integration events, repository per aggregate, validation, invariants, MediatR, unit of work, FluentValidation`
 
 **Follow-ups:**
@@ -405,6 +439,11 @@ public sealed class OrderQueries(string connectionString) : IOrderQueries
 public sealed record OrderSummary(int OrderNumber, DateTime Date, string Status, decimal Total);
 ```
 
+**Official documentation**
+
+- [CQRS pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
 **Keywords:** `CQRS, simplified CQRS, Dapper, read model, view model, command handler, eventual consistency, projections`
 
 **Follow-ups:**
@@ -450,6 +489,10 @@ public sealed class BasketRepository(Container container) : IBasketRepository
 }
 ```
 
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
 **Keywords:** `NoSQL, document database, Cosmos DB, aggregate, partition key, change feed, optimistic concurrency, polyglot persistence`
 
 **Follow-ups:**
@@ -494,6 +537,10 @@ containers:
     resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `cloud native, CNCF, twelve-factor, containers, backing services, immutable infrastructure, elasticity, observability`
 
 **Follow-ups:**
@@ -535,6 +582,10 @@ spec:
         namespace: shop-prod
       authenticationRef: { name: servicebus-auth }
 ```
+
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:** `containers, serverless, Azure Functions, KEDA, scale to zero, AKS, Container Apps, autoscaling`
 
@@ -585,6 +636,10 @@ public sealed class PricingService(IPriceCatalog catalog) : Pricing.PricingBase
 }
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `gRPC, service mesh, Istio, Linkerd, Dapr, API gateway, mTLS, Protobuf, service-to-service`
 
 **Follow-ups:**
@@ -633,6 +688,10 @@ public async Task<ProductDto?> GetProductAsync(int id, CancellationToken ct)
 }
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `polyglot persistence, Cosmos DB, Redis, cache-aside, availability zones, geo-replication, RTO, RPO, Front Door`
 
 **Follow-ups:**
@@ -680,6 +739,10 @@ jobs:
       - run: az deployment group create -g rg-shop -f infra/main.bicep -p image=$ACR/orders:${{ github.sha }}
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `Entra ID, OIDC, managed identity, OpenTelemetry, Azure Monitor, feature flags, infrastructure as code, GitOps, CI/CD`
 
 **Follow-ups:**
@@ -719,6 +782,10 @@ builder.Logging.AddJsonConsole();                       // structured logs to st
 // | order by p95 desc
 ```
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `observability, Azure Monitor, Application Insights, Container insights, Prometheus, Grafana, Elastic Stack, KQL, OpenTelemetry`
 
 **Follow-ups:**
@@ -755,6 +822,11 @@ helm upgrade --install shop oci://shopacr.azurecr.io/helm/shop --version 1.8.2 \
 helm history shop -n shop
 helm rollback shop 7 -n shop
 ```
+
+**Official documentation**
+
+- [Helm](https://helm.sh/docs/)
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:** `Helm, CNAB, Porter, Kubernetes packaging, GitOps, Kustomize, rollback, OCI registry`
 
@@ -805,6 +877,10 @@ app.MapPost("/basket/items", (AddItem req, IBasketService svc, ClaimsPrincipal u
     => svc.AddItemAsync(user.GetUserId(), req.ProductId, req.Quantity, ct));
 ```
 
+**Official documentation**
+
+- [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
+
 **Keywords:** `separation of concerns, dependency inversion, explicit dependencies, persistence ignorance, SRP, DRY, YAGNI, testability`
 
 **Follow-ups:**
@@ -840,6 +916,10 @@ tests/
   Shop.UnitTests/       // Domain + Application (no infrastructure)
   Shop.IntegrationTests // Infrastructure + Web (Testcontainers, WebApplicationFactory)
 ```
+
+**Official documentation**
+
+- [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
 
 **Keywords:** `SPA, server-side rendering, monolith, layered architecture, Clean Architecture, onion, modular monolith, dependency rule`
 
@@ -889,6 +969,10 @@ public sealed class DomainExceptionFilter : IExceptionFilter
     }
 }
 ```
+
+**Official documentation**
+
+- [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
 
 **Keywords:** `feature folders, vertical slice, view models, DTO, filters, ProblemDetails, thin controllers, over-posting`
 
@@ -943,6 +1027,11 @@ public sealed class ApiTests(SqlServerFixture sql) : IClassFixture<SqlServerFixt
 }
 ```
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+- [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
+
 **Keywords:** `EF Core, specification pattern, repository, test pyramid, WebApplicationFactory, Testcontainers, AsNoTracking, integration tests`
 
 **Follow-ups:**
@@ -988,6 +1077,10 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
 }
 ```
 
+**Official documentation**
+
+- [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
+
 **Keywords:** `Azure App Service, autoscale, Redis, Front Door, Well-Architected Framework, stateless, cost optimisation, reference architecture`
 
 **Follow-ups:**
@@ -1000,7 +1093,7 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
 **topic_id:** `arch-client`
 **priority:** `Strong`
 
-## arch-client-001 --- Compare Blazor Server, Blazor WebAssembly and Blazor Auto render modes.
+## arch-client-001 --- Why does Interactive Auto still need a server connection after the download finishes?
 
 **question_id:** `arch-client-001`\
 **topic_id:** `arch-client`\
@@ -1009,11 +1102,13 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
 
 **Question**
 
-Compare Blazor Server, Blazor WebAssembly and Blazor Auto (interactive render modes) and explain how to choose.
+A Blazor dashboard starts in Interactive Auto on a first visit. The WebAssembly bundle finishes downloading, but disconnecting the server still interrupts the active dashboard. Is that expected, and how should you design the next visit?
 
 **Answer**
 
-Blazor builds interactive web UIs in C# with components (`.razor`). Render modes (.NET 8+ unified "Blazor Web App"): **Static SSR** (server-rendered HTML, no interactivity - best for content), **Interactive Server** (components run on the server; UI events and DOM diffs flow over a **SignalR** connection - fast start, small download, full server access, but needs a persistent connection per user, latency-sensitive interactions and server memory per circuit), **Interactive WebAssembly** (.NET runtime and app run in the browser - offline/PWA capable, scales with client CPU, no server connection per user, but a larger initial download and code is visible to the client so secrets stay on the server), and **Interactive Auto** (starts on Server, then switches to WebAssembly once downloaded). Choose per component/page with `@rendermode`. Consider: scale (circuits cost memory), network quality, offline needs, startup time, SEO (SSR/prerendering), security (WASM code is public) and team skills. Shared components can run in either mode if they only depend on abstractions that have server and client implementations.
+Yes. Auto selects an interactive mode when the component starts. An existing server component keeps its circuit for its lifetime. Downloading assets does not transfer live component state into a browser instance. A later visit can run on WebAssembly when the assets are available. Keep durable progress outside the component and provide services appropriate to both execution environments.
+
+Blazor builds interactive web UIs in C# with components (`.razor`). Render modes (.NET 8+ unified "Blazor Web App"): **Static SSR** (server-rendered HTML, no interactivity - best for content), **Interactive Server** (components run on the server; UI events and DOM diffs flow over a **SignalR** connection - fast start, small download, full server access, but needs a persistent connection per user, latency-sensitive interactions and server memory per circuit), **Interactive WebAssembly** (.NET runtime and app run in the browser - offline/PWA capable, scales with client CPU, no server connection per user, but a larger initial download and code is visible to the client so secrets stay on the server), and **Interactive Auto** (can use Server initially and WebAssembly on subsequent visits). Choose per component/page with `@rendermode`. Consider: scale (circuits cost memory), network quality, offline needs, startup time, SEO (SSR/prerendering), security (WASM code is public) and team skills. Shared components can run in either mode if they only depend on abstractions that have server and client implementations.
 
 Real-world example: a page mixing static SSR with one interactive component.
 
@@ -1036,6 +1131,10 @@ Real-world example: a page mixing static SSR with one interactive component.
     protected override async Task OnInitializedAsync() => products = await Products.GetAllAsync();
 }
 ```
+
+**Official documentation**
+
+- [Blazor render modes](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes)
 
 **Keywords:** `Blazor, render modes, Blazor Server, WebAssembly, Interactive Auto, static SSR, SignalR circuit, prerendering`
 
@@ -1089,6 +1188,10 @@ Real-world example: a Web Forms button postback and data bind translated to a Bl
 }
 ```
 
+**Official documentation**
+
+- [Blazor](https://learn.microsoft.com/en-us/aspnet/core/blazor/)
+
 **Keywords:** `Web Forms, Blazor, migration, ViewState, System.Web Adapters, YARP, EditForm, incremental migration`
 
 **Follow-ups:**
@@ -1141,6 +1244,11 @@ builder.Services.AddTransient<OrdersViewModel>().AddTransient<OrdersPage>();
 builder.Services.AddHttpClient<IOrderApi, OrderApi>().AddStandardResilienceHandler();
 ```
 
+**Official documentation**
+
+- [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/)
+- [Blazor](https://learn.microsoft.com/en-us/aspnet/core/blazor/)
+
 **Keywords:** `.NET MAUI, MVVM, CommunityToolkit.Mvvm, dependency injection, Shell navigation, offline-first, SQLite, SecureStorage`
 
 **Follow-ups:**
@@ -1187,6 +1295,11 @@ public async Task PushAsync(CancellationToken ct)
     }
 }
 ```
+
+**Official documentation**
+
+- [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/)
+- [Blazor](https://learn.microsoft.com/en-us/aspnet/core/blazor/)
 
 **Keywords:** `offline-first, MAUI, SQLite, sync, outbox, conflict resolution, idempotency, delta sync, tombstones`
 
@@ -1241,6 +1354,10 @@ public sealed class PriceClient(HttpClient http, IOptions<PriceClientOptions> op
 }
 ```
 
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
+
 **Keywords:** `Framework Design Guidelines, naming conventions, API design, TryParse pattern, sealed classes, options object, pit of success`
 
 **Follow-ups:**
@@ -1286,6 +1403,10 @@ Real-world example: package metadata and API compatibility validation in the pro
   </ItemGroup>
 </Project>
 ```
+
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:** `NuGet, semantic versioning, binary compatibility, multi-targeting, PublicApiAnalyzers, package validation, SourceLink, library guidance`
 
@@ -1338,6 +1459,10 @@ public sealed class PriceStream(HttpClient http) : IAsyncDisposable
     public ValueTask DisposeAsync() => _stream is null ? ValueTask.CompletedTask : _stream.DisposeAsync();   // http is not owned
 }
 ```
+
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:** `library design, extensibility, IServiceCollection extension, options pattern, IAsyncDisposable, ConfigureAwait, CancellationToken, dispose pattern`
 

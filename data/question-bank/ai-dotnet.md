@@ -42,6 +42,10 @@ List<string> TrimToBudget(IReadOnlyList<string> messages, int maxTokens)
 }
 ```
 
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
 **Keywords:** `LLM, token, tokenizer, context window, next-token prediction, Microsoft.ML.Tokenizers, token limits`
 
 **Follow-ups:**
@@ -84,6 +88,10 @@ ChatResponse response = await chatClient.GetResponseAsync(
 
 string label = response.Text.Trim();
 ```
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:** `temperature, top-p, max tokens, seed, determinism, sampling, ChatOptions`
 
@@ -129,6 +137,10 @@ var messages = new List<ChatMessage>
 var response = await chatClient.GetResponseAsync(messages, new ChatOptions { Temperature = 0 });
 ```
 
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
 **Keywords:** `prompt engineering, system prompt, few-shot, zero-shot, chain-of-thought, grounding, delimiters, cues`
 
 **Follow-ups:**
@@ -165,6 +177,10 @@ var result = await chatClient.GetResponseAsync<Answer>(prompt, options);
 if (!IsGrounded(result.Result, retrievedIds))
     return Results.Ok(new { text = "I could not find a reliable answer in the knowledge base." });
 ```
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:** `hallucination, grounding, RAG, citations, structured output, validation, human in the loop`
 
@@ -219,6 +235,10 @@ app.Run();
 record SummarizeRequest(string Text);
 ```
 
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
 **Keywords:** `Microsoft.Extensions.AI, IChatClient, IEmbeddingGenerator, abstractions, provider independence, AddChatClient, AsIChatClient`
 
 **Follow-ups:**
@@ -265,6 +285,10 @@ public sealed class RateLimitingChatClient(IChatClient inner, RateLimiter limite
 }
 ```
 
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
 **Keywords:** `ChatClientBuilder, DelegatingChatClient, UseFunctionInvocation, UseDistributedCache, UseOpenTelemetry, middleware, rate limiting`
 
 **Follow-ups:**
@@ -310,6 +334,10 @@ var options = new ChatOptions { Tools = [AIFunctionFactory.Create(GetOrderStatus
 var reply = await client.GetResponseAsync("Where is order ORD-1001?", options);
 ```
 
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
 **Keywords:** `function calling, tool calling, AIFunction, AIFunctionFactory, FunctionInvokingChatClient, parallel tool calls, excessive agency`
 
 **Follow-ups:**
@@ -352,6 +380,10 @@ if (!response.TryGetResult(out var triage))
 
 await tickets.CreateAsync(triage.Summary, triage.Priority, triage.Area);
 ```
+
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
 
 **Keywords:** `structured output, JSON schema, GetResponseAsync<T>, TryGetResult, response format, enum, validation`
 
@@ -398,6 +430,10 @@ public sealed class ChatSessionService(IDistributedCache cache, IChatClient chat
 }
 ```
 
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
 **Keywords:** `chat history, stateless, stateful, ConversationId, token budget, summarization, session, AddMessages`
 
 **Follow-ups:**
@@ -437,6 +473,10 @@ public async Task<string> ChatAsync(List<ChatMessage> history, string userText, 
 }
 ```
 
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
 **Keywords:** `chat reduction, summarization, sliding window, context window, token budget, memory, IChatReducer`
 
 **Follow-ups:**
@@ -474,6 +514,10 @@ var image = result.Contents.OfType<DataContent>().First();
 var blob = container.GetBlobClient($"products/{productId}/{Guid.NewGuid()}.png");
 await blob.UploadAsync(BinaryData.FromBytes(image.Data), overwrite: false, ct);
 ```
+
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
 
 **Keywords:** `image generation, IImageGenerator, ImageClient, content safety, cost, blob storage, moderation`
 
@@ -520,6 +564,10 @@ var best = faqs
 
 Console.WriteLine($"{best.text} ({best.score:F3})");
 ```
+
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 
 **Keywords:** `embeddings, IEmbeddingGenerator, cosine similarity, TensorPrimitives, dimensions, semantic search, vector`
 
@@ -568,6 +616,10 @@ await foreach (var hit in collection.SearchAsync(
 }
 ```
 
+**Official documentation**
+
+- [Vector stores](https://learn.microsoft.com/en-us/semantic-kernel/concepts/vector-store-connectors/)
+
 **Keywords:** `Microsoft.Extensions.VectorData, VectorStore, VectorStoreCollection, VectorStoreVector, SearchAsync, pgvector, Azure AI Search`
 
 **Follow-ups:**
@@ -608,6 +660,10 @@ await foreach (var result in pipeline.ProcessAsync(new DirectoryInfo("./docs"), 
     logger.LogInformation("Ingested {Id}: succeeded={Ok}", result.DocumentId, result.Succeeded);
 }
 ```
+
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 
 **Keywords:** `data ingestion, MEDI, chunking, IngestionPipeline, HeaderChunker, enrichment, metadata, idempotent`
 
@@ -658,6 +714,10 @@ public async Task<RagAnswer> AskAsync(string question, UserContext user, Cancell
 }
 ```
 
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+
 **Keywords:** `RAG, hybrid search, re-ranking, retrieval, grounding, citations, access control, lost in the middle`
 
 **Follow-ups:**
@@ -698,6 +758,10 @@ builder.Services.AddSingleton<VectorStore>(sp =>
     };
 });
 ```
+
+**Official documentation**
+
+- [Vector stores](https://learn.microsoft.com/en-us/semantic-kernel/concepts/vector-store-connectors/)
 
 **Keywords:** `vector store, pgvector, SQL Server vector, Azure AI Search, Cosmos DB DiskANN, Qdrant, hybrid search, HNSW`
 
@@ -747,6 +811,10 @@ var result = await agent.GetResponseAsync(
     "Find open tickets for customer C-77 and draft a status email (do not send).", options);
 ```
 
+**Official documentation**
+
+- [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/)
+
 **Keywords:** `agent, workflow, agentic, tool use, reasoning loop, guardrails, step budget, orchestration`
 
 **Follow-ups:**
@@ -788,6 +856,10 @@ Console.WriteLine(await agent.RunAsync("Where is order ORD-1001?"));
 await foreach (var update in agent.RunStreamingAsync("And ORD-1002?"))
     Console.Write(update);
 ```
+
+**Official documentation**
+
+- [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/)
 
 **Keywords:** `Microsoft Agent Framework, Microsoft.Agents.AI, AIAgent, workflows, Semantic Kernel, sessions, context providers, middleware`
 
@@ -831,6 +903,10 @@ public async Task<string> HandleAsync(string message, CancellationToken ct)
     return answer.Text;
 }
 ```
+
+**Official documentation**
+
+- [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/)
 
 **Keywords:** `multi-agent, orchestration, handoff, sequential, concurrent, group chat, routing, workflow graph`
 
@@ -880,6 +956,10 @@ public static class InventoryTools
 }
 ```
 
+**Official documentation**
+
+- [MCP C# SDK](https://csharp.sdk.modelcontextprotocol.io/)
+
 **Keywords:** `MCP, Model Context Protocol, ModelContextProtocol SDK, McpServerTool, stdio, Streamable HTTP, tools, resources, prompts`
 
 **Follow-ups:**
@@ -922,6 +1002,10 @@ IList<AITool> tools = (await mcp.ListToolsAsync())
 IChatClient client = new ChatClientBuilder(inner).UseFunctionInvocation().Build();
 var reply = await client.GetResponseAsync("How many SKU-100 do we have?", new ChatOptions { Tools = tools });
 ```
+
+**Official documentation**
+
+- [MCP C# SDK](https://csharp.sdk.modelcontextprotocol.io/)
 
 **Keywords:** `MCP client, McpClient, ListToolsAsync, AIFunction, ChatOptions.Tools, tool allow-list, StdioClientTransport`
 
@@ -975,6 +1059,10 @@ public class RagQualityTests
 }
 ```
 
+**Official documentation**
+
+- [AI evaluation libraries](https://learn.microsoft.com/en-us/dotnet/ai/evaluation/libraries)
+
 **Keywords:** `evaluation, Microsoft.Extensions.AI.Evaluation, RelevanceEvaluator, GroundednessEvaluator, golden dataset, LLM-as-judge, reporting, regression`
 
 **Follow-ups:**
@@ -1013,6 +1101,10 @@ static IEnumerable<string> DeterministicFailures(GoldenCase c, RagAnswer a)
     if (a.TokensUsed > 3000) yield return "token budget exceeded";
 }
 ```
+
+**Official documentation**
+
+- [AI evaluation libraries](https://learn.microsoft.com/en-us/dotnet/ai/evaluation/libraries)
 
 **Keywords:** `LLM-as-judge, golden dataset, evaluation bias, calibration, recall@k, deterministic checks, regression testing`
 
@@ -1054,6 +1146,10 @@ var response = await chat.GetResponseAsync(messages, options, ct);
 Tokens.Add(response.Usage?.InputTokenCount ?? 0, new("feature", "support-reply"), new("direction", "input"));
 Tokens.Add(response.Usage?.OutputTokenCount ?? 0, new("feature", "support-reply"), new("direction", "output"));
 ```
+
+**Official documentation**
+
+- [AI evaluation libraries](https://learn.microsoft.com/en-us/dotnet/ai/evaluation/libraries)
 
 **Keywords:** `OpenTelemetry, GenAI semantic conventions, token usage, cost control, UseOpenTelemetry, metrics, sensitive data, budget`
 
@@ -1100,6 +1196,10 @@ else
     await refunds.IssueAsync(order.Id, decision.Amount);
 ```
 
+**Official documentation**
+
+- [OWASP GenAI project](https://genai.owasp.org/llm-top-10/)
+
 **Keywords:** `OWASP LLM Top 10, prompt injection, insecure output handling, excessive agency, data leakage, denial of wallet, least privilege`
 
 **Follow-ups:**
@@ -1140,6 +1240,10 @@ catch (ClientResultException ex) when (ex.Status == 400 && ex.Message.Contains("
 }
 ```
 
+**Official documentation**
+
+- [Azure AI Content Safety](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/)
+
 **Keywords:** `content filtering, Azure OpenAI, blocklist, content_filter, jailbreak, protected material, risk monitoring, safety evaluators`
 
 **Follow-ups:**
@@ -1177,6 +1281,10 @@ static string Redact(string text) => Card.Replace(Email.Replace(text, "[email]")
 
 var response = await client.GetResponseAsync(Redact(userText));
 ```
+
+**Official documentation**
+
+- [Azure Identity](https://learn.microsoft.com/en-us/dotnet/azure/sdk/authentication/)
 
 **Keywords:** `managed identity, Entra ID, Azure OpenAI, API keys, PII, redaction, data privacy, private endpoint, RBAC`
 
@@ -1219,6 +1327,10 @@ public sealed class AiSuggestionAudit
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 }
 ```
+
+**Official documentation**
+
+- [Responsible AI](https://www.microsoft.com/en-us/ai/responsible-ai)
 
 **Keywords:** `responsible AI, fairness, transparency, accountability, human oversight, audit, bias testing, EU AI Act`
 
@@ -1263,6 +1375,10 @@ builder.Services.AddChatClient(sp =>
 }).UseFunctionInvocation().UseOpenTelemetry();
 ```
 
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
 **Keywords:** `Azure OpenAI, Microsoft Foundry, OpenAI, Ollama, Foundry Local, local models, data residency, model routing`
 
 **Follow-ups:**
@@ -1306,6 +1422,11 @@ builder.Services.AddHttpClient("openai")
     });
 ```
 
+**Official documentation**
+
+- [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
 **Keywords:** `429, Retry-After, resilience, retry, circuit breaker, timeout, fallback, quota, streaming`
 
 **Follow-ups:**
@@ -1344,6 +1465,10 @@ app.MapPost("/classify", (TicketInput input, PredictionEnginePool<TicketInput, T
     return Results.Ok(new { category = p.Category, confidence = p.Score.Max() });
 });
 ```
+
+**Official documentation**
+
+- [ML.NET](https://learn.microsoft.com/en-us/dotnet/machine-learning/)
 
 **Keywords:** `ML.NET, ONNX Runtime, classic ML, PredictionEnginePool, classification, inference, on-device, latency`
 
@@ -1399,6 +1524,10 @@ public async Task Falls_back_to_manual_triage_when_model_returns_garbage()
 }
 ```
 
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
 **Keywords:** `testing, fake IChatClient, evaluation, golden dataset, non-deterministic, record and replay, smoke test, mocking`
 
 **Follow-ups:**
@@ -1443,6 +1572,10 @@ builder.AddProject<Projects.Shop_Web>("web")
 builder.Build().Run();
 ```
 
+**Official documentation**
+
+- [Aspire](https://aspire.dev/)
+
 **Keywords:** `Aspire, app host, service discovery, aichatweb, AI templates, dashboard, OpenTelemetry, Qdrant, Ollama`
 
 **Follow-ups:**
@@ -1478,6 +1611,10 @@ builder.Services.AddChatClient(sp => builder.Environment.IsDevelopment()
     : new AzureOpenAIClient(new Uri(builder.Configuration["AI:Endpoint"]!), new DefaultAzureCredential())
           .GetChatClient(builder.Configuration["AI:Deployment"]!).AsIChatClient());
 ```
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:** `Foundry Local, Ollama, local models, ONNX Runtime, OpenAI-compatible endpoint, NPU, offline, edge`
 

@@ -31,8 +31,11 @@ function parseBank(file) {
     if (line.startsWith("## ")) { closeQ(); const parts = line.slice(3).trim().split(DASH); q = { headingId: parts.length > 1 ? parts[0] : null, title: parts.at(-1), fields: {}, body: [], fenceLines: 0, section: "none", keywords: "" }; continue; }
     const f = /^\*\*([A-Za-z_\- ]+):\*\*\s*`?([^`]*)`?\\?\s*$/.exec(line.trim());
     if (!q) { if (f) { const k = f[1].toLowerCase().replace(/[ -]/g, "_"); if (k === "topic_id") topic.id = f[2].trim(); if (k === "priority") topic.priority = f[2].trim(); } continue; }
-    if (/^\*\*Question\*\*:?$/i.test(line.trim())) { q.section = "question"; continue; }
-    if (/^\*\*Answer\*\*:?$/i.test(line.trim())) { q.section = "answer"; q.answer = []; continue; }
+    if (/^\*\*Question\*\*:?$/i.test(line.trim())) { q.section = "question"; q.questionStart = q.body.length; continue; }
+    if (/^\*\*Answer\*\*:?$/i.test(line.trim())) {
+      if (q.section === "question") q.prompt = q.body.slice(q.questionStart).join("\n");
+      q.section = "answer"; q.answer = []; continue;
+    }
     if (/^\*\*Follow-?ups:?\*\*:?$/i.test(line.trim())) { q.section = "followups"; q.followups = 0; continue; }
     if (/^\*\*Keywords:?\*\*/i.test(line.trim())) { q.section = "keywords"; const inline = /^\*\*Keywords:?\*\*\s*`?([^`]*)`?/i.exec(line.trim()); q.keywords = inline?.[1] ?? ""; continue; }
     if (q.section === "keywords" && !q.keywords && line.trim().startsWith("`")) { q.keywords = line.replace(/[`\\]/g, "").trim(); continue; }
@@ -49,6 +52,9 @@ const legacy = join(dataDir, "dotnet_10_year_interview_question_bank.md");
 const splitFiles = walk(join(dataDir, "question-bank"));
 const ids = new Map(); let withCode = 0, total = 0;
 const topicIds = new Set();
+const prompts = new Map(), links = new Map(), snippets = new Map();
+const review = process.argv.includes("--review");
+const titles = new Map();
 
 for (const file of [legacy, ...splitFiles]) {
   if (!existsSync(file)) continue;
@@ -68,6 +74,43 @@ for (const file of [legacy, ...splitFiles]) {
       const where = `${id ?? q.title}`;
       if (!id) { fail(file, `question '${q.title}' has no id`); continue; }
       if (ids.has(id)) fail(file, `duplicate question id ${id} (also in ${ids.get(id)})`); else ids.set(id, file);
+      const prompt = q.prompt?.toLowerCase().replace(/\s+/g, " ").trim();
+      if (!prompt) fail(file, id + ": missing question text");
+      else if (prompts.has(prompt)) fail(file, id + ": duplicate prompt of " + prompts.get(prompt));
+      else prompts.set(prompt, id);
+
+      const [answer, references] = (q.answer ?? []).join("\n")
+        .split(/^\*\*(?:Official documentation|Recommended reading)\*\*\s*$/m);
+      const entries = references?.trim().split("\n") ?? [];
+      if (!entries.length || entries.length > 4) fail(file, id + ": expected 1-4 references");
+      const seen = new Set();
+      for (const entry of entries) {
+        const href = /^- \[[^\]]+\]\((https:\/\/[^\s)]+)\)$/.exec(entry)?.[1];
+        if (!href || !URL.canParse(href) || seen.has(href)) {
+          fail(file, id + ": invalid or repeated reference " + entry);
+          continue;
+        }
+        seen.add(href);
+        if (!links.has(href)) links.set(href, []);
+        links.get(href).push(id);
+      }
+      if (review) {
+        const tokens = new Set(q.title.toLowerCase().match(/[\w#]+/g)?.filter(w =>
+          w.length > 2 && !/^(what|when|how|the|why|where|and|with|are|does|for|you|use|would|which|can|this|that|from|your|should|between|explain)$/.test(w)));
+        for (const [other, words] of titles) {
+          if (Math.min(words.size, tokens.size) < 2) continue;
+          let common = 0;
+          for (const word of tokens) if (words.has(word)) common++;
+          if (2 * common >= 0.7 * (words.size + tokens.size)) console.log("Similar titles", other, id);
+        }
+        titles.set(id, tokens);
+        for (const block of answer.matchAll(/^`{3}[^\n]*\n([\s\S]*?)^`{3}/gm)) {
+          const code = block[1].replace(/\s+/g, " ").trim();
+          if (code.length < 80) continue;
+          if (snippets.has(code)) console.log("Repeated code", snippets.get(code), id);
+          else snippets.set(code, id);
+        }
+      }
       if (isSplit) {
         if (q.headingId !== id) fail(file, `${where}: heading id differs from question_id`);
         if (q.fields.topic_id !== t.id) fail(file, `${where}: topic_id '${q.fields.topic_id}' != topic '${t.id}'`);
@@ -75,7 +118,6 @@ for (const file of [legacy, ...splitFiles]) {
         if (!id.startsWith(`${t.id}-`)) fail(file, `${where}: id should start with '${t.id}-'`);
         if (!q.keywords || q.keywords.split(",").length < 3) fail(file, `${where}: needs at least 3 keywords`);
         if (!q.followups || q.followups < 2) fail(file, `${where}: needs at least 2 follow-ups`);
-        const answer = (q.answer ?? []).join("\n");
         if (answer.trim().length < 400) fail(file, `${where}: answer is too short`);
         if (!answer.includes("```")) fail(file, `${where}: answer has no code example`); else withCode++;
         if (!/Real-world example/i.test(answer)) fail(file, `${where}: answer lacks a 'Real-world example' lead-in`);
@@ -115,4 +157,29 @@ console.log(`questions: ${total} (split-file questions with code: ${withCode}); 
 console.log(`legacy questions: ${legacyIds.length}, with a real-world code example: ${legacyIds.length - missing.length}`);
 if (process.argv.includes("--list-missing")) console.log("missing examples:\n" + missing.join("\n"));
 if (problems.length) { console.error(`\n${problems.length} problem(s):\n` + problems.map(p => " - " + p).join("\n")); process.exit(1); }
+console.log("Distinct documentation and reading links:", links.size);
+// Network checks are opt-in. Run only against reviewed local content, never untrusted pull requests.
+if (process.argv.includes("--check-links")) {
+  let failures = 0;
+  const pending = [...links];
+  async function worker() {
+    while (pending.length) {
+      const [url, questions] = pending.shift();
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+        await response.body?.cancel();
+        if (!response.ok) throw new Error("HTTP " + response.status);
+      } catch (error) {
+        failures++;
+        console.error(error.message, url, questions.join(", "));
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
+  await Promise.all([worker(), worker()]);
+  if (failures) {
+    console.error(failures + " links need verification. Check for rate limits or transient errors before replacing them.");
+    process.exit(1);
+  }
+}
 console.log("content OK");

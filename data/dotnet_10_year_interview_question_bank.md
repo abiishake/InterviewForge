@@ -44,6 +44,11 @@ and compare by value in tests; and a readonly record struct Money
 items are summed. Making the Claim entity itself a mutable struct would
 cause surprising copy bugs because changes would apply to copies.
 
+**Official documentation**
+
+- [Records](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/records)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+
 **Keywords:**
 `what, is, the, difference, between, class,, struct,, record`
 
@@ -80,6 +85,13 @@ web server and spiking memory. Keeping the query as IQueryable and
 applying Where and Select before materializing made SQL Server return
 only the few hundred rows needed, and logging the generated SQL in a
 lower environment confirmed the filter had moved into the WHERE clause.
+
+**Official documentation**
+
+- [IQueryable](https://learn.microsoft.com/en-us/dotnet/api/system.linq.iqueryable-1)
+- [IEnumerable](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ienumerable-1)
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
 
 **Keywords:**
 `explain, ienumerable, versus, iqueryable, and, why, it, matters`
@@ -118,6 +130,11 @@ and freezes the site under load until the call chain is async end to
 end. CPU-bound work such as PDF generation or image resizing belongs on
 a worker fed by a queue, not wrapped in Task.Run on the web server.
 
+**Official documentation**
+
+- [Asynchronous programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+
 **Keywords:** `explain, async/await,, task, and, thread.`
 
 **Follow-ups:**
@@ -153,6 +170,10 @@ to a 402 or 422 ProblemDetails made failures visible, and using throw
 instead of throw ex kept the original stack frame that pointed to the
 gateway call.
 
+**Official documentation**
+
+- [Exception best practices](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+
 **Keywords:**
 `what, are, exception, handling, best, practices, in, c#,, and, what`
 
@@ -177,6 +198,10 @@ How do generics work in C#, and what are covariance, contravariance and generic 
 
 Generics in .NET are reified: the runtime keeps the real type argument, so `List<int>` stores ints without boxing and `typeof(T)` works, unlike Java's type erasure. Constraints (`where T : class, new(), IComparable<T>`, `notnull`, `unmanaged`, static abstract interface members) tell the compiler what operations are legal. Variance applies only to interfaces and delegates: `out T` (covariance) lets `IEnumerable<Dog>` be used as `IEnumerable<Animal>` because T is only returned; `in T` (contravariance) lets `Action<Animal>` be used as `Action<Dog>` because T is only consumed. Arrays are covariant too but unsafely, which throws `ArrayTypeMismatchException` at runtime. Example: a repository `IReadRepository<out TEntity>` can be injected where a base-entity reader is expected, while `IValidator<in TCommand>` lets one validator for a base command validate derived commands.
 
+**Official documentation**
+
+- [Variance in generics](https://learn.microsoft.com/en-us/dotnet/standard/generics/covariance-and-contravariance)
+
 **Keywords:** `generics, reified, constraints, covariance, contravariance, out, in, boxing`
 
 **Follow-ups:**
@@ -199,6 +224,10 @@ How do delegates and events work, and how can events cause memory leaks?
 **Answer**
 
 A delegate is a type-safe object holding a reference to a method plus its target instance; `Func`, `Action` and `Predicate` cover most needs. An `event` is a delegate field with restricted access: outside code can only subscribe or unsubscribe, not invoke or overwrite it. The publisher's invocation list holds a strong reference to every subscriber, so a long-lived publisher (a static event, a singleton service, a message bus) keeps short-lived subscribers alive forever if they never unsubscribe. Example: a WPF or Blazor component that subscribes to a singleton `NotificationService.Changed` and is never unsubscribed leaks every page instance ever opened. Fixes: unsubscribe in `Dispose`, use weak events or `WeakReference`, or prefer `IObservable`, channels or a message bus with explicit lifetimes. Also copy-and-null-check or use `handler?.Invoke(...)` to stay thread-safe.
+
+**Official documentation**
+
+- [Events](https://learn.microsoft.com/en-us/dotnet/standard/events/)
 
 **Keywords:** `delegates, events, Func, Action, memory leak, unsubscribe, weak reference, invocation list`
 
@@ -223,6 +252,11 @@ Explain LINQ deferred execution and the common pitfalls it causes.
 
 Most LINQ operators such as `Where`, `Select` and `OrderBy` do not run when written; they build a pipeline that runs when you enumerate it with `foreach`, `ToList`, `Count`, `First` and similar. This lets queries compose lazily and stop early, but it causes pitfalls. Enumerating twice runs the work twice, and the source may have changed in between. Capturing a loop variable or a mutable local means the query sees the value at enumeration time, not at definition time. Returning a lazy query from a method that holds a `using` resource or a `DbContext` fails because the resource is disposed before enumeration. Multiple enumeration of an expensive query, for example one that calls an API per element, is a classic bug. Example: `var active = users.Where(u => u.IsActive);` followed by adding a user and calling `active.Count()` includes the new user. Materialize with `ToList()` deliberately when you need a snapshot.
 
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+
 **Keywords:** `LINQ, deferred execution, lazy, ToList, multiple enumeration, closure, yield`
 
 **Follow-ups:**
@@ -245,6 +279,11 @@ What are Span<T>, Memory<T> and ref structs, and when do they matter?
 **Answer**
 
 `Span<T>` is a ref struct that is a typed, bounds-checked window over contiguous memory (an array segment, stack memory from `stackalloc`, or native memory) with no allocation. Because it can point at the stack, it must live on the stack itself: it cannot be a field of a class, be boxed, cross an `await` or be captured in a lambda. `Memory<T>` is the heap-friendly counterpart that can be stored and used in async code, and you call `.Span` to work on it synchronously. They matter in hot paths such as parsers, protocol readers and string slicing where `Substring` would allocate a new string per token. Example: parsing a CSV line with `ReadOnlySpan<char>` and `int.Parse(span)` avoids thousands of temporary strings per second. Measure with BenchmarkDotNet first; for ordinary business code the added complexity is not worth it.
+
+**Official documentation**
+
+- [Span of T](https://learn.microsoft.com/en-us/dotnet/api/system.span-1)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
 
 **Keywords:** `Span, Memory, ref struct, stackalloc, allocation, slicing, ReadOnlySpan, BenchmarkDotNet`
 
@@ -269,6 +308,10 @@ What do pattern matching and nullable reference types add to modern C#?
 
 Pattern matching lets `is` and `switch` expressions test shape and value together: type, property (`{ Status: Paid }`), relational (`> 100`), list and logical (`and`, `or`, `not`) patterns, with the compiler checking exhaustiveness for switch expressions. It replaces long if/else chains and casts with declarative rules. Nullable reference types (NRT) make nullability part of the type system: `string` means not null and `string?` means may be null, and the compiler warns on possible null dereferences. NRT does not change runtime behavior, so data from JSON, EF or external callers can still be null and needs validation at boundaries. Example: `order switch { { Total: > 1000, Customer.IsVip: true } => Discount.Large, { Total: > 1000 } => Discount.Standard, _ => Discount.None }`. Turn warnings into errors for new projects and use `required` members and `ArgumentNullException.ThrowIfNull` at public boundaries.
 
+**Official documentation**
+
+- [Pattern matching](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/functional/pattern-matching)
+
 **Keywords:** `pattern matching, switch expression, nullable reference types, required, null, exhaustive`
 
 **Follow-ups:**
@@ -291,6 +334,11 @@ Explain IDisposable, IAsyncDisposable, finalizers and the dispose pattern.
 **Answer**
 
 The garbage collector reclaims managed memory but not unmanaged resources such as file handles, sockets, database connections or native memory. `IDisposable.Dispose` is the deterministic release point, used with `using`. A finalizer (`~Type`) is only a safety net: it runs non-deterministically on the finalizer thread, delays collection of the object by a GC generation, and should exist only if the type directly owns an unmanaged handle (prefer wrapping it in a `SafeHandle`). The full dispose pattern has `Dispose(bool disposing)` and `GC.SuppressFinalize(this)`; sealed classes without unmanaged fields need only a simple `Dispose`. `IAsyncDisposable` with `await using` is for resources whose cleanup is asynchronous, such as flushing a stream or closing a connection. Example: forgetting to dispose `HttpResponseMessage` or a `SqlDataReader` keeps connections out of the pool until it is exhausted and requests start timing out.
+
+**Official documentation**
+
+- [Disposal pattern](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-dispose)
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
 
 **Keywords:** `IDisposable, IAsyncDisposable, finalizer, SafeHandle, using, dispose pattern, SuppressFinalize`
 
@@ -315,6 +363,10 @@ Why are strings immutable in .NET, and when should you use StringBuilder, intern
 
 Strings are immutable so they are safe to share across threads, safe as dictionary keys (the hash never changes) and cheap to cache or intern. The cost is that every concatenation creates a new object, so building a string in a loop is O(n squared) in copying; `StringBuilder` (or `string.Join`, `string.Create`) avoids that for many appends, while a handful of concatenations is fine because the compiler optimizes them. Interning keeps one instance per distinct literal and is rarely worth manual use. Comparison matters more in practice: `==` and `Equals` are ordinal by default, but `Compare`, `StartsWith`, `ToUpper` and `IndexOf` can be culture-sensitive. Use `StringComparison.OrdinalIgnoreCase` for identifiers and keys, and culture-aware comparison only for user-visible sorting. Example: the Turkish culture lowercases `I` to a dotless `ı`, which breaks `ToLower() == "file"` checks.
 
+**Official documentation**
+
+- [Strings](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, immutable, StringBuilder, interning, ordinal, culture, StringComparison`
 
 **Follow-ups:**
@@ -337,6 +389,10 @@ How do Equals, GetHashCode and == interact, and what goes wrong when they are in
 **Answer**
 
 Hash-based collections (`Dictionary`, `HashSet`) first call `GetHashCode` to pick a bucket and then `Equals` to confirm a match, so the contract is: equal objects must return equal hash codes, and a hash code must not change while the object is a key. Classes default to reference equality; structs default to field-by-field value equality via reflection, which is slow, so override or use `record struct`. Records generate value equality for you. If you override `Equals` without `GetHashCode`, lookups silently fail or duplicates appear. Example: using a mutable `Customer` class as a dictionary key and then changing its `Id` makes the entry unreachable because it sits in the old bucket. Use immutable key types, `HashCode.Combine`, and override `==` consistently or not at all.
+
+**Official documentation**
+
+- [Value equality](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/statements-expressions-operators/how-to-define-value-equality-for-a-type)
 
 **Keywords:** `Equals, GetHashCode, equality, dictionary key, record, reference equality, HashCode.Combine`
 
@@ -379,6 +435,11 @@ authentication: browser preflight OPTIONS requests are rejected with 401
 and the SPA fails only in production, while placing UseAuthorization
 before UseAuthentication makes every caller look anonymous.
 
+**Official documentation**
+
+- [ASP.NET Core middleware](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/)
+- [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
+
 **Keywords:** `explain, the, asp.net, core, middleware, pipeline.`
 
 **Follow-ups:**
@@ -412,6 +473,10 @@ validation flags this in Development, but in production it showed up as
 DbContext concurrency errors because one context was shared across
 requests. The fix was to inject IServiceScopeFactory (or
 IDbContextFactory) and create a short scope for each refresh.
+
+**Official documentation**
+
+- [Service lifetimes](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes)
 
 **Keywords:**
 `explain, singleton,, scoped, and, transient, dependency, injection, lifetimes.`
@@ -452,6 +517,10 @@ releases. When the core system slowed down, the timeout and circuit
 breaker let the API return a controlled 503 with Retry-After instead of
 exhausting its threads.
 
+**Official documentation**
+
+- [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
+
 **Keywords:**
 `how, would, you, design, a, production-grade, asp.net, core`
 
@@ -485,6 +554,10 @@ failing with SocketException under peak load; moving to a typed client
 with AddHttpClient, a Polly-based resilience handler and a base address
 in configuration removed the exhaustion and gave one place to set
 timeouts, retries and a User-Agent header.
+
+**Official documentation**
+
+- [HTTP client factory](https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory)
 
 **Keywords:**
 `why, should, you, use, ihttpclientfactory, instead, of, creating`
@@ -522,6 +595,10 @@ found out only when the first email failed; adding data-annotation
 validation with ValidateOnStart made the container fail its startup
 probe immediately, so the bad release never took traffic.
 
+**Official documentation**
+
+- [Options](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options)
+
 **Keywords:**
 `explain, the, options, pattern, and, how, you, manage, configuration`
 
@@ -546,6 +623,10 @@ How do model binding, validation and ProblemDetails work in ASP.NET Core APIs?
 
 Model binding maps request data (route, query string, headers, body) to action parameters using sources such as `[FromRoute]`, `[FromQuery]`, `[FromBody]` and `[FromServices]`. In controllers with `[ApiController]`, binding failures and validation errors automatically return HTTP 400 with a `ValidationProblemDetails` body, and body parameters are inferred. Validation comes from data annotations (`[Required]`, `[Range]`), `IValidatableObject`, or FluentValidation for richer rules; minimal APIs need explicit validation or a filter. Return errors in the RFC 9457 ProblemDetails shape (`type`, `title`, `status`, `detail`, `errors`) with a consistent `traceId`, and register `AddProblemDetails()` plus an exception handler so unhandled exceptions follow the same format. Never expose stack traces in production. Example: a client receives `{ "status": 400, "errors": { "email": ["Invalid format"] } }` and maps each error to a form field. Validate at the boundary and also enforce business rules in the domain.
 
+**Official documentation**
+
+- [Model binding](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/model-binding)
+
 **Keywords:** `model binding, validation, ProblemDetails, ApiController, FluentValidation, FromBody, 400`
 
 **Follow-ups:**
@@ -568,6 +649,10 @@ What is the difference between middleware, filters and endpoint handlers, and wh
 **Answer**
 
 Middleware runs for every request in the pipeline, before routing resolves an endpoint (for example exception handling, HTTPS redirection, CORS, authentication, logging), and sees only `HttpContext`. MVC filters (authorization, resource, action, exception, result) run inside the MVC or endpoint stage, so they know the selected action, bound arguments and result, which makes them right for concerns tied to controllers such as validation, caching headers or wrapping results. Minimal API endpoint filters play the same role for minimal endpoints. Order matters in middleware: exception handler first, then HTTPS, static files, routing, CORS, authentication, authorization, then endpoints. Choose middleware for global, framework-level concerns and filters for per-endpoint behavior that needs action context. Example: a correlation-id middleware stamps every request, while an `[Idempotent]` filter reads a header and short-circuits only the endpoints that are marked.
+
+**Official documentation**
+
+- [Filters](https://learn.microsoft.com/en-us/aspnet/core/mvc/controllers/filters)
 
 **Keywords:** `middleware, filters, pipeline order, endpoint filter, cross-cutting, HttpContext, authorization filter`
 
@@ -611,6 +696,11 @@ working for years. In a legal case-management system, GET
 with a next cursor, and a 422 with ProblemDetails lists the invalid
 fields.
 
+**Official documentation**
+
+- [API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
+- [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
+
 **Keywords:** `what, makes, a, rest, api, well, designed`
 
 **Follow-ups:**
@@ -647,6 +737,10 @@ by a matching index) kept every page fast regardless of depth. Stripe,
 Slack and GitHub's GraphQL API expose opaque cursors for the same
 reason.
 
+**Official documentation**
+
+- [Keyset pagination](https://learn.microsoft.com/en-us/ef/core/querying/pagination)
+
 **Keywords:** `how, would, you, paginate, a, very, large, dataset`
 
 **Follow-ups:**
@@ -682,6 +776,10 @@ ClientId plus IdempotencyKey inserted in the same transaction as the
 payment record meant a double-tapped Pay button created exactly one
 payment.
 
+**Official documentation**
+
+- [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
+
 **Keywords:** `how, would, you, make, a, payment, post, endpoint`
 
 **Follow-ups:**
@@ -714,6 +812,10 @@ version it first used and lets customers upgrade deliberately, while an
 internal HR API added a middleName field without a version change
 because clients ignore unknown fields, and used /v2/employees only when
 the employee identifier format changed.
+
+**Official documentation**
+
+- [API design and versioning](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
 
 **Keywords:**
 `how, do, you, version, an, api, and, keep, backward, compatibility`
@@ -749,6 +851,10 @@ generating a 500-page filing packet returns 202 with a job URL, a worker
 assembles the PDF and stores it in Blob Storage, and the status resource
 later returns a time-limited download link; the earlier synchronous
 design timed out at the load balancer after 60 seconds.
+
+**Official documentation**
+
+- [Asynchronous request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply)
 
 **Keywords:**
 `how, would, you, design, an, api, for, a, long-running, operation`
@@ -791,6 +897,11 @@ ProductListItem DTO reduced memory and latency for pages of thousands of
 items. The order-checkout flow, which loads an Order, changes it and
 calls SaveChanges, deliberately keeps tracking.
 
+**Official documentation**
+
+- [Query tracking](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
 **Keywords:** `explain, change, tracking, and, asnotracking.`
 
 **Follow-ups:**
@@ -824,6 +935,10 @@ employee.Department lazily; projecting into an EmployeeDto with a single
 Select brought page load down from seconds to milliseconds. The opposite
 failure also happens: Include across three collections produced a huge
 Cartesian join, which AsSplitQuery fixed.
+
+**Official documentation**
+
+- [Efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
 
 **Keywords:** `what, is, the, n+1, query, problem`
 
@@ -860,6 +975,10 @@ instead of silently overwriting. Seat, room and appointment booking
 systems use the same idea so the last writer does not erase a
 colleague's work.
 
+**Official documentation**
+
+- [Concurrency tokens](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
+
 **Keywords:** `how, do, you, handle, optimistic, concurrency, in, ef`
 
 **Follow-ups:**
@@ -894,6 +1013,10 @@ team switched to adding the new column, dual-writing for a release,
 backfilling in batches of 10,000 rows to avoid long locks and dropping
 the old column a release later.
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
 **Keywords:**
 `how, do, you, run, ef, core, migrations, safely, in, production`
 
@@ -927,6 +1050,10 @@ ExecuteUpdate statement with a date filter finished in seconds and used
 almost no memory, while per-row domain events were handled by a separate
 query for only the affected IDs.
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
 **Keywords:**
 `how, do, you, tune, ef, core, for, bulk, and, high-throughput`
 
@@ -951,6 +1078,10 @@ What are eager, lazy and explicit loading in EF Core, and how do you choose?
 
 Eager loading uses `Include`/`ThenInclude` to fetch related data in the same query, so it is predictable and avoids extra round trips but can produce large joined result sets (use `AsSplitQuery` to avoid cartesian explosion). Lazy loading (proxies or `ILazyLoader`) fetches related data on first property access, which is convenient but hides queries and is the usual source of N+1 problems and failures after the context is disposed. Explicit loading (`Entry(x).Collection(...).LoadAsync()`) fetches related data on demand under your control. For read endpoints, prefer projection with `Select` into a DTO so only the needed columns come back and no tracking is needed. Example: an order list page selects `OrderId`, `Total` and `CustomerName` directly rather than loading full `Order` graphs. Default to eager loading or projection, avoid lazy loading in web APIs, and check the generated SQL.
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
 **Keywords:** `Include, lazy loading, explicit loading, projection, AsSplitQuery, N+1, cartesian explosion`
 
 **Follow-ups:**
@@ -973,6 +1104,10 @@ How do value converters, owned types, global query filters and shadow properties
 **Answer**
 
 Value converters translate between a .NET type and a database type, for example storing an enum as a string, a strongly typed `OrderId` as a Guid, or an encrypted value, which supports value objects and primitive-obsession fixes. Owned types (`OwnsOne`/`OwnsMany`) map value objects such as `Address` or `Money` into the owner's table (or a separate table) without their own identity. Global query filters apply a predicate to every query for an entity, commonly for soft delete (`!IsDeleted`) and multi-tenancy (`TenantId == currentTenant`); they can be bypassed with `IgnoreQueryFilters()`, which needs care in admin code, and they interact with required navigations and `Include`. Shadow properties exist in the model and database but not on the class, useful for audit columns like `LastModifiedAt` set in `SaveChanges`. Example: a multi-tenant SaaS filter on `TenantId` prevents forgotten `Where` clauses from leaking data across tenants. Test filters explicitly, and remember they do not apply to raw SQL.
+
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
 
 **Keywords:** `value converter, owned type, global query filter, shadow property, soft delete, multi-tenant, IgnoreQueryFilters`
 
@@ -1015,6 +1150,10 @@ logical reads. Query Store exposed the plan regression and let the team
 force the previous plan while a covering index and a query rewrite were
 tested, instead of reacting by adding hardware.
 
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:** `a, sql, query, is, slow, in, production., how`
 
 **Follow-ups:**
@@ -1049,6 +1188,10 @@ than the start of the next year lets the optimizer seek.
 Leading-wildcard LIKE patterns and implicit conversions, such as
 comparing a varchar column to an nvarchar parameter generated by an ORM,
 break SARGability in the same way.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:** `what, does, sargable, mean`
 
@@ -1085,6 +1228,11 @@ opposite problem is over-indexing: a write-heavy table with fifteen
 indexes had slow inserts until sys.dm_db_index_usage_stats showed
 several were never read and they were dropped.
 
+**Official documentation**
+
+- [SQL index design](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:**
 `explain, clustered,, nonclustered, and, covering, indexes.`
 
@@ -1118,6 +1266,10 @@ instantly for most customers but timed out for a few enterprise accounts
 after a plan was compiled for a tiny customer; Query Store showed two
 plans for the same query, and a rewrite that branched on customer size
 plus a better index solved it without restarting the server.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:**
 `what, is, parameter, sniffing, and, how, do, you, handle, it`
@@ -1153,6 +1305,10 @@ last-updated date, kept the newest row, merged child records first and
 then added a unique filtered index. The same ROW_NUMBER pattern returns
 the latest three invoices per customer for a dashboard.
 
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
 **Keywords:** `how, would, you, write, a, query, for, the, latest, n`
 
 **Follow-ups:**
@@ -1175,6 +1331,10 @@ Explain the SQL join types and when window functions are better than self-joins 
 **Answer**
 
 `INNER JOIN` returns only matching rows; `LEFT JOIN` keeps all rows from the left side with NULLs where there is no match (use it to find missing children with `WHERE right.Id IS NULL`); `RIGHT` and `FULL OUTER` are the symmetric and union variants; `CROSS JOIN` produces the Cartesian product, and `CROSS APPLY` runs a correlated table expression per row. Put conditions on the right table of a LEFT JOIN in the `ON` clause, not the `WHERE`, or you silently turn it into an inner join. Window functions compute over a set of related rows without collapsing them: `ROW_NUMBER`, `RANK`, `DENSE_RANK` for ranking, `LAG`/`LEAD` for previous and next values, and `SUM() OVER (PARTITION BY ... ORDER BY ...)` for running totals. They replace self-joins and correlated subqueries that scan the table repeatedly. Example: a running balance per account is `SUM(Amount) OVER (PARTITION BY AccountId ORDER BY PostedAt)`, in a single pass with a supporting index.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:** `JOIN, LEFT JOIN, CROSS APPLY, window function, ROW_NUMBER, LAG, PARTITION BY, running total`
 
@@ -1218,6 +1378,10 @@ checks a balance and then debits it needs stronger protection on that
 statement, such as UPDLOCK, rather than raising the isolation level for
 the whole database.
 
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+
 **Keywords:** `explain, sql, server, isolation, levels.`
 
 **Follow-ups:**
@@ -1255,6 +1419,10 @@ this) and publishing from a background dispatcher fixed it, and the
 warehouse consumer de-duplicates by MessageId because duplicates remain
 possible.
 
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+
 **Keywords:** `how, do, you, handle, a, transaction, that, updates`
 
 **Follow-ups:**
@@ -1290,6 +1458,10 @@ in the same order and adding an index that removed a scan-based lock
 escalation eliminated most deadlocks, and a short retry on error 1205
 covered the rest.
 
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+
 **Keywords:** `deadlock, versus, blocking`
 
 **Follow-ups:**
@@ -1322,6 +1494,10 @@ example: a ticketing site oversold a concert when two requests both read
 1 seat remaining; the conditional update returned zero rows affected for
 the loser, who got a sold-out response, and a 10-minute reservation row
 with a background expiry handled carts abandoned at checkout.
+
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
 **Keywords:**
 `how, do, you, prevent, overselling, inventory, or, double-booking`
@@ -1363,6 +1539,10 @@ merchandiser changes a price the service deletes the key so customers do
 not see a stale price. Stack Overflow has publicly described using Redis
 heavily in front of SQL Server for hot pages.
 
+**Official documentation**
+
+- [Redis data types](https://redis.io/docs/latest/develop/data-types/)
+
 **Keywords:** `explain, cache-aside.`
 
 **Follow-ups:**
@@ -1396,6 +1576,10 @@ SQL together and database CPU spiked. Facebook's memcache paper
 describes leases to stop this thundering herd; in .NET the equivalent is
 a per-key lock plus jittered TTLs, or HybridCache (.NET 9), which has
 built-in stampede protection.
+
+**Official documentation**
+
+- [Redis data types](https://redis.io/docs/latest/develop/data-types/)
 
 **Keywords:** `what, is, cache, stampede, and, how, do, you`
 
@@ -1431,6 +1615,10 @@ low and invalidation bugs appeared, so they removed the cache. An
 expensive pricing calculation with a high read-to-write ratio, on the
 other hand, justified Redis immediately.
 
+**Official documentation**
+
+- [Redis data types](https://redis.io/docs/latest/develop/data-types/)
+
 **Keywords:** `when, should, you, not, use, redis`
 
 **Follow-ups:**
@@ -1464,6 +1652,10 @@ ZREVRANGE returns the top 100 in milliseconds; a login throttle uses
 INCR with a 60-second expiry; and a session cache that was configured
 with noeviction started rejecting writes until the policy and memory
 size were corrected.
+
+**Official documentation**
+
+- [Redis data types](https://redis.io/docs/latest/develop/data-types/)
 
 **Keywords:**
 `what, redis, data, structures, and, features, should, a, .net`
@@ -1507,6 +1699,10 @@ creates chatty calls and distributed joins. Segment publicly described
 moving from many microservices back to a monolith in 2018 because the
 operational burden outweighed the benefit.
 
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
+
 **Keywords:** `how, do, you, decide, microservice, boundaries`
 
 **Follow-ups:**
@@ -1541,6 +1737,10 @@ the whole page. A checkout service calling a tax provider might use a
 two-second timeout, two retries with jitter on 503 only, a fallback to a
 cached tax table, and an idempotency key on the call so a retry cannot
 double count.
+
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
 **Keywords:** `how, do, you, handle, failure, between, microservices`
 
@@ -1577,6 +1777,10 @@ and a failed payment cancels it and releases stock. A bank's core ledger
 needs strong consistency, while its recent-activity notification feed
 can lag by seconds.
 
+**Official documentation**
+
+- [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
+
 **Keywords:** `what, is, eventual, consistency`
 
 **Follow-ups:**
@@ -1610,6 +1814,10 @@ one SQL database and needed all of them redeployed for a schema change;
 they gave Orders and Inventory their own schemas, replaced cross-service
 joins with OrderPlaced events feeding a local read model, and measured
 independent deploy frequency as the success signal.
+
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
 **Keywords:**
 `what, is, a, distributed, monolith,, and, how, do, services, query`
@@ -1651,6 +1859,10 @@ workers handles each message, while CandidateHired is published to a
 topic with separate subscriptions for payroll, onboarding and analytics,
 each receiving its own copy.
 
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
 **Keywords:** `queue, versus, topic`
 
 **Follow-ups:**
@@ -1685,6 +1897,10 @@ broker redelivered, and employees were paid twice until a
 ProcessedMessages table with a unique MessageId was written in the same
 transaction. Azure Service Bus duplicate detection helps on the sending
 side, but consumer-side idempotency is still required.
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:**
 `why, must, consumers, be, idempotent, with, at-least-once, delivery`
@@ -1722,6 +1938,10 @@ support fixed the data and replayed the message. Azure Service Bus
 dead-letters automatically after MaxDeliveryCount, and RabbitMQ uses
 dead-letter exchanges.
 
+**Official documentation**
+
+- [Dead-letter queues](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues)
+
 **Keywords:** `how, should, retries, and, dead-letter, queues, work`
 
 **Follow-ups:**
@@ -1755,6 +1975,11 @@ activity-stream data; in a retail platform, order events keyed by
 orderId keep each order's events in sequence, and a new fraud-detection
 service can start from the earliest offset to rebuild its view of the
 last 7 days without bothering the producers.
+
+**Official documentation**
+
+- [Apache Kafka](https://kafka.apache.org/documentation/)
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:**
 `explain, kafka, fundamentals:, topics,, partitions,, consumer`
@@ -1790,6 +2015,11 @@ one loan were handled in order by one consumer, set a lock duration
 longer than the longest processing time to avoid duplicate delivery, and
 used scheduled messages to send a payment reminder 3 days before the due
 date.
+
+**Official documentation**
+
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:**
 `which, azure, service, bus, features, matter, in, production:`
@@ -1832,6 +2062,10 @@ and game sessions modeled as grains. A similar fit is an IoT platform
 where each of a million devices is a grain holding its latest state and
 alert rules.
 
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
+
 **Keywords:** `what, problem, does, orleans, solve`
 
 **Follow-ups:**
@@ -1867,6 +2101,10 @@ after a timeout can still duplicate the write, so an idempotency key is
 needed. Marking a method reentrant improves throughput for read-heavy
 calls but brings back interleaving that must be reasoned about.
 
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
+
 **Keywords:** `how, does, orleans, handle, concurrency`
 
 **Follow-ups:**
@@ -1900,6 +2138,10 @@ leave-approval CRUD application is better as plain ASP.NET Core and SQL.
 A typical mistake is adopting Orleans for a simple reporting API and
 then paying for silo operations and persistence design with no benefit.
 
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
+
 **Keywords:**
 `when, would, you, choose, orleans, instead, of, conventional`
 
@@ -1924,6 +2166,10 @@ How does grain persistence work in Orleans, and what can go wrong?
 
 Grains keep state in memory while activated, and persistence lets that state survive deactivation and silo restarts. You declare `IPersistentState<T>` (or inherit legacy `Grain<T>`), configure a named storage provider (Azure Table or Blob, ADO.NET, Cosmos DB, Redis), then call `ReadStateAsync` on activation and `WriteStateAsync` after changes. Orleans does not write automatically, so forgetting `WriteStateAsync` loses changes, and calling it on every change creates a hot write path. Storage uses ETags for optimistic concurrency, so an `InconsistentStateException` can occur if two activations briefly coexist, for example during a network partition. Keep state small and treat grains as the owner of a single entity. Example: a `ShoppingCartGrain` persists its items when they change, while rarely-needed analytics data lives in a separate store. Version your state classes carefully because old serialized data must still deserialize after a deployment.
 
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
+
 **Keywords:** `Orleans, IPersistentState, WriteStateAsync, ETag, storage provider, InconsistentStateException`
 
 **Follow-ups:**
@@ -1947,6 +2193,10 @@ What is the Orleans grain lifecycle, and when do you use timers versus reminders
 
 A grain activation is created on demand when the first call arrives, runs `OnActivateAsync`, serves calls one at a time, and is deactivated after an idle period (or when the silo shuts down or memory pressure forces it), running `OnDeactivateAsync`. Because deactivation is not guaranteed to run on a crash, never rely on it for essential cleanup. Timers (`RegisterTimer`) are in-memory and per activation: they stop when the grain deactivates and are for frequent, short-lived work, and they do not keep a grain alive by themselves. Reminders are persistent and cluster-managed: they fire even if the grain is not currently activated (reactivating it), survive restarts, and are meant for low-frequency work, at roughly minute granularity or longer. Example: a subscription grain uses a reminder to check renewal daily, and a timer to flush a small in-memory buffer every few seconds.
 
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
+
 **Keywords:** `grain lifecycle, activation, deactivation, timer, reminder, OnActivateAsync, idle`
 
 **Follow-ups:**
@@ -1969,6 +2219,10 @@ How does an Orleans cluster handle membership, placement and hot grains?
 **Answer**
 
 Silos join a cluster through a membership table (Azure Table, SQL, Consul and so on) and monitor each other with heartbeats; a silo that stops responding is voted dead and its grain activations are recreated elsewhere on the next call. A grain's identity maps to an activation through a distributed directory, and placement strategies decide where a new activation goes: random (default), prefer-local, hash-based, resource-optimized (CPU and memory aware) or custom. A single grain processes one request at a time, so a hot grain (one very popular entity, such as a global counter) becomes a bottleneck regardless of cluster size. Mitigations: shard the key (many counter grains aggregated periodically), mark pure reads as `[ReadOnly]` or `[Reentrant]` where safe, use stateless workers for CPU-bound work, and batch updates. Example: a global leaderboard grain is split into per-region grains that report to an aggregator.
+
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
 
 **Keywords:** `membership, silo, placement, directory, hot grain, StatelessWorker, Reentrant, sharding`
 
@@ -2010,6 +2264,10 @@ simple resources is usually easier to cache, secure and document with
 REST and OpenAPI, while a customer dashboard needing cases, tasks and
 documents in one round trip suits GraphQL.
 
+**Official documentation**
+
+- [API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
+
 **Keywords:** `graphql, versus, rest`
 
 **Follow-ups:**
@@ -2042,6 +2300,10 @@ the Assignee resolver loaded users one at a time; with HotChocolate's
 DataLoader the assignee IDs were collected during the request and
 fetched with a single WHERE IN query. Field-level authorization still
 ran per case so restricted names stayed hidden.
+
+**Official documentation**
+
+- [GraphQL specification](https://spec.graphql.org/)
 
 **Keywords:** `how, do, you, solve, graphql, n+1`
 
@@ -2076,6 +2338,10 @@ connected to instance A did not receive messages sent through instance B
 until Azure SignalR Service or a Redis backplane was added, which is the
 usual scale-out surprise.
 
+**Official documentation**
+
+- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
+
 **Keywords:** `signalr, versus, raw, websockets`
 
 **Follow-ups:**
@@ -2107,6 +2373,10 @@ orders, each with buyer, each with orders again; adding a maximum depth,
 a cost budget per request and pagination caps on every list field
 stopped the abuse, and persisted queries removed arbitrary queries from
 the mobile app entirely.
+
+**Official documentation**
+
+- [GraphQL specification](https://spec.graphql.org/)
 
 **Keywords:**
 `how, do, you, secure, a, graphql, api, against, abusive, queries`
@@ -2142,6 +2412,10 @@ SignalR Service, which removed sticky-session issues and let the app
 servers scale independently, while bid persistence stayed in SQL with
 the hub only broadcasting results.
 
+**Official documentation**
+
+- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
+
 **Keywords:**
 `how, do, you, scale, signalr, to, many, users, and, multiple`
 
@@ -2166,6 +2440,10 @@ When would you choose gRPC over REST, and what are its streaming modes?
 
 gRPC uses HTTP/2 and Protocol Buffers with a contract-first `.proto` file that generates strongly typed clients and servers. Its binary encoding and multiplexed connections make it faster and more compact than JSON over HTTP/1.1, and it has built-in deadlines, cancellation, metadata and four call types: unary, server streaming, client streaming and bidirectional streaming. It is a strong fit for internal service-to-service calls, polyglot environments and low-latency or streaming workloads. REST is better for public APIs, browser clients (browsers cannot call native gRPC without gRPC-Web), caching with HTTP semantics, and easy debugging with curl. Example: an order service calls an inventory service over gRPC unary calls with a 500 ms deadline, while a pricing service streams live price updates to dashboards using server streaming. Evolve `.proto` files by only adding fields with new numbers, never renumbering or reusing them.
 
+**Official documentation**
+
+- [gRPC on ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/grpc/)
+
 **Keywords:** `gRPC, Protocol Buffers, HTTP/2, streaming, deadline, proto, gRPC-Web, contract-first`
 
 **Follow-ups:**
@@ -2189,6 +2467,10 @@ What challenges come with gRPC in ASP.NET Core and Kubernetes, and how are they 
 
 Because gRPC reuses one long-lived HTTP/2 connection with many multiplexed calls, a Layer-4 load balancer or a Kubernetes ClusterIP Service balances connections, not requests, so all calls from one client land on one pod. Fixes: use a Layer-7 (HTTP/2-aware) proxy or mesh such as Envoy, Linkerd, Istio or YARP, use a headless service with client-side load balancing, or configure the client with multiple connections. Other practical points: ASP.NET Core gRPC needs HTTP/2 with TLS (Kestrel endpoint configuration), set deadlines on every client call and propagate cancellation, use interceptors for logging, auth and retries, and configure retry policies through the service config only for idempotent calls. Use health checking (`grpc.health.v1`) for probes and `gRPC-Web` or JSON transcoding for browser and REST clients. Example: after scaling an API to six pods, only one pod handled traffic until a Linkerd sidecar enabled per-request balancing.
 
+**Official documentation**
+
+- [gRPC on ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/grpc/)
+
 **Keywords:** `gRPC, HTTP/2, load balancing, headless service, Envoy, interceptor, deadline, Kestrel, JSON transcoding`
 
 **Follow-ups:**
@@ -2211,6 +2493,10 @@ How do you version and evolve a GraphQL schema without breaking clients?
 **Answer**
 
 GraphQL avoids URL versioning by evolving a single schema continuously. Additive changes are safe: new fields, types and optional arguments do not break existing queries because clients only request what they name. For removals, mark the field `@deprecated(reason: "...")`, monitor usage through operation tracing or a schema registry, and remove it only when no active client uses it. Avoid breaking changes such as making a nullable field non-null, changing a type, or adding required arguments. Make fields nullable by default where partial failure is plausible so one failing resolver does not null out the parent, and use dedicated payload and input types for mutations so they can grow. Example: replacing `name` with `fullName` is done by adding `fullName`, deprecating `name`, checking for zero traffic over a release cycle, then deleting it. Tools such as schema checks in CI and persisted queries make this safe at scale.
+
+**Official documentation**
+
+- [GraphQL specification](https://spec.graphql.org/)
 
 **Keywords:** `GraphQL, schema evolution, deprecated, breaking change, nullable, persisted queries, schema registry`
 
@@ -2253,6 +2539,10 @@ paging, sorting and filtering through the API, a virtual-scroll viewport
 debounced search box. A browser performance profile showed that
 re-rendering, not data size, was the main cost.
 
+**Official documentation**
+
+- [Virtual scrolling](https://material.angular.dev/cdk/scrolling/overview)
+
 **Keywords:** `how, do, you, optimize, a, frontend, for, a`
 
 **Follow-ups:**
@@ -2285,6 +2575,10 @@ jo and then john, the first HTTP request is cancelled and a slow
 response for jo cannot overwrite the results for john. A save-all button
 that sends independent PUTs can use mergeMap with a concurrency limit,
 and exhaustMap suits a Pay button that must ignore double clicks.
+
+**Official documentation**
+
+- [RxJS](https://rxjs.dev/guide/overview)
 
 **Keywords:** `explain, switchmap, versus, mergemap, in, rxjs.`
 
@@ -2319,6 +2613,10 @@ NgRx selectors and effects and from replayable state in Redux DevTools,
 while a settings form used only local component state. Many teams now
 use NgRx SignalStore or React Query for server state instead of a full
 Redux setup.
+
+**Official documentation**
+
+- [NgRx Store](https://ngrx.io/guide/store)
 
 **Keywords:** `when, do, you, need, ngrx, or, redux-style, state`
 
@@ -2355,6 +2653,10 @@ localStorage with a .NET BFF using YARP and cookie authentication after
 a security review flagged the XSS exposure; the SPA now only talks to
 same-origin endpoints and never sees a token.
 
+**Official documentation**
+
+- [Backends for frontends](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends)
+
 **Keywords:**
 `where, should, a, single-page, app, store, tokens,, and, what, is`
 
@@ -2377,7 +2679,11 @@ How do Blazor Server, Blazor WebAssembly and the .NET 8 unified model differ?
 
 **Answer**
 
-Blazor lets you write interactive web UI in C# with Razor components. Blazor Server runs components on the server and sends UI diffs to the browser over a SignalR connection: fast startup, small download and direct access to server resources, but every interaction has network latency, the server holds per-user circuit state in memory, and a dropped connection interrupts the user. Blazor WebAssembly downloads the .NET runtime and app to the browser and runs there: no persistent connection, works offline and offloads server CPU, but a larger first download and anything sensitive must be behind an API. .NET 8 unified these with render modes per component or page: static server-side rendering, interactive Server, interactive WebAssembly, or Auto (starts on Server, then switches to WebAssembly). Example: a mostly static marketing and docs site uses static SSR with a few interactive components, while an internal admin tool uses interactive Server for quick development. Choose based on latency, scale, offline needs and team skills.
+Blazor lets you write interactive web UI in C# with Razor components. Blazor Server runs components on the server and sends UI diffs to the browser over a SignalR connection: fast startup, small download and direct access to server resources, but every interaction has network latency, the server holds per-user circuit state in memory, and a dropped connection interrupts the user. Blazor WebAssembly downloads the .NET runtime and app to the browser and runs there: no persistent connection, can support offline use with appropriate caching and offloads server CPU, but a larger first download and anything sensitive must be behind an API. .NET 8 unified these with render modes per component or page: static server-side rendering, interactive Server, interactive WebAssembly, or Auto (can start on Server and use WebAssembly on a later visit). Example: a mostly static marketing and docs site uses static SSR with a few interactive components, while an internal admin tool uses interactive Server for quick development. Choose based on latency, scale, offline needs and team skills.
+
+**Official documentation**
+
+- [Blazor](https://learn.microsoft.com/en-us/aspnet/core/blazor/)
 
 **Keywords:** `Blazor, WebAssembly, Server, SignalR circuit, render modes, static SSR, Auto, Razor components`
 
@@ -2402,6 +2708,10 @@ How do Angular change detection, OnPush and signals improve performance?
 
 By default Angular (with Zone.js) checks every component in the tree after any async event such as a click, timer or HTTP response, which is simple but wasteful in large screens. `ChangeDetectionStrategy.OnPush` limits a component's checks to when an input reference changes, an event fires in that component or its children, an `async` pipe emits, or `markForCheck` is called. This works best with immutable data and observables, since mutating an object in place will not trigger an update. Signals add fine-grained reactivity: a template reads a signal, Angular tracks that dependency, and only the affected views refresh; `computed` derives values and `effect` runs side effects, and signals are enabling zoneless change detection. Also use `trackBy` (or `track` in the new control flow) in `@for`, lazy-load routes, and defer heavy blocks with `@defer`. Example: a table of 5,000 rows that re-rendered on every keystroke stops doing so with OnPush, immutable row updates and a tracking function.
 
+**Official documentation**
+
+- [Signals](https://angular.dev/guide/signals)
+
 **Keywords:** `Angular, change detection, OnPush, signals, computed, zoneless, trackBy, @defer`
 
 **Follow-ups:**
@@ -2424,6 +2734,10 @@ What are Core Web Vitals and how do you improve them for a single-page applicati
 **Answer**
 
 Core Web Vitals are Google's user-centered performance metrics: Largest Contentful Paint (LCP, loading, target under 2.5 s), Interaction to Next Paint (INP, responsiveness, target under 200 ms) and Cumulative Layout Shift (CLS, visual stability, target under 0.1). Improve LCP by shrinking and caching the critical bundle, compressing assets with Brotli, serving through a CDN, preloading the hero image, using modern image formats with correct dimensions, and server-side rendering or prerendering the first view. Improve INP by splitting long tasks, avoiding heavy synchronous work on the main thread, debouncing handlers and moving computation to web workers. Improve CLS by reserving space for images, ads and async content with explicit width and height, and avoiding late font swaps. Measure with Lighthouse in lab conditions and real-user monitoring in the field, because field data is what counts. Example: lazy-loading the charting library cut the initial bundle by 300 KB and moved LCP from 4 s to 2 s.
+
+**Official documentation**
+
+- [Web Vitals](https://web.dev/articles/vitals)
 
 **Keywords:** `Core Web Vitals, LCP, INP, CLS, lazy loading, CDN, bundle size, Lighthouse, RUM`
 
@@ -2466,6 +2780,12 @@ sidecars may justify AKS. A team of four running three APIs would
 usually be better served by App Service or Container Apps than by
 operating Kubernetes.
 
+**Official documentation**
+
+- [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:** `app, service, vs, azure, functions, vs, aks`
 
 **Follow-ups:**
@@ -2498,6 +2818,10 @@ system-assigned managed identity that is a database user in Azure SQL,
 with Key Vault access through an RBAC role. Connection strings committed
 to repositories are a common cause of breaches; with managed identity
 there is no password to leak or rotate.
+
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:** `explain, managed, identity.`
 
@@ -2536,6 +2860,10 @@ Analytics, geo-redundant backups and a rehearsed failover runbook.
 Regulated workloads such as HIPAA or SOC 2 usually require exactly this
 isolation and auditing.
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:**
 `design, a, secure, azure, architecture, for, a, .net, api.`
 
@@ -2568,6 +2896,11 @@ example: an insurer uses Service Bus for ClaimSubmitted workflows
 needing retries and DLQ, Event Grid to trigger a virus scan when a
 document lands in Blob Storage, and Event Hubs to ingest telematics from
 a million vehicles for analytics.
+
+**Official documentation**
+
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:**
 `compare, azure, service, bus,, event, grid,, event, hubs, and`
@@ -2604,6 +2937,10 @@ region, ran a half-yearly failover drill and discovered during the first
 drill that a hard-coded connection string pointed at the primary server
 instead of the failover group listener.
 
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
 **Keywords:**
 `how, do, you, design, high, availability, and, disaster, recovery`
 
@@ -2637,6 +2974,11 @@ waits up to 7 days for a manager's approval and then provisions licenses
 was written as a Durable orchestration instead of polling a database,
 and the team chose Premium because the API-triggered functions could not
 tolerate cold-start latency.
+
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:**
 `how, do, azure, functions, hosting, plans, differ,, and, when, would`
@@ -2679,6 +3021,10 @@ Identity to IAM roles. Service Bus sessions and scheduled messages have
 no exact SQS equivalent and required redesign, which shows the mappings
 are only approximate.
 
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+
 **Keywords:** `map, common, azure, services, to, aws.`
 
 **Follow-ups:**
@@ -2711,6 +3057,10 @@ analytics on one provider and the application on another. Running the
 same stateful system active-active across two clouds adds egress
 charges, duplicate tooling and skills; it is usually justified only by
 regulation, an acquisition or a strategic resilience requirement.
+
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
 
 **Keywords:** `what, are, the, major, challenges, of, multi-cloud`
 
@@ -2746,6 +3096,10 @@ managed SQL, autoscaling and CI/CD is cloud-native. Netflix's move to
 AWS, which involved re-architecting for the cloud rather than just
 rehosting, is the well-known example.
 
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+
 **Keywords:** `what, does, cloud-native, mean`
 
 **Follow-ups:**
@@ -2768,6 +3122,10 @@ How do IAM roles and policies work in AWS compared with Azure managed identities
 **Answer**
 
 In AWS, IAM identities (users, groups, roles) get permissions from JSON policies that allow or deny actions on resources, with an explicit deny always winning and everything denied by default. Workloads should not use long-lived access keys; they assume an IAM role and receive short-lived credentials, such as an EC2 instance profile, an ECS task role, an EKS IAM role for service accounts (IRSA or Pod Identity) or a Lambda execution role. The closest Azure equivalents are managed identities plus Azure RBAC role assignments, with Entra ID as the identity provider. Differences: AWS policies attach to identities or resources (bucket and queue policies) and use conditions heavily, and cross-account access uses role assumption through STS. Example: a .NET API on ECS reads one S3 bucket and one SQS queue using a task role scoped to exactly those ARNs, with no keys in configuration. Apply least privilege and review with IAM Access Analyzer.
+
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
 
 **Keywords:** `IAM, role, policy, STS, assume role, least privilege, IRSA, managed identity`
 
@@ -2792,6 +3150,12 @@ Which AWS messaging and storage services map to Azure Service Bus, Storage Queue
 
 SQS is the queue service (standard queues are at-least-once with best-effort ordering; FIFO queues give ordering and deduplication), closest to Service Bus queues or Storage Queues. SNS is pub/sub fan-out, similar to Service Bus topics; the common SNS-to-SQS fan-out gives each consumer its own queue. EventBridge is the event bus with rule-based routing and SaaS integrations, comparable to Event Grid. Kinesis Data Streams (and Amazon MSK for Kafka) compare to Event Hubs. S3 is object storage, equivalent to Blob Storage, with storage classes, lifecycle rules, versioning and pre-signed URLs similar to SAS tokens. Example: an order service publishes `OrderPlaced` to SNS, which fans out to separate SQS queues for billing, inventory and email, each with its own dead-letter queue. Mapping the concepts is useful, but check semantic differences such as delivery guarantees, ordering and maximum message size.
 
+**Official documentation**
+
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
+- [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+
 **Keywords:** `SQS, SNS, EventBridge, Kinesis, S3, fan-out, dead-letter queue, pre-signed URL`
 
 **Follow-ups:**
@@ -2815,6 +3179,10 @@ What are AWS Lambda cold starts, limits and best practices for .NET?
 
 A cold start is the extra latency when Lambda creates a new execution environment, downloads your code, starts the runtime and runs initialization before the first request. .NET cold starts are noticeable because of JIT and assembly loading. Mitigations: Native AOT or ReadyToRun compilation, smaller packages, trimming, doing expensive setup in static initializers (reused across warm invocations), provisioned concurrency for latency-critical paths, and SnapStart where supported. Key limits include a 15 minute maximum duration, memory from 128 MB to 10 GB (CPU scales with memory), a payload cap of 6 MB synchronous, and account-level concurrency limits. Because the environment can be frozen between calls, do not rely on background threads or in-memory state for correctness. Example: an API Gateway to Lambda endpoint that shows 2 second first-call latency can be brought under 300 ms with Native AOT and more memory. Use Lambda for spiky or event-driven work; steady high traffic is often cheaper on containers.
 
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+
 **Keywords:** `Lambda, cold start, provisioned concurrency, Native AOT, SnapStart, concurrency, timeout`
 
 **Follow-ups:**
@@ -2837,6 +3205,10 @@ How do RDS, Aurora and DynamoDB differ, and how does a VPC keep them private?
 **Answer**
 
 RDS runs managed relational engines (SQL Server, PostgreSQL, MySQL) with backups, patching, Multi-AZ failover and read replicas. Aurora is AWS's cloud-native MySQL/PostgreSQL-compatible engine with shared distributed storage, fast failover, more read replicas and optional serverless scaling. DynamoDB is a serverless key-value and document store with single-digit-millisecond latency; you model data around access patterns, choose partition and sort keys carefully to avoid hot partitions, and use secondary indexes, but you give up ad hoc joins. A VPC is your private network: databases belong in private subnets with no public IP, security groups (stateful, per resource) allow only the application tier, network ACLs add stateless subnet rules, and VPC endpoints let services reach S3 or DynamoDB without internet exposure. Example: ECS tasks in private subnets connect to Aurora through a security group that allows port 5432 only from the task's security group.
+
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
 
 **Keywords:** `RDS, Aurora, DynamoDB, VPC, security group, private subnet, Multi-AZ, hot partition`
 
@@ -2876,6 +3248,11 @@ image, and then copies the output into the aspnet runtime or chiseled
 image and runs as a non-root user. The final image is a fraction of the
 SDK image's size and has far fewer packages for a scanner to flag.
 
+**Official documentation**
+
+- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+
 **Keywords:** `explain, a, production, dockerfile, for, .net.`
 
 **Follow-ups:**
@@ -2907,6 +3284,10 @@ production. If a container running it is killed, a new container starts
 from the same image, so anything the app wrote inside it, such as
 uploaded files or a SQLite database, is lost unless a volume or storage
 account is used.
+
+**Official documentation**
+
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
 
 **Keywords:** `image, versus, container`
 
@@ -2943,6 +3324,10 @@ production image locally with the production environment file reproduced
 it in minutes. Another common culprit is a container memory limit
 causing OOMKilled while the laptop had plenty of RAM.
 
+**Official documentation**
+
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+
 **Keywords:**
 `container, works, locally, but, fails, in, production., how, do, you`
 
@@ -2967,6 +3352,10 @@ How do multi-stage builds, layer caching and .dockerignore speed up and shrink .
 
 A multi-stage Dockerfile builds in a heavy SDK image and copies only the published output into a small ASP.NET runtime image, so compilers and source code never ship. Each instruction creates a cached layer, and a layer is rebuilt only if it or any earlier layer changed. Copy the `.csproj` files and run `dotnet restore` first, then copy the source and publish, so NuGet restore stays cached until dependencies change. A `.dockerignore` excluding `bin`, `obj`, `.git` and `node_modules` shrinks the build context and stops stale artifacts from busting the cache. Example: this typically cuts an image from over 700 MB to roughly 100-200 MB and a no-change rebuild from minutes to seconds. In CI, use BuildKit cache mounts or a registry cache so clean agents also benefit.
 
+**Official documentation**
+
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+
 **Keywords:** `multi-stage, layer cache, dockerignore, restore, sdk image, runtime image, BuildKit`
 
 **Follow-ups:**
@@ -2989,6 +3378,10 @@ How do Docker volumes, networks and Compose work together for a local .NET stack
 **Answer**
 
 Containers have an ephemeral writable layer, so data that must survive restarts goes in a named volume (managed by Docker) or a bind mount (a host path, handy for source during development). Containers on the same user-defined network resolve each other by service name through Docker's built-in DNS, so the API connects to `Host=db` rather than an IP, and only ports you publish with `ports:` are reachable from the host. Docker Compose declares the whole stack (API, SQL Server or PostgreSQL, Redis, a message broker) in one YAML file with environment variables, health checks and `depends_on` with `condition: service_healthy` so the API waits for the database to be ready, not merely started. Example: a SQL Server data volume lets you recreate the container without losing the dev database. Compose is for local and small deployments; production orchestration uses Kubernetes or a managed service.
+
+**Official documentation**
+
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
 
 **Keywords:** `volume, bind mount, network, compose, depends_on, healthcheck, service name, DNS`
 
@@ -3013,6 +3406,10 @@ How do you harden a container image and runtime for security?
 
 Start with a minimal base: the official `aspnet` runtime image, a Chiseled (distroless-style) Ubuntu image or Alpine, which reduce the attack surface and vulnerability count. Run as a non-root user (Microsoft images provide a built-in `app` user; set `USER app` and listen on port 8080, not 80). Pin base images by version or digest, scan images in CI (Trivy, Defender for Cloud, Grype) and fail the build on critical findings, and rebuild regularly to pick up patches. Keep secrets out of image layers and build args; inject them at runtime from Key Vault, Kubernetes secrets or environment. At runtime drop capabilities, use a read-only root filesystem with a writable temp volume, and set resource limits. Sign images and verify them at admission. Example: a compromised app running as root in a writable container can install tools and persist, while a non-root read-only container makes that much harder.
 
+**Official documentation**
+
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+
 **Keywords:** `non-root, chiseled, distroless, image scanning, Trivy, read-only filesystem, secrets, digest`
 
 **Follow-ups:**
@@ -3035,6 +3432,10 @@ How should a .NET container handle health checks and graceful shutdown?
 **Answer**
 
 Expose separate endpoints: a liveness check that only proves the process is not stuck, and a readiness check that verifies critical dependencies, using ASP.NET Core `MapHealthChecks` with tags. Orchestrators stop a container by sending SIGTERM and, after a grace period, SIGKILL. The generic host handles SIGTERM, stops accepting new requests, waits for in-flight requests and `BackgroundService.StopAsync`, and then exits; make sure `HostOptions.ShutdownTimeout` fits inside the orchestrator's grace period. Use the exec form of ENTRYPOINT (`["dotnet","App.dll"]`) so the .NET process is PID 1 and receives the signal; the shell form wraps it in `sh`, which does not forward signals. Example: on a rolling deploy, a request that takes 20 seconds is cut off when the default 30 second grace period is exceeded, producing 502 errors. Also fail readiness first so the load balancer drains traffic before shutdown.
+
+**Official documentation**
+
+- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
 
 **Keywords:** `SIGTERM, graceful shutdown, health checks, readiness, liveness, PID 1, ShutdownTimeout, exec form`
 
@@ -3073,6 +3474,10 @@ ClusterIP Service that load-balances across those Pods. During a rolling
 update Kubernetes starts new Pods and removes old ones, yet clients
 never see Pod IPs, only the stable Service.
 
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
+
 **Keywords:** `explain, pod,, deployment, and, service.`
 
 **Follow-ups:**
@@ -3105,6 +3510,10 @@ outage every Pod failed liveness and restarted in a loop, turning a
 brief blip into a full outage. After the fix, liveness only checked that
 the process was responsive and readiness checked dependencies, so Pods
 were removed from traffic rather than killed.
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:** `readiness, versus, liveness, probe`
 
@@ -3140,6 +3549,10 @@ nullable column, then the new code, then a backfill and a constraint
 later, so old Pods kept working during the rollout and a rollback stayed
 safe.
 
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
+
 **Keywords:** `how, would, you, deploy, a, .net, api, safely, to, aks`
 
 **Follow-ups:**
@@ -3172,6 +3585,10 @@ limit was repeatedly OOMKilled during peak because the working set
 reached 300 MB; the team profiled memory, raised the limit to 512 MB,
 set the request near typical use and replaced a 200m CPU limit that was
 causing p99 spikes with a larger request and no CPU limit.
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:**
 `explain, resource, requests, and, limits,, oomkilled, and, cpu`
@@ -3206,6 +3623,10 @@ exit code 139 and no logs; kubectl describe showed an OOMKilled event,
 and another team's ImagePullBackOff was a pipeline pushing tag 1.4.2
 while the manifest referenced 1.4.20, which no registry search would
 have found without comparing the exact tag.
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:**
 `a, pod, is, in, crashloopbackoff, or, imagepullbackoff., how, do`
@@ -3247,6 +3668,10 @@ ACR and deploys to staging, runs smoke tests and then waits for approval
 before production. Because the same image is promoted, what was tested
 in staging is what runs in production.
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `describe, a, production, ci/cd, pipeline.`
 
 **Follow-ups:**
@@ -3281,6 +3706,10 @@ Capital's loss of about USD 440 million in 45 minutes in 2012, after a
 deployment reached only some servers, is the cautionary tale for risky,
 non-gradual releases.
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `blue/green, versus, canary`
 
 **Follow-ups:**
@@ -3312,6 +3741,10 @@ test environment (VNet, App Service, SQL, Key Vault) from a pipeline and
 see exactly what a pull request will change. Without IaC, a portal quick
 fix to a production network rule typically creates drift that surfaces
 as an outage during the next disaster-recovery drill.
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:** `what, is, infrastructure, as, code`
 
@@ -3346,6 +3779,10 @@ moving to trunk-based with LaunchDarkly or Azure App Configuration flags
 let them ship daily, enable a new checkout for 5 percent of users and
 turn it off in seconds when error rates rose.
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:**
 `what, is, trunk-based, development,, and, how, do, feature, flags`
 
@@ -3379,6 +3816,10 @@ thousands of applications; a team that kept an SBOM could list affected
 services within hours, while others searched repositories manually for
 days.
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:**
 `how, do, you, secure, the, software, supply, chain, and, ci/cd`
 
@@ -3403,6 +3844,10 @@ How does Terraform manage state, and how do you avoid drift and state corruption
 
 Terraform compares the desired configuration with a state file that records the real resources it created, then plans and applies the difference. State often contains secrets, so store it remotely and encrypted (Azure Storage, S3 with DynamoDB locking or Terraform Cloud), enable state locking so two applies cannot run at once, and restrict access. Drift occurs when resources are changed outside Terraform (a portal click); detect it with scheduled `terraform plan` runs, decide whether to import the change or revert it, and block manual changes with policy and least-privilege access. Split state by environment and ownership (network, platform, application) to limit blast radius and speed up plans. Run `plan` in pull requests and `apply` only from the pipeline after approval. Example: a developer manually widening an NSG rule is caught by the nightly plan, which shows a diff that is reviewed and reverted.
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `Terraform, state, remote state, locking, drift, plan, apply, import, modules`
 
 **Follow-ups:**
@@ -3426,6 +3871,10 @@ How do Bicep, ARM templates and Terraform compare for Azure infrastructure?
 
 ARM templates are Azure's native JSON deployment format; Bicep is a cleaner domain-specific language that compiles to ARM, with modules, type checking and no separate state file because Azure Resource Manager tracks deployments. Terraform is cloud-agnostic HCL with a plan/apply workflow and its own state, with a large provider ecosystem covering Azure, AWS, Kubernetes, Cloudflare and SaaS. Choose Bicep for an Azure-only estate that wants first-day support for new resource types and no state management; choose Terraform for multi-cloud, a wider ecosystem or when the team already knows it. Either way, keep infrastructure in source control, review changes in pull requests, deploy through a pipeline with what-if or plan output, and parameterize per environment. Example: a team standardizes on Bicep modules for App Service, SQL and Key Vault and deploys them with `az deployment group what-if` before approval.
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `Bicep, ARM, Terraform, IaC, what-if, modules, state, multi-cloud`
 
 **Follow-ups:**
@@ -3448,6 +3897,11 @@ What are Helm charts and GitOps, and how do Argo CD or Flux change deployments?
 **Answer**
 
 Helm packages Kubernetes manifests as a chart with templates and a `values.yaml`, so one chart can be deployed to dev, test and production with different values, versioned, rolled back and shared. GitOps takes the idea further: Git is the single source of truth for the desired cluster state, and an in-cluster controller (Argo CD or Flux) continuously reconciles the cluster to match it. Deployments become pull requests that change the manifest or image tag, giving review, audit history, easy rollback by reverting a commit, and drift correction if someone edits the cluster by hand. The CI pipeline builds and pushes the image and updates the tag in the config repo; it no longer needs cluster credentials, which improves security. Example: promoting a release from staging to production is a merged pull request on the environment folder, and Argo CD shows the sync status and diff. Keep secrets out of Git with sealed secrets or an external secrets operator.
+
+**Official documentation**
+
+- [Helm](https://helm.sh/docs/)
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:** `Helm, GitOps, Argo CD, Flux, reconciliation, values.yaml, rollback, drift`
 
@@ -3488,6 +3942,10 @@ the case belonged to the caller's tenant had an authorization bug, which
 falls under Broken Access Control, the top item in the OWASP Top 10
 (2021).
 
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
 **Keywords:** `authentication, versus, authorization`
 
 **Follow-ups:**
@@ -3522,6 +3980,10 @@ Credentials with a certificate and no user. Signing in with Google is
 OpenID Connect, whereas letting a third-party app read your Drive files
 is OAuth2 scopes.
 
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
 **Keywords:** `oauth2, versus, openid, connect`
 
 **Follow-ups:**
@@ -3553,6 +4015,10 @@ API, and the API must reject an ID token meant for the client. A mobile
 banking app stores its refresh token in the operating system's secure
 store and rotates it; if a refresh token is stolen the attacker can keep
 minting access tokens, which is why rotation and revocation matter.
+
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
 **Keywords:** `access, token, versus, refresh, token, versus, id, token`
 
@@ -3586,6 +4052,10 @@ roles Admin and Caseworker discovered that a Caseworker could open any
 case by changing the ID in the URL (an IDOR); adding a resource-based
 handler that checked the caller's office and assignment closed it, and a
 policy tied to a cases.approve scope controlled the approval endpoint.
+
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
 **Keywords:**
 `how, do, you, design, authorization, in, asp.net, core:, roles,`
@@ -3622,6 +4092,10 @@ audience and issuer checks and cutting the access-token lifetime to 10
 minutes fixed it, and a disabled employee's tokens were blocked by a
 short-lived cache of revoked sessions.
 
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
 **Keywords:**
 `what, are, common, jwt, validation, mistakes, and, how, do, you`
 
@@ -3657,6 +4131,10 @@ results to another; after adding a tenant prefix to every key, SQL
 row-level security as a second safety net and an automated cross-tenant
 test in CI, the leak class was closed.
 
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
 **Keywords:**
 `how, do, you, design, authentication, and, tenant, isolation, in, a`
 
@@ -3681,6 +4159,10 @@ How do you use an identity provider such as Microsoft Entra ID, Keycloak or Duen
 
 Do not build your own login and token issuing for anything beyond a demo; delegate to an identity provider (IdP) that implements OpenID Connect and OAuth2. The web app registers as a client and signs users in with the authorization code flow plus PKCE, and the API is registered as a resource or audience and validates bearer tokens through `AddJwtBearer` or `Microsoft.Identity.Web`, checking issuer, audience, signature (via the IdP's JWKS metadata endpoint), lifetime and scopes or roles. Entra ID is the managed choice in Microsoft shops (app registrations, app roles, groups, conditional access, B2B and B2C-style external identities). Keycloak is open source and self-hosted, and Duende IdentityServer is a commercial, highly customizable framework you host yourself. Example: an Angular SPA signs in against Entra ID, calls the API with an access token carrying the `orders.read` scope, and the API enforces it with an authorization policy. Map IdP claims and roles into your own policies and keep authorization data close to the application.
 
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
 **Keywords:** `Entra ID, Keycloak, Duende, OpenID Connect, PKCE, JwtBearer, app registration, scopes, JWKS`
 
 **Follow-ups:**
@@ -3704,6 +4186,10 @@ How do machine-to-machine and downstream calls authenticate: client credentials,
 
 When a service calls another service without a user, it uses the OAuth2 client credentials flow: it authenticates with a secret, certificate or federated credential and receives an app-only token with application permissions. Certificates or workload identity federation are better than long-lived secrets. When an API must call another API as the signed-in user, it uses the on-behalf-of (OBO) flow: it exchanges the incoming user token for a new token for the downstream audience, keeping the user's identity and consent. In Azure, a managed identity removes stored credentials entirely because the platform issues tokens for Azure resources such as Key Vault and SQL. Do not simply forward the user's original token to every downstream service, because it has the wrong audience and widens the blast radius. Example: a reporting API uses OBO to call the orders API as the user so row-level rules still apply, but uses client credentials for a nightly batch job.
 
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
 **Keywords:** `client credentials, on-behalf-of, managed identity, app-only token, federated credential, audience`
 
 **Follow-ups:**
@@ -3726,6 +4212,10 @@ How should passwords be stored, and how do MFA and passkeys fit in?
 **Answer**
 
 Never store passwords or encrypt them reversibly; store a salted hash from a slow, purpose-built algorithm. ASP.NET Core Identity uses PBKDF2 with a high iteration count by default; Argon2id and bcrypt are good alternatives. A unique random salt per password defeats rainbow tables, and the slow work factor makes brute force expensive; plan for rehashing at login when you raise the cost. Add defenses around the hash: rate limiting and lockout or back-off, breached-password checks, and generic error messages that do not reveal whether the user exists. Multi-factor authentication (TOTP apps, push or hardware keys) blocks most credential-stuffing attacks. Passkeys (WebAuthn/FIDO2) replace passwords with a device-bound public-key credential that cannot be phished, because the browser only signs challenges for the registered origin. Example: after a leaked-password list appears, accounts with MFA stay safe while password-only accounts are taken over.
+
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
 **Keywords:** `password hashing, PBKDF2, Argon2, bcrypt, salt, MFA, TOTP, passkeys, WebAuthn, lockout`
 
@@ -3768,6 +4258,11 @@ anti-forgery tokens or SameSite let an attacker's page post a transfer
 (CSRF), while a comment box that rendered unencoded HTML let scripts
 steal sessions, as in the 2005 Samy worm on MySpace.
 
+**Official documentation**
+
+- [Cross-origin requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `explain, cors,, csrf, and, xss.`
 
 **Follow-ups:**
@@ -3800,6 +4295,10 @@ SQL injection. In .NET, FromSqlInterpolated parameterizes values while
 FromSqlRaw with a concatenated search term does not, and a legacy ORDER
 BY built from a sortColumn parameter needs an allowlist because column
 names cannot be parameters.
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
 **Keywords:** `how, do, you, prevent, sql, injection`
 
@@ -3836,6 +4335,10 @@ webhook-test feature in a SaaS app is a typical entry point; defenses
 include resolving DNS and blocking private ranges and metadata addresses
 such as 169.254.169.254, and using IMDSv2 on AWS.
 
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
 **Keywords:** `what, is, ssrf`
 
 **Follow-ups:**
@@ -3868,6 +4371,10 @@ invoice by incrementing the number, and a profile-update endpoint bound
 the User entity directly so a client added role equals admin to the
 JSON; both fixes were an ownership check and an UpdateProfileRequest
 DTO. Both fall under OWASP's top category, Broken Access Control.
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
 **Keywords:**
 `what, are, idor, and, mass, assignment,, and, how, do, you`
@@ -3908,6 +4415,10 @@ distributed trace shows 4.8 seconds spent in the tax-service call, and
 the logs for that trace ID show a SQL timeout in that service. No single
 signal would have located the cause.
 
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
+
 **Keywords:** `logs, versus, metrics, versus, traces`
 
 **Follow-ups:**
@@ -3940,6 +4451,10 @@ trace showed time in a new N+1 EF query and waits for connection-pool
 slots, correlated with a deployment annotation on the dashboard;
 rollback restored latency and the fix added a projection and a
 regression test. Average latency would have hidden the tail.
+
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
 
 **Keywords:**
 `api, latency, suddenly, increased., how, do, you, investigate`
@@ -3974,6 +4489,10 @@ that succeed in under 500 ms, an SLO of 99.9 percent over 30 days (about
 service credits. When a risky migration burned half the monthly budget
 in one day, the team paused feature releases, as Google's SRE practice
 recommends.
+
+**Official documentation**
+
+- [Service level objectives](https://sre.google/sre-book/service-level-objectives/)
 
 **Keywords:** `what, are, sli,, slo,, sla, and, error, budget`
 
@@ -4010,6 +4529,10 @@ delay that had previously looked like an API problem; a log line that
 accidentally printed a full request body with card data was removed
 after a log review.
 
+**Official documentation**
+
+- [Distributed tracing](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing)
+
 **Keywords:**
 `how, do, you, implement, structured, logging, and, distributed`
 
@@ -4041,6 +4564,10 @@ percent and learned to ignore pages; replacing them with two alerts, one
 for 5xx rate burning the monthly error budget quickly and one for p99
 latency above target for 10 minutes, cut pages sharply and made the
 remaining ones actionable.
+
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
 
 **Keywords:**
 `how, do, you, design, alerting, that, avoids, alert, fatigue`
@@ -4082,6 +4609,10 @@ Playwright tests cover register, pay and receive receipt. Teams that
 rely mostly on slow browser tests (the ice-cream-cone anti-pattern) end
 up with flaky, slow pipelines.
 
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
 **Keywords:** `unit, versus, integration, versus, end-to-end, testing`
 
 **Follow-ups:**
@@ -4113,6 +4644,10 @@ authentication handler, uses Testcontainers for SQL Server, calls POST
 /orders and asserts a 201 and the row in the database. Tests like this
 routinely catch problems mocks cannot, such as a missing enum-to-string
 JSON converter or a wrong EF column mapping.
+
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:**
 `how, do, you, implement, asp.net, core, integration, tests`
@@ -4148,6 +4683,10 @@ asserts the returned price rather than checking that a private method
 was called. Tests that asserted exact call counts on mocks broke on
 every refactor and were eventually deleted.
 
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
 **Keywords:** `what, makes, a, good, unit, test`
 
 **Follow-ups:**
@@ -4179,6 +4718,10 @@ from customerId to accountId and broke the invoicing service in
 production because no one tested the pair; after adopting Pact, the
 provider build failed on the same rename, and the team replaced a slow,
 flaky 90-minute end-to-end suite for these interactions.
+
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:**
 `what, is, contract, testing, and, when, is, it, better, than`
@@ -4213,6 +4756,10 @@ connection-pool exhaustion at about 60 percent of the target and a cache
 stampede on the home page, and fixed both; a soak test over 8 hours also
 exposed a slow memory leak that short tests had missed.
 
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
 **Keywords:**
 `how, do, you, do, load, and, performance, testing, for, a`
 
@@ -4236,6 +4783,10 @@ What is the difference between mocks, stubs, fakes and spies, and when is mockin
 **Answer**
 
 A stub returns canned answers, a fake is a working lightweight implementation (an in-memory repository), a mock is pre-programmed with expectations about the calls it should receive and fails if they do not happen, and a spy records calls for later assertion. Use these to isolate a unit from slow or non-deterministic dependencies such as the clock, network, message broker and email sender. Mocking is harmful when tests assert the implementation instead of the behavior: heavy `Verify(x => x.Save(...))` checks break on every refactor while the behavior is unchanged, and mocking the database hides query and mapping bugs that only a real provider catches. Prefer state-based assertions, fakes for simple collaborators, and integration tests with real infrastructure (Testcontainers) for data access. Do not mock types you do not own, such as `DbContext`; wrap them or use a real provider. Example: testing a checkout service with a fake payment gateway and fake clock is more stable than twelve chained mock setups.
+
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:** `mock, stub, fake, spy, Moq, NSubstitute, Testcontainers, behavior verification, test double`
 
@@ -4278,6 +4829,10 @@ INotificationSender and IClaimRepository let the rules be unit-tested
 with fakes and let the team swap SendGrid for Azure Communication
 Services without touching them.
 
+**Official documentation**
+
+- [Design principles](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles)
+
 **Keywords:** `explain, solid, in, practical, terms.`
 
 **Follow-ups:**
@@ -4312,6 +4867,10 @@ decorators, which libraries like Scrutor make easy in .NET DI. Adapter:
 putting a legacy SOAP credit-check service behind a modern ICreditCheck
 interface.
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `explain, factory,, strategy,, decorator, and, adapter.`
 
 **Follow-ups:**
@@ -4344,6 +4903,10 @@ know nothing about EF Core or HTTP, while Infrastructure implements it,
 so moving from SQL Server to PostgreSQL touched only Infrastructure.
 Over-applied to a simple CRUD admin tool, the same structure becomes
 five projects of pass-through classes, which is waste.
+
+**Official documentation**
+
+- [Application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
 **Keywords:** `explain, clean, architecture.`
 
@@ -4379,6 +4942,11 @@ and Include chains, spreading EF details through the services; replacing
 it with focused query classes and an aggregate-specific IOrderRepository
 reduced code and made tests clearer.
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:**
 `is, the, repository, and, unit, of, work, pattern, needed, on`
 
@@ -4413,6 +4981,10 @@ local disk broke when it scaled to three instances; moving sessions to
 Redis, uploads to Blob Storage and settings to environment variables
 made it horizontally scalable and let Kubernetes restart instances
 freely.
+
+**Official documentation**
+
+- [The Twelve-Factor App](https://12factor.net/)
 
 **Keywords:**
 `what, are, the, twelve-factor, app, principles, and, common`
@@ -4454,6 +5026,11 @@ no event sourcing is involved. Banks use event sourcing for ledgers
 where an auditable history matters, but that is a separate decision from
 CQRS.
 
+**Official documentation**
+
+- [CQRS pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
 **Keywords:** `what, is, cqrs`
 
 **Follow-ups:**
@@ -4485,6 +5062,11 @@ then a hotel, then charges the card; if the hotel step fails it cancels
 the flight reservation and releases the payment hold as compensations.
 In MassTransit this is a state-machine saga with its state persisted in
 SQL, and the airline's cancel call itself needs retries and idempotency.
+
+**Official documentation**
+
+- [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
 **Keywords:** `explain, saga.`
 
@@ -4519,6 +5101,10 @@ a priced line item in Billing. Forcing one shared Product class across
 all three created coupling where every change needed every team; each
 context owning its own model and exchanging events or APIs removed that.
 
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
 **Keywords:** `what, is, a, bounded, context`
 
 **Follow-ups:**
@@ -4551,6 +5137,11 @@ reconstruct any balance at any moment, while a product catalog used
 plain CRUD because nobody needs its history; a team that event-sourced
 everything spent months managing schema changes for events that already
 existed in production.
+
+**Official documentation**
+
+- [Event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
 **Keywords:**
 `what, is, event, sourcing, and, what, are, its, trade-offs`
@@ -4585,6 +5176,10 @@ a maximum total, while the Customer is referenced by CustomerId;
 OrderPlaced is a domain event that updates loyalty points in-process and
 is translated into a versioned OrderPlacedIntegrationEvent for Shipping,
 so internal refactoring does not break other teams.
+
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
 **Keywords:**
 `how, do, you, design, aggregates,, and, what, is, the, difference`
@@ -4629,6 +5224,10 @@ Stack Overflow, by contrast, has publicly described serving huge traffic
 from a small number of well-tuned servers, showing that efficiency
 matters before scale-out.
 
+**Official documentation**
+
+- [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
+
 **Keywords:** `design, a, .net, api, capable, of, very, high, traffic.`
 
 **Follow-ups:**
@@ -4661,6 +5260,10 @@ the single SQL primary becomes the bottleneck, so the team adds read
 replicas and caching and later partitions the heaviest tables by tenant.
 Moving to a larger Azure SQL tier is the quick vertical fix for a
 stateful database, but it has a ceiling.
+
+**Official documentation**
+
+- [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
 
 **Keywords:** `horizontal, versus, vertical, scaling`
 
@@ -4696,6 +5299,10 @@ consistent data took about a day. A bank's ledger chooses consistency
 and rejects writes during a partition, while a social feed chooses
 availability and shows slightly stale data.
 
+**Official documentation**
+
+- [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
+
 **Keywords:** `explain, cap, theorem, correctly.`
 
 **Follow-ups:**
@@ -4728,6 +5335,10 @@ and rate limiting. Real-world example: Bitly-style services use a 301 or
 so the redirect path stays within milliseconds; a hot link that goes
 viral is served from the cache and CDN rather than the database.
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `design, a, url, shortener.`
 
 **Follow-ups:**
@@ -4758,6 +5369,10 @@ order-shipped message goes to a topic, the email worker uses SendGrid
 with a fallback provider, SMS is throttled per country, push uses FCM
 and APNs, and marketing emails go through a separate lower-priority
 queue so a campaign to 5 million users cannot delay one-time passwords.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:**
 `design, a, notification, system, for, email,, sms, and, push.`
@@ -4792,6 +5407,10 @@ a design that lets every request hit a single inventory row creates lock
 contention, while pre-allocated stock buckets or a Redis counter
 combined with a durable reservation record scale better.
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `design, a, flash-sale, or, ticket-booking, system.`
 
 **Follow-ups:**
@@ -4823,6 +5442,10 @@ requests each is 40 million requests per day, about 460 per second on
 average and perhaps 2,000 at peak; with 10 KB responses that is about 20
 MB per second outbound, which suggests a handful of API instances and a
 database or cache design that can serve the read share.
+
+**Official documentation**
+
+- [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
 
 **Keywords:**
 `how, would, you, do, a, back-of-the-envelope, capacity, estimate`
@@ -4865,6 +5488,10 @@ and a trimmed DTO delivered the main gain, and BenchmarkDotNet was used
 only for the final hot path; micro-optimizing the C# first would have
 changed nothing.
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:**
 `how, do, you, systematically, optimize, a, slow, .net, application`
 
@@ -4899,6 +5526,10 @@ requests queued and latency rose to many seconds with CPU near idle.
 dotnet-counters showed a growing ThreadPool queue length, and making the
 call async end to end fixed it.
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:** `what, is, thread-pool, starvation`
 
 **Follow-ups:**
@@ -4931,6 +5562,10 @@ data many times. Using a static or source-generated Regex, caching
 rendered templates and moving heavy jobs to a queue-fed worker pool
 improved throughput, and scale-out was then driven by KEDA on queue
 length rather than guesswork.
+
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:** `how, do, you, optimize, a, cpu-heavy, api`
 
@@ -4965,6 +5600,10 @@ growing strings held by a static Dictionary used as a cache with no
 expiry, and replacing it with a size-limited MemoryCache with expiration
 flattened the graph.
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:**
 `how, do, you, diagnose, a, memory, leak, or, high, memory`
 
@@ -4997,6 +5636,11 @@ of lines per minute spent 30 percent of CPU in GC because every line was
 split into new strings; parsing with ReadOnlySpan of char and renting
 buffers from ArrayPool cut allocations dramatically and removed the
 latency spikes caused by gen-2 collections.
+
+**Official documentation**
+
+- [Garbage collection](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals)
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:**
 `how, do, you, reduce, allocations, and, gc, pressure, in, hot`
@@ -5038,6 +5682,12 @@ Builders' Library explains why jitter prevents synchronized retry
 storms, and Microsoft.Extensions.Http.Resilience (built on Polly)
 provides these policies in .NET.
 
+**Official documentation**
+
+- [Circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
+- [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
+
 **Keywords:** `explain, timeout,, retry, and, circuit, breaker.`
 
 **Follow-ups:**
@@ -5071,6 +5721,10 @@ responses or a waiting-room page for the excess, and autoscaled
 consumers, the system degraded predictably. In-process, a bounded
 System.Threading.Channels channel applies the same idea.
 
+**Official documentation**
+
+- [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
+
 **Keywords:** `what, is, backpressure`
 
 **Follow-ups:**
@@ -5103,6 +5757,10 @@ counters would allow five times the limit, so the counter lives in
 Redis, in API Management or in a gateway. GitHub and Stripe publish
 rate-limit headers, and a 429 with Retry-After helps well-behaved
 clients back off.
+
+**Official documentation**
+
+- [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
 **Keywords:**
 `how, would, you, implement, distributed, api, rate, limiting`
@@ -5138,6 +5796,10 @@ payments failed too. Separate typed clients with their own concurrency
 limits and timeouts kept payments working while recommendations degraded
 to a default list.
 
+**Official documentation**
+
+- [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
+
 **Keywords:** `what, is, the, bulkhead, pattern, and, how, do, you, use`
 
 **Follow-ups:**
@@ -5170,6 +5832,10 @@ production so services would be built to tolerate loss, and a bank that
 ran a game day by blocking its payment-gateway endpoint in staging
 discovered that the app retried indefinitely and filled its queue, a bug
 fixed before it could occur in production.
+
+**Official documentation**
+
+- [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
 **Keywords:**
 `how, do, you, plan, disaster, recovery, and, test, resilience, with`
@@ -5211,6 +5877,10 @@ with a durable consumer made the work retriable. A nightly cleanup of
 old temp files is fine as a timer-triggered Function or hosted service
 because it can simply run again.
 
+**Official documentation**
+
+- [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
+
 **Keywords:**
 `backgroundservice, versus, azure, function, versus, message, consumer`
 
@@ -5244,6 +5914,10 @@ invoice-generation jobs within terminationGracePeriodSeconds and does
 not complete the Service Bus message until the invoice is stored, so a
 killed Pod causes redelivery rather than lost work. In .NET,
 IHostApplicationLifetime and HostOptions.ShutdownTimeout govern this.
+
+**Official documentation**
+
+- [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
 **Keywords:** `how, do, you, implement, graceful, shutdown`
 
@@ -5279,6 +5953,11 @@ reports running long after clients left. In a worker, linking the
 stopping token with a timeout CancellationTokenSource gives each job a
 deadline.
 
+**Official documentation**
+
+- [Cancellation](https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads)
+- [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
+
 **Keywords:** `explain, cancellationtoken, propagation.`
 
 **Follow-ups:**
@@ -5312,6 +5991,11 @@ using a naive timer and invoiced customers three times; moving it to
 Hangfire with a SQL-backed distributed lock and an idempotency check on
 invoice period fixed it, and a dashboard alert now fires if the job does
 not complete by 3 a.m.
+
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+- [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
 **Keywords:**
 `how, do, you, run, scheduled, jobs, reliably, in, a, scaled-out`
@@ -5354,6 +6038,10 @@ stay in Web Forms, and a shared cookie or token bridge lets users move
 between old and new screens. Characterization tests capture existing
 behavior first, so the new module can be compared with the old one.
 
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
 **Keywords:**
 `how, would, you, modernize, a, large, web, forms, application`
 
@@ -5387,6 +6075,10 @@ moved one-to-one; the team exposed an ASP.NET Core API (or used CoreWCF,
 an open-source project Microsoft supports, for contract compatibility)
 and ran contract tests comparing old and new responses while clients
 migrated gradually.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:** `wcf, versus, asp.net, core, web, api, migration`
 
@@ -5423,6 +6115,10 @@ customer portal. The big-bang rewrite is the usual failure; Netscape's
 rewrite, described in Joel Spolsky's well-known essay, is the cautionary
 tale.
 
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
 **Keywords:** `rehost,, replatform,, refactor,, rewrite, or, retire`
 
 **Follow-ups:**
@@ -5455,6 +6151,10 @@ MVC 5 app on .NET Framework 4.8 moved shared domain libraries to
 multi-target net48 and net8.0, then migrated controllers area by area
 behind YARP, which allowed releases to continue and cut risk compared
 with a single cutover weekend.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:**
 `how, do, you, migrate, a, .net, framework, application, to, modern`
@@ -5492,6 +6192,10 @@ to the patched version, reviewed the generated binding redirects in
 web.config, ran the full regression suite in staging and found one
 assembly-load error that only appeared at runtime, before it reached
 production.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
 
 **Keywords:**
 `how, do, you, remediate, vulnerable, nuget, packages, in, a, legacy`
@@ -5533,6 +6237,10 @@ invoices in paginated reports. Validation compared totals for the same
 period between old and new and uncovered a time-zone difference in one
 calculation.
 
+**Official documentation**
+
+- [Power BI paginated reports](https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-reports-report-builder-power-bi)
+
 **Keywords:** `how, would, you, migrate, ssrs, reporting, to, power, bi`
 
 **Follow-ups:**
@@ -5565,6 +6273,10 @@ incremental extraction, loads into a staging table, validates, and then
 MERGEs into the warehouse in one transaction, so a rerun after a failure
 gives the same result; a reconciliation report compares row counts and
 totals with the source.
+
+**Official documentation**
+
+- [Integration Services](https://learn.microsoft.com/en-us/sql/integration-services/sql-server-integration-services)
 
 **Keywords:** `what, makes, an, etl, pipeline, reliable`
 
@@ -5599,6 +6311,10 @@ keeps SharePoint behind an IDocumentStore interface, handles throttling
 pitfall is hitting the 5,000-item list view threshold with unfiltered
 list queries.
 
+**Official documentation**
+
+- [SharePoint development](https://learn.microsoft.com/en-us/sharepoint/dev/)
+
 **Keywords:**
 `what, should, a, .net, developer, know, about, sharepoint, integration`
 
@@ -5623,6 +6339,10 @@ When would you choose SSRS paginated reports versus Power BI dashboards?
 
 SSRS (paginated reports) is pixel-perfect, print- and export-oriented reporting: invoices, statements, regulatory forms and operational lists with exact layout, page breaks, headers, subreports and PDF or Excel subscriptions by email. Power BI is interactive, exploratory analytics: dashboards, slicers, drill-through, a semantic model with DAX measures, and self-service for business users. Choose paginated reports when the document itself is the deliverable and must look identical every time, and Power BI when users explore trends and slice data. They can coexist: Power BI Report Server hosts both, and the Power BI service also offers paginated reports. Example: month-end customer statements are generated as PDFs with SSRS, while the finance team explores revenue by region in Power BI. In both cases, point reports at read-optimized views or replicas, not the live transactional tables.
 
+**Official documentation**
+
+- [Power BI paginated reports](https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-reports-report-builder-power-bi)
+
 **Keywords:** `SSRS, paginated report, Power BI, DAX, subscription, semantic model, dashboard`
 
 **Follow-ups:**
@@ -5645,6 +6365,10 @@ How do you design a reliable, incremental SSIS ETL package?
 **Answer**
 
 Design for restartability and idempotency. Extract only changes using a watermark column, rowversion, change tracking or CDC rather than reloading everything. Land data in staging tables, validate and transform there, then merge into targets in a transaction so a failed run does not leave partial data. Use lookup transforms for dimension keys, route bad rows to an error output table with the reason instead of failing the whole load, and log each run with row counts and start and end times in an audit table. Parameterize connections through project parameters and environments in the SSIS catalog, and run packages from SQL Agent or Azure Data Factory with alerts. Example: a nightly sales load reads rows with a `ModifiedAt` greater than the stored watermark, upserts them into the warehouse and advances the watermark only after commit. Test by re-running the same batch and confirming the result does not change.
+
+**Official documentation**
+
+- [Integration Services](https://learn.microsoft.com/en-us/sql/integration-services/sql-server-integration-services)
 
 **Keywords:** `SSIS, ETL, incremental load, watermark, CDC, staging, idempotent, error output`
 
@@ -5686,6 +6410,10 @@ patterns; teams add SAST and mandatory review. Samsung's 2023
 restriction on ChatGPT after employees pasted proprietary code shows the
 data-leak side that policies must cover.
 
+**Official documentation**
+
+- [Copilot best practices](https://docs.github.com/en/copilot/get-started/best-practices)
+
 **Keywords:**
 `how, should, a, senior, developer, use, ai, coding, assistants`
 
@@ -5721,6 +6449,11 @@ assistant retrieves policy documents chunked into Azure AI Search
 citations. Without trimming, an employee could receive confidential
 compensation documents in an answer.
 
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
 **Keywords:** `explain, rag.`
 
 **Follow-ups:**
@@ -5754,6 +6487,10 @@ read-only scopes are low risk, while a tool that can run SQL or trigger
 deployments needs approvals and audit logs. Prompt injection hidden in a
 ticket description, such as an instruction to reveal secrets, is a
 practical attack path against agents that trust tool output.
+
+**Official documentation**
+
+- [MCP C# SDK](https://csharp.sdk.modelcontextprotocol.io/)
 
 **Keywords:** `what, is, mcp`
 
@@ -5789,6 +6526,10 @@ amounts under a limit, requiring human approval above it and verifying
 order ownership on the server removed the risk. The OWASP Top 10 for LLM
 Applications lists this as a top risk.
 
+**Official documentation**
+
+- [OWASP GenAI project](https://genai.owasp.org/llm-top-10/)
+
 **Keywords:**
 `what, is, prompt, injection, and, how, do, you, secure, an`
 
@@ -5822,6 +6563,10 @@ document-summary feature behind a queue handled burst traffic with
 per-tenant token quotas, fell back to a smaller model on 429s, stored
 prompt and model version with each result and had a regression test set
 of 200 sample documents run in CI whenever the prompt changed.
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:**
 `how, would, you, integrate, azure, openai, or, another, llm, api`
@@ -5862,6 +6607,10 @@ an ASP.NET Core API on the same server runs in-process through the
 ASP.NET Core Module. A common deployment failure is a missing hosting
 bundle, which appears as HTTP 500.19 or 502.5 errors.
 
+**Official documentation**
+
+- [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
+
 **Keywords:**
 `how, does, iis, hosting, differ, from, asp.net, core, hosting`
 
@@ -5896,6 +6645,10 @@ WinDbg showed millions of retained objects in a static Dictionary cache
 with no expiry, plus unclosed SqlDataReaders. The scheduled recycle was
 the stopgap, and the real fix replaced the cache with a size-limited
 MemoryCache.
+
+**Official documentation**
+
+- [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
 **Keywords:**
 `an, iis, application, becomes, slow, over, time, but, is, fast`
@@ -5932,6 +6685,10 @@ awaiting an external call. Shortening the transaction and capping pool
 size per instance fixed it; the classic symptom is the error saying the
 timeout expired while obtaining a connection from the pool.
 
+**Official documentation**
+
+- [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
+
 **Keywords:** `what, causes, database, connection, exhaustion`
 
 **Follow-ups:**
@@ -5963,6 +6720,10 @@ seconds apart showed many threads in a Regex evaluation on a
 user-supplied search string with catastrophic backtracking, similar to
 the 2019 Cloudflare outage caused by a regular expression; adding a
 regex match timeout and simplifying the pattern ended the spikes.
+
+**Official documentation**
+
+- [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
 **Keywords:** `how, do, you, diagnose, high, cpu, or, hangs, in, a`
 
@@ -5997,6 +6758,10 @@ when it queried a remote SQL Server on behalf of users; the team
 configured SPNs and constrained delegation for the app pool account, and
 later redesigned the app to use a service identity with user
 authorization inside the application.
+
+**Official documentation**
+
+- [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
 **Keywords:**
 `what, is, the, kerberos, double-hop, problem, and, how, do, you`
@@ -6038,6 +6803,10 @@ API guidelines. Google's published engineering practices say reviewers
 should favor approving a change that definitely improves overall code
 health even if it is not perfect.
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:**
 `what, do, you, look, for, in, a, senior-level, code, review`
 
@@ -6072,6 +6841,10 @@ Azure integration, chose Service Bus and set a trigger to revisit if
 analytics replay became a requirement. Amazon's two-way-door versus
 one-way-door framing helps decide how much analysis a decision deserves.
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:**
 `how, do, you, make, an, architecture, decision, when, no, option`
 
@@ -6105,6 +6878,10 @@ present the ADR and own the rollout, while checklists, templates and a
 CI analyzer remove repetitive review comments. A lead who approves every
 pull request becomes the release bottleneck.
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:**
 `how, do, you, mentor, developers, without, becoming, a, bottleneck`
 
@@ -6129,6 +6906,10 @@ How do you facilitate a design review so it leads to a decision rather than a de
 
 Send a short design document in advance (problem, constraints, options considered, recommendation, risks) so the meeting is for decisions, not presentations. Name a decision owner and an expected deadline, and state which decision types need consensus and which are the owner's call after input. In the meeting, separate clarifying questions from objections, ask reviewers to state the failure scenario behind a concern, and time-box open debates. Capture the outcome as an Architecture Decision Record with the context, decision and consequences, including dissent, so the reasoning survives staff changes. Prefer reversible decisions made quickly and invest review time in the hard-to-reverse ones such as data models and public APIs. Example: two senior engineers disagreed on a message broker; a one-week spike with agreed success criteria resolved it with data, and the ADR recorded why.
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:** `design review, ADR, decision owner, trade-offs, disagree and commit, reversible decisions`
 
 **Follow-ups:**
@@ -6151,6 +6932,10 @@ How do you decide what to do about technical debt and how do you make the case t
 **Answer**
 
 First classify the debt: deliberate and prudent (shipped to hit a date, with a plan), accidental, and bit-rot. Then rank by cost of delay: how often the code is changed, how many incidents or bug fixes it causes, how much it slows delivery, and security or compliance risk. Debt in code nobody touches is low priority. Express the case in business terms, such as fewer incidents, faster lead time or reduced onboarding time, backed by metrics like change failure rate and cycle time rather than "the code is ugly". Fund it steadily instead of with a big rewrite: reserve a percentage of each sprint, pair debt fixes with feature work in the same area (the boy-scout rule), and use the strangler approach for large replacements. Example: a flaky payment module that caused four incidents in a quarter justified two sprints of refactoring and tests with measurable incident reduction afterwards.
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `technical debt, prioritization, cost of delay, strangler, change failure rate, business case`
 
@@ -6191,6 +6976,10 @@ Dapper or a stored procedure for a complex reporting query. EF Core 7
 added ExecuteUpdate and ExecuteDelete, which narrowed the gap for bulk
 operations.
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
 **Keywords:** `ef, core, versus, dapper`
 
 **Follow-ups:**
@@ -6223,6 +7012,12 @@ order workflow needing retries, dead-lettering and per-message
 processing on Azure fits Service Bus; a task-routing system with rich
 routing keys in a self-hosted environment fits RabbitMQ. Kafka's replay
 lets a new analytics consumer rebuild its state from historical events.
+
+**Official documentation**
+
+- [RabbitMQ tutorials](https://www.rabbitmq.com/tutorials)
+- [Apache Kafka](https://kafka.apache.org/documentation/)
+- [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
 
 **Keywords:** `rabbitmq, versus, kafka, versus, azure, service, bus`
 
@@ -6258,6 +7053,10 @@ services, while Amazon Prime Video's 2023 engineering article described
 moving a video-quality monitoring component from distributed serverless
 back into a single process to cut cost substantially.
 
+**Official documentation**
+
+- [Application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+
 **Keywords:**
 `monolith, versus, modular, monolith, versus, microservices`
 
@@ -6291,6 +7090,10 @@ cache-backed GetPriceAsync that returns from memory 95 percent of the
 time returned ValueTask to avoid allocations on a very hot path, while a
 repository interface with several implementations stayed an interface so
 unit tests could use fakes.
+
+**Official documentation**
+
+- [ValueTask](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask)
 
 **Keywords:**
 `abstract, class, versus, interface, in, modern, c#,, and, task`
@@ -6333,6 +7136,10 @@ left empty; the team rolled forward with a null check, added a
 regression test and an alert on exception rate per endpoint, and wrote a
 short post-incident review.
 
+**Official documentation**
+
+- [Incident management](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/incident-response)
+
 **Keywords:**
 `production, api, intermittently, returns, 500., what, is, your, approach`
 
@@ -6366,6 +7173,11 @@ waits from one heavy update. Adding consumers worsened blocking; the fix
 was batching the update and adding an index, then scaling consumers to
 the new limit and tuning prefetch.
 
+**Official documentation**
+
+- [RabbitMQ tutorials](https://www.rabbitmq.com/tutorials)
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:**
 `rabbitmq, backlog, keeps, increasing., what, do, you, investigate`
 
@@ -6397,6 +7209,10 @@ Service selector said app orders-api while the Pods were labeled app
 orders; kubectl get endpoints showed no endpoints, so the Ingress
 returned 503 even though the Pods were Running and Ready. Other common
 causes are a mismatched targetPort or a wrong readiness path.
+
+**Official documentation**
+
+- [Debug Kubernetes services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
 
 **Keywords:**
 `kubernetes, pods, are, healthy, but, users, receive, 503., what, could`
@@ -6431,6 +7247,10 @@ entire result sets into a List and a MemoryStream before sending, so
 three concurrent exports exceeded the limit; streaming rows directly to
 the response and paginating the query kept memory flat and removed the
 OOM events.
+
+**Official documentation**
+
+- [Debug a .NET memory leak](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-memory-leak)
 
 **Keywords:**
 `memory, usage, grows, until, a, pod, is, oomkilled., how, do`
@@ -6467,6 +7287,10 @@ idempotency key; adding a key stored with a unique index, disabling the
 Pay button after the first tap and a nightly reconciliation job against
 the provider's settlement file closed the gap.
 
+**Official documentation**
+
+- [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
+
 **Keywords:**
 `customers, report, being, charged, twice., how, do, you, investigate`
 
@@ -6499,6 +7323,10 @@ one EF query began scanning a 50-million-row table because the filter
 used ToLower on the column; the team rolled back, rewrote the predicate
 to use a case-insensitive collation with an index and added a
 query-duration alert for that endpoint.
+
+**Official documentation**
+
+- [SQL Server high CPU](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/troubleshoot-high-cpu-usage-issues)
 
 **Keywords:**
 `database, cpu, hits, 100, percent, right, after, a, deployment.`
@@ -6534,6 +7362,10 @@ a week, used Change Tracking to sync changes, compared row counts and
 hashes per partition and cut over in a 15-minute window, keeping the old
 database read-only for 30 days as a fallback.
 
+**Official documentation**
+
+- [Azure Database Migration Service](https://learn.microsoft.com/en-us/azure/dms/)
+
 **Keywords:** `how, would, you, migrate, 500, million, rows, to, a, new`
 
 **Follow-ups:**
@@ -6556,6 +7388,10 @@ Immigration and legal case management: how would you design document handling, d
 **Answer**
 
 Treat every case as a long-lived aggregate with a strict status workflow (draft, filed, RFE, approved), and make state transitions explicit and validated so illegal jumps are impossible. Documents are sensitive: store files in encrypted blob storage with metadata in the database, virus-scan uploads, serve via short-lived signed URLs, and apply role- and case-based access so only assigned staff and the client see them. Deadlines (filing windows, response dates) are business-critical, so model them as data, compute them with time-zone and holiday awareness, and drive reminders from a durable scheduler, not in-memory timers. Keep an append-only audit trail of who viewed or changed what and when, because disputes and compliance reviews depend on it. Integrate with government e-filing or form systems through an adapter with idempotent submissions and retries, and store versions of generated forms. Example: a missed response date triggers escalating alerts at 30, 7 and 1 day before the deadline and a visible dashboard of at-risk cases.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `case management, workflow, audit trail, document security, deadlines, signed URL, retention`
 
@@ -6580,6 +7416,10 @@ Supply chain integration: how do you handle partner EDI/API feeds, duplicates an
 
 Partners send orders, shipment notices and stock updates over EDI files, SFTP or APIs, often late, duplicated or out of order. Put an anti-corruption layer at the edge that validates and translates each partner format into your canonical model, and store the raw message first so you can replay and audit it. Make processing idempotent using the partner's document number plus type as a natural key, and handle out-of-order updates with version numbers or timestamps so an old stock count never overwrites a newer one. Publish internal events through an outbox, treat inventory as event-driven and eventually consistent, and run periodic reconciliation jobs against the partner's source of truth with alerts on discrepancies. Isolate each partner's failures with queues, retries, a dead-letter queue and per-partner rate limits so one bad feed does not stall others. Example: a duplicated advance shipment notice is detected by its document number and ignored, while a late stock snapshot is stored but not applied because a newer one exists.
 
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
 **Keywords:** `EDI, anti-corruption layer, idempotency, ordering, outbox, reconciliation, dead-letter queue, inventory`
 
 **Follow-ups:**
@@ -6603,6 +7443,10 @@ Oil and gas or IoT telemetry: how would you ingest and query high-volume time-se
 
 Sensors push millions of small readings a second, so separate ingestion from storage. Devices or gateways publish to Azure IoT Hub, Event Hubs or Kafka, which absorb bursts and decouple producers from consumers. Stream processors (Azure Stream Analytics, Functions, Flink or a .NET worker with batching) validate, deduplicate by device and timestamp, enrich, and write in large batches. Store time-series in a purpose-built engine (Azure Data Explorer, TimescaleDB, InfluxDB) or partitioned tables, with hot, warm and cold tiers: raw data for days, downsampled aggregates (1 min, 1 hour) for months and cheap archive in blob storage for years. Handle late and out-of-order events with event-time windows and watermarks, and alert in the stream on threshold breaches rather than polling the database. Edge devices buffer during connectivity loss and replay later, so ingestion must tolerate duplicates. Example: a pressure sensor outage triggers an alert within seconds from the stream while dashboards query downsampled data in milliseconds.
 
+**Official documentation**
+
+- [Azure IoT Hub](https://learn.microsoft.com/en-us/azure/iot-hub/)
+
 **Keywords:** `time series, IoT Hub, Event Hubs, stream processing, downsampling, retention tiers, watermark, late events`
 
 **Follow-ups:**
@@ -6625,6 +7469,10 @@ Data archiving and compliance: how do you balance retention, audit and a right-t
 **Answer**
 
 Start by classifying data and mapping each class to a legal basis and retention period, because different rules apply (financial records for years, access logs for months, marketing data until consent is withdrawn). Implement retention as automated policy: move cold data to cheaper, immutable archive storage (WORM or legal hold) and purge expired data on a schedule with an audit entry for each purge. For erasure requests (GDPR Article 17), delete or anonymize personal fields, but keep records you must retain by law, documenting the exception. Design for it up front: keep personal data in a small number of identifiable places, use pseudonymous ids elsewhere, and avoid copying it into logs, caches, search indexes and analytics. Event-sourced systems can use crypto-shredding, deleting the per-person encryption key so stored events become unreadable. Back up with retention aligned to policy, since deleted data lingering in backups needs a defined expiry. Example: a closed customer is anonymized in the CRM after 30 days, while invoices are kept for seven years with the name replaced by a reference where the law permits.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:** `retention, archive, GDPR, erasure, anonymization, crypto-shredding, legal hold, audit, WORM`
 
@@ -6664,6 +7512,10 @@ route groups and endpoint filters for validation, while a 300-endpoint
 customer-facing monolith kept controllers because its conventions,
 attribute filters and existing tests made onboarding easier.
 
+**Official documentation**
+
+- [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
+
 **Keywords:**
 `minimal, apis, versus, controllers:, when, would, you, use, each`
 
@@ -6697,6 +7549,10 @@ receiver and an AWS Lambda handler benefited from AOT because cold
 starts dropped from seconds to milliseconds-level, while an EF Core and
 plugin-heavy line-of-business app stayed on the normal runtime because
 AOT compatibility would have cost more than it saved.
+
+**Official documentation**
+
+- [Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 **Keywords:**
 `what, are, native, aot, and, trimming,, and, when, are, they`
@@ -6732,6 +7588,10 @@ steps and a docker-compose file with an Aspire app host, so a new
 developer ran one project and saw distributed traces for the whole flow
 in the dashboard.
 
+**Official documentation**
+
+- [Aspire](https://aspire.dev/)
+
 **Keywords:**
 `what, is, .net, aspire, and, what, problem, does, it, solve`
 
@@ -6765,6 +7625,10 @@ security patches. Real-world example: a company still running .NET Core
 adopted a yearly cadence of moving production services to the current
 LTS, with a canary service upgraded first, and used Dependabot to keep
 NuGet packages from falling behind.
+
+**Official documentation**
+
+- [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 
 **Keywords:**
 `how, do, you, plan, .net, version, upgrades, and, choose, between`
@@ -6801,6 +7665,10 @@ pooling the buffers with ArrayPool and streaming the data cut LOH
 allocations, and p99 latency stabilized. Calling GC.Collect manually was
 the previous, ineffective workaround.
 
+**Official documentation**
+
+- [Garbage collection](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals)
+
 **Keywords:**
 `explain, how, garbage, collection, works, in, .net:, generations,`
 
@@ -6836,6 +7704,10 @@ with a bounded capacity to queue work from the HTTP layer to background
 workers, and Interlocked counters for metrics, replacing a lock around
 an await that had caused deadlocks.
 
+**Official documentation**
+
+- [Synchronization primitives](https://learn.microsoft.com/en-us/dotnet/standard/threading/overview-of-synchronization-primitives)
+
 **Keywords:**
 `which, synchronization, primitives, do, you, use, in, c#:, lock,`
 
@@ -6870,6 +7742,10 @@ Real-world example: a shared library used by both a legacy Web Forms app
 and a new API hung only in the Web Forms app when a developer called
 GetAwaiter().GetResult(); adding ConfigureAwait(false) in the library
 and making the page handler async removed the hang.
+
+**Official documentation**
+
+- [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/)
 
 **Keywords:**
 `what, do, configureawait, and, synchronizationcontext, do,, and, why`
@@ -6913,6 +7789,10 @@ carts in Redis and clickstream in a data lake; a team that put financial
 ledgers in a document store without multi-document transactions later
 had to rebuild reconciliation.
 
+**Official documentation**
+
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+
 **Keywords:**
 `when, would, you, choose, nosql, over, a, relational, database,, and`
 
@@ -6948,6 +7828,11 @@ throttling with 429 errors; changing to a synthetic key of tenantId plus
 deviceId and day spread the load, and queries by device remained
 single-partition and cheap in RUs.
 
+**Official documentation**
+
+- [Azure Cosmos DB](https://learn.microsoft.com/en-us/azure/cosmos-db/)
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+
 **Keywords:** `how, do, you, choose, a, partition, key, in, cosmos, db,`
 
 **Follow-ups:**
@@ -6981,6 +7866,10 @@ a schema conversion tool, then found that queries relying on
 case-insensitive collation returned fewer rows until they used citext or
 lower-cased comparisons, and that autovacuum tuning was needed for
 high-churn tables.
+
+**Official documentation**
+
+- [PostgreSQL manual](https://www.postgresql.org/docs/current/)
 
 **Keywords:**
 `what, should, a, sql, server, developer, know, when, moving, to`
@@ -7016,6 +7905,10 @@ mapping tenant to shard, moved a very large customer to its own shard
 when it became a noisy neighbor, and used monthly partitions on an audit
 table so old months could be switched out and archived instantly.
 
+**Official documentation**
+
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+
 **Keywords:**
 `what, are, table, partitioning, and, sharding,, and, how, do, you`
 
@@ -7040,6 +7933,10 @@ When would you use Elasticsearch, and how does its inverted index work?
 
 Elasticsearch (and OpenSearch) is a distributed search engine built on Lucene. It stores documents as JSON and builds an inverted index: an analyzer tokenizes and normalizes text (lowercasing, stemming, stop words), and the index maps each term to the list of documents containing it, which makes full-text search, relevance scoring (BM25), fuzzy matching, faceted aggregation and log analytics fast. Data is split into shards with replicas for scale and availability, and it is near-real-time because new documents become searchable after a periodic refresh, not instantly. It is a poor system of record: no multi-document ACID transactions, and eventual consistency with the source database. Example: products live in SQL Server, and an outbox-driven indexer keeps an Elasticsearch index in sync to power typo-tolerant search with filters and counts. Design mappings explicitly, avoid unbounded field growth, and plan reindexing with aliases.
 
+**Official documentation**
+
+- [Elasticsearch](https://www.elastic.co/docs/solutions/search)
+
 **Keywords:** `Elasticsearch, inverted index, analyzer, shards, BM25, near real-time, Lucene, aggregation`
 
 **Follow-ups:**
@@ -7063,6 +7960,10 @@ How do you model data in MongoDB: embed or reference?
 
 MongoDB stores flexible BSON documents, and schema design follows access patterns instead of normalization. Embed data that is read together, owned by the parent and bounded in size, such as order line items inside an order, so one read returns everything and updates to one document are atomic. Reference data that is shared, large, unbounded or changes independently, such as the customer an order belongs to, then join with `$lookup` or a second query. Watch the 16 MB document limit and avoid arrays that grow without bound. Multi-document transactions exist but are slower and used sparingly. Index fields used in filters and sorts, and use compound indexes that match query shape. Example: a blog post embeds its small set of tags but references its author, while comments, which can grow into thousands, go in their own collection with a post id.
 
+**Official documentation**
+
+- [MongoDB data modeling](https://www.mongodb.com/docs/manual/data-modeling/)
+
 **Keywords:** `MongoDB, embed, reference, document, $lookup, access patterns, index, 16 MB`
 
 **Follow-ups:**
@@ -7085,6 +7986,10 @@ How do PostgreSQL and SQL Server differ in features that matter to a .NET team?
 **Answer**
 
 Both are mature relational engines and EF Core supports both, so the choice is usually about licensing, tooling and features. PostgreSQL is open source with no per-core licensing, rich types (JSONB with GIN indexes, arrays, ranges, enums), extensions (PostGIS, pg_trgm, pgvector), partial and expression indexes, and MVCC where readers do not block writers by default. SQL Server has strong tooling (SSMS, Profiler, Query Store), deep integration with Azure, SSRS/SSIS, columnstore indexes, Always On availability groups and built-in features that enterprise shops already own. Differences to watch when migrating: identifier casing and quoting (Postgres folds to lowercase), `timestamp with time zone` handling, `SERIAL` or identity columns versus `IDENTITY`, T-SQL versus PL/pgSQL, and different isolation behavior (Postgres has no READ UNCOMMITTED). Example: a team moving to Postgres on Azure Flexible Server saves licence cost but must rewrite stored procedures and re-tune queries using `EXPLAIN ANALYZE`.
+
+**Official documentation**
+
+- [PostgreSQL manual](https://www.postgresql.org/docs/current/)
 
 **Keywords:** `PostgreSQL, SQL Server, JSONB, MVCC, extensions, Npgsql, EXPLAIN ANALYZE, licensing`
 
@@ -7126,6 +8031,10 @@ two quarters, the actions were characterization tests, a YARP routing
 layer and a phased cutover, and the result was fewer defects, weekly
 instead of monthly releases and a documented playbook the team reused.
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:** `tell, me, about, a, time, you, led, a, major, technical`
 
 **Follow-ups:**
@@ -7158,6 +8067,10 @@ back within 20 minutes, found an N+1 query through traces, added a
 projection and a performance regression test, set an alert on the
 endpoint's latency and shared a postmortem that led the team to require
 query-count checks in code review.
+
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
 `describe, a, production, incident, you, owned., what, happened,`
@@ -7192,6 +8105,10 @@ vendor product with estimates and risks, proposed a two-sprint spike to
 test the riskiest assumption, accepted the stakeholder's choice of a
 smaller scope and delivered it on time, which built trust for later
 decisions.
+
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
 `tell, me, about, a, time, you, disagreed, with, an, architect,`
@@ -7228,6 +8145,10 @@ regulatory deadline the team shipped the mandatory fields first and
 moved the nice-to-have reports to the next release, with the risk
 documented.
 
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
 **Keywords:**
 `how, do, you, balance, technical, debt, against, feature, delivery,`
 
@@ -7262,6 +8183,10 @@ repairing a bridge: closing it briefly avoids a collapse later; and with
 a developer who repeatedly missed estimates, you discovered unclear
 requirements, started pairing on estimation, and within two sprints the
 estimates and confidence improved.
+
+**Recommended reading**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
 `how, do, you, explain, a, complex, technical, decision, to`
@@ -7302,6 +8227,10 @@ most recently requested currency-pair rates in a custom LRU to avoid
 repeated vendor calls, while in production code most teams would use
 MemoryCache with a size limit unless a specific policy is needed.
 
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
+
 **Keywords:**
 `how, would, you, implement, a, thread-safe, lru, cache, in, c#`
 
@@ -7334,6 +8263,10 @@ distributed system, move state to Redis with a Lua script. Real-world
 example: a public API allows 100 requests per minute per API key with a
 burst of 20, using in-process buckets per instance behind a gateway
 first and Redis once multiple instances made local counts inaccurate.
+
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:**
 `how, would, you, implement, a, token, bucket, rate, limiter, in`
@@ -7369,6 +8302,10 @@ PricingStrategy; spot allocation is a strategy (nearest free or by
 type), entry and exit flows generate and close tickets, concurrent entry
 is protected by an atomic spot reservation, and adding electric-vehicle
 spots needs a new spot type rather than a rewrite.
+
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:**
 `how, do, you, approach, a, low-level, design, problem, such, as`
@@ -7406,6 +8343,11 @@ table, while an import service reads rows into a bounded channel of
 1,000 items so a fast reader cannot overwhelm the slower database
 writer.
 
+**Official documentation**
+
+- [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
+
 **Keywords:**
 `how, would, you, implement, retry, with, exponential, backoff, and`
 
@@ -7439,6 +8381,10 @@ rather than constructed internally. It reduces coupling and improves
 testing and configurability. Example: ASP.NET Core injects ILogger and
 IOrderRepository into a controller so tests can pass fakes.
 
+**Official documentation**
+
+- [Dependency injection](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
+
 **Keywords:** `what, is, dependency, injection`
 
 **Follow-ups:**
@@ -7465,6 +8411,10 @@ when the sequence is enumerated or materialized, such as with foreach or
 ToList. Example: Defining db.Orders.Where(...) runs nothing until
 ToListAsync or a foreach, so the SQL reflects the data at enumeration
 time.
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
 
 **Keywords:** `what, is, deferred, execution, in, linq`
 
@@ -7493,6 +8443,10 @@ deadlocks by selecting a victim. Example: Two transactions update Orders
 then Inventory and Inventory then Orders; SQL Server kills one with
 error 1205.
 
+**Official documentation**
+
+- [Deadlocks](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide)
+
 **Keywords:** `what, is, a, deadlock`
 
 **Follow-ups:**
@@ -7518,6 +8472,10 @@ Repeating an operation does not create additional unintended business
 effects. It is essential for safe retries and at-least-once message
 processing. Example: Stripe's Idempotency-Key header, or a PUT that sets
 an order status to Shipped, can be repeated safely.
+
+**Official documentation**
+
+- [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
 
 **Keywords:** `what, is, idempotency`
 
@@ -7546,6 +8504,10 @@ transformations, caching and observability. Example: Azure API
 Management validating JWTs, applying rate limits and routing to
 different services; Kong, Ocelot and YARP are alternatives.
 
+**Official documentation**
+
+- [API gateways](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway)
+
 **Keywords:** `what, is, an, api, gateway`
 
 **Follow-ups:**
@@ -7570,6 +8532,10 @@ What is OpenTelemetry?
 A vendor-neutral framework for producing and exporting telemetry such as
 traces, metrics and logs. Example: A .NET service exports traces to
 Jaeger today and Azure Monitor tomorrow by changing only the exporter.
+
+**Official documentation**
+
+- [OpenTelemetry](https://opentelemetry.io/docs/languages/dotnet/)
 
 **Keywords:** `what, is, opentelemetry`
 
@@ -7597,6 +8563,10 @@ diagnostic records can be associated with the same business/request
 flow. Example: A gateway generates X-Correlation-ID and every service
 logs it, so support can search one ID across systems.
 
+**Official documentation**
+
+- [Distributed tracing](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing)
+
 **Keywords:** `what, is, a, correlation, id`
 
 **Follow-ups:**
@@ -7622,6 +8592,10 @@ A signal about application or dependency health for an operational
 purpose. Readiness and liveness should answer different questions.
 Example: A live endpoint returns 200 if the process runs, while a ready
 endpoint also checks SQL and Service Bus before traffic arrives.
+
+**Official documentation**
+
+- [Health checks](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks)
 
 **Keywords:** `what, is, a, health, check`
 
@@ -7649,6 +8623,10 @@ based on configured metrics. Example: Scale an orders API from 3 to 20
 Pods when average CPU passes 70 percent, while KEDA scales queue workers
 on queue length.
 
+**Official documentation**
+
+- [Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+
 **Keywords:** `what, is, hpa`
 
 **Follow-ups:**
@@ -7675,6 +8653,10 @@ dependency after repeated failures, allowing recovery and preventing
 continued load. Example: When a credit-check API fails half its calls,
 the breaker opens for 30 seconds and the loan app shows check pending
 instead of hanging.
+
+**Official documentation**
+
+- [Circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
 
 **Keywords:** `what, is, a, circuit, breaker`
 
@@ -7704,6 +8686,10 @@ orders and invoices from three independent services with WhenAll takes
 the time of the slowest call instead of the sum; limit concurrency when
 calling a rate-limited dependency.
 
+**Official documentation**
+
+- [Task.WhenAll](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall)
+
 **Keywords:**
 `what, is, the, difference, between, task.whenall, and, awaiting`
 
@@ -7730,6 +8716,10 @@ One query for parents plus one additional query per parent for related
 data. Example: listing 100 orders and lazily loading each customer
 produces 101 queries instead of one join or projection.
 
+**Official documentation**
+
+- [Efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
+
 **Keywords:** `what, is, the, n+1, problem, in, one, sentence`
 
 **Follow-ups:**
@@ -7755,6 +8745,10 @@ Storing an event in the same database transaction as the business change
 and publishing it afterward from a background process, so the database
 and broker do not diverge. Example: saving an Order and an OrderPlaced
 outbox row together before a dispatcher sends it to Service Bus.
+
+**Official documentation**
+
+- [Transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
 
 **Keywords:** `what, is, the, outbox, pattern`
 
@@ -7783,6 +8777,10 @@ do. Example: logging in with Entra ID is authentication, while being
 allowed to approve an invoice only if you hold the approver role is
 authorization.
 
+**Official documentation**
+
+- [Authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/)
+
 **Keywords:** `what, is, the, difference, between, authentication, and`
 
 **Follow-ups:**
@@ -7808,6 +8806,10 @@ Many requests simultaneously rebuild an expired or missing cache entry
 and overload the source. Example: a home-page cache expiring at midnight
 during a sale sends thousands of identical queries to SQL; a per-key
 lock or randomized TTL prevents it.
+
+**Official documentation**
+
+- [HybridCache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/hybrid)
 
 **Keywords:** `what, is, a, cache, stampede`
 
@@ -7836,6 +8838,10 @@ work that may or may not use a dedicated thread. Example: awaiting an
 HTTP call uses no thread while waiting, but a CPU-heavy Task.Run uses a
 thread-pool thread.
 
+**Official documentation**
+
+- [Tasks](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-based-asynchronous-programming)
+
 **Keywords:**
 `what, is, the, difference, between, a, process,, a, thread, and`
 
@@ -7863,6 +8869,10 @@ consistency and availability. Example: a bank ledger rejects writes on
 the minority side to stay consistent, while a social feed keeps serving
 possibly stale data.
 
+**Official documentation**
+
+- [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
+
 **Keywords:** `what, does, the, cap, theorem, say, about, partitions`
 
 **Follow-ups:**
@@ -7871,7 +8881,7 @@ possibly stale data.
 -   Ask about trade-offs and failure modes.
 -   Ask how the solution would be tested and monitored.
 
-## rapid-fire-018 --- What is eventual consistency?
+## rapid-fire-018 --- Why can an accepted order briefly be missing from the order summary?
 
 **question_id:** `rapid-fire-018`\
 **topic_id:** `rapid-fire`\
@@ -7880,15 +8890,18 @@ possibly stale data.
 
 **Question**
 
-What is eventual consistency?
+Why can an accepted order briefly be missing from the order summary?
 
 **Answer**
 
-Replicas or services may differ temporarily but converge when updates
-propagate. Example: an order is accepted immediately and the inventory
-and email systems update a few seconds later through events.
+The write has committed, but the summary projection may still be processing the order event. If the authoritative store confirms the caller owns the order, return a pending status and a polling location while the projection catches up. A missing projection alone cannot distinguish a delayed order from an unknown ID. Monitor the age of pending orders so a stalled consumer does not look like normal delay.
 
-**Keywords:** `what, is, eventual, consistency`
+**Official documentation**
+
+- [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
+- [Asynchronous request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply)
+
+**Keywords:** `eventual consistency, read model, projection lag, polling`
 
 **Follow-ups:**
 
@@ -7912,6 +8925,10 @@ What is a dead-letter queue?
 A queue holding messages that could not be processed successfully after
 retries or that expired. Example: an order message with invalid data
 lands in the DLQ after five attempts so support can fix and replay it.
+
+**Official documentation**
+
+- [Dead-letter queues](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues)
 
 **Keywords:** `what, is, a, dead-letter, queue`
 
@@ -7939,6 +8956,10 @@ functionality to new components until the old system can be retired.
 Example: routing the documents API to a new ASP.NET Core service while
 Web Forms pages continue to serve the rest.
 
+**Official documentation**
+
+- [Strangler Fig](https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig)
+
 **Keywords:** `what, is, the, strangler, fig, pattern`
 
 **Follow-ups:**
@@ -7964,6 +8985,10 @@ A column or value that changes on every update and is used to detect
 conflicting edits. Example: two users edit the same case record and the
 second save fails with a concurrency exception instead of overwriting
 the first.
+
+**Official documentation**
+
+- [Concurrency tokens](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
 
 **Keywords:** `what, is, a, rowversion, or, concurrency, token`
 
@@ -7991,6 +9016,10 @@ after manual changes. Example: someone opens a firewall port in the
 portal and the next Terraform plan shows an unexpected difference or the
 change is silently lost.
 
+**Official documentation**
+
+- [Detecting drift](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html)
+
 **Keywords:** `what, is, infrastructure, as, code, drift`
 
 **Follow-ups:**
@@ -8016,6 +9045,10 @@ sentence?
 Liveness asks whether the container should be restarted, readiness asks
 whether it should receive traffic. Example: a Pod warming its cache is
 alive but not ready.
+
+**Official documentation**
+
+- [Container probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
 
 **Keywords:**
 `what, is, the, difference, between, a, liveness, and, a, readiness`
@@ -8043,6 +9076,10 @@ The latency under which 99 percent of requests complete, showing tail
 behavior that averages hide. Example: an average of 200 ms can coexist
 with a p99 of 4 seconds that frustrates one in a hundred customers.
 
+**Official documentation**
+
+- [Service level objectives](https://sre.google/sre-book/service-level-objectives/)
+
 **Keywords:** `what, is, p99, latency, and, why, use, it`
 
 **Follow-ups:**
@@ -8068,6 +9105,10 @@ Proof Key for Code Exchange is an OAuth extension where the client
 proves it started the authorization code flow, protecting against
 intercepted codes. Example: a single-page or mobile app that cannot keep
 a client secret uses it with Authorization Code flow.
+
+**Official documentation**
+
+- [PKCE specification](https://www.rfc-editor.org/rfc/rfc7636.html)
 
 **Keywords:** `what, is, pkce`
 

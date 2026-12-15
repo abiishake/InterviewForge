@@ -37,6 +37,10 @@ export function toClaimDto(c: Claim): ClaimDto {         // explicit return type
 }
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `type inference, widening, literal types, contextual typing, best common type, annotations, as const, public API types`
 
@@ -82,6 +86,10 @@ function describe(p: Payment | undefined, input: string | number | Date): string
 const rows = [1, 2, null, 3].filter(x => x !== null);            // TS 5.5 infers number[] (inferred type predicate)
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `narrowing, control flow analysis, typeof, in operator, instanceof, discriminated union, type predicate, exhaustive check, switch true`
 
@@ -125,6 +133,10 @@ const nums: number[] = [];
 [1, 2].forEach(n => nums.push(n));       // arrow returns number, but void callbacks allow it
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `overloads, implementation signature, call signature, construct signature, this parameter, void return, rest parameters, ConstructorParameters`
 
@@ -165,6 +177,10 @@ function minMax(values: readonly number[]): readonly [min: number, max: number] 
 const [lo, hi] = minMax([3, 1, 4]);
 const r: readonly string[] = ["a"]; /* r.push("b") */                          // error: readonly array
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `optional properties, readonly, index signature, Record, intersection types, interface extends, tuples, noUncheckedIndexedAccess`
@@ -210,6 +226,10 @@ class ClaimRepository extends Repository<Claim> implements Disposable {
 // new Repository(db)                // error: cannot create an instance of an abstract class
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `classes, parameter properties, private vs #private, abstract class, implements, override, noImplicitOverride, structural typing, useDefineForClassFields`
 
@@ -250,6 +270,10 @@ interface Listener2 { on: (e: Dog) => void }                  // property: contr
 const cb: (a: number, b: string) => void = (a: number) => {}; // fewer parameters: ok
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `type compatibility, assignability, strictFunctionTypes, contravariance, covariance, bivariance, method shorthand, structural typing`
 
@@ -288,6 +312,10 @@ show({ id: "C2", status: null as any });   // "C2 null none": default is NOT app
 console.log(typeof later);                 // ReferenceError if `later` is declared with let below (TDZ)
 let later = 1;
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `var let const, hoisting, temporal dead zone, block scope, closures in loops, destructuring, default values, spread`
@@ -338,6 +366,10 @@ function* take<T>(it: Iterable<T>, n: number): Generator<T> {
 }
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `iterators, generators, async generator, for await, Symbol.iterator, AsyncGenerator, downlevelIteration, lazy evaluation`
 
@@ -387,6 +419,10 @@ const c = new Claim("C1");
 c.touch(); c.delete();
 console.log(c.createdAt, c.isDeleted);                // fully typed intersection
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `mixins, constructor type, class expression, composition over inheritance, multiple inheritance, generic constraints, intersection types`

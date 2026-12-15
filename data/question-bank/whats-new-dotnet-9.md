@@ -2,7 +2,6 @@
 **topic_id:** `dn-whatsnew-9`
 **priority:** `Core`
 
-<!-- From dotnet-fundamentals.pdf pp. 408-482 (What's new in .NET 9). Read: overview, runtime (feature switches, GC, exceptions, JIT), and most library headings; the cryptography, Tensor/AI, SDK and C# 13 details were taken from section headings and summaries. Staged outside data/question-bank. -->
 
 ## dn-whatsnew-9-001 --- What kind of release is .NET 9 and what were its focus areas?
 
@@ -19,13 +18,17 @@ What kind of release is .NET 9 and what were its focus areas?
 
 .NET 9 succeeded .NET 8 and is a standard-term support (STS) release supported for two years (unlike LTS releases, supported for three). Its focus was cloud-native apps and performance. Key themes: a new attribute model for feature switches that helps trimming and Native AOT, DATAS-based GC adaptation, loop optimisation, inlining and Arm64 work, a new exception-handling implementation, System.Text.Json (nullable annotations, schema export, indentation options, multiple root values), LINQ `CountBy`/`AggregateBy`, `OrderedDictionary<TKey,TValue>`, `PriorityQueue.Remove`, `PersistedAssemblyBuilder`, and C# 13 with the new `Lock` type.
 
-Example: target the release and read the runtime.
+**Real-world example** target the release and read the runtime.
 
 ```csharp
 // .csproj: <TargetFramework>net9.0</TargetFramework>   (STS, supported 2 years; C# 13)
 private readonly Lock _gate = new();
 lock (_gate) { counter++; }          // C# 13 System.Threading.Lock
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `.NET 9, STS, cloud-native, performance, support policy, C# 13`
 
@@ -49,7 +52,7 @@ How do FeatureSwitchDefinition and FeatureGuard help trimming and Native AOT?
 
 .NET 9 adds two attributes so libraries can define feature switches the trimmer understands. `[FeatureSwitchDefinition("Feature.IsSupported")]` on a static property tells the trimmer to treat it as a constant: when the app sets `<RuntimeHostConfigurationOption Include="Feature.IsSupported" Value="false" Trim="true" />`, the guarded code (`if (Feature.IsSupported) Feature.Implementation();`) is removed as dead code, shrinking the app. `[FeatureGuard(typeof(RequiresDynamicCodeAttribute))]` marks a property as a guard for code annotated with `RequiresUnreferencedCode`, `RequiresAssemblyFiles` or `RequiresDynamicCode`, so a call protected by `RuntimeFeature.IsDynamicCodeSupported` no longer produces analyzer warning IL3050 and the code is removed with `PublishAot`. This is how library features such as reflection-based serialization can be switched off.
 
-Example: a feature switch the trimmer treats as a constant.
+**Real-world example** a feature switch the trimmer treats as a constant.
 
 ```csharp
 public static class Feature
@@ -61,6 +64,10 @@ public static class Feature
 }
 if (Feature.IsSupported) Implementation();   // removed when trimmed with Value="false" Trim="true"
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `FeatureSwitchDefinition, FeatureGuard, trimming, Native AOT, RuntimeHostConfigurationOption, IL3050`
 
@@ -84,13 +91,17 @@ What changed about DATAS and Control-flow Enforcement Technology (CET) in .NET 9
 
 **DATAS** (Dynamic Adaptation To Application Sizes), introduced opt-in in .NET 8, is enabled by default for server GC in .NET 9 after significant updates; it adapts GC heap size so it's roughly proportional to the long-lived data size instead of scaling with core count. **CET** is enabled by default for apps on Windows: hardware-enforced shadow-stack protection against return-oriented programming (ROP) exploits. It adds some limitations to CET-enabled processes (for example, some in-process hooking or code-patching approaches) and a small performance regression, and there are controls to opt out. Also new: apps can configure how they search for the .NET runtime (private installs, stricter execution environments).
 
-Example: DATAS and CET settings.
+**Real-world example** DATAS and CET settings.
 
 ```csharp
 // runtimeconfig.json: "System.GC.DynamicAdaptationMode": 1     (DATAS; 0 disables)
 // CET opt-out: <CetCompat>false</CetCompat> in the project file
 Console.WriteLine(GCSettings.IsServerGC);
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `DATAS, CET, shadow stack, ROP, server GC, security mitigation, runtime search`
 
@@ -114,12 +125,16 @@ How did exception handling change in .NET 9, and how do you revert it?
 
 CoreCLR adopted the managed exception-handling model from NativeAOT, dropping reliance on Windows structured exception handling (SEH) and its emulation on Unix. It is 2–4 times faster in exception micro-benchmarks and enabled by default on all environments except 32-bit Windows x86. To revert, set `System.Runtime.LegacyExceptionHandling` to `true` in `runtimeconfig.json` or `DOTNET_LegacyExceptionHandling=1`. It doesn't make exceptions free: throwing is still far costlier than returning an error, so use `TryParse`-style APIs for expected failures.
 
-Example: revert to legacy exception handling.
+**Real-world example** revert to legacy exception handling.
 
 ```csharp
 // runtimeconfig.json: "System.Runtime.LegacyExceptionHandling": true      or  DOTNET_LegacyExceptionHandling=1
 if (!int.TryParse(input, out var n)) return;   // still cheaper than catching FormatException
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `exception handling, SEH, NativeAOT model, LegacyExceptionHandling, performance, try-catch cost`
 
@@ -143,7 +158,7 @@ Which JIT optimizations were added in .NET 9?
 
 Loops: **induction-variable widening** (use a 64-bit counter to avoid repeated sign-extension on array index), **strength reduction** (replace costly per-iteration address calculation with an increment), **post-indexed addressing** on Arm64, and better loop counter direction. Inlining improvements, including shared generics that need run-time lookups, and PGO for type checks and casts. **Code layout:** the block-reordering algorithm was replaced by a more global approach that keeps execution likelihood on every edge and maintains profile data through transformations, to maximise fall-through. Also reduced address exposure, AVX10v1 support, hardware-intrinsic codegen, constant folding for floating-point and SIMD operations, experimental Arm64 SVE support, and **object stack allocation for boxes** (boxed value types that don't escape).
 
-Example: a loop the JIT can widen and strength-reduce.
+**Real-world example** a loop the JIT can widen and strength-reduce.
 
 ```csharp
 static int Sum(int[] a)
@@ -154,6 +169,10 @@ static int Sum(int[] a)
 }
 object boxed = 42; int x = (int)boxed;               // non-escaping box can be stack allocated
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `induction variable widening, strength reduction, code layout, PGO, AVX10v1, SVE, box stack allocation`
 
@@ -177,7 +196,7 @@ How do Dictionary alternate lookups avoid string allocations?
 
 Lookup tables like `Dictionary<string,int>` and `HashSet<string>` are often used as caches, but looking up with a `ReadOnlySpan<char>` required creating a string first. With C# 13's `allows ref struct` anti-constraint and .NET 9, you call `dictionary.GetAlternateLookup<ReadOnlySpan<char>>()` to get an `AlternateLookup<TAlternate>` that supports indexer, `TryGetValue`, `Add` and so on directly with spans (the comparer must implement `IAlternateEqualityComparer`, which `StringComparer` does). Example: counting words by slicing the input with `Regex.EnumerateSplits` and updating counts without allocating a string per word. `HashSet<T>` has the same feature.
 
-Example: allocation-free word counting.
+**Real-world example** allocation-free word counting.
 
 ```csharp
 var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -185,6 +204,10 @@ var lookup = counts.GetAlternateLookup<ReadOnlySpan<char>>();
 ReadOnlySpan<char> word = text.AsSpan(0, 5);
 lookup[word] = lookup.TryGetValue(word, out int c) ? c + 1 : 1;   // no string allocated for the probe
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `GetAlternateLookup, AlternateLookup, ReadOnlySpan<char>, allows ref struct, Dictionary, allocation-free`
 
@@ -208,7 +231,7 @@ What are OrderedDictionary<TKey,TValue>, PriorityQueue.Remove and ReadOnlySet<T>
 
 `OrderedDictionary<TKey,TValue>` is a generic dictionary that keeps insertion order and also supports index operations (`Insert`, `RemoveAt`, `GetAt`/`SetAt`) with fast key lookup; before .NET 9 only the non-generic, object-typed version existed. `PriorityQueue<TElement,TPriority>.Remove(element, out removedElement, out priority, comparer)` removes a specific element, which makes it possible to **update an item's priority** (remove then enqueue), something that was impossible before. `ReadOnlySet<T>` is a read-only wrapper over a set. Together with span lookups they fill gaps in the BCL collections.
 
-Example: ordered dictionary and re-prioritising a queue item.
+**Real-world example** ordered dictionary and re-prioritising a queue item.
 
 ```csharp
 var d = new OrderedDictionary<string, int> { ["a"] = 1, ["b"] = 2 };
@@ -218,6 +241,10 @@ var pq = new PriorityQueue<string, int>();
 pq.Enqueue("job", 5);
 if (pq.Remove("job", out _, out _, EqualityComparer<string>.Default)) pq.Enqueue("job", 1);   // update priority
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `OrderedDictionary, PriorityQueue.Remove, ReadOnlySet, insertion order, update priority, generic collections`
 
@@ -241,13 +268,18 @@ What was added to System.Text.Json in .NET 9?
 
 (1) **Indentation options:** `JsonSerializerOptions.IndentCharacter` and `IndentSize` (and the matching `JsonWriterOptions`). (2) **`JsonSerializerOptions.Web`**, a singleton with web defaults (camelCase, case-insensitive, quoted numbers allowed). (3) **`JsonSchemaExporter`** to generate JSON Schema from .NET types. (4) **`RespectNullableAnnotations`** to enforce non-nullable reference types, and **`RespectRequiredConstructorParameters`** so constructor parameters without defaults are required. (5) Ordering of `JsonObject` properties. (6) **`[JsonStringEnumMemberName]`** for custom enum member names. (7) **Reading multiple root-level JSON values** from one buffer or stream (`AllowMultipleValues`), useful for JSON Lines or concatenated streams.
 
-Example: web defaults, schema export and nullable checks.
+**Real-world example** web defaults, schema export and nullable checks.
 
 ```csharp
 var o = new JsonSerializerOptions(JsonSerializerOptions.Web) { RespectNullableAnnotations = true, IndentSize = 4, IndentCharacter = ' ', WriteIndented = true };
 JsonNode schema = JsonSchemaExporter.GetJsonSchemaAsNode(o, typeof(Order));
 enum Status { [JsonStringEnumMemberName("in-progress")] InProgress }
 ```
+
+**Official documentation**
+
+- [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `System.Text.Json, JsonSchemaExporter, RespectNullableAnnotations, JsonSerializerOptions.Web, IndentSize, AllowMultipleValues`
 
@@ -271,13 +303,18 @@ What do LINQ CountBy and AggregateBy do and why are they cheaper than GroupBy?
 
 `CountBy(keySelector)` returns `KeyValuePair<TKey,int>` for each key's frequency, so `words.CountBy(w => w).MaxBy(p => p.Value)` finds the most frequent word. `AggregateBy(keySelector, seed, func)` is the general version, folding items into an accumulator per key, for example summing scores by id. Both compute the result in a single pass with a dictionary of state, without materialising a `IGrouping` for every key as `GroupBy(...).Select(g => g.Count())` does, so they allocate less. .NET 9 also added `Index()` to get `(index, item)` pairs.
 
-Example: frequency and keyed aggregation without `GroupBy`.
+**Real-world example** frequency and keyed aggregation without `GroupBy`.
 
 ```csharp
 var top = words.CountBy(w => w).MaxBy(p => p.Value);
 var totals = scores.AggregateBy(s => s.Id, seed: 0, (acc, s) => acc + s.Score);
 foreach (var (index, item) in names.Index()) Console.WriteLine($"{index}: {item}");
 ```
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `LINQ, CountBy, AggregateBy, GroupBy, Index, allocation`
 
@@ -301,7 +338,7 @@ What changed for HttpClientFactory, Server-Sent Events and WebSockets in .NET 9?
 
 `HttpClientFactory` now uses `SocketsHttpHandler` by default (previously `HttpClientHandler`, which wraps it) and sets its connection lifetime limits to match the factory's handler rotation lifetime, so DNS changes are picked up. It also **stops logging header values by default**; opt specific headers in with `RedactLoggedHeaders`. `System.Net.ServerSentEvents` provides `SseParser.Create(stream).EnumerateAsync()` yielding `SseItem<string>`, used to consume SSE streams (for example streamed LLM output). `WebSocket` gets keep-alive ping and timeout settings, and TLS session resume now works with client certificates on Linux. Also new: `TimeSpan.FromSeconds/FromMilliseconds/FromMicroseconds` overloads taking integers to avoid floating-point imprecision, and `Base64Url`.
 
-Example: SSE parsing and header redaction.
+**Real-world example** SSE parsing and header redaction.
 
 ```csharp
 await foreach (SseItem<string> e in SseParser.Create(stream).EnumerateAsync())
@@ -310,6 +347,10 @@ await foreach (SseItem<string> e in SseParser.Create(stream).EnumerateAsync())
 builder.Services.AddHttpClient("api").RedactLoggedHeaders(["Authorization", "Cookie"]);
 TimeSpan t = TimeSpan.FromSeconds(30);   // int overload, no floating-point error
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `HttpClientFactory, SocketsHttpHandler, ServerSentEvents, SseParser, WebSocket keep-alive, RedactLoggedHeaders, Base64Url`
 
@@ -333,7 +374,7 @@ What is PersistedAssemblyBuilder and the new TypeName parser in .NET 9?
 
 `System.Reflection.Emit.PersistedAssemblyBuilder` finally lets you **save** an assembly generated at run time (the old `AssemblyBuilder` in .NET Core could only run, not save), including PDB support so you can emit symbol information and debug the generated code. `System.Reflection.Metadata.TypeName` is a parser for ECMA-335 type names with static `Parse`/`TryParse` over `ReadOnlySpan<char>` and properties such as `IsConstructedGenericType`, `GetGenericArguments`, `IsArray`, `IsByRef`, `IsNested`, `DeclaringType` and an `AssemblyNameInfo`. Because it is a parser, not a loader, it is safer for untrusted type-name strings (serializers, binders), and it is available from the `System.Reflection.Metadata` NuGet package for older targets.
 
-Example: save a generated assembly.
+**Real-world example** save a generated assembly.
 
 ```csharp
 var ab = new PersistedAssemblyBuilder(new AssemblyName("Gen"), typeof(object).Assembly);
@@ -343,6 +384,10 @@ ab.Save("Gen.dll");
 
 TypeName tn = TypeName.Parse("System.Collections.Generic.List`1[[System.Int32]]".AsSpan());
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `PersistedAssemblyBuilder, Reflection.Emit, TypeName, ECMA-335, assembly saving, PDB`
 
@@ -366,7 +411,7 @@ What are the notable observability and diagnostics additions in .NET 9?
 
 `Activity.AddLink` adds a link to another trace after the activity started, aligned with OpenTelemetry. `Metrics.Gauge<T>` is a new instrument for recording a non-additive current value (such as a temperature or room occupancy) that you set directly. Out-of-process `Meter` listening supports wildcards, so tools like `dotnet-counters` can listen to meters by pattern. `Debug.Assert` now reports the condition text by default when no message is supplied. The logging source generator also gained improvements.
 
-Example: gauge and activity link.
+**Real-world example** gauge and activity link.
 
 ```csharp
 var meter = new Meter("MyApp");
@@ -375,6 +420,10 @@ occupancy.Record(17);
 activity?.AddLink(new ActivityLink(otherContext));
 Debug.Assert(items.Count > 0);   // failure message now includes the condition text
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `Activity.AddLink, Gauge, Meter, OpenTelemetry, dotnet-counters, Debug.Assert`
 
@@ -398,7 +447,7 @@ What other notable .NET 9 library and SDK changes should you know?
 
 **Removals:** `BinaryFormatter` is removed: the APIs still exist but always throw, regardless of project type (see the migration guide). **Cryptography:** a one-shot `CryptographicOperations.HashData`, KMAC classes, `X509CertificateLoader` for loading certificates with format-specific methods (the old `X509Certificate2` constructors guess formats, a protocol deviation and security risk), OpenSSL provider support, Windows CNG virtualisation-based-security key flags, and AES-GCM/ChaCha20Poly1305 on iOS/tvOS/Mac Catalyst. **Performance:** `SearchValues` expansion (strings), `String.Create` with `allows ref struct`, `Regex.EnumerateSplits`, span-based `Split` overloads, `File.WriteAllText/WriteAllBytes` span overloads, zlib-ng for compression, and a `BigInteger` upper limit. **Numerics/AI:** `TensorPrimitives` (many new ops), experimental `Tensor<T>`. **SDK:** workload sets, tools that can opt into running on a newer runtime, Terminal Logger on by default, MSBuild build checks, parallel test runs, and `dotnet workload history`.
 
-Example: removed and new APIs.
+**Real-world example** removed and new APIs.
 
 ```csharp
 byte[] hash = CryptographicOperations.HashData(HashAlgorithmName.SHA256, data);
@@ -406,6 +455,10 @@ var cert = X509CertificateLoader.LoadPkcs12FromFile(path, password);   // replac
 string s = Base64Url.EncodeToString(bytes);
 // BinaryFormatter.Serialize(...) now always throws NotSupportedException
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `BinaryFormatter removal, X509CertificateLoader, SearchValues, zlib-ng, workload sets, Terminal Logger, TensorPrimitives`
 
@@ -429,13 +482,17 @@ What are the main C# 13 features that shipped with the .NET 9 SDK?
 
 A new **`System.Threading.Lock` type** with its own `lock` statement semantics (`lock (myLock)` uses `EnterScope`), the `\e` escape sequence for the ESC character, natural-type improvements for method groups, implicit indexer access (`^`) in object initialisers, `ref` locals and unsafe contexts in iterators and async methods, `ref struct` types that implement interfaces and can be generic type arguments (`allows ref struct`), partial properties and indexers in partial types, and `params` collections (including `ReadOnlySpan<T>`). Field-backed properties (`field`) were only a preview in C# 13 and became final in C# 14.
 
-Example: C# 13 features.
+**Real-world example** C# 13 features.
 
 ```csharp
 public partial class C { public partial string Name { get; set; } }          // partial properties
 static void Log(params ReadOnlySpan<string> parts) { }                         // params collections
 Console.WriteLine("\e[1mBold\e[0m");                                           // \e escape
 ```
+
+**Official documentation**
+
+- [What's new in .NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview)
 
 **Keywords:** `C# 13, System.Threading.Lock, params collections, allows ref struct, partial properties, field keyword`
 

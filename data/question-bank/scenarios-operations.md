@@ -37,6 +37,10 @@ kubectl rollout undo deployment/orders-api
 kubectl rollout status deployment/orders-api --timeout=120s
 ```
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `rollback, fix forward, deployment slots, blue-green, release, incident`
 
 **Follow-ups:**
@@ -92,6 +96,10 @@ GO
 -- Last release (contract), only when nothing reads Mail any more
 ALTER TABLE dbo.Customers DROP COLUMN Mail;
 ```
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:** `expand and contract, zero downtime, EF Core migrations, backward compatible, rolling deployment`
 
@@ -151,6 +159,10 @@ jobs:
       - run: dotnet test -c Release --no-build --filter "Category=${{ matrix.suite }}"
 ```
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `CI pipeline, caching, parallel jobs, test splitting, feedback time`
 
 **Follow-ups:**
@@ -203,6 +215,10 @@ public sealed class PaymentOptions
 }
 ```
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `environment drift, configuration, options validation, infrastructure as code, staging`
 
 **Follow-ups:**
@@ -249,6 +265,10 @@ git tag v2.14.1 && git push origin v2.14.1
 git switch main && git pull
 git cherry-pick v2.14.1                 # do not lose the fix in the next release
 ```
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:** `hotfix, branching, cherry-pick, trunk-based development, feature flags, release tag`
 
@@ -310,6 +330,10 @@ public class CartExpiryTests
     }
 }
 ```
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:** `flaky tests, TimeProvider, test isolation, quarantine, CI trust`
 
@@ -374,6 +398,10 @@ app.MapGet("/prices/{sku}", async (string sku, IVariantFeatureManager features,
 }
 ```
 
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
 **Keywords:** `canary release, feature flags, progressive delivery, kill switch, monitoring`
 
 **Follow-ups:**
@@ -426,6 +454,10 @@ dotnet-counters collect -p 1 --duration 00:00:30 -o /tmp/counters.csv   # 30 sec
 dotnet-dump collect -p 1 -o /tmp/checkout.dmp                           # then restart
 ```
 
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
+
 **Keywords:** `incident response, on-call, mitigation, communication, severity`
 
 **Follow-ups:**
@@ -473,6 +505,10 @@ dotnet-counters monitor -n Orders.Api --counters System.Runtime   # thread count
 dotnet-stack report -n Orders.Api                                 # where are the threads waiting?
 ```
 
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
+
 **Keywords:** `thread pool starvation, sync over async, dotnet-counters, latency, blocking calls`
 
 **Follow-ups:**
@@ -514,6 +550,10 @@ builder.Services.AddProblemDetails(options =>
 decimal wrong = decimal.Parse("1.250");                                // 1250 when the culture is de-DE
 decimal right = decimal.Parse("1.250", CultureInfo.InvariantCulture);  // 1.250 everywhere
 ```
+
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
 
 **Keywords:** `correlation id, structured logging, reproduction, ProblemDetails, tracing`
 
@@ -566,6 +606,10 @@ groups:
           summary: Customers cannot check out
           runbook: https://wiki.example.com/runbooks/checkout
 ```
+
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
 
 **Keywords:** `alert fatigue, SLO, error budget, burn rate, on-call`
 
@@ -635,6 +679,10 @@ public async Task<CheckoutResult> PayAsync(Order order, CancellationToken ct)
 }
 ```
 
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
+
 **Keywords:** `graceful degradation, circuit breaker, fallback, third-party outage, queue`
 
 **Follow-ups:**
@@ -690,6 +738,10 @@ public sealed class CertificateExpiryCheck(TimeProvider clock) : IHealthCheck
     }
 }
 ```
+
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
 
 **Keywords:** `TLS certificate, expiry, Key Vault, health check, automation`
 
@@ -752,6 +804,10 @@ public sealed class InvoiceJob(IServiceScopeFactory scopes, TimeProvider clock, 
     }
 }
 ```
+
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
 
 **Keywords:** `background job, heartbeat, dead man's switch, BackgroundService, monitoring`
 
@@ -816,6 +872,10 @@ export default function () {
 }
 ```
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:** `load testing, capacity planning, CDN, autoscaling, rate limiting`
 
 **Follow-ups:**
@@ -873,6 +933,10 @@ public sealed class ProductReader(HybridCache cache, ShopDb db)
 }
 ```
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:** `cache stampede, HybridCache, Redis, request coalescing, jitter`
 
 **Follow-ups:**
@@ -927,6 +991,10 @@ app.UseRateLimiter();
 app.MapGroup("/orders").RequireRateLimiting("database").MapOrders();
 ```
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:** `connection pool, scaling, bottleneck, Max Pool Size, database limits`
 
 **Follow-ups:**
@@ -974,6 +1042,10 @@ builder.Services.AddStackExchangeRedisCache(o =>
     o.Configuration = builder.Configuration.GetConnectionString("redis"));
 builder.Services.AddSession(o => o.IdleTimeout = TimeSpan.FromMinutes(30));
 ```
+
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:** `data protection, sticky session, distributed cache, stateless, load balancer`
 
@@ -1034,6 +1106,10 @@ app.MapPost("/exports", async (ExportRequest request, ExportQueue queue, Cancell
     return Results.Accepted($"/exports/{id}");
 });
 ```
+
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:** `streaming, background job, 202 Accepted, IAsyncEnumerable, large export, blob storage`
 
@@ -1098,6 +1174,10 @@ app.UseRateLimiter();      // after authentication, so the tenant is known
 app.UseAuthorization();
 ```
 
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
 **Keywords:** `noisy neighbour, multi-tenant, rate limiting, partitioning, fairness`
 
 **Follow-ups:**
@@ -1150,6 +1230,10 @@ public async Task SendDueAsync(CancellationToken ct)
     }
 }
 ```
+
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:** `scheduled job, distributed lock, multiple instances, idempotency, duplicate email`
 

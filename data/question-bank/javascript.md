@@ -38,6 +38,10 @@ console.log({ id: 1 } === { id: 1 }); // false: different references
 console.log(typeof null, typeof undefined, typeof 10n); // "object" "undefined" "bigint"
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `primitives, reference types, immutability, typeof, bigint, symbol, pass by reference`
 
@@ -81,6 +85,10 @@ console.log(NaN === NaN, Number.isNaN(NaN)); // false true
 console.log(Object.is(0, -0));               // false
 console.log(null == undefined, null === undefined); // true false
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `equality, coercion, strict equality, NaN, Object.is, parseInt, query string`
@@ -126,6 +134,10 @@ const config = Object.freeze({ retries: 3 });
 config.retries = 5;   // ignored (throws in strict mode)
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `var, let, const, hoisting, temporal dead zone, block scope, closure in loop`
 
@@ -168,6 +180,10 @@ function readSettings(dto) {
 const cache = {};
 cache.token ??= await fetchToken(); // assign only when missing
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `truthy, falsy, nullish coalescing, optional chaining, logical assignment, default values`
@@ -215,6 +231,10 @@ const allow = createRateLimiter({ limit: 3, windowMs: 1000 });
 console.log(allow("user-1"), allow("user-1"), allow("user-1"), allow("user-1")); // true true true false
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `closure, lexical scope, private state, factory, memory leak, encapsulation`
 
@@ -257,6 +277,10 @@ function greet(greeting, punct) { return `${greeting}, ${this.name}${punct}`; }
 console.log(greet.call({ name: "Ada" }, "Hi", "!"));          // Hi, Ada!
 console.log(greet.apply({ name: "Lin" }, ["Hello", "?"]));    // Hello, Lin?
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `this, call, apply, bind, arrow function, lexical this, strict mode, receiver`
@@ -305,6 +329,10 @@ const logger = (level) => (scope) => (msg) => console[level](`[${scope}] ${msg}`
 const warnBilling = logger("warn")("billing");
 warnBilling("card declined");
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `higher-order function, currying, memoization, pure function, cache eviction, reduce`
@@ -361,6 +389,10 @@ input.addEventListener("input", e => search(e.target.value));
 window.addEventListener("scroll", throttle(updateStickyHeader, 100), { passive: true });
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `debounce, throttle, timers, typeahead, AbortController, scroll, cancel`
 
@@ -403,6 +435,10 @@ const counts = Object.create(null);
 for (const key of ["__proto__", "constructor", "ok"]) counts[key] = (counts[key] ?? 0) + 1;
 console.log(Object.keys(counts)); // ["__proto__","constructor","ok"]
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `prototype chain, Object.create, delegation, hasOwn, inheritance, __proto__`
@@ -452,6 +488,10 @@ class Money {
 console.log(String(Money.of(10.10, "USD").add(Money.of(0.20, "USD")))); // 10.30 USD
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `class, private fields, static, getter, value object, immutability, composition`
 
@@ -492,6 +532,10 @@ console.log(draft.updatedAt instanceof Date); // true (JSON clone would give a s
 // Immutable update: copy only the path that changes (React/NgRx style)
 const next = { ...saved, address: { ...saved.address, city: "Chennai" } };
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `shallow copy, deep copy, structuredClone, spread, JSON clone, immutability`
@@ -534,6 +578,10 @@ try { config.api.timeoutMs = 1; } catch (e) { console.log(e instanceof TypeError
 
 Object.defineProperty(config, "internalId", { value: 1, enumerable: false });
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `freeze, seal, preventExtensions, property descriptor, enumerable, configurable, immutability`
@@ -582,6 +630,10 @@ async function processInChunks(rows, handle, chunk = 500) {
 }
 ```
 
+**Official documentation**
+
+- [Using promises](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises)
+
 **Keywords:**
 `event loop, call stack, microtask, macrotask, queueMicrotask, blocking, Web Worker`
 
@@ -628,6 +680,10 @@ const data = await Promise.any([fetchJson(urlEu), fetchJson(urlUs)]);
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 ```
 
+**Official documentation**
+
+- [Using promises](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises)
+
 **Keywords:**
 `Promise, Promise.all, allSettled, race, any, chaining, unhandled rejection`
 
@@ -671,6 +727,10 @@ export async function api(path, { signal, timeoutMs = 8000, ...init } = {}) {
   }
 }
 ```
+
+**Official documentation**
+
+- [Using promises](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises)
 
 **Keywords:**
 `async await, AbortController, AbortSignal.timeout, fetch, ProblemDetails, cancellation, try catch`
@@ -726,6 +786,10 @@ async function mapLimit(items, limit, worker) {
 await mapLimit(files, 4, (file) => uploadFile(file));
 ```
 
+**Official documentation**
+
+- [Using promises](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises)
+
 **Keywords:**
 `retry, exponential backoff, jitter, concurrency limit, idempotent, Promise.all, worker pool`
 
@@ -771,6 +835,10 @@ const next = { ...user, roles: [...user.roles, "auditor"] }; // immutable update
 const { data: { items = [] } = {} } = response ?? {};         // safe nested defaults
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `destructuring, spread, rest, default values, immutable update, object omit`
 
@@ -811,6 +879,10 @@ import { formatDate } from "./utils/format-date.js";
 // package.json
 // { "type": "module", "sideEffects": false }
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `ES modules, dynamic import, tree shaking, code splitting, CommonJS, sideEffects, bundle size`
@@ -857,6 +929,10 @@ function* take(iterable, n) { let i = 0; for (const x of iterable) { if (i++ >= 
 console.log([...take(fibonacci(), 8)]);
 ```
 
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
 **Keywords:**
 `iterator, generator, yield, async generator, for await, lazy evaluation, pagination`
 
@@ -897,6 +973,10 @@ function track(el) {
 
 const lookup = new Map(claims.map(c => [c.id, c]));        // O(1) join instead of find() in a loop
 ```
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
 
 **Keywords:**
 `Map, Set, WeakMap, WeakRef, garbage collection, dictionary, de-duplication`
@@ -945,6 +1025,10 @@ grid.addEventListener("click", (e) => {
 grid.insertAdjacentHTML("beforeend", rowHtml); // no new listeners required
 ```
 
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
 **Keywords:**
 `event bubbling, capturing, event delegation, closest, stopPropagation, preventDefault, currentTarget`
 
@@ -985,6 +1069,11 @@ const res = await fetch("https://api.example.com/claims", {
 // Per-tab UI state only: never tokens
 sessionStorage.setItem("claimsFilter", JSON.stringify({ status: "open" }));
 ```
+
+**Official documentation**
+
+- [Cross-origin requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
 
 **Keywords:**
 `cookies, localStorage, sessionStorage, IndexedDB, CORS, preflight, HttpOnly, SameSite`
@@ -1028,6 +1117,10 @@ document.querySelectorAll("img[data-src]").forEach(img => lazy.observe(img));
 
 new ResizeObserver(([e]) => chart.resize(e.contentRect.width, e.contentRect.height)).observe(chartHost);
 ```
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
 
 **Keywords:**
 `IntersectionObserver, ResizeObserver, MutationObserver, infinite scroll, lazy loading, rootMargin`
@@ -1078,6 +1171,10 @@ self.addEventListener("fetch", (e) => {
 });
 ```
 
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
 **Keywords:**
 `Web Worker, Service Worker, postMessage, offline, stale-while-revalidate, requestAnimationFrame, main thread`
 
@@ -1126,6 +1223,10 @@ class LiveTicker {
 const cache = []; // BUG: grows forever; use a WeakMap/LRU or clear on teardown
 ```
 
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
 **Keywords:**
 `memory leak, garbage collection, detached DOM, heap snapshot, event listener, setInterval, AbortController`
 
@@ -1169,6 +1270,10 @@ tbody.append(frag);
 // Animate with the compositor, not with `left`
 el.animate([{ transform: "translateX(0)" }, { transform: "translateX(240px)" }], { duration: 250 });
 ```
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
 
 **Keywords:**
 `reflow, repaint, layout thrashing, requestAnimationFrame, DocumentFragment, compositing, INP`
@@ -1218,6 +1323,10 @@ function safeMerge(target, source) {
 // Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-{random}'; object-src 'none'; base-uri 'self'
 ```
 
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
 **Keywords:**
 `XSS, CSP, prototype pollution, innerHTML, DOMPurify, sanitization, nonce`
 
@@ -1261,6 +1370,10 @@ export const routes = [
 // ASP.NET Core static files: fingerprinted assets cached for a year
 // Cache-Control: public, max-age=31536000, immutable
 ```
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
 
 **Keywords:**
 `bundle size, code splitting, tree shaking, defer, preload, Brotli, performance budget, Lighthouse`

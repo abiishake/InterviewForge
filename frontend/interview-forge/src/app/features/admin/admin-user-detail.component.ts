@@ -48,25 +48,30 @@ type Tab = 'profile' | 'security' | 'progress' | 'audit';
       <div id="user-panel" role="tabpanel" tabindex="0" [attr.aria-labelledby]="'user-tab-' + tab()">
 
       @if (tab() === 'profile') {
-        <form #pf="ngForm" class="card stack narrow" (ngSubmit)="saveProfile(pf)">
+        <div class="cols">
+        <form #pf="ngForm" class="card stack" (ngSubmit)="saveProfile(pf)">
           <label>Username<input appField="Username" [serverError]="err('username')" name="username" [(ngModel)]="username" required minlength="3" maxlength="32" autocapitalize="none"></label>
           <label>Display name<input appField="Display name" [serverError]="err('displayName')" name="displayName" [(ngModel)]="displayName" required maxlength="80"></label>
           <label>Email<input appField="Email" [serverError]="err('email')" name="email" type="email" [(ngModel)]="email" required maxlength="254"></label>
           <div><button class="btn primary" [disabled]="busy()">Save changes</button></div>
         </form>
-        <div class="card mt narrow">
+        <div class="stack">
+        <div class="card">
           <h3>Contributions</h3>
           <p class="muted">{{ d.sections }} sections · {{ d.topics }} topics · {{ d.questions }} questions · {{ d.algorithms }} algorithms · {{ d.feedbackSubmitted }} feedback items</p>
         </div>
-        <div class="card mt narrow">
+        <div class="card">
           <h3>Role</h3>
           <p class="muted">Administrators can manage users and review feedback. They still cannot read private notes.</p>
           <button class="btn" (click)="toggleRole()" [disabled]="isSelf()" [attr.title]="isSelf() ? 'Another administrator must change your own role' : null">{{ d.role === 'Admin' ? 'Make member' : 'Make administrator' }}</button>
         </div>
+        </div>
+        </div>
       }
 
       @if (tab() === 'security') {
-        <div class="card narrow stack">
+        <div class="cols">
+        <div class="card stack">
           <h3>Password and sessions</h3>
           <p class="muted">Password last changed: {{ d.passwordChangedAt ? (d.passwordChangedAt | date:'medium') : 'never' }}</p>
           <div class="row">
@@ -75,10 +80,11 @@ type Tab = 'profile' | 'security' | 'progress' | 'audit';
             <button class="btn" (click)="toggleDisabled()" [disabled]="isSelf()" [attr.title]="isSelf() ? 'You cannot disable your own account' : null">{{ d.isDisabled ? 'Enable account' : 'Disable account' }}</button>
           </div>
         </div>
-        <div class="card narrow mt danger-zone">
+        <div class="card danger-zone">
           <h3>Danger zone</h3>
           <p class="muted">Deleting removes this account and its private progress, notes, plans and feedback. Shared questions, topics and algorithms stay and are reassigned to you, labelled "former member". Prefer disabling.</p>
           <button class="btn danger" (click)="remove()" [disabled]="isSelf()" [attr.title]="isSelf() ? 'You cannot delete your own account' : null">Delete account…</button>
+        </div>
         </div>
       }
 
@@ -142,7 +148,7 @@ type Tab = 'profile' | 'security' | 'progress' | 'audit';
     }`,
   styles: [`
     .head { align-items: flex-start; gap: 16px; margin-bottom: 8px; } .big { width: 56px; height: 56px; font-size: 20px; }
-    .narrow { max-width: 640px; } .small { font-size: 12px; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; } .small { font-size: 12px; }
     .ro { display: flex; align-items: center; gap: 6px; font-size: 13px; }
     .pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
     .fav { color: var(--accent-text); }

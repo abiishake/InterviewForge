@@ -40,6 +40,10 @@ declare global {
 export {};
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `interface, type alias, declaration merging, union type, extends, intersection, structural typing`
 
@@ -86,6 +90,10 @@ function reducer(state: string[], action: Action): string[] {
   }
 }
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `any, unknown, never, type narrowing, exhaustiveness check, useUnknownInCatchVariables, top type`
@@ -134,6 +142,10 @@ function isApiError(e: unknown): e is { status: number; title: string } {
 }
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `union type, discriminated union, type narrowing, type guard, in operator, state machine, exhaustive switch`
 
@@ -175,6 +187,10 @@ routes.claims.path;                // type is "/claims", not string
 const isRole = (v: string): v is Role => (ROLES as readonly string[]).includes(v);
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `as const, satisfies, readonly, literal types, widening, derived types, typeof`
 
@@ -215,6 +231,10 @@ type Handler<T> = (value: T) => void;
 const logAny: Handler<unknown> = (v) => console.log(v);
 const logString: Handler<string> = logAny;   // OK
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `structural typing, excess property check, variance, contravariance, strictFunctionTypes, assignability`
@@ -265,6 +285,10 @@ const amounts = pluck([{ id: "c1", amount: 50 }], "amount");   // number[]
 // pluck(items, "amout")  -> compile error
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `generics, constraints, keyof, indexed access, default type parameter, inference`
 
@@ -314,6 +338,10 @@ function patchClaim(id: string, changes: UpdateClaimRequest) {
 }
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `Partial, Pick, Omit, Record, Readonly, utility types, DTO, derived types`
 
@@ -360,6 +388,10 @@ const timedFetchClaim = withTiming(fetchClaim);
 type DefinedUser = NonNullable<ReturnType<typeof getCurrentUser>>;
 declare function getCurrentUser(): { id: string } | null;
 ```
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 
 **Keywords:**
 `ReturnType, Parameters, Awaited, NonNullable, inference, wrapper function, higher-order function`
@@ -410,6 +442,10 @@ bus.emit("user:signedOut");
 // bus.emit("claim:submitted", { claimId: 1 });   // compile error
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `generics, keyof, mapped type, event emitter, typed API client, conditional tuple, autocomplete`
 
@@ -459,6 +495,10 @@ type NonFunctionKeys<T> = { [K in keyof T]: T[K] extends Function ? never : K }[
 interface Claim { id: string; amount: number }
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `conditional types, infer, distributive, Extract, Exclude, utility type, type-level programming`
 
@@ -503,6 +543,10 @@ function buildUrl<S extends string>(route: S, params: Record<RouteParams<S>, str
 }
 buildUrl("/policies/:policyId/claims/:claimId", { policyId: "p1", claimId: "c9" });
 ```
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 
 **Keywords:**
 `mapped types, key remapping, template literal types, Capitalize, modifiers, route params`
@@ -551,6 +595,10 @@ getClaim(p, c);
 function sendMail(to: Email) { /* ... */ }
 ```
 
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
 **Keywords:**
 `branded types, nominal typing, phantom type, validation, type safety, opaque types`
 
@@ -598,6 +646,10 @@ function area(s: Shape): number {
 }
 function assertNever(x: never): never { throw new Error(`Unhandled: ${JSON.stringify(x)}`); }
 ```
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
 
 **Keywords:**
 `type predicate, assertion function, never, exhaustive check, filter narrowing, runtime validation`
@@ -657,6 +709,10 @@ const first = claims[0];          // Claim | undefined
 console.log(first?.id);
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `tsconfig, strict mode, noUncheckedIndexedAccess, migration, allowJs, ts-expect-error, ESLint`
 
@@ -705,6 +761,10 @@ export async function getClaim(id: string): Promise<Claim> {
 }
 ```
 
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
 **Keywords:**
 `runtime validation, Zod, schema, z.infer, type assertion, API contract, OpenAPI`
 
@@ -746,6 +806,10 @@ function canEdit(status: ClaimStatus) { return status === ClaimStatus.Draft; }
 enum Priority { Low, Medium, High }
 console.log(Priority[0]);          // "Low" (numeric enums have a reverse mapping)
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `enum, union type, const enum, as const, isolatedModules, string literal, tree shaking`
@@ -797,6 +861,10 @@ interface ImportMeta { readonly env: ImportMetaEnv }
 
 window.dataLayer.push({ event: "claim_submitted" });
 ```
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
 
 **Keywords:**
 `declaration file, d.ts, module augmentation, ambient declaration, declare global, DefinitelyTyped, import.meta.env`

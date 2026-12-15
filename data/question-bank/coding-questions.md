@@ -13,11 +13,9 @@
 
 **Question**
 
-How do you solve "Minimum Replacements to Eliminate Adjacent Equal Characters" in C#?
+Given a string `s`, replace as few characters as possible (each with any other letter) so that no two adjacent characters are equal. Return the number of replacements.
 
 **Answer**
-
-**Problem.** Given a string `s`, replace as few characters as possible (each with any other letter) so that no two adjacent characters are equal. Return the number of replacements.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -44,6 +42,10 @@ public static int MinReplacements(string s)
 
 **Worked example.** `"aaab"` → `1` (e.g. `abab`); `"aaaa"` → `2`; `"abab"` → `0`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, greedy, c#, interview`
 
 **Follow-ups:**
@@ -51,7 +53,7 @@ public static int MinReplacements(string s)
 -   How would you also return the modified string?
 -   What changes if the replacement alphabet is limited to two letters?
 
-## coding-strings-002 --- Minimum Replacements to Avoid Equal Adjacent Characters
+## coding-strings-002 --- Construct a minimum-edit string with unequal neighbors
 
 **question_id:** `coding-strings-002`\
 **topic_id:** `coding-strings`\
@@ -60,11 +62,9 @@ public static int MinReplacements(string s)
 
 **Question**
 
-How do you solve "Minimum Replacements to Avoid Equal Adjacent Characters" in C#?
+Given a lowercase string, replace the fewest letters possible so adjacent letters differ. Return both the count and a valid resulting string.
 
 **Answer**
-
-**Problem.** Same goal as question 1, but also return a valid resulting string using lowercase letters.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -94,6 +94,10 @@ public static (int Count, string Result) AvoidEqualAdjacent(string s)
 
 **Worked example.** `"aaab"` → `(1, "abab")`; `"aab"` → `(1, "acb")`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, greedy, c#, interview`
 
 **Follow-ups:**
@@ -110,11 +114,9 @@ public static (int Count, string Result) AvoidEqualAdjacent(string s)
 
 **Question**
 
-How do you solve "Minimum Deletions to Eliminate Adjacent Equal Characters" in C#?
+Delete as few characters as possible from `s` so that no two adjacent characters are equal. Return the number of deletions.
 
 **Answer**
-
-**Problem.** Delete as few characters as possible from `s` so that no two adjacent characters are equal. Return the number of deletions.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -136,11 +138,15 @@ public static int MinDeletions(string s)
 
 **Worked example.** `"aaabbb"` → `4` (result `"ab"`); `"abab"` → `0`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, greedy, c#, interview`
 
 **Follow-ups:**
 
--   How does this differ from the replacement version (question 1)?
+-   How does this differ from the replacement version?
 -   How would you return the resulting string in O(n)?
 
 ## coding-strings-004 --- Reverse Last Two Characters with a Space
@@ -152,11 +158,9 @@ public static int MinDeletions(string s)
 
 **Question**
 
-How do you solve "Reverse Last Two Characters with a Space" in C#?
+Swap the last two characters of the string and put a single space between them. Strings shorter than two characters are returned unchanged.
 
 **Answer**
-
-**Problem.** Assumed reading: swap the last two characters of the string and put a single space between them. Strings shorter than two characters are returned unchanged.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -176,6 +180,10 @@ public static string ReverseLastTwoWithSpace(string s)
 
 **Worked example.** `"hello"` → `"helo l"`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string manipulation, c#, interview`
 
 **Follow-ups:**
@@ -192,11 +200,9 @@ public static string ReverseLastTwoWithSpace(string s)
 
 **Question**
 
-How do you solve "Group Words by Character Frequency" in C#?
+Group words that contain exactly the same letters with the same counts (anagrams). Words are lowercase `a–z`.
 
 **Answer**
-
-**Problem.** Group words that contain exactly the same letters with the same counts (anagrams). Words are lowercase `a–z`.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -226,6 +232,10 @@ public static List<List<string>> GroupByCharacterFrequency(IEnumerable<string> w
 
 **Worked example.** `["eat","tea","tan","ate","nat","bat"]` → `[[eat,tea,ate],[tan,nat],[bat]]`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, hash map, c#, interview`
 
 **Follow-ups:**
@@ -242,11 +252,9 @@ public static List<List<string>> GroupByCharacterFrequency(IEnumerable<string> w
 
 **Question**
 
-How do you solve "Return the Last Lexicographical Substring" in C#?
+Among all substrings of `s`, return the one that is largest in lexicographic order.
 
 **Answer**
-
-**Problem.** Among all substrings of `s`, return the one that is largest in lexicographic order.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -273,6 +281,10 @@ public static string LastSubstring(string s)
 
 **Worked example.** `"abab"` → `"bab"`; `"leetcode"` → `"tcode"`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, two pointers, c#, interview`
 
 **Follow-ups:**
@@ -280,7 +292,7 @@ public static string LastSubstring(string s)
 -   Why is the answer always a suffix?
 -   How would you prove the two-pointer skipping is safe?
 
-## coding-strings-007 --- Find the Largest Subset of a String
+## coding-strings-007 --- Longest substring without repeating characters
 
 **question_id:** `coding-strings-007`\
 **topic_id:** `coding-strings`\
@@ -289,11 +301,9 @@ public static string LastSubstring(string s)
 
 **Question**
 
-How do you solve "Find the Largest Subset of a String" in C#?
+Find the length of the longest substring whose characters are all distinct (the largest "set" you can read contiguously).
 
 **Answer**
-
-**Problem.** Assumed reading: find the length of the longest substring whose characters are all distinct (the largest "set" you can read contiguously).
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -321,6 +331,10 @@ public static int LongestDistinctSubstring(string s)
 
 **Worked example.** `"abcabcbb"` → `3` (`"abc"`); `"bbbb"` → `1`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, set, c#, interview`
 
 **Follow-ups:**
@@ -328,7 +342,7 @@ public static int LongestDistinctSubstring(string s)
 -   How does the answer change if the substring may skip characters (a true subset)?
 -   What data structure replaces the dictionary for ASCII-only input?
 
-## coding-strings-008 --- Get Final String
+## coding-strings-008 --- Simulate a keyboard that reverses text
 
 **question_id:** `coding-strings-008`\
 **topic_id:** `coding-strings`\
@@ -337,11 +351,9 @@ public static int LongestDistinctSubstring(string s)
 
 **Question**
 
-How do you solve "Get Final String" in C#?
+Type the characters of `s` one by one; typing `'i'` reverses everything typed so far instead of adding a character. Return the final text.
 
 **Answer**
-
-**Problem.** Assumed reading (the "faulty keyboard" puzzle): type the characters of `s` one by one; typing `'i'` reverses everything typed so far instead of adding a character. Return the final text.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -370,6 +382,10 @@ public static string GetFinalString(string s)
 
 **Worked example.** `"string"` → `"rtsng"`; `"poiinter"` → `"ponter"`.
 
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
 **Keywords:** `string, simulation, c#, interview`
 
 **Follow-ups:**
@@ -392,11 +408,9 @@ public static string GetFinalString(string s)
 
 **Question**
 
-How do you solve "Count strictly decreasing-by-1 subarrays of length at least 2" in C#?
+Count subarrays of length ≥ 2 in which every element is exactly 1 less than the previous one (e.g. `5, 4, 3`).
 
 **Answer**
-
-**Problem.** Count subarrays of length ≥ 2 in which every element is exactly 1 less than the previous one (e.g. `5, 4, 3`).
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -421,6 +435,10 @@ public static long CountDecreasingByOne(int[] a)
 
 **Worked example.** `[5, 4, 3, 7, 6]` → `[5,4] [4,3] [5,4,3] [7,6]` = `4`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, counting, c#, interview`
 
 **Follow-ups:**
@@ -428,7 +446,7 @@ public static long CountDecreasingByOne(int[] a)
 -   How would you list the subarrays instead of counting them?
 -   What if the step could be any fixed value k?
 
-## coding-arrays-002 --- Get Minimum Increment
+## coding-arrays-002 --- Minimum increments for a strictly increasing array
 
 **question_id:** `coding-arrays-002`\
 **topic_id:** `coding-arrays`\
@@ -437,11 +455,9 @@ public static long CountDecreasingByOne(int[] a)
 
 **Question**
 
-How do you solve "Get Minimum Increment" in C#?
+You may only add 1 to elements. Return the minimum total number of increments that makes the array strictly increasing.
 
 **Answer**
-
-**Problem.** Assumed reading: you may only add 1 to elements. Return the minimum total number of increments that makes the array strictly increasing.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -471,6 +487,10 @@ public static long GetMinimumIncrement(int[] a)
 
 **Worked example.** `[1, 1, 1]` → `0 + 1 + 2 = 3`; `[1, 5, 2, 4, 1]` → `14`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, greedy, c#, interview`
 
 **Follow-ups:**
@@ -478,7 +498,7 @@ public static long GetMinimumIncrement(int[] a)
 -   How does the result change if equal neighbours are allowed (non-decreasing)?
 -   Can a decrement also be allowed? What then?
 
-## coding-arrays-003 --- Get Minimum Operations
+## coding-arrays-003 --- Minimum unit moves to equalize an array
 
 **question_id:** `coding-arrays-003`\
 **topic_id:** `coding-arrays`\
@@ -487,11 +507,9 @@ public static long GetMinimumIncrement(int[] a)
 
 **Question**
 
-How do you solve "Get Minimum Operations" in C#?
+One operation adds or subtracts 1 from a single element. Return the minimum operations to make all elements equal.
 
 **Answer**
-
-**Problem.** Assumed reading: one operation adds or subtracts 1 from a single element. Return the minimum operations to make all elements equal.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -516,6 +534,10 @@ public static long GetMinimumOperations(int[] a)
 
 **Worked example.** `[1, 10, 2, 9]` → target 9 or 2 → `16`; `[1, 2, 3]` → `2`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, greedy, c#, interview`
 
 **Follow-ups:**
@@ -532,11 +554,9 @@ public static long GetMinimumOperations(int[] a)
 
 **Question**
 
-How do you solve "Minimum Hits Needed" in C#?
+Each enemy has a health value and one hit removes `damage` health from one enemy. Return the minimum number of hits to defeat all of them.
 
 **Answer**
-
-**Problem.** Assumed reading: each enemy has a health value and one hit removes `damage` health from one enemy. Return the minimum number of hits to defeat all of them.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -558,6 +578,10 @@ public static long MinimumHits(int[] health, int damage)
 
 **Worked example.** `health = [10, 4, 7]`, `damage = 3` → `4 + 2 + 3 = 9`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `greedy, math, c#, interview`
 
 **Follow-ups:**
@@ -565,7 +589,7 @@ public static long MinimumHits(int[] health, int damage)
 -   What if a hit can also splash damage to a neighbour?
 -   How do you guard against integer overflow?
 
-## coding-arrays-005 --- Maximum Increment to Make Array Ascending
+## coding-arrays-005 --- Total and peak increments for a non-decreasing array
 
 **question_id:** `coding-arrays-005`\
 **topic_id:** `coding-arrays`\
@@ -574,11 +598,9 @@ public static long MinimumHits(int[] health, int damage)
 
 **Question**
 
-How do you solve "Maximum Increment to Make Array Ascending" in C#?
+You may only increase elements. Make the array non-decreasing with the fewest total increments, and report both the total and the largest increment applied to any one element.
 
 **Answer**
-
-**Problem.** Assumed reading: you may only increase elements. Make the array non-decreasing with the fewest total increments, and report both the total and the largest increment applied to any one element.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -611,6 +633,10 @@ public static (long Total, int MaxSingle) MakeAscending(int[] a)
 
 **Worked example.** `[3, 1, 4, 1, 5]` → total `2 + 3 = 5`, max single `3`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, greedy, c#, interview`
 
 **Follow-ups:**
@@ -627,11 +653,9 @@ public static (long Total, int MaxSingle) MakeAscending(int[] a)
 
 **Question**
 
-How do you solve "Find Length of Longest Bitonic Subarray" in C#?
+A bitonic subarray strictly increases and then strictly decreases (either part may be a single element). Return the length of the longest one.
 
 **Answer**
-
-**Problem.** A bitonic subarray strictly increases and then strictly decreases (either part may be a single element). Return the length of the longest one.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -665,6 +689,10 @@ public static int LongestBitonicSubarray(int[] a)
 
 **Worked example.** `[1, 3, 5, 4, 2, 6]` → `[1,3,5,4,2]` = `5`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, dynamic programming, c#, interview`
 
 **Follow-ups:**
@@ -681,11 +709,9 @@ public static int LongestBitonicSubarray(int[] a)
 
 **Question**
 
-How do you solve "Merge 2 Arrays" in C#?
+Merge two sorted arrays into a single sorted array.
 
 **Answer**
-
-**Problem.** Merge two sorted arrays into a single sorted array.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -710,6 +736,10 @@ public static int[] MergeSorted(int[] a, int[] b)
 
 **Worked example.** `[1, 4, 7]` + `[2, 3, 9]` → `[1, 2, 3, 4, 7, 9]`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, merge, c#, interview`
 
 **Follow-ups:**
@@ -717,7 +747,7 @@ public static int[] MergeSorted(int[] a, int[] b)
 -   How would you merge in place when the first array has spare capacity?
 -   How would you merge k sorted arrays?
 
-## coding-arrays-008 --- Find Missing Integer
+## coding-arrays-008 --- First missing positive integer
 
 **question_id:** `coding-arrays-008`\
 **topic_id:** `coding-arrays`\
@@ -726,11 +756,9 @@ public static int[] MergeSorted(int[] a, int[] b)
 
 **Question**
 
-How do you solve "Find Missing Integer" in C#?
+Return the smallest positive integer that is missing from an unsorted array.
 
 **Answer**
-
-**Problem.** Return the smallest positive integer that is missing from an unsorted array. This also covers the classic "one number missing from 1..n" version.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -760,6 +788,10 @@ public static int FirstMissingPositive(int[] nums)
 
 **Worked example.** `[3, 4, -1, 1]` → `2`; `[1, 2, 3]` → `4`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, math, c#, interview`
 
 **Follow-ups:**
@@ -776,11 +808,9 @@ public static int FirstMissingPositive(int[] nums)
 
 **Question**
 
-How do you solve "Find Non-Repeated Elements" in C#?
+Return the elements that appear exactly once in the array, in their original order.
 
 **Answer**
-
-**Problem.** Return the elements that appear exactly once in the array, in their original order.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -801,6 +831,10 @@ public static List<int> NonRepeated(int[] a)
 
 **Worked example.** `[4, 3, 2, 4, 1, 3]` → `[2, 1]`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, hash set, c#, interview`
 
 **Follow-ups:**
@@ -808,7 +842,7 @@ public static List<int> NonRepeated(int[] a)
 -   How would you do it with O(1) extra space on sorted input?
 -   What if elements are objects instead of integers?
 
-## coding-arrays-010 --- Get Query Answers
+## coding-arrays-010 --- Answer inclusive range sums with prefix sums
 
 **question_id:** `coding-arrays-010`\
 **topic_id:** `coding-arrays`\
@@ -817,11 +851,9 @@ public static List<int> NonRepeated(int[] a)
 
 **Question**
 
-How do you solve "Get Query Answers" in C#?
+Given an array and queries `[l, r]` (inclusive, 0-based), return the sum of `a[l..r]` for each query.
 
 **Answer**
-
-**Problem.** Assumed reading: given an array and queries `[l, r]` (inclusive, 0-based), return the sum of `a[l..r]` for each query.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -841,6 +873,10 @@ public static long[] GetQueryAnswers(int[] a, int[][] queries)
 ```
 
 **Worked example.** `a = [1, 2, 3, 4]`, queries `[[0,1],[1,3]]` → `[3, 9]`.
+
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
 
 **Keywords:** `queries, data structures, c#, interview`
 
@@ -864,11 +900,9 @@ public static long[] GetQueryAnswers(int[] a, int[][] queries)
 
 **Question**
 
-How do you solve "Maximum Revenue from Renting Highest-Stock VMs" in C#?
+There are several VM types; `stock[i]` is the number of units of type `i`. Each of `customers` renters takes the type with the highest remaining stock and pays a price equal to that stock, then the stock drops by one. Return the maximum total revenue.
 
 **Answer**
-
-**Problem.** There are several VM types; `stock[i]` is the number of units of type `i`. Each of `customers` renters takes the type with the highest remaining stock and pays a price equal to that stock, then the stock drops by one. Return the maximum total revenue.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -897,6 +931,10 @@ public static long MaxRevenue(IEnumerable<int> stock, int customers)
 
 **Worked example.** `stock = [5, 3]`, `customers = 3` → `5 + 4 + 3 = 12`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `heap, greedy, c#, interview`
 
 **Follow-ups:**
@@ -904,7 +942,7 @@ public static long MaxRevenue(IEnumerable<int> stock, int customers)
 -   Why does a plain max-heap solution time out for very large customer counts?
 -   How do you avoid overflow in the revenue total?
 
-## coding-greedy-002 --- Maximum Revenue from VM Rentals
+## coding-greedy-002 --- Batch VM rentals for a billion customers
 
 **question_id:** `coding-greedy-002`\
 **topic_id:** `coding-greedy`\
@@ -913,11 +951,9 @@ public static long MaxRevenue(IEnumerable<int> stock, int customers)
 
 **Question**
 
-How do you solve "Maximum Revenue from VM Rentals" in C#?
+A rental takes one unit from the VM type with the highest remaining stock and earns that pre-rental stock count. Given initial stocks, the number of customers can be huge (up to ~10^9), so a one-customer-at-a-time heap is too slow. Return the maximum revenue.
 
 **Answer**
-
-**Problem.** Same pricing rule as question 2, but the number of customers can be huge (up to ~10^9), so a one-customer-at-a-time heap is too slow. Return the maximum revenue.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -961,6 +997,10 @@ public static long MaxRevenueLarge(int[] stock, long customers)
 
 **Worked example.** `stock = [5, 3]`, `customers = 3` → `12`; `customers = 100` → `15 + 6 = 21` (everything sold).
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `heap, greedy, c#, interview`
 
 **Follow-ups:**
@@ -977,11 +1017,9 @@ public static long MaxRevenueLarge(int[] stock, long customers)
 
 **Question**
 
-How do you solve "Maximize Integer with Swap" in C#?
+You may swap two digits of a non-negative integer at most once. Return the largest number you can make.
 
 **Answer**
-
-**Problem.** You may swap two digits of a non-negative integer at most once. Return the largest number you can make.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -1015,6 +1053,10 @@ public static long MaximumSwap(long num)
 
 **Worked example.** `2736` → `7236`; `9973` → `9973`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `greedy, string or array, c#, interview`
 
 **Follow-ups:**
@@ -1022,7 +1064,7 @@ public static long MaximumSwap(long num)
 -   Why swap with the last occurrence of the larger digit?
 -   How would you allow k swaps?
 
-## coding-greedy-004 --- Card Packets
+## coding-greedy-004 --- Merge card packets at minimum cost
 
 **question_id:** `coding-greedy-004`\
 **topic_id:** `coding-greedy`\
@@ -1031,11 +1073,9 @@ public static long MaximumSwap(long num)
 
 **Question**
 
-How do you solve "Card Packets" in C#?
+There are packets of cards with sizes `packets[i]`. Merging two packets costs the sum of their sizes. Return the minimum total cost to merge all packets into one.
 
 **Answer**
-
-**Problem.** Assumed reading: there are packets of cards with sizes `packets[i]`. Merging two packets costs the sum of their sizes. Return the minimum total cost to merge all packets into one.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -1064,6 +1104,10 @@ public static long MinMergeCost(IEnumerable<int> packets)
 
 **Worked example.** `[4, 3, 2, 6]` → `5 + 9 + 15 = 29`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `greedy, heap, c#, interview`
 
 **Follow-ups:**
@@ -1086,11 +1130,9 @@ public static long MinMergeCost(IEnumerable<int> packets)
 
 **Question**
 
-How do you solve "Design Authentication Manager" in C#?
+Tokens live for `timeToLive` seconds. Implement `Generate(tokenId, t)`, `Renew(tokenId, t)` (only if the token has not expired at `t`; it then expires at `t + timeToLive`) and `CountUnexpiredTokens(t)`. A token expiring exactly at `t` counts as expired.
 
 **Answer**
-
-**Problem.** Tokens live for `timeToLive` seconds. Implement `Generate(tokenId, t)`, `Renew(tokenId, t)` (only if the token has not expired at `t`; it then expires at `t + timeToLive`) and `CountUnexpiredTokens(t)`. A token expiring exactly at `t` counts as expired.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -1129,6 +1171,10 @@ public sealed class AuthenticationManager
 
 **Worked example.** `ttl = 5`: `Generate("a", 2)` → expires 7; `Renew("a", 6)` → expires 11; `CountUnexpiredTokens(10)` → `1`; `Renew("a", 11)` is ignored.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `hash map, simulation, c#, interview`
 
 **Follow-ups:**
@@ -1145,11 +1191,9 @@ public sealed class AuthenticationManager
 
 **Question**
 
-How do you solve "Find Common Keys in Product Recommendations" in C#?
+Several users each have a list of recommended product keys. Return the keys that appear in every list, sorted.
 
 **Answer**
-
-**Problem.** Assumed reading: several users each have a list of recommended product keys. Return the keys that appear in every list, sorted.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -1177,6 +1221,10 @@ public static List<string> CommonKeys(IReadOnlyList<IEnumerable<string>> lists)
 
 **Worked example.** `[["a","b","c"], ["b","c","d"], ["c","b"]]` → `["b", "c"]`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `hash set, hash map, c#, interview`
 
 **Follow-ups:**
@@ -1193,11 +1241,9 @@ public static List<string> CommonKeys(IReadOnlyList<IEnumerable<string>> lists)
 
 **Question**
 
-How do you solve "Compare Products from Three Separate Lists" in C#?
+Three lists of product IDs from three sources. Return the IDs that appear in at least two of the lists, sorted ascending.
 
 **Answer**
-
-**Problem.** Assumed reading: three lists of product IDs from three sources. Return the IDs that appear in at least two of the lists, sorted ascending.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -1224,6 +1270,10 @@ public static List<int> ProductsInAtLeastTwo(int[] a, int[] b, int[] c)
 
 **Worked example.** `a=[1,1,3], b=[3,4], c=[4,5]` → `[3, 4]`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `array, hash map, c#, interview`
 
 **Follow-ups:**
@@ -1237,7 +1287,7 @@ public static List<int> ProductsInAtLeastTwo(int[] a, int[] b, int[] c)
 **priority:** `Strong`\
 **category:** `Coding`
 
-## coding-windows-001 --- Minimum Number of Meeting Rooms (Intervals as List<List<Integer>>)
+## coding-windows-001 --- Minimum rooms for half-open meeting intervals
 
 **question_id:** `coding-windows-001`\
 **topic_id:** `coding-windows`\
@@ -1246,11 +1296,9 @@ public static List<int> ProductsInAtLeastTwo(int[] a, int[] b, int[] c)
 
 **Question**
 
-How do you solve "Minimum Number of Meeting Rooms (Intervals as List<List<Integer>>)" in C#?
+Given meeting intervals `[start, end)`, return the minimum number of rooms so no two overlapping meetings share one. A meeting ending at `t` frees its room for one starting at `t`.
 
 **Answer**
-
-**Problem.** Given meeting intervals `[start, end)`, return the minimum number of rooms so no two overlapping meetings share one. A meeting ending at `t` frees its room for one starting at `t`.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -1278,6 +1326,10 @@ public static int MinMeetingRooms(List<List<int>> intervals)
 
 **Worked example.** `[[0,30],[5,10],[15,20]]` → `2`; `[[7,10],[2,4]]` → `1`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `intervals, sorting, heap, c#, interview`
 
 **Follow-ups:**
@@ -1294,11 +1346,9 @@ public static int MinMeetingRooms(List<List<int>> intervals)
 
 **Question**
 
-How do you solve "Optimize Streaming Platform Sessions" in C#?
+`usage[i]` is the data used by session `i` (positive). Find the longest run of consecutive sessions whose total usage fits within `capacity`.
 
 **Answer**
-
-**Problem.** Assumed reading: `usage[i]` is the data used by session `i` (positive). Find the longest run of consecutive sessions whose total usage fits within `capacity`.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -1326,6 +1376,10 @@ public static int LongestSessionRun(int[] usage, int capacity)
 
 **Worked example.** `usage = [2, 1, 3, 2, 1]`, `capacity = 6` → `[1,3,2]` or `[3,2,1]` = `3`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `sliding window, queue, c#, interview`
 
 **Follow-ups:**
@@ -1348,11 +1402,9 @@ public static int LongestSessionRun(int[] usage, int capacity)
 
 **Question**
 
-How do you solve "Search Values in a Binary Search Tree" in C#?
+Given the root of a BST and a list of query values, return for each query whether it exists in the tree.
 
 **Answer**
-
-**Problem.** Given the root of a BST and a list of query values, return for each query whether it exists in the tree.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -1386,6 +1438,10 @@ public static bool[] SearchValues(TreeNode? root, int[] queries)
 
 **Worked example.** BST `4 / (2, 7)`, queries `[2, 5, 7]` → `[true, false, true]`.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `tree, bst, c#, interview`
 
 **Follow-ups:**
@@ -1402,11 +1458,9 @@ public static bool[] SearchValues(TreeNode? root, int[] queries)
 
 **Question**
 
-How do you solve "Retrieve and Filter Elite Clubs from Football Teams API" in C#?
+Call a paginated REST endpoint that returns `{ page, total_pages, data: [...] }`, fetch **every** page, and return the names of clubs that qualify as "elite" (here: at least `minTitles` titles). The field names are assumed — adapt the record to the real payload.
 
 **Answer**
-
-**Problem.** Call a paginated REST endpoint that returns `{ page, total_pages, data: [...] }`, fetch **every** page, and return the names of clubs that qualify as "elite" (here: at least `minTitles` titles). The field names are assumed — adapt the record to the real payload.
 
 *Statement note: the source list only gives the title, so this problem statement is a best-guess reconstruction. Verify it against the real prompt.*
 
@@ -1451,6 +1505,10 @@ public static async Task<List<string>> GetEliteClubsAsync(
 
 **Worked example.** Pages return teams with titles `[12, 3]` and `[20, 1]`; `minTitles = 10` → the two clubs with 12 and 20 titles.
 
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
 **Keywords:** `api, json, filtering, c#, interview`
 
 **Follow-ups:**
@@ -1473,11 +1531,9 @@ public static async Task<List<string>> GetEliteClubsAsync(
 
 **Question**
 
-How do you solve "Count numbers of the form 3^x * 5^y within a range" in C#?
+Given `low` and `high`, count integers in `[low, high]` that can be written as `3^x * 5^y` with `x, y ≥ 0`.
 
 **Answer**
-
-**Problem.** Given `low` and `high`, count integers in `[low, high]` that can be written as `3^x * 5^y` with `x, y ≥ 0`.
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -1508,6 +1564,10 @@ public static int CountThreeFive(long low, long high)
 
 **Worked example.** `[1, 100]` → `1, 3, 5, 9, 15, 25, 27, 45, 75, 81` = `10`.
 
+**Official documentation**
+
+- [System.Math](https://learn.microsoft.com/en-us/dotnet/api/system.math)
+
 **Keywords:** `math, enumeration, c#, interview`
 
 **Follow-ups:**
@@ -1515,7 +1575,7 @@ public static int CountThreeFive(long low, long high)
 -   What if x and y had to be strictly positive?
 -   Why is enumeration enough and no search needed?
 
-## coding-math-002 --- toolchanger (from your screenshot)
+## coding-math-002 --- Shortest path to a tool on a circular carousel
 
 **question_id:** `coding-math-002`\
 **topic_id:** `coding-math`\
@@ -1524,11 +1584,9 @@ public static int CountThreeFive(long low, long high)
 
 **Question**
 
-How do you solve "toolchanger (from your screenshot)" in C#?
+Signature `toolchanger(List<string> tools, int startIndex, string target)`. The tools sit on a circular carousel. Each step moves one position left or right. Return the minimum number of moves from `startIndex` to reach `target` (−1 if absent; 0 if already there).
 
 **Answer**
-
-**Problem.** Signature `toolchanger(List<string> tools, int startIndex, string target)`. The tools sit on a circular carousel. Each step moves one position left or right. Return the minimum number of moves from `startIndex` to reach `target` (−1 if absent; 0 if already there).
 
 *Statement note: reconstructed from the title (the full prompt was not available).*
 
@@ -1555,6 +1613,10 @@ public static int Toolchanger(List<string> tools, int startIndex, string target)
 ```
 
 **Worked example.** `["ballendmill","keywaycutter","slotdrill","facemill"]`, start 1, `"ballendmill"` → `1`; `["ballendmill","facemill","keywaycutter","slotdrill"]`, start 1, `"slotdrill"` → `2`.
+
+**Official documentation**
+
+- [System.Math](https://learn.microsoft.com/en-us/dotnet/api/system.math)
 
 **Keywords:** `circular array, simulation, c#, interview`
 

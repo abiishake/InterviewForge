@@ -37,6 +37,10 @@ public class PriceTests
 }
 ```
 
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
 **Keywords:** `xUnit, NUnit, Theory, InlineData, TestCase, fixtures, async test`
 
 **Follow-ups:**
@@ -74,6 +78,10 @@ Assert.Equal(new DateOnly(2026, 2, 4), invoice.DueDate);
 var repo2 = Substitute.For<IOrderRepo>();
 repo2.GetAsync(7).Returns(new Order(7, 120m));
 ```
+
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:** `Moq, NSubstitute, test doubles, isolation, TimeProvider, AutoFixture, verify`
 
@@ -116,6 +124,10 @@ public void Total_sums_lines(int lines, decimal expected) =>
     Assert.Equal(expected, new OrderBuilder().WithLines(lines).Build().Total);
 ```
 
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
 **Keywords:** `fixture, builder pattern, MemberData, TestCaseSource, Arrange Act Assert, naming`
 
 **Follow-ups:**
@@ -155,6 +167,11 @@ public sealed class DbFixture : IAsyncLifetime
 }
 ```
 
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+- [Integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests)
+
 **Keywords:** `Testcontainers, real database, Respawn, WebApplicationFactory, migrations, isolation`
 
 **Follow-ups:**
@@ -192,6 +209,10 @@ await harness.Bus.Publish(new OrderPlaced(Guid.NewGuid(), 99m));
 Assert.True(await harness.Consumed.Any<OrderPlaced>());                 // polls with a timeout, no Thread.Sleep
 Assert.True(await harness.Published.Any<InvoiceRequested>());
 ```
+
+**Official documentation**
+
+- [Integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests)
 
 **Keywords:** `message broker, MassTransit test harness, RabbitMQ, dead-letter, idempotency, polling, Testcontainers`
 
@@ -234,6 +255,10 @@ public class CheckoutTests : PageTest
     }
 }
 ```
+
+**Official documentation**
+
+- [Integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests)
 
 **Keywords:** `Selenium, Playwright, end-to-end, page object, auto-waiting, flaky tests, testing pyramid`
 

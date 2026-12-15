@@ -41,6 +41,10 @@ Next steps: (1) a load test before each release, from 10 March.
 Contact: Maria Keller, on weekdays from 8:00 to 18:00.
 ```
 
+**Recommended reading**
+
+- [Postmortem culture](https://sre.google/sre-book/postmortem-culture/)
+
 **Keywords:** `customer communication, outage, root cause, trust, status update`
 
 **Follow-ups:**
@@ -90,6 +94,10 @@ app.MapGet("/reports/stock.csv", async (ClaimsPrincipal user, IVariantFeatureMan
     return Results.File(await report.CreateCsvAsync(tenant.UserId!, ct), "text/csv", "stock.csv");
 });
 ```
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `scope negotiation, stakeholder management, MVP, deadline, expectations`
 
@@ -145,6 +153,10 @@ var v1 = app.MapGroup("/v1").AddEndpointFilter(async (ctx, next) =>
 v1.MapGet("/orders/{id:int}", async (int id, OrderService orders, CancellationToken ct) =>
     await orders.GetAsync(id, ct) is { } o ? Results.Ok(OrderV1.From(o)) : Results.NotFound());
 ```
+
+**Recommended reading**
+
+- [API design and versioning](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
 
 **Keywords:** `API versioning, deprecation, Sunset header, backward compatibility, migration`
 
@@ -211,6 +223,10 @@ public sealed class ApprovalRules(ITenantSettings settings)
 }
 ```
 
+**Recommended reading**
+
+- [Feature management](https://learn.microsoft.com/en-us/azure/azure-app-configuration/feature-management-dotnet-reference)
+
 **Keywords:** `multi-tenant, customisation, entitlements, strategy pattern, product decisions`
 
 **Follow-ups:**
@@ -266,6 +282,10 @@ app.Use(async (ctx, next) =>
     await next();
 });
 ```
+
+**Recommended reading**
+
+- [Monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/)
 
 **Keywords:** `performance, percentiles, real user monitoring, tracing, customer support`
 
@@ -329,6 +349,10 @@ public sealed class AuditInterceptor(ICurrentActor actor, TimeProvider clock) : 
     }
 }
 ```
+
+**Recommended reading**
+
+- [Postmortem culture](https://sre.google/sre-book/postmortem-culture/)
 
 **Keywords:** `audit trail, SaveChangesInterceptor, temporal tables, traceability, dispute`
 
@@ -395,6 +419,10 @@ else
     builder.Services.AddHttpClient<ICreditCheck, CreditCheckClient>();
 ```
 
+**Recommended reading**
+
+- [Contract testing](https://docs.pact.io/)
+
 **Keywords:** `contract-first, OpenAPI, mock, cross-team dependency, integration risk`
 
 **Follow-ups:**
@@ -453,6 +481,10 @@ public static class ServiceDefaultsExtensions
 </PropertyGroup>
 ```
 
+**Recommended reading**
+
+- [NuGet versioning](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning)
+
 **Keywords:** `NuGet, semantic versioning, Obsolete, shared library, package validation`
 
 **Follow-ups:**
@@ -506,6 +538,10 @@ builder.Services.AddScoped<ITaxEngine>(sp =>
 });
 // Last pull request: delete OldTaxEngine, the keys and the setting
 ```
+
+**Recommended reading**
+
+- [Trunk-based development](https://dora.dev/capabilities/trunk-based-development/)
 
 **Keywords:** `trunk-based development, merge conflict, feature flags, small pull requests, branch by abstraction`
 
@@ -562,6 +598,10 @@ deploy-production:
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 ```
 
+**Recommended reading**
+
+- [Change approval](https://dora.dev/capabilities/streamlining-change-approval/)
+
 **Keywords:** `change management, CAB, compliance, separation of duties, deployment automation, audit evidence`
 
 **Follow-ups:**
@@ -608,6 +648,10 @@ git log --oneline origin/main..feature/new-billing                           # r
 **/Migrations/*.Designer.cs  linguist-generated=true
 **/*.g.cs                    linguist-generated=true
 ```
+
+**Recommended reading**
+
+- [Code review guidance](https://google.github.io/eng-practices/review/reviewer/)
 
 **Keywords:** `code review, pull request size, review quality, generated code, collaboration`
 
@@ -673,6 +717,10 @@ public class ModuleRules
 /src/Shop.Billing/   @example-org/team-billing
 ```
 
+**Recommended reading**
+
+- [Working agreements](https://www.atlassian.com/team-playbook/plays/working-agreements)
+
 **Keywords:** `modular monolith, architecture tests, CODEOWNERS, module boundaries, team ownership`
 
 **Follow-ups:**
@@ -722,6 +770,10 @@ dotnet list package --outdated
 # Which external systems does it talk to?
 grep -rnE "https?://|Server=|AddHttpClient" --include=*.cs --include=*.json --include=*.config . | head -50
 ```
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `legacy takeover, onboarding, documentation, risk, access`
 
@@ -785,6 +837,10 @@ public class OrderTests(ShopFactory factory) : IClassFixture<ShopFactory>
 }
 ```
 
+**Recommended reading**
+
+- [Testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
 **Keywords:** `characterization test, WebApplicationFactory, Testcontainers, test strategy, legacy code`
 
 **Follow-ups:**
@@ -842,6 +898,10 @@ internal sealed class CreateInvoiceWhenOrderPlaced(BillingDb db) : IEventHandler
 }
 ```
 
+**Recommended reading**
+
+- [Common architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+
 **Keywords:** `modular monolith, microservices, architecture decision, team size, operational cost`
 
 **Follow-ups:**
@@ -893,6 +953,10 @@ app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 // Ready: the external check calls this one
 app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("ready") });
 ```
+
+**Recommended reading**
+
+- [Monitoring distributed systems](https://sre.google/sre-book/monitoring-distributed-systems/)
 
 **Keywords:** `health checks, OpenTelemetry, uptime monitoring, small team, alerts`
 
@@ -950,6 +1014,10 @@ app.MapPost("/orders/{id:int}/confirm", (int id, IBackgroundJobClient jobs) =>
     return Results.Accepted();
 });
 ```
+
+**Recommended reading**
+
+- [DACI decision framework](https://www.atlassian.com/team-playbook/plays/daci)
 
 **Keywords:** `build vs buy, identity provider, Hangfire, total cost, vendor lock-in`
 
@@ -1013,6 +1081,10 @@ Feature: Import products from Excel (first version)
     Then the file is rejected with "At most 5000 rows are possible"
 ```
 
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
 **Keywords:** `estimation, requirements, spike, vertical slice, uncertainty`
 
 **Follow-ups:**
@@ -1059,6 +1131,10 @@ app.MapPost("/orders/{id:int}/split", async (int id, SplitOrder input, IVariantF
     return Results.Ok(await orders.SplitAsync(id, input, ct));
 });
 ```
+
+**Recommended reading**
+
+- [Safe deployment](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)
 
 **Keywords:** `go/no-go, risk assessment, release decision, feature flag, quality`
 
@@ -1115,6 +1191,10 @@ support.MapPost("/invoices/{id:int}/resend", async (int id, SupportAction action
 });
 ```
 
+**Recommended reading**
+
+- [Eliminating toil](https://sre.google/sre-book/eliminating-toil/)
+
 **Keywords:** `interrupt work, capacity planning, support rotation, root cause, self-service`
 
 **Follow-ups:**
@@ -1166,6 +1246,10 @@ public async Task<bool> RedeemOnceAsync(string code, int customerId, Cancellatio
         .Where(v => v.Code == code && v.RedeemedBy == null)
         .ExecuteUpdateAsync(s => s.SetProperty(v => v.RedeemedBy, customerId), ct) == 1;
 ```
+
+**Recommended reading**
+
+- [Code review guidance](https://google.github.io/eng-practices/review/reviewer/)
 
 **Keywords:** `AI-generated code, code review, ownership, mentoring, team rules`
 
@@ -1230,6 +1314,10 @@ public class LateOrderTests
                                            DateOnly.Parse(today, CultureInfo.InvariantCulture)));
 }
 ```
+
+**Recommended reading**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
 
 **Keywords:** `acceptance criteria, feedback loop, demo, requirements, example mapping`
 

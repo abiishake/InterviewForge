@@ -34,6 +34,10 @@ spec:
       resource: { name: cpu, target: { type: Utilization, averageUtilization: 65 } }
 ```
 
+**Official documentation**
+
+- [AKS best practices](https://learn.microsoft.com/en-us/azure/aks/best-practices)
+
 **Keywords:** `node pool, cluster autoscaler, HPA, KEDA, taints, requests, PodDisruptionBudget`
 
 **Follow-ups:**
@@ -78,6 +82,10 @@ spec:
       serviceAccountName: orders-sa
       containers: [{ name: api, image: myacr.azurecr.io/orders:1.2 }]
 ```
+
+**Official documentation**
+
+- [AKS best practices](https://learn.microsoft.com/en-us/azure/aks/best-practices)
 
 **Keywords:** `workload identity, managed identity, OIDC issuer, service account, ACR, AcrPull`
 
@@ -126,6 +134,10 @@ spec:
     objects: "array:\n  - objectName: sql-password\n    objectType: secret" }
 ```
 
+**Official documentation**
+
+- [AKS best practices](https://learn.microsoft.com/en-us/azure/aks/best-practices)
+
 **Keywords:** `ingress, NGINX, TLS, cert-manager, Secrets Store CSI driver, Key Vault, network policy`
 
 **Follow-ups:**
@@ -167,6 +179,10 @@ spec:
 # rollback: kubectl rollout undo deployment/shop-api
 ```
 
+**Official documentation**
+
+- [AKS best practices](https://learn.microsoft.com/en-us/azure/aks/best-practices)
+
 **Keywords:** `rolling update, canary, blue/green, GitOps, Container Insights, Prometheus, rollback`
 
 **Follow-ups:**
@@ -202,6 +218,10 @@ kubectl rollout status deployment/shop-api
 kubectl rollout history deployment/shop-api
 kubectl rollout undo deployment/shop-api --to-revision=3
 ```
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:** `ReplicaSet, Deployment, selector, rollout, revisionHistoryLimit, rollback`
 
@@ -249,6 +269,10 @@ spec:
       spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 50Gi } } }
 ```
 
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
+
 **Keywords:** `StatefulSet, headless service, PersistentVolumeClaim, volumeClaimTemplates, ordered startup`
 
 **Follow-ups:**
@@ -283,6 +307,10 @@ env:
     valueFrom:
       configMapKeyRef: { name: app-config, key: newCheckout }
 ```
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:** `ConfigMap, Secret, environment variables, volume mount, configuration, Kustomize`
 
@@ -328,6 +356,10 @@ spec:
           restartPolicy: OnFailure
           containers: [{ name: report, image: myacr.azurecr.io/report-job:1.0 }]
 ```
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:** `Job, CronJob, concurrencyPolicy, backoffLimit, idempotent, ttlSecondsAfterFinished`
 

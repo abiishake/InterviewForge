@@ -35,6 +35,10 @@ async function ClaimHeader({ id }: { id: string }) { const c = await getClaim(id
 async function ClaimSummary({ id }: { id: string }) { const c = await getClaim(id); return <p>{c.summary}</p>; }
 ```
 
+**Official documentation**
+
+- [React server APIs](https://react.dev/reference/react-dom/server)
+
 **Keywords:**
 `cache, cacheSignal, Server Components, memoization, request scope, data colocation, AbortSignal, deduplication`
 
@@ -80,6 +84,10 @@ export async function getProfile(id: string) {
 // <ProfileCard user={await getUserRecord(id)} />   // throws: tainted object passed to a Client Component
 ```
 
+**Official documentation**
+
+- [React server APIs](https://react.dev/reference/react-dom/server)
+
 **Keywords:**
 `taintObjectReference, taintUniqueValue, Server Components, secrets, server-only, DTO, data access layer, serialization boundary`
 
@@ -122,6 +130,10 @@ createRoot(document.getElementById("root")!, {
   onUncaughtError(error, info) { logger.fatal(error, { componentStack: info.componentStack }); },
 }).render(<App />);
 ```
+
+**Official documentation**
+
+- [React server APIs](https://react.dev/reference/react-dom/server)
 
 **Keywords:**
 `captureOwnerStack, Owner Stack, Component Stack, debugging, error overlay, onCaughtError, development only`
@@ -171,6 +183,10 @@ function Quantity({ line }: { line: CartLine }) {
 }
 ```
 
+**Official documentation**
+
+- [React server APIs](https://react.dev/reference/react-dom/server)
+
 **Keywords:**
 `useTransition, Actions, async transition, isPending, ordering, useActionState, error boundary, React 19`
 
@@ -215,6 +231,10 @@ function Button19({ variant = "primary", ...rest }: { variant?: string } & React
 }
 function Page() { return (<><title>Claims | Portal</title><ClaimsList /></>); }   // hoisted into <head>
 ```
+
+**Official documentation**
+
+- [React server APIs](https://react.dev/reference/react-dom/server)
 
 **Keywords:**
 `React 19, migration, ref as prop, Context provider, useActionState, document metadata, defaultProps removal, createRoot, codemods`
