@@ -3626,7 +3626,7 @@ console.log(JSON.stringify(result));
 | `0` | `0` |
 | `1.5` | `1.5000000001125e-10` |
 | `4` | `4.0000000008e-10` |
-| `81` | `8.100000032805e-09` |
+| `81` | `8.100000032805e-9` |
 
 **Boundary check** — Include negative zero and a non-finite value. JSON output can hide both, so inspect Object.is and Number.isFinite before serialization.
 

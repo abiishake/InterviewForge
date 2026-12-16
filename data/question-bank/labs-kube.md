@@ -496,7 +496,7 @@ Check the controller conditions, replica counts and recent events in a staging n
 - Which controller condition would confirm the diagnosis?
 - How would you detect a regression involving cron jobs after deployment?
 
-## lab-pod-release-013 --- Why did a suspended schedule create several jobs immediately after resuming?
+## lab-pod-release-013 --- Why did a resumed CronJob start one catch-up job immediately?
 
 **question_id:** `lab-pod-release-013`\
 **topic_id:** `lab-pod-release`\
@@ -505,7 +505,7 @@ Check the controller conditions, replica counts and recent events in a staging n
 
 **Question**
 
-Why did a suspended schedule create several jobs immediately after resuming? Use the evidence below to support your answer.
+Why did a suspended CronJob start a job immediately after it was resumed, and why did it not run all four missed intervals? Use the evidence below to support your answer.
 
 ```text
 suspend: true -> false
@@ -515,27 +515,30 @@ startingDeadlineSeconds: unset
 
 **Answer**
 
-Suspension leaves missed executions eligible when scheduling resumes. Set a suitable start deadline and ensure repeated historical periods cannot create duplicate business output.
+Runs that fall due while a CronJob is suspended count as missed. When `suspend` returns to `false` and no `startingDeadlineSeconds` is set, the controller treats the most recent missed schedule as still eligible and starts one job for it straight away. It does not backfill every missed interval: it creates a job only for the latest unmet schedule time. That job may therefore start outside business hours, or process a period someone assumed was skipped. Set a start deadline shorter than the schedule interval if stale runs must be dropped. If every period matters, have the job compute which periods are still unprocessed.
 
 **Real-world example**
 
-```text
-Check     Resume with an explicit short start deadline
-Expected  old schedules outside it are skipped
+```yaml
+spec:
+  schedule: "*/15 * * * *"
+  startingDeadlineSeconds: 300   # a run more than 5 minutes late is skipped
+  concurrencyPolicy: Forbid
+  suspend: false
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+Resume in a staging namespace and run `kubectl get jobs --watch`. With the deadline set, no catch-up job should appear for a schedule more than five minutes old. Without it, exactly one job should appear for the latest missed time. Make the job idempotent per period, for example by keying output on the scheduled time, so a catch-up run cannot duplicate business output.
 
 **Official documentation**
 
 - [Kubernetes — Cron jobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/)
 
-**Keywords:** `Kubernetes, Workload rollouts, cron jobs`
+**Keywords:** `Kubernetes, CronJob, suspend, startingDeadlineSeconds, missed schedules`
 
 **Follow-ups:**
 
-- Which controller condition would confirm the diagnosis?
-- How would you detect a regression involving cron jobs after deployment?
+- How would you backfill several missed reporting periods safely after a long suspension?
+- What happens when a CronJob has missed more than 100 schedules?
 
 ## lab-pod-release-014 --- How can one CronJob follow a regional business clock across seasonal changes?
 
@@ -941,7 +944,7 @@ Reproduce with a disposable workload using the same requests, labels and schedul
 
 **Official documentation**
 
-- [Kubernetes — Pod topology spread constraints](https://kubernetes.io/docs/concepts/workloads/pods/pod-topology-spread-constraints/)
+- [Kubernetes — Pod topology spread constraints](https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/)
 
 **Keywords:** `Kubernetes, Scheduling and capacity, pod topology spread constraints`
 

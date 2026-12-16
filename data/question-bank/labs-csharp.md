@@ -5439,7 +5439,7 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"12.355"` | `12.36` |
 | `"-1.225"` | `-1.22` |
 | `"0"` | `0` |
-| `"1234.00"` | `1234.0` |
+| `"1234.00"` | `1234.00` |
 
 **Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 
@@ -5488,7 +5488,7 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 | `"12.355"` | `0.355` |
 | `"-1.225"` | `-0.225` |
 | `"0"` | `0` |
-| `"1234.00"` | `0.0` |
+| `"1234.00"` | `0.00` |
 
 **Boundary check** — Use a midpoint and specify the rounding convention. Rounding line items independently can produce a different total from rounding once at checkout.
 

@@ -2502,14 +2502,14 @@ During a .NET 10 upgrade, how would you establish the initial value of `W3CLogge
 
 **Answer**
 
-The constructor baseline for `W3CLoggerOptions.LogDirectory` is `(empty string)` (type `String`). A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
+The constructor baseline for `W3CLoggerOptions.LogDirectory` is an empty string (type `String`). An empty value is not "no logging": the W3C logger then writes `w3clog-*.txt` files to a `logs` folder under the content root, so a read-only container file system needs an explicit writable directory. A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
 
 **Real-world example** — add a baseline probe to a console project referencing Microsoft.AspNetCore.App.
 
 ```csharp
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
 Console.WriteLine(baseline.LogDirectory);
-// Observed on .NET 10: 
+// Observed on .NET 10: "" (empty). At run time the logger then writes to {ContentRootPath}/logs.
 ```
 
 Compare `LogDirectory` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
@@ -5104,14 +5104,14 @@ During a .NET 10 upgrade, how would you establish the initial value of `NamedPip
 
 **Answer**
 
-The constructor baseline for `NamedPipeTransportOptions.ListenerQueueCount` is `12` (type `Int32`). A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
+The constructor baseline for `NamedPipeTransportOptions.ListenerQueueCount` is machine-dependent: `Math.Min(Environment.ProcessorCount, 16)` (type `Int32`). A 12-core host reports `12` and a 4-core container reports `4`, so record the value on the hardware that runs the service rather than copying a number from a developer workstation. A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
 
 **Real-world example** — add a baseline probe to a console project referencing Microsoft.AspNetCore.App.
 
 ```csharp
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes.NamedPipeTransportOptions();
 Console.WriteLine(baseline.ListenerQueueCount);
-// Observed on .NET 10: 12
+// Observed on .NET 10: Math.Min(Environment.ProcessorCount, 16), e.g. 12 on 12 cores, 4 on 4 cores
 ```
 
 Compare `ListenerQueueCount` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.

@@ -2485,7 +2485,7 @@ The **first** initializer passes. A callback can ignore arguments but cannot req
 
 **Real-world example**
 
-Keep a positive case and a negative case together in a type test. The compiler reports TS7006 on the rejected line without the directive. If the contract later accepts both inputs, the unused directive makes that change visible.
+Keep a positive case and a negative case together in a type test. The compiler reports TS2322 on the rejected line without the directive. Because the three-parameter function no longer matches the contextual type, `v` and `i` also report TS7006 (implicit `any`). If the contract later accepts both inputs, the unused directive makes that change visible.
 
 ```typescript
 type Target = (value:number,index:number)=>number;

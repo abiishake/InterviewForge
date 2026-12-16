@@ -394,18 +394,25 @@ public IQueryable<Order> GetOrders(AppDbContext db, ClaimsPrincipal user) => db.
 ```
 
 ## graphql-005
-Scaling SignalR across servers with a Redis backplane (or Azure SignalR Service) and sticky-session-free transports.
+Hot Chocolate paging: a stable sort plus a page-size limit, exposed as a Relay connection.
 
 ```csharp
-builder.Services.AddSignalR()
-    .AddStackExchangeRedis("redis:6379", o => o.Configuration.ChannelPrefix = RedisChannel.Literal("myapp"));
+public class Query
+{
+    [UsePaging(MaxPageSize = 50, DefaultPageSize = 20)]
+    public IQueryable<Order> GetOrders(ShopContext db, [GlobalState] Guid customerId) =>
+        db.Orders.Where(o => o.CustomerId == customerId)
+                 .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.Id);  // stable, unique order
+}
+```
 
-// Or offload connections to the managed service so app servers stay stateless
-builder.Services.AddSignalR().AddAzureSignalR(builder.Configuration["Azure:SignalR:ConnectionString"]);
-
-// Client: reconnect with backoff and re-join state after reconnect
-connection.onreconnected(async () => { await connection.invoke("Resubscribe", currentOrderIds); });
-// Without a backplane a message sent via server A never reaches clients connected to server B.
+```graphql
+query ($after: String) {
+  orders(first: 20, after: $after) {
+    nodes { id total createdAt }
+    pageInfo { hasNextPage endCursor }
+  }
+}
 ```
 
 ## graphql-006

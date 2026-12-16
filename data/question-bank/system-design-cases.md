@@ -20,6 +20,8 @@ Design a chat application such as WhatsApp or Slack.
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
@@ -927,7 +929,7 @@ Design a metrics and monitoring platform.
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 

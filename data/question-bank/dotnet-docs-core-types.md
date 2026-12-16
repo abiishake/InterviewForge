@@ -337,7 +337,7 @@ people.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));   // Comparison<T>
 
 **Official documentation**
 
-- [Value equality](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/statements-expressions-operators/how-to-define-value-equality-for-a-type)
+- [Value equality](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/expressions/equality)
 
 **Keywords:** `IEquatable, IComparable, EqualityComparer, GetHashCode, Sort, BinarySearch, custom comparer`
 
@@ -346,7 +346,7 @@ people.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));   // Comparison<T>
 -   What goes wrong if two equal objects return different hash codes?
 -   Why should value-type keys implement `IEquatable<T>`?
 
-## dn-memory-104 --- How do you choose between List, Dictionary, HashSet, SortedDictionary, Queue and the immutable collections?
+## dn-memory-104 --- What is boxing, where does it happen implicitly, and how do you remove it from a hot path?
 
 **question_id:** `dn-memory-104`\
 **topic_id:** `dn-memory`\
@@ -355,32 +355,43 @@ people.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));   // Comparison<T>
 
 **Question**
 
-How do you choose between List, Dictionary, HashSet, SortedDictionary, Queue and the immutable collections?
+What is boxing in .NET, where does it happen without you writing a cast, and how do you find and remove it in a hot path?
 
 **Answer**
 
-Pick by access pattern and complexity. `List<T>`: index access O(1), append amortised O(1), search O(n); array-backed with capacity vs count (set capacity up front when known). `Dictionary<TKey,TValue>`: hash-based keyed lookup O(1) average; `HashSet<T>`: set membership and set operations; `SortedDictionary`/`SortedList`/`SortedSet`: keep keys ordered (tree O(log n) inserts versus `SortedList`'s array with cheaper memory but O(n) inserts); `Queue<T>`/`Stack<T>`/`LinkedList<T>` for FIFO/LIFO/frequent middle inserts. Immutable collections (`ImmutableArray`, `ImmutableList`, `ImmutableDictionary`) are safe to share, and each has a Builder to batch modifications cheaply. Prefer generic collections over `ArrayList`/`Hashtable`, and use LINQ to Objects for readable filtering/grouping over `IEnumerable<T>`.
+Boxing copies a value type into a new heap object so it can be treated as `object` or as an interface; unboxing copies it back. Each box is an allocation and a later GC cost, and changes made to the box do not affect the original value. Common hidden sources: passing a struct to an `object` parameter (`Console.WriteLine(object)`, `string.Format`, logging APIs with `params object[]`); non-generic collections such as `ArrayList` and `Hashtable`; storing or calling a struct through an interface variable (`IComparable c = 5`); a struct that does not override `Equals`/`GetHashCode`, so `ValueType.Equals` boxes and uses reflection when it is a dictionary key; and enum operations in older code paths. Generics with constraints (`where T : IEquatable<T>`) avoid boxing because the JIT generates specialised code for value types. C# 10 interpolated string handlers avoid boxing when you build strings with `$"..."`. To find boxing, look for `box` in IL, measure with BenchmarkDotNet's `[MemoryDiagnoser]`, or use an allocation profile (`dotnet-trace` or Visual Studio's allocation tool).
 
-**Real-world example** pick the structure from the access pattern.
+**Real-world example** — a struct key that boxed on every dictionary lookup.
 
 ```csharp
-var byId = items.ToDictionary(i => i.Id);                    // O(1) average key lookup
-var seen = new HashSet<string>(StringComparer.Ordinal);      // membership test
-var sorted = new SortedDictionary<DateTime, Order>();        // ordered iteration, O(log n)
-ImmutableArray<int> snapshot = list.ToImmutableArray();      // safe to share
-var list = new List<Order>(capacity: 10_000);                // pre-size when the count is known
+// Before: plain struct without Equals/GetHashCode -> ValueType.Equals boxes on each lookup
+// After:  record struct (or implement IEquatable<T> and override GetHashCode)
+var stock = new Dictionary<SkuKey, int> { [new(1, 42)] = 7 };
+Console.WriteLine(stock[new SkuKey(1, 42)]);                       // 7
+
+public readonly record struct SkuKey(int Store, int Product);  // record struct: generated IEquatable<T>, no boxing
+
+[MemoryDiagnoser]
+public class Lookup
+{
+    private readonly Dictionary<SkuKey, int> _map = Enumerable.Range(0, 1000).ToDictionary(i => new SkuKey(1, i), i => i);
+    [Benchmark] public int Find() => _map[new SkuKey(1, 500)];      // Allocated column should read "-"
+}
 ```
+
+Fix boxing only where profiling shows it matters (tight loops, per-request code), and prefer readable code elsewhere.
 
 **Official documentation**
 
-- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+- [Boxing and unboxing](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing)
+- [Interpolated string handlers](https://learn.microsoft.com/en-us/dotnet/csharp/advanced-topics/performance/interpolated-string-handler)
 
-**Keywords:** `List, Dictionary, HashSet, SortedDictionary, Queue, ImmutableArray, Big-O, collection choice`
+**Keywords:** `boxing, unboxing, value types, IEquatable, record struct, MemoryDiagnoser, allocations`
 
 **Follow-ups:**
 
--   When is `SortedList` better than `SortedDictionary`?
--   What are the costs of resizing a `List<T>` or `Dictionary`?
+- Why can mutating a boxed struct through an interface surprise you?
+- How do generic constraints let the JIT avoid boxing for value types?
 
 ## dn-memory-105 --- Which thread-safe collections does .NET provide and when do you use each?
 
@@ -568,7 +579,7 @@ var audited = typeof(Order).GetProperties()
 
 **Official documentation**
 
-- [Reflection](https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/reflection)
+- [Reflection](https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/overview)
 
 **Keywords:** `attributes, AttributeUsage, reflection, GetCustomAttributes, metadata, source generators, Native AOT`
 

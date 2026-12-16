@@ -701,7 +701,7 @@ public class Poller(IServiceScopeFactory f, ILogger<Poller> log) : BackgroundSer
 -   Why is an unhandled exception in `ExecuteAsync` dangerous with the default behaviour?
 -   How would you run a periodic job inside a worker?
 
-## dn-io-112 --- What is System.Threading.Channels and when would you use it?
+## dn-io-112 --- Why is FileSystemWatcher unreliable for import folders, and how do you make file hand-off reliable?
 
 **question_id:** `dn-io-112`\
 **topic_id:** `dn-io`\
@@ -710,28 +710,47 @@ public class Poller(IServiceScopeFactory f, ILogger<Poller> log) : BackgroundSer
 
 **Question**
 
-What is System.Threading.Channels and when would you use it?
+A service uses `FileSystemWatcher` to process files dropped into an import folder. Sometimes files are processed twice, sometimes half-written, and sometimes not at all. Why, and how would you make it reliable?
 
 **Answer**
 
-`Channel<T>` is an asynchronous, thread-safe producer/consumer queue. Create one with `Channel.CreateUnbounded<T>()` or `Channel.CreateBounded<T>(options)`; bounded channels apply backpressure with a `BoundedChannelFullMode` (`Wait`, `DropOldest`, `DropNewest`, `DropWrite`). Producers use `Writer.WriteAsync`/`TryWrite` and `Writer.Complete()`; consumers use `Reader.ReadAllAsync()` (an `IAsyncEnumerable<T>`) or `WaitToReadAsync` plus `TryRead`. Use it to decouple an ingest path from a `BackgroundService` consumer (for example a request handler queues work for a worker) without `BlockingCollection`'s blocking threads. Set `SingleReader`/`SingleWriter` for extra speed, and prefer bounded channels in services so a slow consumer cannot exhaust memory.
+`FileSystemWatcher` reports OS notifications, not business events, so each symptom has a known cause. **Twice:** one save can raise several `Changed` events (content, then attributes or timestamps), and editors often write a temp file and rename it. **Half-written:** `Created` fires when the file appears, long before a large copy finishes. **Not at all:** the OS buffer (`InternalBufferSize`, 8 KB by default, maximum 64 KB) overflows during bursts and the watcher raises `Error` with an `InternalBufferOverflowException`, dropping events. Network shares, some container bind mounts and Linux inotify limits (`fs.inotify.max_user_watches`) lose events as well. Treat the watcher as a **hint** that wakes the service up. Agree a hand-off contract with the producer (write to `*.tmp`, then rename, or drop a `.done` marker). Debounce events, open the file with `FileShare.None` to confirm the writer has finished, move processed files to another folder, and run a periodic directory scan that catches anything the watcher missed.
 
-**Real-world example** a bounded channel for producers and consumers.
+**Real-world example** — a watcher that only signals; a single loop scans and claims files.
 
 ```csharp
-var ch = Channel.CreateBounded<Job>(new BoundedChannelOptions(100) { FullMode = BoundedChannelFullMode.Wait });
-await ch.Writer.WriteAsync(job, ct);           // backpressure when full
-ch.Writer.Complete();
-await foreach (var j in ch.Reader.ReadAllAsync(ct)) await Process(j);
+var signal = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+using var watcher = new FileSystemWatcher(inbox, "*.csv") { EnableRaisingEvents = true };
+watcher.Renamed += (_, _) => signal.Writer.TryWrite(true);              // producers rename *.tmp -> *.csv when done
+watcher.Error   += (_, e) => { log.LogWarning(e.GetException(), "Watcher overflow"); signal.Writer.TryWrite(true); };
+
+using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));          // safety net scan
+var tick = timer.WaitForNextTickAsync(ct).AsTask();                    // only one pending wait is allowed
+while (!ct.IsCancellationRequested)
+{
+    var woke = await Task.WhenAny(signal.Reader.WaitToReadAsync(ct).AsTask(), tick);
+    if (woke == tick) tick = timer.WaitForNextTickAsync(ct).AsTask();
+    signal.Reader.TryRead(out _);
+    foreach (var path in Directory.EnumerateFiles(inbox, "*.csv"))
+    {
+        var claimed = Path.Combine(processing, Path.GetFileName(path));
+        try { File.Move(path, claimed); } catch (IOException) { continue; } // still locked or already claimed
+        await importer.ImportAsync(claimed, ct);                           // idempotent by file hash
+    }
+}
 ```
+
+Because the scan and the atomic move do the real work, a lost or duplicated event only changes *when* a file is processed, never *whether* or *how often*.
 
 **Official documentation**
 
-- [Channels](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels)
+- [FileSystemWatcher](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemwatcher)
+- [FileSystemWatcher.InternalBufferSize](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemwatcher.internalbuffersize)
 
-**Keywords:** `Channel, producer consumer, bounded channel, backpressure, ReadAllAsync, BoundedChannelFullMode, BackgroundService`
+**Keywords:** `FileSystemWatcher, InternalBufferOverflowException, file import, debounce, inotify, idempotency`
 
 **Follow-ups:**
 
--   How does `Channel<T>` differ from `BlockingCollection<T>` and `ConcurrentQueue<T>`?
--   How do you signal completion and propagate errors to consumers?
+- How would you make the import idempotent if the same file name is reused with new content?
+- When would you replace the folder hand-off with blob storage events or a message queue?
+

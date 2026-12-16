@@ -357,7 +357,7 @@ Risks         Bad master data, optimistic estimates, long recalculation: cache a
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `scheduling, critical path, forward scheduling, backward scheduling, bill of operations, capacity, domain service, deterministic`
 
@@ -394,7 +394,7 @@ Proof         Reconcile row counts and hashes after every load; keep the migrati
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `data archiving, retention policy, legal hold, immutability, WORM, audit trail, checksums, ETL, read-only access`
 
@@ -432,7 +432,7 @@ Phase 5  Optimise: right-size, reservations, decommission on-premises
 
 **Official documentation**
 
-- [Cloud Adoption Framework](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/migrate/)
+- [Cloud Adoption Framework — migration readiness](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/migration/readiness-discovery-inventory)
 
 **Keywords:** `Azure Migrate, landing zone, waves, DMS, Azure Site Recovery, AzCopy, cutover, rollback, lift and shift`
 

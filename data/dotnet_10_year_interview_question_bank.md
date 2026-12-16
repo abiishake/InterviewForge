@@ -54,16 +54,16 @@ A positional record class uses init-only properties by default, but a referenced
 **Official documentation**
 
 - [Records](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/records)
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [C# structs](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/structs)
 
 **Keywords:**
-`what, is, the, difference, between, class,, struct,, record`
+`class, struct, record, record struct, value semantics, reference types, immutability`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When would a mutable struct cause a bug that a class would not?
+-   How does `with` on a record behave for reference-type properties?
+-   Why are records a poor fit for EF Core entities?
 
 ## csharp-002 --- Explain IEnumerable versus IQueryable and why it matters in EF Core.
 
@@ -105,17 +105,16 @@ The operator itself just changes which LINQ extensions bind. A subsequent Where 
 
 - [IQueryable](https://learn.microsoft.com/en-us/dotnet/api/system.linq.iqueryable-1)
 - [IEnumerable](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ienumerable-1)
-- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [Client vs. server evaluation in EF Core](https://learn.microsoft.com/en-us/ef/core/querying/client-eval)
 
 **Keywords:**
-`explain, ienumerable, versus, iqueryable, and, why, it, matters`
+`IEnumerable, IQueryable, EF Core, deferred execution, expression trees, client evaluation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What happens if you call a custom C# method inside an IQueryable Where clause?
+-   Why can AsEnumerable() in the middle of a query cause a full table read?
+-   How would you spot an accidental client-side filter in production?
 
 ## csharp-003 --- Explain async/await, Task and Thread.
 
@@ -155,15 +154,15 @@ No. The continuation can run synchronously when the awaiter is already complete.
 **Official documentation**
 
 - [Asynchronous programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [The Task asynchronous programming model](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model)
 
-**Keywords:** `explain, async/await,, task, and, thread.`
+**Keywords:** `async, await, Task, Thread, thread pool, I/O-bound, CPU-bound`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why does async not make a CPU-bound calculation faster?
+-   What happens to the thread while an awaited database call is in flight?
+-   When would you still use Task.Run in an ASP.NET Core app?
 
 ## csharp-004 --- What are exception handling best practices in C#, and what is the difference between throw and throw ex?
 
@@ -205,13 +204,13 @@ Within one process ExceptionDispatchInfo can preserve the original throw context
 - [Exception best practices](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
 
 **Keywords:**
-`what, are, exception, handling, best, practices, in, c#,, and, what`
+`exception handling, throw vs throw ex, ProblemDetails, ExceptionDispatchInfo, global exception handler`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Where should exceptions be caught in a layered API, and where should they not?
+-   How do you map domain exceptions to HTTP status codes without leaking internals?
+-   When is using exceptions for control flow acceptable?
 
 ## csharp-005 --- How do generics work in C#, and what are covariance, contravariance and generic constraints?
 
@@ -297,7 +296,7 @@ Two enumerations can perform two database reads and even observe different data.
 **Official documentation**
 
 - [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [Deferred execution and lazy evaluation](https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation)
 
 **Keywords:** `LINQ, deferred execution, lazy, ToList, multiple enumeration, closure, yield`
 
@@ -329,7 +328,7 @@ It can still reference that storage after the pool leases it to someone else. Ke
 **Official documentation**
 
 - [Span of T](https://learn.microsoft.com/en-us/dotnet/api/system.span-1)
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [ref struct types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/ref-struct)
 
 **Keywords:** `Span, Memory, ref struct, stackalloc, allocation, slicing, ReadOnlySpan, BenchmarkDotNet`
 
@@ -360,7 +359,7 @@ No. It suppresses a compiler warning. Validate external data at the boundary and
 
 **Official documentation**
 
-- [Pattern matching](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/functional/pattern-matching)
+- [Pattern matching](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/patterns/pattern-matching)
 
 **Keywords:** `pattern matching, switch expression, nullable reference types, required, null, exhaustive`
 
@@ -392,7 +391,7 @@ For a service created by the built-in container, the owning scope normally dispo
 **Official documentation**
 
 - [Disposal pattern](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-dispose)
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [Implement a DisposeAsync method](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/implementing-disposeasync)
 
 **Keywords:** `IDisposable, IAsyncDisposable, finalizer, SafeHandle, using, dispose pattern, SuppressFinalize`
 
@@ -454,7 +453,7 @@ Changing a field used by the hash code after insertion can send lookups to the w
 
 **Official documentation**
 
-- [Value equality](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/statements-expressions-operators/how-to-define-value-equality-for-a-type)
+- [Value equality](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/expressions/equality)
 
 **Keywords:** `Equals, GetHashCode, equality, dictionary key, record, reference equality, HashCode.Combine`
 
@@ -510,13 +509,13 @@ Once headers are committed, a later exception cannot safely replace the status a
 - [ASP.NET Core middleware](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/)
 - [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
 
-**Keywords:** `explain, the, asp.net, core, middleware, pipeline.`
+**Keywords:** `middleware, request pipeline, ASP.NET Core, ordering, short-circuit, UseRouting, UseAuthentication`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What breaks if UseAuthorization is placed before UseRouting?
+-   How would you write middleware that measures request duration?
+-   When should logic be a filter instead of middleware?
 
 ## aspnet-core-002 --- Explain Singleton, Scoped and Transient dependency injection lifetimes.
 
@@ -557,13 +556,13 @@ Create a scope for each unit of work, resolve the context there and await that w
 - [Service lifetimes](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes)
 
 **Keywords:**
-`explain, singleton,, scoped, and, transient, dependency, injection, lifetimes.`
+`dependency injection, singleton, scoped, transient, DbContext, captive dependency`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What happens when a singleton depends on a scoped DbContext?
+-   How does ValidateScopes help catch lifetime bugs?
+-   Which lifetime would you choose for a stateless HTTP client wrapper, and why?
 
 ## aspnet-core-003 --- How would you design a production-grade ASP.NET Core API?
 
@@ -607,13 +606,13 @@ Correlate attempts with a stable operation key and audit the committed business 
 - [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
 
 **Keywords:**
-`how, would, you, design, a, production-grade, asp.net, core`
+`ASP.NET Core, API design, validation, ProblemDetails, health checks, OpenTelemetry, rate limiting`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which cross-cutting concerns would you put in place before the first endpoint?
+-   How do you keep validation consistent across controllers and minimal APIs?
+-   What would your production readiness checklist contain?
 
 ## aspnet-core-004 --- Why should you use IHttpClientFactory instead of creating HttpClient with new?
 
@@ -653,13 +652,13 @@ Yes. A shared client with a configured pooled connection lifetime can refresh co
 - [HTTP client factory](https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory)
 
 **Keywords:**
-`why, should, you, use, ihttpclientfactory, instead, of, creating`
+`IHttpClientFactory, HttpClient, socket exhaustion, DNS refresh, SocketsHttpHandler, typed clients`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why is a single static HttpClient also problematic?
+-   How do typed clients interact with DI lifetimes?
+-   How would you add retries and timeouts to a typed client?
 
 ## aspnet-core-005 --- Explain the Options pattern and how you manage configuration and secrets in ASP.NET Core.
 
@@ -701,13 +700,13 @@ Bind typed options, attach validation rules and use ValidateOnStart for required
 - [Options](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/options)
 
 **Keywords:**
-`explain, the, options, pattern, and, how, you, manage, configuration`
+`options pattern, IOptions, IOptionsSnapshot, IOptionsMonitor, configuration, Key Vault, user secrets`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which options interface would you inject into a singleton, and why?
+-   How do you validate options at startup so a bad config fails fast?
+-   How do secrets reach a container in production without being in appsettings.json?
 
 ## aspnet-core-006 --- How do model binding, validation and ProblemDetails work in ASP.NET Core APIs?
 
@@ -817,13 +816,13 @@ After a precondition failure, fetch the new representation and decide whether to
 - [API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
 - [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
 
-**Keywords:** `what, makes, a, rest, api, well, designed`
+**Keywords:** `REST, resource design, HTTP methods, status codes, ProblemDetails, OpenAPI, idempotency`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you model an action like 'approve invoice' in a resource-oriented API?
+-   When would you return 202 instead of 201?
+-   How do you document error responses so clients can handle them?
 
 ## rest-002 --- How would you paginate a very large dataset?
 
@@ -864,13 +863,13 @@ Order by timestamp and a unique tie-breaker. Encode both in the cursor and compa
 
 - [Keyset pagination](https://learn.microsoft.com/en-us/ef/core/querying/pagination)
 
-**Keywords:** `how, would, you, paginate, a, very, large, dataset`
+**Keywords:** `pagination, keyset pagination, cursor, OFFSET FETCH, stable ordering, large datasets`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why does OFFSET pagination get slower on deep pages?
+-   How do you build a cursor when the sort column is not unique?
+-   How would you support a total count without scanning the table every time?
 
 ## rest-003 --- How would you make a payment POST endpoint idempotent?
 
@@ -910,13 +909,13 @@ Store a request fingerprint alongside the key. Reject conflicting reuse and retu
 
 - [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
 
-**Keywords:** `how, would, you, make, a, payment, post, endpoint`
+**Keywords:** `idempotency key, payment API, POST, duplicate requests, unique constraint, response replay`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What should the API return if the same key arrives with a different request body?
+-   How long would you keep idempotency records, and why?
+-   How do you handle a retry that arrives while the first request is still processing?
 
 ## rest-004 --- How do you version an API and keep backward compatibility?
 
@@ -956,13 +955,13 @@ Yes. Older clients may deserialize into a closed enum or use an exhaustive switc
 - [API design and versioning](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
 
 **Keywords:**
-`how, do, you, version, an, api, and, keep, backward, compatibility`
+`API versioning, backward compatibility, breaking changes, deprecation, Sunset header, contract tests`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which changes are breaking for a JSON API, and which are not?
+-   How do you tell clients a version is being retired?
+-   How do contract tests help you avoid accidental breaking changes?
 
 ## rest-005 --- How would you design an API for a long-running operation such as report generation or document processing?
 
@@ -1000,16 +999,16 @@ Persist the operation and its lookup key before acknowledging it. A retry with t
 
 **Official documentation**
 
-- [Asynchronous request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply)
+- [Asynchronous request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply)
 
 **Keywords:**
-`how, would, you, design, an, api, for, a, long-running, operation`
+`long-running operations, 202 Accepted, polling, status resource, webhooks, background processing`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How should the status resource represent failure and partial results?
+-   When would you use webhooks instead of polling?
+-   How do you make the job restartable after a worker crash?
 
 # TOPIC --- Entity Framework Core
 
@@ -1056,13 +1055,13 @@ An anonymous result containing an entity can still track that entity. Project on
 - [Query tracking](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
 - [EF Core](https://learn.microsoft.com/en-us/ef/core/)
 
-**Keywords:** `explain, change, tracking, and, asnotracking.`
+**Keywords:** `change tracking, AsNoTracking, DbContext, SaveChanges, identity resolution, read-only queries`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What is AsNoTrackingWithIdentityResolution for?
+-   How does change tracking affect memory in a long-running batch job?
+-   How would you set no-tracking as the default for a read-only context?
 
 ## ef-core-002 --- What is the N+1 query problem?
 
@@ -1102,13 +1101,13 @@ Count commands for one parent and again for fifty. With a bounded eager or split
 
 - [Efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
 
-**Keywords:** `what, is, the, n+1, query, problem`
+**Keywords:** `N+1 queries, Include, projection, AsSplitQuery, lazy loading, EF Core logging`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you detect N+1 queries in an existing application?
+-   When is a split query better than a single query with joins?
+-   Why is projecting to a DTO often better than Include?
 
 ## ef-core-003 --- How do you handle optimistic concurrency in EF Core?
 
@@ -1149,13 +1148,13 @@ A stale original token will fail again. Compare proposed, original and database 
 
 - [Concurrency tokens](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
 
-**Keywords:** `how, do, you, handle, optimistic, concurrency, in, ef`
+**Keywords:** `optimistic concurrency, rowversion, concurrency token, DbUpdateConcurrencyException, EF Core`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you present a concurrency conflict to the user?
+-   How would you implement a concurrency token on a database without rowversion?
+-   When is pessimistic locking the better choice?
 
 ## ef-core-004 --- How do you run EF Core migrations safely in production with zero downtime?
 
@@ -1196,13 +1195,13 @@ Wait until old binaries and delayed workers have drained, the backfill has been 
 - [EF Core](https://learn.microsoft.com/en-us/ef/core/)
 
 **Keywords:**
-`how, do, you, run, ef, core, migrations, safely, in, production`
+`EF Core migrations, zero downtime, expand and contract, migration bundles, idempotent scripts`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you rename a column without downtime?
+-   Why should migrations not run automatically at application startup in a scaled-out deployment?
+-   How do you roll back a failed migration?
 
 ## ef-core-005 --- How do you tune EF Core for bulk and high-throughput work?
 
@@ -1241,13 +1240,13 @@ ExecuteUpdate bypasses tracked instances. A stale object can later write a confl
 - [EF Core](https://learn.microsoft.com/en-us/ef/core/)
 
 **Keywords:**
-`how, do, you, tune, ef, core, for, bulk, and, high-throughput`
+`EF Core performance, ExecuteUpdate, ExecuteDelete, bulk insert, batching, compiled queries`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When is SqlBulkCopy a better choice than EF Core?
+-   What does ExecuteUpdate skip compared with loading and saving entities?
+-   How would you measure that a tuning change actually helped?
 
 ## ef-core-006 --- What are eager, lazy and explicit loading in EF Core, and how do you choose?
 
@@ -1356,13 +1355,13 @@ Compare actual parameter types, values, session options and waits. Capture the p
 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
-**Keywords:** `a, sql, query, is, slow, in, production., how`
+**Keywords:** `slow query, execution plan, Query Store, wait statistics, indexes, SARGable predicates`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What in an execution plan tells you an index is missing or unused?
+-   How does Query Store help after a regression?
+-   What would you check if the query is only slow at certain times of day?
 
 ## sql-002 --- What does SARGable mean?
 
@@ -1402,13 +1401,13 @@ Use a half-open interval from the start of the day to the start of the next day.
 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
-**Keywords:** `what, does, sargable, mean`
+**Keywords:** `SARGable, index seek, predicates, functions on columns, implicit conversion`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why does an implicit conversion on a column prevent a seek?
+-   How do you rewrite WHERE YEAR(OrderDate) = 2026 to be SARGable?
+-   Can a LIKE predicate be SARGable?
 
 ## sql-003 --- Explain clustered, nonclustered and covering indexes.
 
@@ -1451,13 +1450,13 @@ Wide indexes consume pages and increase write work. Measure reads saved against 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:**
-`explain, clustered,, nonclustered, and, covering, indexes.`
+`clustered index, nonclustered index, covering index, INCLUDE columns, key lookup`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you choose a clustered key for a large table?
+-   What is a key lookup and when does it become a problem?
+-   What does every extra index cost on writes?
 
 ## sql-004 --- What is parameter sniffing and how do you handle it?
 
@@ -1497,13 +1496,13 @@ Compare actual and estimated row counts for common and rare values under a reuse
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
 **Keywords:**
-`what, is, parameter, sniffing, and, how, do, you, handle, it`
+`parameter sniffing, plan cache, OPTION RECOMPILE, OPTIMIZE FOR, Query Store plan forcing`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you confirm that parameter sniffing is the cause?
+-   What are the costs of OPTION (RECOMPILE)?
+-   When is plan forcing in Query Store a reasonable fix?
 
 ## sql-005 --- How would you write a query for the latest N rows per group, or find and remove duplicate rows?
 
@@ -1541,13 +1540,13 @@ Finish the ordering with a unique key within each partition. Preview the selecte
 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
 
-**Keywords:** `how, would, you, write, a, query, for, the, latest, n`
+**Keywords:** `ROW_NUMBER, top N per group, window functions, duplicate rows, CTE, DELETE`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you keep the newest row per duplicate group instead of an arbitrary one?
+-   How does APPLY compare with ROW_NUMBER for top N per group?
+-   How would you prevent the duplicates from coming back?
 
 ## sql-006 --- Explain the SQL join types and when window functions are better than self-joins or subqueries.
 
@@ -1622,13 +1621,13 @@ the whole database.
 
 - [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
-**Keywords:** `explain, sql, server, isolation, levels.`
+**Keywords:** `isolation levels, read committed, snapshot isolation, RCSI, repeatable read, serializable, NOLOCK`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When would you choose snapshot isolation over read committed snapshot?
+-   What anomaly does serializable prevent that repeatable read does not?
+-   How does NOLOCK cause incorrect results?
 
 ## transactions-002 --- How do you handle a transaction that updates SQL and publishes a message?
 
@@ -1667,13 +1666,13 @@ possible.
 
 - [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
-**Keywords:** `how, do, you, handle, a, transaction, that, updates`
+**Keywords:** `transactional outbox, dual write, message publishing, EF Core, at-least-once delivery, MassTransit`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What happens if the outbox relay crashes after publishing but before marking the row sent?
+-   How do consumers handle the duplicates the outbox can produce?
+-   How would you monitor outbox lag?
 
 ## transactions-003 --- Deadlock versus blocking?
 
@@ -1709,13 +1708,13 @@ covered the rest.
 
 - [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
-**Keywords:** `deadlock, versus, blocking`
+**Keywords:** `deadlocks, blocking, lock waits, deadlock victim, lock ordering, SQL Server`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you read a deadlock graph?
+-   Why does accessing tables in a consistent order reduce deadlocks?
+-   How should the application react when it is chosen as the deadlock victim?
 
 ## transactions-004 --- How do you prevent overselling inventory or double-booking under concurrent requests?
 
@@ -1750,13 +1749,13 @@ with a background expiry handled carts abandoned at checkout.
 - [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
 
 **Keywords:**
-`how, do, you, prevent, overselling, inventory, or, double-booking`
+`overselling, double booking, conditional UPDATE, unique constraint, optimistic concurrency, row locks`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why is 'read stock, then update' unsafe under concurrency?
+-   How would you hold seats temporarily during checkout?
+-   How do you handle the payment failing after inventory was reserved?
 
 # TOPIC --- Redis and Caching
 
@@ -1796,13 +1795,13 @@ heavily in front of SQL Server for hot pages.
 
 - [Redis data types](https://redis.io/docs/latest/develop/data-types/)
 
-**Keywords:** `explain, cache-aside.`
+**Keywords:** `cache-aside, Redis, TTL, invalidation, stale data, IDistributedCache`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you avoid serving stale data after an update?
+-   What TTL would you choose, and what drives it?
+-   What happens to the database when the cache is flushed?
 
 ## redis-002 --- What is cache stampede and how do you prevent it?
 
@@ -1838,13 +1837,13 @@ built-in stampede protection.
 
 - [Redis data types](https://redis.io/docs/latest/develop/data-types/)
 
-**Keywords:** `what, is, cache, stampede, and, how, do, you`
+**Keywords:** `cache stampede, thundering herd, HybridCache, request coalescing, TTL jitter, early refresh`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How does HybridCache prevent concurrent rebuilds of the same key?
+-   Why does adding jitter to TTLs help?
+-   When would you refresh a value before it expires?
 
 ## redis-003 --- When should you not use Redis?
 
@@ -1880,13 +1879,13 @@ other hand, justified Redis immediately.
 
 - [Redis data types](https://redis.io/docs/latest/develop/data-types/)
 
-**Keywords:** `when, should, you, not, use, redis`
+**Keywords:** `Redis, durability, source of truth, cost, data size, operational complexity`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What would you use instead of Redis for durable job queues?
+-   When is an in-process memory cache enough?
+-   What happens to your app if Redis is unavailable?
 
 ## redis-004 --- What Redis data structures and features should a .NET developer know, and how do persistence and eviction work?
 
@@ -1923,13 +1922,13 @@ size were corrected.
 - [Redis data types](https://redis.io/docs/latest/develop/data-types/)
 
 **Keywords:**
-`what, redis, data, structures, and, features, should, a, .net`
+`Redis data structures, sorted sets, hashes, streams, RDB, AOF, eviction policies`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which Redis structure would you use for a leaderboard, and why?
+-   What is the difference between RDB snapshots and AOF?
+-   What does allkeys-lru do when memory is full?
 
 # TOPIC --- Microservices and Distributed Systems
 
@@ -1972,13 +1971,13 @@ operational burden outweighed the benefit.
 
 - [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
-**Keywords:** `how, do, you, decide, microservice, boundaries`
+**Keywords:** `microservice boundaries, bounded context, business capability, data ownership, coupling`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What signs tell you a boundary is in the wrong place?
+-   How do team structure and service boundaries influence each other?
+-   When should two services be merged back together?
 
 ## microservices-002 --- How do you handle failure between microservices?
 
@@ -2014,13 +2013,13 @@ double count.
 
 - [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
-**Keywords:** `how, do, you, handle, failure, between, microservices`
+**Keywords:** `timeouts, retries, circuit breaker, fallback, bulkhead, cascading failure`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why can retries make an outage worse?
+-   What should a fallback return for a product page when pricing is down?
+-   How do you set a timeout budget across a chain of calls?
 
 ## microservices-003 --- What is eventual consistency?
 
@@ -2056,13 +2055,13 @@ can lag by seconds.
 
 - [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
 
-**Keywords:** `what, is, eventual, consistency`
+**Keywords:** `eventual consistency, read models, sagas, compensation, user experience, convergence`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you explain eventual consistency to a product owner?
+-   How does the UI handle a user who does not see their own change yet?
+-   What monitoring tells you consistency has stopped converging?
 
 ## microservices-004 --- What is a distributed monolith, and how do services query data owned by other services?
 
@@ -2099,13 +2098,13 @@ independent deploy frequency as the success signal.
 - [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
 
 **Keywords:**
-`what, is, a, distributed, monolith,, and, how, do, services, query`
+`distributed monolith, data ownership, API composition, events, replicated read models`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you spot a distributed monolith in an existing system?
+-   When is a synchronous query to another service acceptable?
+-   How do you keep a replicated read model up to date?
 
 # TOPIC --- RabbitMQ, MassTransit and Messaging
 
@@ -2146,13 +2145,13 @@ each receiving its own copy.
 
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
-**Keywords:** `queue, versus, topic`
+**Keywords:** `queue, topic, subscriptions, competing consumers, publish-subscribe, Azure Service Bus`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do topic subscriptions with filters change the design?
+-   When would you use a queue per consumer instead of one shared topic?
+-   How does ordering differ between queues and topics?
 
 ## messaging-002 --- Why must consumers be idempotent with at-least-once delivery?
 
@@ -2190,13 +2189,13 @@ side, but consumer-side idempotency is still required.
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:**
-`why, must, consumers, be, idempotent, with, at-least-once, delivery`
+`idempotent consumer, at-least-once delivery, message ID, deduplication table, side effects`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Where would you store processed message IDs, and for how long?
+-   How do you make an external API call idempotent when it has no idempotency key?
+-   Why is broker-side duplicate detection not enough?
 
 ## messaging-003 --- How should retries and dead-letter queues work?
 
@@ -2232,13 +2231,13 @@ dead-letter exchanges.
 
 - [Dead-letter queues](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues)
 
-**Keywords:** `how, should, retries, and, dead-letter, queues, work`
+**Keywords:** `retries, dead-letter queue, MaxDeliveryCount, poison messages, backoff, replay`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you tell a transient failure from a poison message?
+-   Who owns the dead-letter queue, and what is the replay process?
+-   How would you delay a retry without blocking the queue?
 
 ## messaging-004 --- Explain Kafka fundamentals: topics, partitions, consumer groups, offsets and ordering.
 
@@ -2280,9 +2279,9 @@ last 7 days without bothering the producers.
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do partitions limit consumer parallelism?
+-   What happens to ordering when you increase the partition count?
+-   When would you commit offsets manually?
 
 ## messaging-005 --- Which Azure Service Bus features matter in production: sessions, duplicate detection, peek-lock and scheduled messages?
 
@@ -2320,13 +2319,13 @@ date.
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
 
 **Keywords:**
-`which, azure, service, bus, features, matter, in, production:`
+`Azure Service Bus, sessions, duplicate detection, peek-lock, scheduled messages, dead-lettering`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When do sessions help, and what do they cost in throughput?
+-   What happens if processing takes longer than the lock duration?
+-   How would you cancel a scheduled message?
 
 # TOPIC --- Microsoft Orleans and Actor Model
 
@@ -2368,13 +2367,13 @@ alert rules.
 
 - [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
 
-**Keywords:** `what, problem, does, orleans, solve`
+**Keywords:** `Orleans, virtual actors, grains, silos, stateful services, distributed state`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What kinds of workloads are a poor fit for Orleans?
+-   How are grains activated and deactivated?
+-   How does Orleans persist grain state?
 
 ## orleans-002 --- How does Orleans handle concurrency?
 
@@ -2411,13 +2410,13 @@ calls but brings back interleaving that must be reasoned about.
 
 - [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
 
-**Keywords:** `how, does, orleans, handle, concurrency`
+**Keywords:** `Orleans, turn-based concurrency, single-threaded grains, reentrancy, deadlocks`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What happens when two grains call each other and neither is reentrant?
+-   When would you mark a grain method [AlwaysInterleave]?
+-   How do you avoid a hot grain becoming a bottleneck?
 
 ## orleans-003 --- When would you choose Orleans instead of conventional microservices?
 
@@ -2452,13 +2451,13 @@ then paying for silo operations and persistence design with no benefit.
 - [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
 
 **Keywords:**
-`when, would, you, choose, orleans, instead, of, conventional`
+`Orleans, actor model, microservices, stateful workloads, IoT, games, CRUD`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What operational skills does a team need to run Orleans?
+-   How would you migrate state out of Orleans later?
+-   Why is Orleans a poor choice for simple CRUD services?
 
 ## orleans-004 --- How does grain persistence work in Orleans, and what can go wrong?
 
@@ -2581,13 +2580,13 @@ documents in one round trip suits GraphQL.
 
 - [API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
 
-**Keywords:** `graphql, versus, rest`
+**Keywords:** `GraphQL, REST, over-fetching, schema, caching, HTTP semantics`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How does caching differ between REST and GraphQL?
+-   How do you handle file uploads in a GraphQL API?
+-   When would you offer both REST and GraphQL?
 
 ## graphql-002 --- How do you solve GraphQL N+1?
 
@@ -2622,13 +2621,13 @@ ran per case so restricted names stayed hidden.
 
 - [GraphQL specification](https://spec.graphql.org/)
 
-**Keywords:** `how, do, you, solve, graphql, n+1`
+**Keywords:** `GraphQL, N+1, DataLoader, batching, Hot Chocolate, resolvers`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How does a DataLoader batch keys within one request?
+-   Why must DataLoaders be scoped per request?
+-   How do you batch a one-to-many relationship?
 
 ## graphql-003 --- SignalR versus raw WebSockets?
 
@@ -2662,13 +2661,13 @@ usual scale-out surprise.
 
 - [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
 
-**Keywords:** `signalr, versus, raw, websockets`
+**Keywords:** `SignalR, WebSockets, hubs, transports, reconnection, groups`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What does SignalR add on top of WebSockets?
+-   When would raw WebSockets be the better choice?
+-   How does SignalR fall back when WebSockets are blocked?
 
 ## graphql-004 --- How do you secure a GraphQL API against abusive queries?
 
@@ -2703,15 +2702,15 @@ the mobile app entirely.
 - [GraphQL specification](https://spec.graphql.org/)
 
 **Keywords:**
-`how, do, you, secure, a, graphql, api, against, abusive, queries`
+`GraphQL security, query depth limit, complexity analysis, persisted queries, introspection, rate limiting`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you assign cost to fields for complexity analysis?
+-   Should introspection be enabled in production?
+-   How do persisted queries reduce the attack surface?
 
-## graphql-005 --- How do you scale SignalR to many users and multiple servers?
+## graphql-005 --- How do you implement cursor-based pagination in GraphQL?
 
 **question_id:** `graphql-005`\
 **topic_id:** `graphql`\
@@ -2720,38 +2719,45 @@ the mobile app entirely.
 
 **Question**
 
-How do you scale SignalR to many users and multiple servers?
+How do you implement cursor-based pagination in a GraphQL API (Relay connections), and why is it preferred over offset paging?
 
 **Answer**
 
-Each client keeps a persistent connection to one server, so messages
-sent from another instance must be distributed through a backplane such
-as Redis or, more simply, a managed service such as Azure SignalR
-Service, which also offloads connections. Use WebSockets where possible,
-handle reconnection and message loss on the client, keep hub methods
-light, send to groups rather than loops over connections and monitor
-connection counts.
+The Relay connection convention returns a `Connection` type with
+`edges { cursor node }`, `nodes` and `pageInfo { hasNextPage
+hasPreviousPage startCursor endCursor }`, and accepts `first`/`after`
+(forward) or `last`/`before` (backward). Clients treat cursors as
+**opaque** and pass `endCursor` back to get the next page, so the
+server can change how cursors are encoded. In Hot Chocolate, `[UsePaging]`
+on a resolver that returns `IQueryable<T>` generates the connection
+type and arguments; set `MaxPageSize` and a default page size so a
+client cannot request a million rows, and enable `totalCount` only if
+you can afford the extra `COUNT`. Always apply a **stable, unique sort
+order** (for example `CreatedAt` then `Id`), otherwise rows move between
+pages. Offset cursors are simple but skip or repeat items when rows are
+inserted and get slower with deep pages; **keyset (seek) cursors** that
+encode the last sort key avoid both, at the cost of no "jump to page 50".
 
 **Real-world example**
 
-a live auction site with 50,000
-concurrent bidders moved from self-hosted SignalR on four VMs to Azure
-SignalR Service, which removed sticky-session issues and let the app
-servers scale independently, while bid persistence stayed in SQL with
-the hub only broadcasting results.
+An order history screen with infinite scroll asks for `orders(first:
+20, after: $cursor)`. New orders arrive while the user scrolls; with
+keyset cursors on `(CreatedAt, Id)` no order appears twice and the
+database uses an index seek on every page.
 
 **Official documentation**
 
-- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
+- [GraphQL — Pagination](https://graphql.org/learn/pagination/)
+- [GraphQL Cursor Connections Specification](https://relay.dev/graphql/connections.htm)
 
 **Keywords:**
-`how, do, you, scale, signalr, to, many, users, and, multiple`
+`GraphQL, pagination, cursor, Relay connection, Hot Chocolate, keyset pagination, UsePaging`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you support "jump to page N" if the product insists on it?
+-   Why should clients never parse or construct cursors themselves?
+-   How do you paginate a nested list (for example orders inside customers) without N+1 queries?
 
 ## graphql-006 --- When would you choose gRPC over REST, and what are its streaming modes?
 
@@ -2875,13 +2881,13 @@ re-rendering, not data size, was the main cost.
 
 - [Virtual scrolling](https://material.angular.dev/cdk/scrolling/overview)
 
-**Keywords:** `how, do, you, optimize, a, frontend, for, a`
+**Keywords:** `virtual scrolling, CDK virtual scroll, server-side pagination, change detection, trackBy, large lists`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When is virtual scrolling a bad fit, for example for accessibility or search?
+-   How do you keep the UI responsive while filtering 100,000 rows?
+-   How would you measure rendering performance in the browser?
 
 ## frontend-002 --- Explain switchMap versus mergeMap in RxJS.
 
@@ -2916,13 +2922,13 @@ and exhaustMap suits a Pay button that must ignore double clicks.
 
 - [RxJS](https://rxjs.dev/guide/overview)
 
-**Keywords:** `explain, switchmap, versus, mergemap, in, rxjs.`
+**Keywords:** `RxJS, switchMap, mergeMap, concatMap, exhaustMap, cancellation, HTTP requests`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which operator would you use for a save button that must not double-submit?
+-   Why is switchMap risky for write operations?
+-   How does concatMap preserve order, and what does it cost?
 
 ## frontend-003 --- When do you need NgRx or Redux-style state management?
 
@@ -2958,13 +2964,13 @@ Redux setup.
 
 - [NgRx Store](https://ngrx.io/guide/store)
 
-**Keywords:** `when, do, you, need, ngrx, or, redux-style, state`
+**Keywords:** `NgRx, Redux, state management, signals, SignalStore, component state, shared state`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What state belongs in a global store and what should stay local?
+-   How do Angular signals change the need for NgRx?
+-   How would you test effects or side effects in a store?
 
 ------------------------------------------------------------------------
 
@@ -3002,13 +3008,13 @@ same-origin endpoints and never sees a token.
 - [Backends for frontends](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends)
 
 **Keywords:**
-`where, should, a, single-page, app, store, tokens,, and, what, is`
+`SPA token storage, backend-for-frontend, HttpOnly cookies, XSS, CSRF, OAuth`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why is localStorage a risky place for access tokens?
+-   What new risk does cookie-based auth introduce, and how do you handle it?
+-   How does a BFF refresh tokens without exposing them to the browser?
 
 ## frontend-005 --- How do Blazor Server, Blazor WebAssembly and the .NET 8 unified model differ?
 
@@ -3134,13 +3140,13 @@ operating Kubernetes.
 - [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
-**Keywords:** `app, service, vs, azure, functions, vs, aks`
+**Keywords:** `App Service, Azure Functions, AKS, Container Apps, hosting choice, scaling, cost`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Where does Azure Container Apps fit in this comparison?
+-   What team skills does AKS require that App Service does not?
+-   How would cost differ for a spiky workload on each option?
 
 ## azure-002 --- Explain Managed Identity.
 
@@ -3174,13 +3180,13 @@ there is no password to leak or rotate.
 
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
-**Keywords:** `explain, managed, identity.`
+**Keywords:** `managed identity, Microsoft Entra ID, system-assigned, user-assigned, DefaultAzureCredential, RBAC`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When would you choose a user-assigned identity over a system-assigned one?
+-   How does DefaultAzureCredential behave on a developer laptop versus in Azure?
+-   How do you grant the identity least-privilege access to Key Vault or SQL?
 
 ## azure-003 --- Design a secure Azure architecture for a .NET API.
 
@@ -3219,13 +3225,13 @@ isolation and auditing.
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:**
-`design, a, secure, azure, architecture, for, a, .net, api.`
+`Azure architecture, Front Door, WAF, API Management, private endpoints, managed identity, Key Vault`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do private endpoints change your network design?
+-   Where would you terminate TLS and apply the WAF?
+-   How do managed identities remove secrets from configuration?
 
 ## azure-004 --- Which Azure services would you assign to order commands, blob notifications, telemetry replay and a simple work backlog?
 
@@ -3264,9 +3270,9 @@ a million vehicles for analytics.
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why is Event Grid a better fit than Service Bus for blob notifications?
+-   When would Event Hubs replace Service Bus for telemetry?
+-   What would make you use Storage Queues instead of Service Bus?
 
 ## azure-005 --- How do you design high availability and disaster recovery for Azure SQL and the application tier?
 
@@ -3302,13 +3308,13 @@ instead of the failover group listener.
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:**
-`how, do, you, design, high, availability, and, disaster, recovery`
+`high availability, disaster recovery, Azure SQL, failover groups, availability zones, RPO, RTO`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do RPO and RTO targets drive the choice of failover option?
+-   What happens to connection strings during a failover-group failover?
+-   How do you test disaster recovery without harming production?
 
 ## azure-006 --- How do Azure Functions hosting plans differ, and when would you use Durable Functions?
 
@@ -3344,13 +3350,13 @@ tolerate cold-start latency.
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
 
 **Keywords:**
-`how, do, azure, functions, hosting, plans, differ,, and, when, would`
+`Azure Functions, Consumption, Flex Consumption, Premium, Dedicated plan, Durable Functions`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When would cold starts force you off the Consumption plan?
+-   What problems do Durable Functions orchestrations solve?
+-   What are the replay rules for orchestrator code?
 
 # TOPIC --- AWS and Multi-Cloud
 
@@ -3390,15 +3396,15 @@ are only approximate.
 
 **Official documentation**
 
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
 
-**Keywords:** `map, common, azure, services, to, aws.`
+**Keywords:** `Azure to AWS mapping, App Service, Lambda, EKS, S3, VPC, SQS, SNS`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which mappings are only approximate, and where do the semantics differ?
+-   How does Entra ID map to AWS IAM Identity Center and IAM roles?
+-   What would you check before porting a Service Bus workload to SQS and SNS?
 
 ## aws-002 --- What are the major challenges of multi-cloud?
 
@@ -3431,17 +3437,17 @@ regulation, an acquisition or a strategic resilience requirement.
 
 **Official documentation**
 
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
 
-**Keywords:** `what, are, the, major, challenges, of, multi-cloud`
+**Keywords:** `multi-cloud, portability, vendor lock-in, identity, networking, operational complexity`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which parts of a system are worth keeping portable, and which are not?
+-   How do you handle identity across two clouds?
+-   What is the difference between multi-cloud and a cloud exit strategy?
 
-## aws-003 --- What does cloud-native mean?
+## aws-003 --- How do you choose where to run an ASP.NET Core API on AWS?
 
 **question_id:** `aws-003`\
 **topic_id:** `aws`\
@@ -3450,37 +3456,46 @@ regulation, an acquisition or a strategic resilience requirement.
 
 **Question**
 
-What does cloud-native mean?
+How do you choose where to run an ASP.NET Core API on AWS: Lambda, ECS on Fargate, EKS or Elastic Beanstalk?
 
 **Answer**
 
-Cloud-native means designing for elastic scaling, automation, managed
-capabilities, resilience, observable operation and automated delivery.
-Merely moving an IIS application to an Azure VM does not make it
-cloud-native. A cloud-native .NET application is commonly stateless
-where practical, externally configured, horizontally scalable,
-observable and resilient to dependency failures.
+Start from the workload shape, not the service list. **Lambda** (with
+`Amazon.Lambda.AspNetCoreServer.Hosting` and `AddAWSLambdaHosting`) suits
+spiky or low traffic and event handlers: you pay per request and scale
+to zero, but you accept cold starts, a 15-minute limit and no
+long-lived connections. **ECS on Fargate** runs your container
+image without managing servers and fits steady APIs, background
+workers and WebSockets; it is the usual default for a containerized
+.NET service. **EKS** makes sense only when the organisation already
+runs Kubernetes or needs its ecosystem (operators, service mesh, Helm),
+because cluster operations are a real cost. **Elastic Beanstalk** is a
+managed EC2 platform that is quick for lift-and-shift but gives less
+control and is rarely chosen for new container workloads. Whatever you
+pick, keep the app twelve-factor (config from environment or Secrets
+Manager, logs to stdout, health endpoints) so moving between them later
+is cheap.
 
 **Real-world example**
 
-Lifting a Windows IIS app onto a VM keeps manual patching, manual
-deployment and vertical scaling, so it is hosting rather than
-cloud-native. Rebuilding it as a containerized ASP.NET Core API with
-managed SQL, autoscaling and CI/CD is cloud-native. Netflix's move to
-AWS, which involved re-architecting for the cloud rather than just
-rehosting, is the well-known example.
+A claims API with a steady 200 requests per second and SignalR
+notifications runs on ECS Fargate behind an Application Load Balancer.
+Its nightly document-ingestion job, triggered by S3 uploads, runs on
+Lambda, because it is idle most of the day and scales per file.
 
 **Official documentation**
 
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [Amazon ECS on AWS Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html)
+- [Building Lambda functions with C#](https://docs.aws.amazon.com/lambda/latest/dg/lambda-csharp.html)
 
-**Keywords:** `what, does, cloud-native, mean`
+**Keywords:**
+`AWS, ECS, Fargate, Lambda, EKS, Elastic Beanstalk, ASP.NET Core hosting`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What changes in your ASP.NET Core code when the same API runs on Lambda instead of Fargate?
+-   How would you estimate the monthly cost of Lambda versus Fargate for a given request rate?
+-   Which workloads would you never put on Lambda, and why?
 
 ## aws-004 --- How do IAM roles and policies work in AWS compared with Azure managed identities and RBAC?
 
@@ -3499,7 +3514,7 @@ In AWS, IAM identities (users, groups, roles) get permissions from JSON policies
 
 **Official documentation**
 
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
 
 **Keywords:** `IAM, role, policy, STS, assume role, least privilege, IRSA, managed identity`
 
@@ -3528,7 +3543,7 @@ SQS is the queue service (standard queues are at-least-once with best-effort ord
 
 - [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
 - [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/)
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
 
 **Keywords:** `SQS, SNS, EventBridge, Kinesis, S3, fan-out, dead-letter queue, pre-signed URL`
 
@@ -3555,7 +3570,7 @@ A cold start is the extra latency when Lambda creates a new execution environmen
 
 **Official documentation**
 
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
 
 **Keywords:** `Lambda, cold start, provisioned concurrency, Native AOT, SnapStart, concurrency, timeout`
 
@@ -3582,7 +3597,7 @@ RDS runs managed relational engines (SQL Server, PostgreSQL, MySQL) with backups
 
 **Official documentation**
 
-- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html)
 
 **Keywords:** `RDS, Aurora, DynamoDB, VPC, security group, private subnet, Multi-AZ, hot partition`
 
@@ -3628,15 +3643,15 @@ SDK image's size and has far fewer packages for a scanner to flag.
 **Official documentation**
 
 - [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [Docker build best practices](https://docs.docker.com/build/building/best-practices/)
 
-**Keywords:** `explain, a, production, dockerfile, for, .net.`
+**Keywords:** `Dockerfile, multi-stage build, .NET SDK image, runtime image, non-root user, layer caching`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why copy the project files and restore before copying the source?
+-   How do chiseled or distroless images reduce risk?
+-   How would you run the container as a non-root user?
 
 ## docker-002 --- Image versus container?
 
@@ -3668,15 +3683,15 @@ account is used.
 
 **Official documentation**
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [What is a container?](https://docs.docker.com/learn/content/what-is-a-container/)
 
-**Keywords:** `image, versus, container`
+**Keywords:** `Docker image, container, layers, writable layer, volumes, immutability`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why should data not live in the container's writable layer?
+-   How do image tags differ from image digests?
+-   What happens to a running container when its image tag is updated?
 
 ## docker-003 --- Container works locally but fails in production. How do you troubleshoot?
 
@@ -3711,16 +3726,16 @@ causing OOMKilled while the laptop had plenty of RAM.
 
 **Official documentation**
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [docker container logs](https://docs.docker.com/reference/cli/docker/container/logs/)
 
 **Keywords:**
-`container, works, locally, but, fails, in, production., how, do, you`
+`container troubleshooting, environment differences, configuration, DNS, file permissions, resource limits`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you get a shell or logs from a container that exits immediately?
+-   What environment differences most often break containers in production?
+-   How would you check memory limits from inside the container?
 
 ## docker-004 --- How do multi-stage builds, layer caching and .dockerignore speed up and shrink .NET images?
 
@@ -3739,7 +3754,7 @@ A multi-stage Dockerfile builds in a heavy SDK image and copies only the publish
 
 **Official documentation**
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [Multi-stage builds](https://docs.docker.com/build/building/multi-stage/)
 
 **Keywords:** `multi-stage, layer cache, dockerignore, restore, sdk image, runtime image, BuildKit`
 
@@ -3766,7 +3781,7 @@ Containers have an ephemeral writable layer, so data that must survive restarts 
 
 **Official documentation**
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [Docker Compose](https://docs.docker.com/compose/)
 
 **Keywords:** `volume, bind mount, network, compose, depends_on, healthcheck, service name, DNS`
 
@@ -3793,7 +3808,7 @@ Start with a minimal base: the official `aspnet` runtime image, a Chiseled (dist
 
 **Official documentation**
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [Docker Engine security](https://docs.docker.com/engine/security/)
 
 **Keywords:** `non-root, chiseled, distroless, image scanning, Trivy, read-only filesystem, secrets, digest`
 
@@ -3820,7 +3835,7 @@ Expose separate endpoints: a liveness check that only proves the process is not 
 
 **Official documentation**
 
-- [Docker overview](https://docs.docker.com/get-started/docker-overview/)
+- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
 
 **Keywords:** `SIGTERM, graceful shutdown, health checks, readiness, liveness, PID 1, ShutdownTimeout, exec form`
 
@@ -3867,13 +3882,13 @@ never see Pod IPs, only the stable Service.
 
 - [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
-**Keywords:** `explain, pod,, deployment, and, service.`
+**Keywords:** `Pod, Deployment, ReplicaSet, Service, ClusterIP, labels, selectors`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why do you rarely create Pods directly?
+-   How does a Service find its Pods?
+-   What happens during a rolling update of a Deployment?
 
 ## kubernetes-002 --- Readiness versus liveness probe?
 
@@ -3908,13 +3923,13 @@ were removed from traffic rather than killed.
 
 - [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
-**Keywords:** `readiness, versus, liveness, probe`
+**Keywords:** `readiness probe, liveness probe, startup probe, Kubernetes health checks, restarts`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why should a liveness probe not check downstream dependencies?
+-   When do you need a startup probe?
+-   What happens to traffic when every pod fails readiness at once?
 
 ## kubernetes-003 --- How would you deploy a .NET API safely to AKS?
 
@@ -3949,13 +3964,13 @@ safe.
 
 - [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
-**Keywords:** `how, would, you, deploy, a, .net, api, safely, to, aks`
+**Keywords:** `AKS deployment, readiness probes, rolling update, Helm, ACR, workload identity, PodDisruptionBudget`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do readiness probes protect users during a rollout?
+-   How would you roll back a bad release quickly?
+-   How do you give pods access to Azure resources without secrets?
 
 ## kubernetes-004 --- Explain resource requests and limits, OOMKilled and CPU throttling for a .NET container.
 
@@ -3991,13 +4006,13 @@ causing p99 spikes with a larger request and no CPU limit.
 - [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:**
-`explain, resource, requests, and, limits,, oomkilled, and, cpu`
+`resource requests, limits, OOMKilled, CPU throttling, GC heap limit, container-aware .NET`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How does .NET size its GC heap inside a container?
+-   Why can a CPU limit increase latency even at low average usage?
+-   How would you choose requests and limits for a new service?
 
 ## kubernetes-005 --- A Pod is in CrashLoopBackOff or ImagePullBackOff. How do you troubleshoot it?
 
@@ -4033,13 +4048,13 @@ have found without comparing the exact tag.
 - [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
 
 **Keywords:**
-`a, pod, is, in, crashloopbackoff, or, imagepullbackoff., how, do`
+`CrashLoopBackOff, ImagePullBackOff, kubectl describe, kubectl logs --previous, events, probes`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What does kubectl logs --previous show and why is it useful here?
+-   How can a failing liveness probe cause CrashLoopBackOff?
+-   How do you debug a pull secret or registry permission problem?
 
 # TOPIC --- CI/CD and DevOps
 
@@ -4079,13 +4094,13 @@ in staging is what runs in production.
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
-**Keywords:** `describe, a, production, ci/cd, pipeline.`
+**Keywords:** `CI/CD pipeline, build once, quality gates, artifact promotion, environments, approvals`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why build the artifact once and promote it through environments?
+-   Which checks should block a merge and which should only report?
+-   How do you deploy database changes in the same pipeline?
 
 ## devops-002 --- Blue/green versus canary?
 
@@ -4121,13 +4136,13 @@ non-gradual releases.
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
-**Keywords:** `blue/green, versus, canary`
+**Keywords:** `blue/green deployment, canary release, rollback, traffic shifting, database compatibility`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do database changes affect blue/green rollback?
+-   Which metrics decide whether a canary proceeds?
+-   How do you run a canary when traffic is too low for meaningful statistics?
 
 ## devops-003 --- What is Infrastructure as Code?
 
@@ -4160,13 +4175,13 @@ as an outage during the next disaster-recovery drill.
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
-**Keywords:** `what, is, infrastructure, as, code`
+**Keywords:** `Infrastructure as Code, Bicep, Terraform, drift detection, state, idempotent deployments`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you handle drift caused by manual portal changes?
+-   How do you manage Terraform state safely for a team?
+-   How would you review an infrastructure change before it is applied?
 
 ## devops-004 --- What is trunk-based development, and how do feature flags enable continuous delivery?
 
@@ -4201,13 +4216,13 @@ turn it off in seconds when error rates rose.
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:**
-`what, is, trunk-based, development,, and, how, do, feature, flags`
+`trunk-based development, feature flags, short-lived branches, continuous delivery, dark launches`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you stop feature flags from becoming permanent technical debt?
+-   How do you test code behind a flag that is off?
+-   When is a long-lived release branch still justified?
 
 ## devops-005 --- How do you secure the software supply chain and CI/CD pipeline?
 
@@ -4238,13 +4253,13 @@ days.
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
 
 **Keywords:**
-`how, do, you, secure, the, software, supply, chain, and, ci/cd`
+`software supply chain, SCA, SBOM, signed artifacts, pinned dependencies, least-privilege pipelines`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you respond to a newly published CVE in a transitive dependency?
+-   Why should pipeline credentials be short-lived?
+-   What does an SBOM give you during an incident?
 
 ## devops-006 --- How does Terraform manage state, and how do you avoid drift and state corruption?
 
@@ -4366,13 +4381,13 @@ falls under Broken Access Control, the top item in the OWASP Top 10
 
 - [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
-**Keywords:** `authentication, versus, authorization`
+**Keywords:** `authentication, authorization, identity, claims, 401, 403, ASP.NET Core`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which status code means 'not authenticated' and which means 'not allowed'?
+-   Where in the ASP.NET Core pipeline does each step happen?
+-   Why should authorization decisions not rely only on what the client UI shows?
 
 ## security-002 --- OAuth2 versus OpenID Connect?
 
@@ -4408,13 +4423,13 @@ is OAuth2 scopes.
 
 - [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
-**Keywords:** `oauth2, versus, openid, connect`
+**Keywords:** `OAuth 2.0, OpenID Connect, ID token, access token, authorization code flow, PKCE`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why is the implicit flow no longer recommended?
+-   What does the nonce protect against in OpenID Connect?
+-   Which flow would you use for a service-to-service call?
 
 ## security-003 --- Access token versus refresh token versus ID token?
 
@@ -4447,13 +4462,13 @@ minting access tokens, which is why rotation and revocation matter.
 
 - [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
-**Keywords:** `access, token, versus, refresh, token, versus, id, token`
+**Keywords:** `access token, refresh token, ID token, OAuth 2.0, OpenID Connect, token lifetime`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why should an API not accept ID tokens?
+-   How does refresh token rotation detect theft?
+-   How short would you make access tokens, and what does that cost?
 
 ## security-004 --- How do you design authorization in ASP.NET Core: roles, claims, policies and resource-based checks?
 
@@ -4489,13 +4504,13 @@ policy tied to a cases.approve scope controlled the approval endpoint.
 - [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
 **Keywords:**
-`how, do, you, design, authorization, in, asp.net, core:, roles,`
+`authorization, roles, claims, policies, resource-based authorization, IAuthorizationHandler`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When are roles not enough and you need resource-based checks?
+-   How do you test authorization policies?
+-   Where should tenant checks live so no endpoint can forget them?
 
 ## security-005 --- What are common JWT validation mistakes and how do you handle revocation?
 
@@ -4532,13 +4547,13 @@ short-lived cache of revoked sessions.
 - [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
 **Keywords:**
-`what, are, common, jwt, validation, mistakes, and, how, do, you`
+`JWT validation, issuer, audience, signature, alg none, key rotation, token revocation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What happens if you skip audience validation?
+-   How do you revoke a JWT before it expires?
+-   How does your API pick up rotated signing keys?
 
 ## security-006 --- How do you design authentication and tenant isolation in a multi-tenant SaaS application?
 
@@ -4575,13 +4590,13 @@ test in CI, the leak class was closed.
 - [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
 
 **Keywords:**
-`how, do, you, design, authentication, and, tenant, isolation, in, a`
+`multi-tenant SaaS, tenant isolation, authentication, global query filters, row-level security, tenant claims`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Where should the tenant ID come from, and why never from the request body?
+-   How do EF Core global query filters help, and where can they be bypassed?
+-   When would you use a database per tenant instead of a shared schema?
 
 ## security-007 --- How do you use an identity provider such as Microsoft Entra ID, Keycloak or Duende IdentityServer with an ASP.NET Core API?
 
@@ -4706,13 +4721,13 @@ steal sessions, as in the 2005 Samy worm on MySpace.
 - [Cross-origin requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
-**Keywords:** `explain, cors,, csrf, and, xss.`
+**Keywords:** `CORS, CSRF, XSS, same-origin policy, SameSite cookies, Content Security Policy`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why does CORS not protect your API from attackers?
+-   How do SameSite cookies reduce CSRF risk?
+-   How does a Content Security Policy limit XSS damage?
 
 ## appsec-002 --- How do you prevent SQL injection?
 
@@ -4747,13 +4762,13 @@ names cannot be parameters.
 
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
-**Keywords:** `how, do, you, prevent, sql, injection`
+**Keywords:** `SQL injection, parameterized queries, EF Core, FromSql, dynamic SQL, least privilege`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Is FromSqlRaw with string interpolation safe? Why or why not?
+-   How do you safely support a user-chosen sort column?
+-   How does a least-privilege database account limit the damage?
 
 ## appsec-003 --- What is SSRF?
 
@@ -4789,13 +4804,13 @@ such as 169.254.169.254, and using IMDSv2 on AWS.
 
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
-**Keywords:** `what, is, ssrf`
+**Keywords:** `SSRF, server-side request forgery, allow lists, metadata endpoint, URL validation, egress control`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why is blocking 'localhost' in the URL not enough?
+-   How do you protect the cloud metadata endpoint?
+-   How would you design a safe 'fetch this URL' feature?
 
 ## appsec-004 --- What are IDOR and mass assignment, and how do you prevent them?
 
@@ -4830,13 +4845,13 @@ DTO. Both fall under OWASP's top category, Broken Access Control.
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
 
 **Keywords:**
-`what, are, idor, and, mass, assignment,, and, how, do, you`
+`IDOR, mass assignment, object-level authorization, DTOs, overposting, ownership checks`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you test for IDOR systematically?
+-   Why do input DTOs prevent mass assignment?
+-   Do random GUIDs fix IDOR? Why not?
 
 # TOPIC --- Observability and Production Engineering
 
@@ -4876,13 +4891,13 @@ signal would have located the cause.
 
 - [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
 
-**Keywords:** `logs, versus, metrics, versus, traces`
+**Keywords:** `logs, metrics, traces, OpenTelemetry, correlation, cardinality`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which signal would you use to alert, and why?
+-   How do you link a log line to its trace?
+-   What is high-cardinality data and where does it belong?
 
 ## observability-002 --- API latency suddenly increased. How do you investigate?
 
@@ -4918,13 +4933,13 @@ regression test. Average latency would have hidden the tail.
 - [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
 
 **Keywords:**
-`api, latency, suddenly, increased., how, do, you, investigate`
+`latency investigation, percentiles, traces, dependencies, deployments, saturation`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why look at p99 rather than the average?
+-   How do you tell whether the slowdown is in your code or a dependency?
+-   What recent changes would you check first?
 
 ## observability-003 --- What are SLI, SLO, SLA and error budget?
 
@@ -4958,13 +4973,13 @@ recommends.
 
 - [Service level objectives](https://sre.google/sre-book/service-level-objectives/)
 
-**Keywords:** `what, are, sli,, slo,, sla, and, error, budget`
+**Keywords:** `SLI, SLO, SLA, error budget, availability, latency objectives`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you choose an SLI that reflects the user experience?
+-   What happens when the error budget is spent?
+-   Why should an SLO be stricter than the SLA?
 
 ## observability-004 --- How do you implement structured logging and distributed tracing across services and messages in .NET?
 
@@ -5001,13 +5016,13 @@ after a log review.
 - [Distributed tracing](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing)
 
 **Keywords:**
-`how, do, you, implement, structured, logging, and, distributed`
+`structured logging, distributed tracing, OpenTelemetry, W3C trace context, message propagation, correlation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How does trace context travel through a message queue?
+-   Which fields would you add to every log entry?
+-   How do you keep sensitive data out of logs and traces?
 
 ## observability-005 --- How do you design alerting that avoids alert fatigue?
 
@@ -5040,13 +5055,13 @@ remaining ones actionable.
 - [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
 
 **Keywords:**
-`how, do, you, design, alerting, that, avoids, alert, fatigue`
+`alerting, alert fatigue, symptom-based alerts, SLO burn rate, runbooks, on-call`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What is a burn-rate alert and why is it better than a static threshold?
+-   How do you decide that an alert should be deleted?
+-   What should every page-worthy alert link to?
 
 # TOPIC --- Testing Strategy
 
@@ -5087,13 +5102,13 @@ up with flaky, slow pipelines.
 
 - [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
-**Keywords:** `unit, versus, integration, versus, end-to-end, testing`
+**Keywords:** `unit tests, integration tests, end-to-end tests, test pyramid, test speed, confidence`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you decide which layer should test a given behaviour?
+-   Why do large end-to-end suites become flaky?
+-   Where do contract tests fit?
 
 ## testing-002 --- How do you implement ASP.NET Core integration tests?
 
@@ -5128,13 +5143,13 @@ JSON converter or a wrong EF column mapping.
 - [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:**
-`how, do, you, implement, asp.net, core, integration, tests`
+`ASP.NET Core integration tests, WebApplicationFactory, Testcontainers, test database, authentication in tests`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you replace one service for a single test?
+-   Why test against a real database in a container rather than the in-memory provider?
+-   How do you authenticate requests in integration tests?
 
 ## testing-003 --- What makes a good unit test?
 
@@ -5169,13 +5184,13 @@ every refactor and were eventually deleted.
 
 - [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
-**Keywords:** `what, makes, a, good, unit, test`
+**Keywords:** `unit test quality, Arrange Act Assert, determinism, test isolation, naming, mocks`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When does mocking make a test worse?
+-   How do you test code that depends on the current time?
+-   What makes a test flaky, and how do you fix it?
 
 ## testing-004 --- What is contract testing and when is it better than end-to-end tests?
 
@@ -5210,13 +5225,13 @@ flaky 90-minute end-to-end suite for these interactions.
 - [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:**
-`what, is, contract, testing, and, when, is, it, better, than`
+`contract testing, consumer-driven contracts, Pact, provider verification, API compatibility`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Who owns a consumer-driven contract?
+-   How do contract tests fit into the provider's CI pipeline?
+-   What can contract tests not catch?
 
 ## testing-005 --- How do you do load and performance testing for a .NET API?
 
@@ -5251,13 +5266,13 @@ exposed a slow memory leak that short tests had missed.
 - [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
 
 **Keywords:**
-`how, do, you, do, load, and, performance, testing, for, a`
+`load testing, performance testing, k6, NBomber, percentiles, baselines, realistic workloads`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you build a realistic load profile?
+-   What is the difference between load, stress and soak tests?
+-   How do you avoid testing against an unrealistic warm cache?
 
 ## testing-006 --- What is the difference between mocks, stubs, fakes and spies, and when is mocking harmful?
 
@@ -5327,13 +5342,13 @@ Services without touching them.
 
 - [Design principles](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles)
 
-**Keywords:** `explain, solid, in, practical, terms.`
+**Keywords:** `SOLID, single responsibility, open/closed, Liskov substitution, interface segregation, dependency inversion`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Give an example where applying SOLID too strictly made code worse.
+-   How does dependency inversion make code testable?
+-   What is a practical sign that a class violates single responsibility?
 
 ## architecture-002 --- Explain Factory, Strategy, Decorator and Adapter.
 
@@ -5369,13 +5384,13 @@ interface.
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
-**Keywords:** `explain, factory,, strategy,, decorator, and, adapter.`
+**Keywords:** `design patterns, Factory, Strategy, Decorator, Adapter, composition`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How does ASP.NET Core use the Decorator pattern?
+-   When would you replace a switch statement with Strategy?
+-   How does an Adapter help when integrating a third-party SDK?
 
 ## architecture-003 --- Explain Clean Architecture.
 
@@ -5410,13 +5425,13 @@ five projects of pass-through classes, which is waste.
 
 - [Application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
-**Keywords:** `explain, clean, architecture.`
+**Keywords:** `Clean Architecture, dependency rule, domain layer, application layer, infrastructure, ports and adapters`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When is Clean Architecture too much structure for a service?
+-   Where does EF Core belong, and can the domain reference it?
+-   How do you stop the application layer turning into pass-through code?
 
 ## architecture-004 --- Is the Repository and Unit of Work pattern needed on top of EF Core, and what about MediatR?
 
@@ -5454,13 +5469,13 @@ reduced code and made tests clearer.
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:**
-`is, the, repository, and, unit, of, work, pattern, needed, on`
+`repository pattern, unit of work, EF Core, DbContext, MediatR, abstraction cost`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   When does a repository over EF Core add real value?
+-   What do you lose when you hide IQueryable behind a repository?
+-   When is MediatR more ceremony than benefit?
 
 ## architecture-005 --- What are the twelve-factor app principles and common architecture anti-patterns to avoid?
 
@@ -5496,13 +5511,13 @@ freely.
 - [The Twelve-Factor App](https://12factor.net/)
 
 **Keywords:**
-`what, are, the, twelve-factor, app, principles, and, common`
+`twelve-factor app, configuration, statelessness, disposability, anti-patterns, shared database`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which twelve-factor principle is most often broken in .NET apps?
+-   Why is a shared database between services an anti-pattern?
+-   How do you make a web app disposable and quick to start?
 
 # TOPIC --- CQRS, DDD, Saga and Event-Driven Architecture
 
@@ -5543,13 +5558,13 @@ CQRS.
 - [CQRS pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
-**Keywords:** `what, is, cqrs`
+**Keywords:** `CQRS, commands, queries, read models, write model, eventual consistency`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When is CQRS overkill for a service?
+-   Must CQRS use separate databases?
+-   How do you handle a user reading their own write when the read model lags?
 
 ## ddd-002 --- Explain Saga.
 
@@ -5584,13 +5599,13 @@ SQL, and the airline's cancel call itself needs retries and idempotency.
 - [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
-**Keywords:** `explain, saga.`
+**Keywords:** `saga, orchestration, choreography, compensating transactions, long-running workflows, state machine`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When would you choose orchestration over choreography?
+-   What makes a compensating action different from a rollback?
+-   How do you handle a saga step that times out with an unknown result?
 
 ## ddd-003 --- What is a bounded context?
 
@@ -5624,13 +5639,13 @@ context owning its own model and exchanging events or APIs removed that.
 
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
-**Keywords:** `what, is, a, bounded, context`
+**Keywords:** `bounded context, ubiquitous language, context map, domain model, team boundaries`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you discover bounded contexts in an existing monolith?
+-   How do two contexts with different meanings of 'customer' integrate?
+-   What is an anti-corruption layer for?
 
 ## ddd-004 --- What is event sourcing and what are its trade-offs?
 
@@ -5667,13 +5682,13 @@ existed in production.
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
 **Keywords:**
-`what, is, event, sourcing, and, what, are, its, trade-offs`
+`event sourcing, event store, projections, snapshots, event versioning, audit trail`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you change the schema of events that are already stored?
+-   When do you need snapshots?
+-   How do you fix a bug in historical data when events are immutable?
 
 ## ddd-005 --- How do you design aggregates, and what is the difference between domain events and integration events?
 
@@ -5708,13 +5723,13 @@ so internal refactoring does not break other teams.
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
 
 **Keywords:**
-`how, do, you, design, aggregates,, and, what, is, the, difference`
+`aggregates, invariants, aggregate root, domain events, integration events, consistency boundary`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How large should an aggregate be?
+-   How do you publish integration events reliably from an aggregate change?
+-   Why should aggregates reference each other by ID?
 
 # TOPIC --- System Design and Scalability
 
@@ -5757,13 +5772,13 @@ matters before scale-out.
 
 - [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
 
-**Keywords:** `design, a, .net, api, capable, of, very, high, traffic.`
+**Keywords:** `high traffic, horizontal scaling, caching, CDN, statelessness, database scaling, load balancing`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What is usually the first bottleneck when traffic grows tenfold?
+-   How do you scale reads without changing the write path?
+-   How do you load test before a known traffic peak?
 
 ## system-design-002 --- Horizontal versus vertical scaling?
 
@@ -5798,13 +5813,13 @@ stateful database, but it has a ceiling.
 
 - [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
 
-**Keywords:** `horizontal, versus, vertical, scaling`
+**Keywords:** `horizontal scaling, vertical scaling, stateless services, load balancing, database scaling`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which parts of a typical web app cannot scale horizontally without redesign?
+-   When is scaling up the cheaper and safer choice?
+-   How do sticky sessions limit horizontal scaling?
 
 ## system-design-003 --- Explain CAP theorem correctly.
 
@@ -5840,13 +5855,13 @@ availability and shows slightly stale data.
 
 - [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
 
-**Keywords:** `explain, cap, theorem, correctly.`
+**Keywords:** `CAP theorem, network partitions, consistency, availability, PACELC, trade-offs`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What does PACELC add to CAP?
+-   Which systems you have used chose availability over consistency, and how did that show?
+-   Why is 'pick two of three' a misleading summary of CAP?
 
 ## system-design-004 --- Design a URL shortener.
 
@@ -5880,13 +5895,13 @@ viral is served from the cache and CDN rather than the database.
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
-**Keywords:** `design, a, url, shortener.`
+**Keywords:** `URL shortener, ID generation, base62, key-value store, caching, redirects, analytics`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you generate short codes without collisions across servers?
+-   Would you return 301 or 302, and how does that affect analytics?
+-   How do you stop the service being used for phishing links?
 
 ## system-design-005 --- Design a notification system for email, SMS and push.
 
@@ -5920,13 +5935,13 @@ queue so a campaign to 5 million users cannot delay one-time passwords.
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:**
-`design, a, notification, system, for, email,, sms, and, push.`
+`notification system, email, SMS, push, queues, user preferences, retries, rate limits`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you avoid sending the same notification twice?
+-   How do you respect quiet hours and user preferences?
+-   How would you handle a provider outage for SMS?
 
 ## system-design-006 --- Design a flash-sale or ticket-booking system.
 
@@ -5960,13 +5975,13 @@ combined with a durable reservation record scale better.
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
-**Keywords:** `design, a, flash-sale, or, ticket-booking, system.`
+**Keywords:** `flash sale, ticket booking, inventory reservation, queues, overselling, hot rows, fairness`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you stop a single hot row becoming the bottleneck?
+-   How long should a reservation be held, and what releases it?
+-   How do you keep bots from buying all the tickets?
 
 ## system-design-007 --- How would you do a back-of-the-envelope capacity estimate for a system?
 
@@ -6001,13 +6016,13 @@ database or cache design that can serve the read share.
 - [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
 
 **Keywords:**
-`how, would, you, do, a, back-of-the-envelope, capacity, estimate`
+`capacity estimation, back-of-the-envelope, QPS, storage growth, bandwidth, peak factor`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which numbers do you ask the interviewer for before estimating?
+-   How do you turn daily volume into peak QPS?
+-   Which estimate usually changes the design the most?
 
 # TOPIC --- Performance Engineering
 
@@ -6049,13 +6064,13 @@ changed nothing.
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:**
-`how, do, you, systematically, optimize, a, slow, .net, application`
+`performance tuning, profiling, measurement, hot paths, dotnet-counters, dotnet-trace, BenchmarkDotNet`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you decide what to optimise first?
+-   Why should you measure in an environment close to production?
+-   How do you prove an optimisation actually helped?
 
 ## performance-002 --- What is thread-pool starvation?
 
@@ -6090,13 +6105,13 @@ call async end to end fixed it.
 
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
-**Keywords:** `what, is, thread-pool, starvation`
+**Keywords:** `thread-pool starvation, sync over async, blocking calls, dotnet-counters, queue length`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which counters show thread-pool starvation?
+-   Why does .Result inside a request make starvation worse under load?
+-   How does the thread pool's injection rate affect recovery?
 
 ## performance-003 --- How do you optimize a CPU-heavy API?
 
@@ -6131,13 +6146,13 @@ length rather than guesswork.
 
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
-**Keywords:** `how, do, you, optimize, a, cpu-heavy, api`
+**Keywords:** `CPU-bound API, profiling, algorithms, parallelism, caching, offloading work`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When does Parallel.For help an API and when does it hurt?
+-   How would you move heavy CPU work out of the request path?
+-   Which profiler would you use, and what would you look for?
 
 ## performance-004 --- How do you diagnose a memory leak or high memory usage in a .NET application?
 
@@ -6173,13 +6188,13 @@ flattened the graph.
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:**
-`how, do, you, diagnose, a, memory, leak, or, high, memory`
+`memory leak, heap dump, dotnet-gcdump, dotnet-dump, GC roots, event handler leaks, caches`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you tell a real leak from a growing cache?
+-   What are the most common causes of leaks in .NET services?
+-   How do you compare two heap snapshots?
 
 ## performance-005 --- How do you reduce allocations and GC pressure in hot paths?
 
@@ -6215,13 +6230,13 @@ latency spikes caused by gen-2 collections.
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
 
 **Keywords:**
-`how, do, you, reduce, allocations, and, gc, pressure, in, hot`
+`allocations, GC pressure, Span<T>, ArrayPool, pooling, string building, MemoryDiagnoser`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you find the allocation hot spots first?
+-   When does pooling make code slower or riskier?
+-   Which allocation would you remove first in a JSON-heavy endpoint?
 
 # TOPIC --- Resilience, Rate Limiting and Backpressure
 
@@ -6263,13 +6278,13 @@ provides these policies in .NET.
 - [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
 - [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
-**Keywords:** `explain, timeout,, retry, and, circuit, breaker.`
+**Keywords:** `timeouts, retries, circuit breaker, exponential backoff, jitter, idempotency`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Why must retries only be used for idempotent operations?
+-   How do you choose circuit breaker thresholds?
+-   How do timeouts at different layers interact?
 
 ## resilience-002 --- What is backpressure?
 
@@ -6304,13 +6319,13 @@ System.Threading.Channels channel applies the same idea.
 
 - [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
-**Keywords:** `what, is, backpressure`
+**Keywords:** `backpressure, bounded queues, load shedding, flow control, rate limiting`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What should happen when a bounded queue is full?
+-   How does HTTP 429 or 503 act as backpressure?
+-   How do bounded Channels implement backpressure in .NET?
 
 ## resilience-003 --- How would you implement distributed API rate limiting?
 
@@ -6346,13 +6361,13 @@ clients back off.
 - [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
 **Keywords:**
-`how, would, you, implement, distributed, api, rate, limiting`
+`distributed rate limiting, token bucket, sliding window, Redis, quota keys, 429`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you keep the limiter fast enough not to add latency?
+-   What should happen if Redis is unavailable: fail open or fail closed?
+-   Which key would you limit on for an API with tenants and users?
 
 ## resilience-004 --- What is the bulkhead pattern and how do you use Polly or Microsoft.Extensions.Http.Resilience?
 
@@ -6386,13 +6401,13 @@ to a default list.
 
 - [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
-**Keywords:** `what, is, the, bulkhead, pattern, and, how, do, you, use`
+**Keywords:** `bulkhead, Polly, Microsoft.Extensions.Http.Resilience, concurrency limiter, isolation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you size a bulkhead?
+-   What happens to requests rejected by a full bulkhead?
+-   How does the standard resilience handler combine its strategies?
 
 ## resilience-005 --- How do you plan disaster recovery and test resilience with chaos engineering?
 
@@ -6427,13 +6442,13 @@ fixed before it could occur in production.
 - [Reliability](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
 **Keywords:**
-`how, do, you, plan, disaster, recovery, and, test, resilience, with`
+`disaster recovery, RPO, RTO, chaos engineering, failover drills, Azure Chaos Studio`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you run a chaos experiment safely in production?
+-   What did your last failover drill reveal?
+-   How do you keep DR runbooks up to date?
 
 # TOPIC --- Background Services and Async Processing
 
@@ -6475,13 +6490,13 @@ because it can simply run again.
 - [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
 **Keywords:**
-`backgroundservice, versus, azure, function, versus, message, consumer`
+`BackgroundService, Azure Functions, message consumers, hosted services, scaling, triggers`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you scale a BackgroundService across several instances?
+-   When would a queue-triggered Function be simpler?
+-   How do you handle a long job when the host shuts down?
 
 ## background-002 --- How do you implement graceful shutdown?
 
@@ -6515,13 +6530,13 @@ IHostApplicationLifetime and HostOptions.ShutdownTimeout govern this.
 
 - [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
-**Keywords:** `how, do, you, implement, graceful, shutdown`
+**Keywords:** `graceful shutdown, IHostApplicationLifetime, CancellationToken, ShutdownTimeout, SIGTERM, Kubernetes`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What happens when Kubernetes sends SIGTERM to your pod?
+-   How do you stop taking new work before finishing current work?
+-   How do you choose the shutdown timeout?
 
 ## background-003 --- Explain CancellationToken propagation.
 
@@ -6558,13 +6573,13 @@ deadline.
 - [Cancellation](https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads)
 - [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
-**Keywords:** `explain, cancellationtoken, propagation.`
+**Keywords:** `CancellationToken, cooperative cancellation, HttpContext.RequestAborted, timeouts, OperationCanceledException`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you combine a request token with a timeout?
+-   Where should OperationCanceledException be caught, if anywhere?
+-   What happens to an EF Core query when its token is cancelled?
 
 ## background-004 --- How do you run scheduled jobs reliably in a scaled-out environment with Hangfire, Quartz or Azure Functions?
 
@@ -6601,13 +6616,13 @@ not complete by 3 a.m.
 - [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
 **Keywords:**
-`how, do, you, run, scheduled, jobs, reliably, in, a, scaled-out`
+`scheduled jobs, Hangfire, Quartz.NET, Azure Functions timer, distributed locks, idempotency`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you make sure only one instance runs a scheduled job?
+-   What should happen to runs missed during an outage?
+-   How do you monitor that scheduled jobs actually ran?
 
 # TOPIC --- Legacy .NET and Modernization
 
@@ -6647,16 +6662,16 @@ behavior first, so the new module can be compared with the old one.
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:**
-`how, would, you, modernize, a, large, web, forms, application`
+`Web Forms modernization, strangler fig, YARP, ASP.NET Core, incremental migration`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you share login state between Web Forms and ASP.NET Core during migration?
+-   Which pages would you migrate first, and why?
+-   When is a rewrite justified instead of an incremental migration?
 
 ## legacy-002 --- WCF versus ASP.NET Core Web API migration?
 
@@ -6689,15 +6704,15 @@ migrated gradually.
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
-**Keywords:** `wcf, versus, asp.net, core, web, api, migration`
+**Keywords:** `WCF migration, CoreWCF, gRPC, ASP.NET Core Web API, contracts, client migration`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When is CoreWCF a better first step than rewriting to Web API?
+-   How do you migrate clients you do not control?
+-   How do you replace WS-* security features?
 
 ## legacy-003 --- Rehost, replatform, refactor, rewrite or retire?
 
@@ -6732,15 +6747,15 @@ tale.
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
-**Keywords:** `rehost,, replatform,, refactor,, rewrite, or, retire`
+**Keywords:** `rehost, replatform, refactor, rewrite, retire, migration strategy, 6 Rs`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you decide which applications to retire?
+-   Why do rewrites so often take longer than planned?
+-   What evidence would push you from rehost to refactor?
 
 ## legacy-004 --- How do you migrate a .NET Framework application to modern .NET?
 
@@ -6773,16 +6788,16 @@ with a single cutover weekend.
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:**
-`how, do, you, migrate, a, .net, framework, application, to, modern`
+`.NET Framework migration, .NET Upgrade Assistant, multi-targeting, System.Web adapters, YARP`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you find APIs that are not available on modern .NET?
+-   How do you migrate WCF services?
+-   How do you keep releasing features during the migration?
 
 ## legacy-005 --- How do you remediate vulnerable NuGet packages in a legacy .NET Framework 4.8 solution?
 
@@ -6817,16 +6832,16 @@ production.
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:**
-`how, do, you, remediate, vulnerable, nuget, packages, in, a, legacy`
+`vulnerable NuGet packages, .NET Framework 4.8, binding redirects, dotnet list package --vulnerable, NuGet audit`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do binding redirects interact with upgrading a vulnerable package?
+-   What do you do when no patched version supports .NET Framework?
+-   How would you prevent new vulnerable packages from being added?
 
 # TOPIC --- SSRS, SSIS, Power BI and SharePoint
 
@@ -6866,13 +6881,13 @@ calculation.
 
 - [Power BI paginated reports](https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-reports-report-builder-power-bi)
 
-**Keywords:** `how, would, you, migrate, ssrs, reporting, to, power, bi`
+**Keywords:** `SSRS, Power BI, paginated reports, semantic models, migration, report inventory`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which SSRS reports should stay paginated reports?
+-   How do you migrate report security?
+-   How would you validate that migrated reports show the same numbers?
 
 ## enterprise-002 --- What makes an ETL pipeline reliable?
 
@@ -6907,13 +6922,13 @@ totals with the source.
 
 - [Integration Services](https://learn.microsoft.com/en-us/sql/integration-services/sql-server-integration-services)
 
-**Keywords:** `what, makes, an, etl, pipeline, reliable`
+**Keywords:** `ETL, idempotent loads, incremental loads, watermarks, data quality checks, reprocessing`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you make a load safe to rerun?
+-   How do you detect bad source data before it reaches reports?
+-   How do you backfill a month of data after a bug?
 
 ## enterprise-003 --- What should a .NET developer know about SharePoint integration?
 
@@ -6948,13 +6963,13 @@ list queries.
 - [SharePoint development](https://learn.microsoft.com/en-us/sharepoint/dev/)
 
 **Keywords:**
-`what, should, a, .net, developer, know, about, sharepoint, integration`
+`SharePoint, Microsoft Graph, PnP, permissions, throttling, document libraries`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you handle Microsoft Graph throttling?
+-   Which permissions model would you use for a background service?
+-   How do you sync large document libraries efficiently?
 
 ## enterprise-004 --- When would you choose SSRS paginated reports versus Power BI dashboards?
 
@@ -7050,13 +7065,13 @@ data-leak side that policies must cover.
 - [Copilot best practices](https://docs.github.com/en/copilot/get-started/best-practices)
 
 **Keywords:**
-`how, should, a, senior, developer, use, ai, coding, assistants`
+`AI coding assistants, code review, verification, security, prompts, developer productivity`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you review AI-generated code differently, if at all?
+-   What must never be pasted into an external AI tool?
+-   How would you measure whether an assistant helps your team?
 
 ## ai-002 --- Explain RAG.
 
@@ -7093,13 +7108,13 @@ compensation documents in an answer.
 - [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 - [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
-**Keywords:** `explain, rag.`
+**Keywords:** `RAG, retrieval-augmented generation, embeddings, vector search, chunking, grounding, permissions`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you enforce document permissions in retrieval?
+-   How do you choose chunk size and overlap?
+-   How do you evaluate whether answers are grounded in the retrieved sources?
 
 ## ai-003 --- What is MCP?
 
@@ -7135,13 +7150,13 @@ practical attack path against agents that trust tool output.
 
 - [MCP C# SDK](https://csharp.sdk.modelcontextprotocol.io/)
 
-**Keywords:** `what, is, mcp`
+**Keywords:** `Model Context Protocol, MCP, tools, resources, AI agents, security`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What security risks come with giving an agent MCP tools?
+-   How would you expose an internal API as an MCP server safely?
+-   How does MCP differ from plain function calling?
 
 ## ai-004 --- What is prompt injection and how do you secure an LLM-powered application?
 
@@ -7178,13 +7193,13 @@ Applications lists this as a top risk.
 - [OWASP GenAI project](https://genai.owasp.org/llm-top-10/)
 
 **Keywords:**
-`what, is, prompt, injection, and, how, do, you, secure, an`
+`prompt injection, indirect injection, LLM security, tool permissions, output validation, least privilege`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What is indirect prompt injection?
+-   Why can system prompts not fully prevent injection?
+-   How do you limit damage if an injection succeeds?
 
 ## ai-005 --- How would you integrate Azure OpenAI or another LLM API into a .NET application in production?
 
@@ -7220,13 +7235,13 @@ of 200 sample documents run in CI whenever the prompt changed.
 - [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
 
 **Keywords:**
-`how, would, you, integrate, azure, openai, or, another, llm, api`
+`Azure OpenAI, LLM integration, Microsoft.Extensions.AI, rate limits, retries, cost control, evaluation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you handle rate limits and retries for an LLM API?
+-   How do you evaluate answer quality before release?
+-   How do you keep token costs under control?
 
 # TOPIC --- IIS, Windows Hosting and Production Troubleshooting
 
@@ -7266,13 +7281,13 @@ bundle, which appears as HTTP 500.19 or 502.5 errors.
 - [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
 **Keywords:**
-`how, does, iis, hosting, differ, from, asp.net, core, hosting`
+`IIS, ASP.NET Core Module, in-process hosting, out-of-process hosting, Kestrel, app pools`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What is the difference between in-process and out-of-process hosting under IIS?
+-   How do app pool recycling settings affect an ASP.NET Core app?
+-   Why might you still host ASP.NET Core on IIS?
 
 ## iis-002 --- An IIS application becomes slow over time but is fast after restart. What do you investigate?
 
@@ -7308,13 +7323,13 @@ MemoryCache.
 - [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
 **Keywords:**
-`an, iis, application, becomes, slow, over, time, but, is, fast`
+`IIS slowdown, memory growth, thread-pool starvation, connection leaks, app pool recycling, dumps`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What would you capture before restarting the app pool?
+-   Why is periodic recycling a workaround rather than a fix?
+-   How do you find a database connection leak?
 
 ## iis-003 --- What causes database connection exhaustion?
 
@@ -7350,13 +7365,13 @@ timeout expired while obtaining a connection from the pool.
 
 - [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
-**Keywords:** `what, causes, database, connection, exhaustion`
+**Keywords:** `connection pool exhaustion, SqlConnection, disposal, long transactions, Max Pool Size, scaling out`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you see how many connections each instance holds?
+-   Why can increasing Max Pool Size make the database problem worse?
+-   How does async code affect how long connections are held?
 
 ## iis-004 --- How do you diagnose high CPU or hangs in a w3wp process?
 
@@ -7389,13 +7404,13 @@ regex match timeout and simplifying the pattern ended the spikes.
 
 - [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
-**Keywords:** `how, do, you, diagnose, high, cpu, or, hangs, in, a`
+**Keywords:** `w3wp high CPU, hangs, DebugDiag, ProcDump, dotnet-dump, thread analysis`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you capture a dump at the right moment?
+-   What do you look for in the threads of a hang dump?
+-   How do you tell a CPU hotspot from a lock contention problem?
 
 ## iis-005 --- What is the Kerberos double-hop problem and how do you solve it?
 
@@ -7432,13 +7447,13 @@ authorization inside the application.
 - [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
 
 **Keywords:**
-`what, is, the, kerberos, double-hop, problem, and, how, do, you`
+`Kerberos double hop, constrained delegation, resource-based delegation, impersonation, SPNs`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What is resource-based constrained delegation?
+-   How do you check that SPNs are configured correctly?
+-   When would you avoid delegation and use a service account instead?
 
 # TOPIC --- Code Review, Mentoring and Architecture Decisions
 
@@ -7481,13 +7496,13 @@ health even if it is not perfect.
 - [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`what, do, you, look, for, in, a, senior-level, code, review`
+`code review, design feedback, maintainability, security, tests, review culture`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you give critical feedback without blocking the author?
+-   What would you never approve, regardless of deadlines?
+-   How do you keep reviews fast on a busy team?
 
 ## leadership-002 --- How do you make an architecture decision when no option is perfect?
 
@@ -7523,13 +7538,13 @@ one-way-door framing helps decide how much analysis a decision deserves.
 - [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`how, do, you, make, an, architecture, decision, when, no, option`
+`architecture decisions, trade-offs, ADRs, reversibility, stakeholders, risk`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you record a decision so the next team understands it?
+-   How do you tell a reversible decision from an irreversible one?
+-   How do you handle a decision you disagreed with but must implement?
 
 ## leadership-003 --- How do you mentor developers without becoming a bottleneck?
 
@@ -7564,13 +7579,13 @@ pull request becomes the release bottleneck.
 - [National Careers Service interview guidance](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`how, do, you, mentor, developers, without, becoming, a, bottleneck`
+`mentoring, delegation, pairing, knowledge sharing, ownership, growth`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you know a developer is ready for more ownership?
+-   How do you share knowledge so you are not the only expert?
+-   How do you balance mentoring with your own delivery work?
 
 ## leadership-004 --- How do you facilitate a design review so it leads to a decision rather than a debate?
 
@@ -7666,13 +7681,13 @@ operations.
 
 - [EF Core](https://learn.microsoft.com/en-us/ef/core/)
 
-**Keywords:** `ef, core, versus, dapper`
+**Keywords:** `EF Core, Dapper, ORM, micro-ORM, change tracking, raw SQL, performance`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Can EF Core and Dapper share a connection and a transaction?
+-   When does EF Core's generated SQL become a problem?
+-   How do you keep Dapper SQL safe from injection?
 
 ## comparisons-002 --- RabbitMQ versus Kafka versus Azure Service Bus?
 
@@ -7708,13 +7723,13 @@ lets a new analytics consumer rebuild its state from historical events.
 - [Apache Kafka](https://kafka.apache.org/documentation/)
 - [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
 
-**Keywords:** `rabbitmq, versus, kafka, versus, azure, service, bus`
+**Keywords:** `RabbitMQ, Kafka, Azure Service Bus, message broker, event streaming, ordering, retention`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When does Kafka's log retention matter for your design?
+-   Which of the three handles per-entity ordering best, and how?
+-   What operational cost does each option carry?
 
 ## comparisons-003 --- Monolith versus modular monolith versus microservices?
 
@@ -7751,13 +7766,13 @@ back into a single process to cut cost substantially.
 - [Application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
 **Keywords:**
-`monolith, versus, modular, monolith, versus, microservices`
+`monolith, modular monolith, microservices, module boundaries, deployment, team size`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you enforce module boundaries in a modular monolith?
+-   What signals tell you it is time to extract a service?
+-   What does a modular monolith cost compared with a plain monolith?
 
 ## comparisons-004 --- Abstract class versus interface in modern C#, and Task versus ValueTask?
 
@@ -7793,13 +7808,13 @@ unit tests could use fakes.
 - [ValueTask](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask)
 
 **Keywords:**
-`abstract, class, versus, interface, in, modern, c#,, and, task`
+`abstract class, interface, default interface methods, Task, ValueTask, allocation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What restrictions apply when consuming a ValueTask?
+-   When would you add a default interface method instead of a new interface?
+-   Why should most public APIs still return Task?
 
 # TOPIC --- Senior/Lead Production Scenarios
 
@@ -7842,13 +7857,13 @@ short post-incident review.
 - [Incident management](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/incident-response)
 
 **Keywords:**
-`production, api, intermittently, returns, 500., what, is, your, approach`
+`intermittent 500 errors, correlation IDs, logs, traces, recent deployments, dependency failures`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you find what the failing requests have in common?
+-   What do you check if the errors started without any deployment?
+-   How do you mitigate while the root cause is still unknown?
 
 ## scenarios-002 --- RabbitMQ backlog keeps increasing. What do you investigate?
 
@@ -7883,13 +7898,13 @@ the new limit and tuning prefetch.
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
 
 **Keywords:**
-`rabbitmq, backlog, keeps, increasing., what, do, you, investigate`
+`RabbitMQ backlog, consumer throughput, prefetch, poison messages, scaling consumers, queue metrics`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you tell slow consumers from a poison message loop?
+-   What prefetch setting would you start with, and why?
+-   When does adding consumers not help?
 
 ## scenarios-003 --- Kubernetes Pods are healthy but users receive 503. What could be wrong?
 
@@ -7923,13 +7938,13 @@ causes are a mismatched targetPort or a wrong readiness path.
 - [Debug Kubernetes services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
 
 **Keywords:**
-`kubernetes, pods, are, healthy, but, users, receive, 503., what, could`
+`503 errors, readiness probes, Service selectors, endpoints, ingress, Kubernetes networking`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you check that the Service actually has endpoints?
+-   How can a wrong readiness probe cause 503s while pods look healthy?
+-   What ingress controller logs would you check?
 
 ## scenarios-004 --- Memory usage grows until a Pod is OOMKilled. How do you investigate and mitigate?
 
@@ -7965,13 +7980,13 @@ OOM events.
 - [Debug a .NET memory leak](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/debug-memory-leak)
 
 **Keywords:**
-`memory, usage, grows, until, a, pod, is, oomkilled., how, do`
+`OOMKilled, memory growth, heap dumps, GC settings, container limits, mitigation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you capture a heap dump before the pod is killed?
+-   When is raising the memory limit the right short-term fix?
+-   How do you tell native memory growth from managed heap growth?
 
 ## scenarios-005 --- Customers report being charged twice. How do you investigate and prevent it?
 
@@ -8007,13 +8022,13 @@ the provider's settlement file closed the gap.
 - [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
 
 **Keywords:**
-`customers, report, being, charged, twice., how, do, you, investigate`
+`double charge, idempotency keys, payment provider, reconciliation, retries, refunds`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What evidence do you collect from the payment provider?
+-   How do you refund affected customers safely?
+-   Which design change prevents this from happening again?
 
 ## scenarios-006 --- Database CPU hits 100 percent right after a deployment. What do you do?
 
@@ -8048,13 +8063,13 @@ query-duration alert for that endpoint.
 - [SQL Server high CPU](https://learn.microsoft.com/en-us/troubleshoot/sql/database-engine/performance/troubleshoot-high-cpu-usage-issues)
 
 **Keywords:**
-`database, cpu, hits, 100, percent, right, after, a, deployment.`
+`database CPU, deployment regression, Query Store, execution plans, missing indexes, rollback`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you find the query that changed after the deployment?
+-   When would you roll back rather than add an index?
+-   How would you catch this kind of regression before release?
 
 ## scenarios-007 --- How would you migrate 500 million rows to a new schema or database with minimal downtime?
 
@@ -8089,13 +8104,13 @@ database read-only for 30 days as a fallback.
 
 - [Azure Database Migration Service](https://learn.microsoft.com/en-us/azure/dms/)
 
-**Keywords:** `how, would, you, migrate, 500, million, rows, to, a, new`
+**Keywords:** `large data migration, backfill, dual writes, change data capture, cutover, verification`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you verify that every row was migrated correctly?
+-   How do you keep the old and new stores in sync during the backfill?
+-   What is your rollback plan after cutover?
 
 ## scenarios-008 --- Immigration and legal case management: how would you design document handling, deadlines and auditability?
 
@@ -8243,13 +8258,13 @@ attribute filters and existing tests made onboarding easier.
 - [ASP.NET Core APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/apis)
 
 **Keywords:**
-`minimal, apis, versus, controllers:, when, would, you, use, each`
+`minimal APIs, controllers, route groups, endpoint filters, validation, OpenAPI`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you organise a large minimal API project?
+-   What do controllers still give you that minimal APIs do not?
+-   How do endpoint filters compare with MVC action filters?
 
 ## modern-dotnet-002 --- What are Native AOT and trimming, and when are they worth using?
 
@@ -8285,13 +8300,13 @@ AOT compatibility would have cost more than it saved.
 - [Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 **Keywords:**
-`what, are, native, aot, and, trimming,, and, when, are, they`
+`Native AOT, trimming, startup time, reflection, source generators, compatibility`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which libraries commonly break under trimming or Native AOT?
+-   How do source generators help AOT compatibility?
+-   When is ReadyToRun a better choice than Native AOT?
 
 ## modern-dotnet-003 --- What is .NET Aspire and what problem does it solve?
 
@@ -8327,13 +8342,13 @@ in the dashboard.
 - [Aspire](https://aspire.dev/)
 
 **Keywords:**
-`what, is, .net, aspire, and, what, problem, does, it, solve`
+`.NET Aspire, AppHost, service defaults, service discovery, local orchestration, OpenTelemetry`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What does the Aspire AppHost do at development time?
+-   Is Aspire required in production?
+-   How do service defaults standardise telemetry and health checks?
 
 ## modern-dotnet-004 --- How do you plan .NET version upgrades and choose between LTS and STS releases?
 
@@ -8369,13 +8384,13 @@ NuGet packages from falling behind.
 - [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 
 **Keywords:**
-`how, do, you, plan, .net, version, upgrades, and, choose, between`
+`.NET upgrades, LTS, STS, support lifecycle, breaking changes, upgrade planning`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you assess breaking changes before upgrading?
+-   When would you choose an STS release for production?
+-   How do you keep many services on supported versions?
 
 ## modern-dotnet-005 --- Explain how garbage collection works in .NET: generations, the large object heap, and Server versus Workstation GC.
 
@@ -8412,13 +8427,13 @@ the previous, ineffective workaround.
 - [Garbage collection](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals)
 
 **Keywords:**
-`explain, how, garbage, collection, works, in, .net:, generations,`
+`garbage collection, generations, large object heap, server GC, workstation GC, DATAS`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What does DATAS change about Server GC?
+-   Why are large objects allocated on a separate heap?
+-   How do you tell that GC pauses are hurting latency?
 
 ## modern-dotnet-006 --- Which synchronization primitives do you use in C#: lock, SemaphoreSlim, Interlocked, ConcurrentDictionary and Channels?
 
@@ -8455,13 +8470,13 @@ an await that had caused deadlocks.
 - [Synchronization primitives](https://learn.microsoft.com/en-us/dotnet/standard/threading/overview-of-synchronization-primitives)
 
 **Keywords:**
-`which, synchronization, primitives, do, you, use, in, c#:, lock,`
+`lock, System.Threading.Lock, SemaphoreSlim, Interlocked, ConcurrentDictionary, synchronization`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why can you not await inside a lock statement?
+-   When is Interlocked enough without a lock?
+-   What does GetOrAdd on ConcurrentDictionary not guarantee?
 
 ## modern-dotnet-007 --- What do ConfigureAwait and SynchronizationContext do, and why did .Result cause deadlocks in classic ASP.NET?
 
@@ -8497,13 +8512,13 @@ and making the page handler async removed the hang.
 - [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/)
 
 **Keywords:**
-`what, do, configureawait, and, synchronizationcontext, do,, and, why`
+`ConfigureAwait, SynchronizationContext, deadlocks, sync over async, ASP.NET Core, library code`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why does ASP.NET Core not have the classic .Result deadlock?
+-   Should library code still use ConfigureAwait(false)?
+-   What is still wrong with .Result in ASP.NET Core?
 
 # TOPIC --- NoSQL, Cosmos DB, PostgreSQL and Polyglot Persistence
 
@@ -8544,16 +8559,16 @@ had to rebuild reconciliation.
 
 **Official documentation**
 
-- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models)
 
 **Keywords:**
-`when, would, you, choose, nosql, over, a, relational, database,, and`
+`NoSQL, relational databases, polyglot persistence, document stores, consistency, access patterns`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which access patterns push you towards a document database?
+-   What do you lose when you leave a relational database?
+-   How do you keep data consistent across two stores?
 
 ## data-stores-002 --- How do you choose a partition key in Cosmos DB, and what are request units and consistency levels?
 
@@ -8588,15 +8603,15 @@ single-partition and cheap in RUs.
 **Official documentation**
 
 - [Azure Cosmos DB](https://learn.microsoft.com/en-us/azure/cosmos-db/)
-- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models)
 
-**Keywords:** `how, do, you, choose, a, partition, key, in, cosmos, db,`
+**Keywords:** `Cosmos DB, partition key, request units, consistency levels, hot partitions, cross-partition queries`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you spot a hot partition?
+-   What does session consistency guarantee?
+-   How do you change a partition key after go-live?
 
 ## data-stores-003 --- What should a SQL Server developer know when moving to PostgreSQL?
 
@@ -8633,13 +8648,13 @@ high-churn tables.
 - [PostgreSQL manual](https://www.postgresql.org/docs/current/)
 
 **Keywords:**
-`what, should, a, sql, server, developer, know, when, moving, to`
+`SQL Server to PostgreSQL, data types, case sensitivity, identity columns, transactions, Npgsql`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How does PostgreSQL's default case sensitivity affect queries?
+-   What are the MVCC and VACUUM implications for write-heavy tables?
+-   How do you migrate stored procedures?
 
 ## data-stores-004 --- What are table partitioning and sharding, and how do you choose a shard key?
 
@@ -8672,16 +8687,16 @@ table so old months could be switched out and archived instantly.
 
 **Official documentation**
 
-- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models)
 
 **Keywords:**
-`what, are, table, partitioning, and, sharding,, and, how, do, you`
+`table partitioning, sharding, shard key, rebalancing, cross-shard queries, tenants`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What makes a good shard key?
+-   How do you rebalance shards without downtime?
+-   When is partitioning one database enough instead of sharding?
 
 ## data-stores-005 --- When would you use Elasticsearch, and how does its inverted index work?
 
@@ -8800,13 +8815,13 @@ instead of monthly releases and a documented playbook the team reused.
 
 - [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
-**Keywords:** `tell, me, about, a, time, you, led, a, major, technical`
+**Keywords:** `STAR method, technical leadership, migration, stakeholders, outcomes, lessons learned`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What would you do differently if you led the same initiative again?
+-   How did you measure success?
+-   How did you keep stakeholders informed when things slipped?
 
 ## behavioral-002 --- Describe a production incident you owned. What happened, what did you do and what changed afterward?
 
@@ -8838,13 +8853,13 @@ query-count checks in code review.
 - [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`describe, a, production, incident, you, owned., what, happened,`
+`incident ownership, postmortem, root cause, mitigation, blameless culture, follow-up actions`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What did you do in the first 15 minutes of the incident?
+-   Which follow-up action had the biggest effect?
+-   How did you communicate with customers during the incident?
 
 ## behavioral-003 --- Tell me about a time you disagreed with an architect, manager or stakeholder.
 
@@ -8876,13 +8891,13 @@ decisions.
 - [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`tell, me, about, a, time, you, disagreed, with, an, architect,`
+`disagreement, influence, data-driven arguments, compromise, stakeholder management`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   What evidence did you use to support your position?
+-   What happened when the decision went against you?
+-   How did the relationship change afterwards?
 
 ## behavioral-004 --- How do you balance technical debt against feature delivery, and how do you handle tight deadlines?
 
@@ -8915,13 +8930,13 @@ documented.
 - [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`how, do, you, balance, technical, debt, against, feature, delivery,`
+`technical debt, prioritisation, deadlines, trade-offs, scope negotiation, risk`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you make technical debt visible to product owners?
+-   What did you cut to meet the deadline, and why that?
+-   How do you stop shortcuts becoming permanent?
 
 ## behavioral-005 --- How do you explain a complex technical decision to non-technical stakeholders, and how do you handle an underperforming team member?
 
@@ -8954,13 +8969,13 @@ estimates and confidence improved.
 - [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
 
 **Keywords:**
-`how, do, you, explain, a, complex, technical, decision, to`
+`stakeholder communication, non-technical audiences, underperformance, feedback, coaching`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How do you check that a non-technical audience understood the trade-off?
+-   How do you set clear expectations with an underperforming developer?
+-   When do you escalate a performance problem?
 
 # TOPIC --- Low-Level Design and Live Coding Rounds
 
@@ -9001,13 +9016,13 @@ MemoryCache with a size limit unless a specific policy is needed.
 - [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:**
-`how, would, you, implement, a, thread-safe, lru, cache, in, c#`
+`LRU cache, Dictionary, LinkedList, thread safety, O(1) operations, eviction`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you reduce lock contention under heavy reads?
+-   How would you add per-entry expiry?
+-   How do you test the cache for concurrency bugs?
 
 ## lld-coding-002 --- How would you implement a token bucket rate limiter in C#?
 
@@ -9041,13 +9056,13 @@ first and Redis once multiple instances made local counts inaccurate.
 - [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:**
-`how, would, you, implement, a, token, bucket, rate, limiter, in`
+`token bucket, rate limiter, refill rate, burst capacity, thread safety, TimeProvider`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   How would you make the limiter work across several servers?
+-   How do you test refill timing without sleeping?
+-   How does a token bucket differ from a sliding window?
 
 ## lld-coding-003 --- How do you approach a low-level design problem such as a parking lot, elevator system or booking system?
 
@@ -9084,13 +9099,13 @@ spots needs a new spot type rather than a rewrite.
 - [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:**
-`how, do, you, approach, a, low-level, design, problem, such, as`
+`low-level design, object modelling, parking lot, elevator, booking system, concurrency`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Which requirements do you clarify before drawing classes?
+-   How do you handle two users booking the same slot at once?
+-   How would you extend the design for a new vehicle or room type?
 
 ## lld-coding-004 --- How would you implement retry with exponential backoff and jitter, and a producer-consumer pipeline, in C#?
 
@@ -9129,13 +9144,13 @@ writer.
 - [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
 
 **Keywords:**
-`how, would, you, implement, retry, with, exponential, backoff, and`
+`retry, exponential backoff, jitter, producer-consumer, Channel, cancellation`
 
 **Follow-ups:**
 
--   Ask for a real production example.
--   Ask for trade-offs and failure modes.
--   Ask how the candidate would test and monitor the solution.
+-   Why add jitter to backoff?
+-   How do you stop retries when the caller's deadline has passed?
+-   How do you apply backpressure in the producer-consumer pipeline?
 
 # TOPIC --- Rapid-Fire Questions
 
@@ -9158,7 +9173,7 @@ How does a constructor expose a hidden dependency on the clock?
 
 Inject a time provider and use a controlled clock in tests. A static read of the current time hides that dependency and makes deadline tests flaky.
 
-A technique where an object's dependencies are supplied from outside
+**Related concept — Dependency injection:** A technique where an object's dependencies are supplied from outside
 rather than constructed internally. It reduces coupling and improves
 testing and configurability. Example: ASP.NET Core injects ILogger and
 IOrderRepository into a controller so tests can pass fakes.
@@ -9167,13 +9182,12 @@ IOrderRepository into a controller so tests can pass fakes.
 
 - [Dependency injection](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
 
-**Keywords:** `what, is, dependency, injection`
+**Keywords:** `hidden dependencies, DateTime.Now, TimeProvider, testability, constructors`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How would you test a token-expiry check with FakeTimeProvider?
+-   Which other ambient dependencies hide in code like this (randomness, environment, file system)?
 
 ## rapid-fire-002 --- Why does a LINQ query see elements added after it was built?
 
@@ -9190,7 +9204,7 @@ Why does a LINQ query see elements added after it was built?
 
 Building the iterator leaves the source live. A snapshot requires materializing the sequence before the mutation.
 
-The query is defined without immediately executing it. Execution occurs
+**Related concept — LINQ:** The query is defined without immediately executing it. Execution occurs
 when the sequence is enumerated or materialized, such as with foreach or
 ToList. Example: Defining db.Orders.Where(...) runs nothing until
 ToListAsync or a foreach, so the SQL reflects the data at enumeration
@@ -9200,13 +9214,12 @@ time.
 
 - [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
 
-**Keywords:** `what, is, deferred, execution, in, linq`
+**Keywords:** `LINQ, deferred execution, query evaluation, ToList, enumeration timing`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   When would you deliberately rely on deferred execution?
+-   What does ToList cost compared with keeping the query lazy?
 
 ## rapid-fire-003 --- Why can two short updates hang only when run together?
 
@@ -9223,7 +9236,7 @@ Why can two short updates hang only when run together?
 
 Trace which resources each transaction holds and which it needs. Acquire shared resources in a consistent order and retry a rolled-back victim as a complete unit of work.
 
-A cycle of waiting where concurrent operations hold resources needed by
+**Related concept — Deadlocks:** A cycle of waiting where concurrent operations hold resources needed by
 each other and cannot progress. SQL Server detects and resolves
 deadlocks by selecting a victim. Example: Two transactions update Orders
 then Inventory and Inventory then Orders; SQL Server kills one with
@@ -9233,13 +9246,12 @@ error 1205.
 
 - [Deadlocks](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide)
 
-**Keywords:** `what, is, a, deadlock`
+**Keywords:** `deadlocks, lock ordering, transactions, SQL Server, concurrent updates`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you capture and read a deadlock graph?
+-   Why should the retry repeat the whole unit of work and not just the failed statement?
 
 ## rapid-fire-004 --- Can an idempotent request return a different status on retry?
 
@@ -9256,7 +9268,7 @@ Can an idempotent request return a different status on retry?
 
 Yes. Deleting an existing object and deleting it again can produce different responses even though the resource remains absent.
 
-Repeating an operation does not create additional unintended business
+**Related concept — Idempotent requests:** Repeating an operation does not create additional unintended business
 effects. It is essential for safe retries and at-least-once message
 processing. Example: Stripe's Idempotency-Key header, or a PUT that sets
 an order status to Shipped, can be repeated safely.
@@ -9265,13 +9277,12 @@ an order status to Shipped, can be repeated safely.
 
 - [Idempotent requests](https://docs.stripe.com/api/idempotent_requests)
 
-**Keywords:** `what, is, idempotency`
+**Keywords:** `idempotency, retries, status codes, POST, duplicate requests`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Should a second DELETE return 404 or 204? Defend your choice.
+-   How do idempotency keys let a POST return the original response on retry?
 
 ## rapid-fire-005 --- Where can you consolidate six backend calls for a mobile screen?
 
@@ -9288,7 +9299,7 @@ Where can you consolidate six backend calls for a mobile screen?
 
 A gateway can aggregate the calls. Give optional branches short deadlines so a delayed recommendation cannot block the whole response.
 
-A controlled entry point that can provide routing and cross-cutting API
+**Related concept — API gateways:** A controlled entry point that can provide routing and cross-cutting API
 concerns such as authentication integration, throttling,
 transformations, caching and observability. Example: Azure API
 Management validating JWTs, applying rate limits and routing to
@@ -9298,13 +9309,12 @@ different services; Kong, Ocelot and YARP are alternatives.
 
 - [API gateways](https://learn.microsoft.com/en-us/azure/architecture/microservices/design/gateway)
 
-**Keywords:** `what, is, an, api, gateway`
+**Keywords:** `backend for frontend, API gateway aggregation, mobile clients, latency`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What are the risks of putting business logic in the gateway?
+-   How would you return partial results when one backend is slow?
 
 ## rapid-fire-006 --- How can an instrumented service switch telemetry vendors without rewriting every span?
 
@@ -9321,7 +9331,7 @@ How can an instrumented service switch telemetry vendors without rewriting every
 
 Keep instrumentation independent of the exporter and route through a collector with a configurable destination.
 
-A vendor-neutral framework for producing and exporting telemetry such as
+**Related concept — OpenTelemetry:** A vendor-neutral framework for producing and exporting telemetry such as
 traces, metrics and logs. Example: A .NET service exports traces to
 Jaeger today and Azure Monitor tomorrow by changing only the exporter.
 
@@ -9329,13 +9339,12 @@ Jaeger today and Azure Monitor tomorrow by changing only the exporter.
 
 - [OpenTelemetry](https://opentelemetry.io/docs/languages/dotnet/)
 
-**Keywords:** `what, is, opentelemetry`
+**Keywords:** `OpenTelemetry, vendor neutrality, exporters, OTLP, instrumentation`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What does the OpenTelemetry Collector add over exporting directly from the app?
+-   How would you send the same traces to two vendors during a migration?
 
 ## rapid-fire-007 --- Why do logs from a queue consumer lose the original request context?
 
@@ -9352,7 +9361,7 @@ Why do logs from a queue consumer lose the original request context?
 
 Carry correlation metadata in the message envelope and restore it at the consumer. A thread-local value cannot cross the broker.
 
-An identifier propagated across related operations so logs and
+**Related concept — Distributed tracing:** An identifier propagated across related operations so logs and
 diagnostic records can be associated with the same business/request
 flow. Example: A gateway generates X-Correlation-ID and every service
 logs it, so support can search one ID across systems.
@@ -9361,13 +9370,12 @@ logs it, so support can search one ID across systems.
 
 - [Distributed tracing](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing)
 
-**Keywords:** `what, is, a, correlation, id`
+**Keywords:** `trace context propagation, queues, correlation, logging scopes, W3C traceparent`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which header carries trace context in a message, and who adds it?
+-   How do you start a consumer span that links to the producer span?
 
 ## rapid-fire-008 --- What would an HTTP 200 from a shallow status endpoint fail to prove?
 
@@ -9384,7 +9392,7 @@ What would an HTTP 200 from a shallow status endpoint fail to prove?
 
 A live process may still be unable to serve traffic. Check critical dependencies separately and bound the probe time.
 
-A signal about application or dependency health for an operational
+**Related concept — Health checks:** A signal about application or dependency health for an operational
 purpose. Readiness and liveness should answer different questions.
 Example: A live endpoint returns 200 if the process runs, while a ready
 endpoint also checks SQL and Service Bus before traffic arrives.
@@ -9393,13 +9401,12 @@ endpoint also checks SQL and Service Bus before traffic arrives.
 
 - [Health checks](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks)
 
-**Keywords:** `what, is, a, health, check`
+**Keywords:** `health checks, liveness, readiness, dependencies, shallow endpoints`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which dependencies belong in a readiness check, and which do not?
+-   How do you stop a health check from overloading a dependency?
 
 ## rapid-fire-009 --- What happens to a CPU utilization scaling target when resource requests are missing?
 
@@ -9416,22 +9423,21 @@ What happens to a CPU utilization scaling target when resource requests are miss
 
 Utilization relative to requested CPU can be undefined. Check the autoscaler conditions and the pod requests before changing thresholds.
 
-Kubernetes Horizontal Pod Autoscaler adjusts the number of Pod replicas
+**Related concept — Horizontal Pod Autoscaling:** Kubernetes Horizontal Pod Autoscaler adjusts the number of Pod replicas
 based on configured metrics. Example: Scale an orders API from 3 to 20
 Pods when average CPU passes 70 percent, while KEDA scales queue workers
 on queue length.
 
 **Official documentation**
 
-- [Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+- [Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 
-**Keywords:** `what, is, hpa`
+**Keywords:** `Horizontal Pod Autoscaler, CPU utilization, resource requests, Kubernetes scaling`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you see why the HPA is not scaling?
+-   When would you scale on queue length instead of CPU?
 
 ## rapid-fire-010 --- Why does a recovering service initially receive only a trickle of calls?
 
@@ -9448,7 +9454,7 @@ Why does a recovering service initially receive only a trickle of calls?
 
 A half-open circuit permits a limited sample before restoring normal traffic. A failed probe can open it again.
 
-A resilience mechanism that temporarily stops calls to an unhealthy
+**Related concept — Circuit breaker:** A resilience mechanism that temporarily stops calls to an unhealthy
 dependency after repeated failures, allowing recovery and preventing
 continued load. Example: When a credit-check API fails half its calls,
 the breaker opens for 30 seconds and the loan app shows check pending
@@ -9458,13 +9464,12 @@ instead of hanging.
 
 - [Circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
 
-**Keywords:** `what, is, a, circuit, breaker`
+**Keywords:** `circuit breaker, half-open state, recovery, load balancing, slow start`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How many trial calls would you allow in the half-open state?
+-   What should callers see while the circuit is open?
 
 ## rapid-fire-011 --- Does Task.WhenAll impose a concurrency limit on a large input?
 
@@ -9481,7 +9486,7 @@ Does Task.WhenAll impose a concurrency limit on a large input?
 
 No. Bound the creation of in-flight work explicitly, using a worker pool or a concurrency limiter.
 
-WhenAll starts operations concurrently and waits for all of them, while
+**Related concept — Task.WhenAll:** WhenAll starts operations concurrently and waits for all of them, while
 sequential awaits run one after another. Example: fetching a customer,
 orders and invoices from three independent services with WhenAll takes
 the time of the slowest call instead of the sum; limit concurrency when
@@ -9492,13 +9497,12 @@ calling a rate-limited dependency.
 - [Task.WhenAll](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall)
 
 **Keywords:**
-`what, is, the, difference, between, task.whenall, and, awaiting`
+`Task.WhenAll, concurrency limits, Parallel.ForEachAsync, SemaphoreSlim, throttling`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How does Parallel.ForEachAsync limit concurrency?
+-   How do you choose the concurrency limit for calls to a partner API?
 
 ## rapid-fire-012 --- How many queries can lazy loading issue for 40 parents with one unloaded collection each?
 
@@ -9515,7 +9519,7 @@ How many queries can lazy loading issue for 40 parents with one unloaded collect
 
 One parent query plus forty separate collection loads makes 41. Inspect the command trace because cached or previously loaded values change that count.
 
-One query for parents plus one additional query per parent for related
+**Related concept — Efficient querying:** One query for parents plus one additional query per parent for related
 data. Example: listing 100 orders and lazily loading each customer
 produces 101 queries instead of one join or projection.
 
@@ -9523,13 +9527,12 @@ produces 101 queries instead of one join or projection.
 
 - [Efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
 
-**Keywords:** `what, is, the, n+1, problem, in, one, sentence`
+**Keywords:** `lazy loading, N+1 queries, EF Core, query count, Include`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How would you rewrite the query to use one or two round trips?
+-   How do you detect lazy-loading queries in logs?
 
 ## rapid-fire-013 --- Why can a relay publish twice after successfully sending a message?
 
@@ -9546,7 +9549,7 @@ Why can a relay publish twice after successfully sending a message?
 
 It can fail after broker acceptance but before marking the outbox entry sent. Consumers need a stable message ID and an idempotent update.
 
-Storing an event in the same database transaction as the business change
+**Related concept — Transactional outbox:** Storing an event in the same database transaction as the business change
 and publishing it afterward from a background process, so the database
 and broker do not diverge. Example: saving an Order and an OrderPlaced
 outbox row together before a dispatcher sends it to Service Bus.
@@ -9555,13 +9558,12 @@ outbox row together before a dispatcher sends it to Service Bus.
 
 - [Transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
 
-**Keywords:** `what, is, the, outbox, pattern`
+**Keywords:** `transactional outbox, duplicate publishing, at-least-once delivery, relay crash`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Which message ID should the consumer use for deduplication?
+-   How long must the consumer remember processed IDs?
 
 ## rapid-fire-014 --- Why might an authenticated user receive a forbidden response?
 
@@ -9578,7 +9580,7 @@ Why might an authenticated user receive a forbidden response?
 
 A valid identity can still lack a required resource permission. Check the policy and ownership decision for that resource.
 
-Authentication verifies who you are; authorization decides what you may
+**Related concept — Authentication:** Authentication verifies who you are; authorization decides what you may
 do. Example: logging in with Entra ID is authentication, while being
 allowed to approve an invoice only if you hold the approver role is
 authorization.
@@ -9587,13 +9589,12 @@ authorization.
 
 - [Authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/)
 
-**Keywords:** `what, is, the, difference, between, authentication, and`
+**Keywords:** `authentication, authorization, 401, 403, policies, forbidden`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you log authorization failures without leaking sensitive details?
+-   How would you test ownership checks for every endpoint?
 
 ## rapid-fire-015 --- Why can a randomized expiry still overload one extremely popular key?
 
@@ -9610,7 +9611,7 @@ Why can a randomized expiry still overload one extremely popular key?
 
 Jitter spreads expiry across different keys. For one hot entry, coalesce concurrent rebuilds and bound waiting callers.
 
-Many requests simultaneously rebuild an expired or missing cache entry
+**Related concept — HybridCache:** Many requests simultaneously rebuild an expired or missing cache entry
 and overload the source. Example: a home-page cache expiring at midnight
 during a sale sends thousands of identical queries to SQL; a per-key
 lock coalesces these requests.
@@ -9619,13 +9620,12 @@ lock coalesces these requests.
 
 - [HybridCache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/hybrid)
 
-**Keywords:** `what, is, a, cache, stampede`
+**Keywords:** `cache stampede, hot keys, TTL jitter, request coalescing, popular keys`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How does HybridCache coalesce concurrent rebuilds?
+-   When would you refresh a hot key before it expires?
 
 ## rapid-fire-016 --- Does a pending network task imply a dedicated blocked thread?
 
@@ -9642,7 +9642,7 @@ Does a pending network task imply a dedicated blocked thread?
 
 An asynchronous I/O completion can resume pending work without reserving a thread for the duration of the wait.
 
-A process is an isolated running program, a thread is an execution path
+**Related concept — Tasks:** A process is an isolated running program, a thread is an execution path
 within it, and a Task is a higher-level abstraction for asynchronous
 work that may or may not use a dedicated thread. Example: awaiting an
 HTTP call uses no thread while waiting, but a CPU-heavy Task.Run uses a
@@ -9653,13 +9653,12 @@ thread-pool thread.
 - [Tasks](https://learn.microsoft.com/en-us/dotnet/standard/parallel-programming/task-based-asynchronous-programming)
 
 **Keywords:**
-`what, is, the, difference, between, a, process,, a, thread, and`
+`async I/O, threads, I/O completion, thread pool, network calls`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   Where does the continuation run when the network response arrives?
+-   Why does blocking on that task with .Result waste a thread?
 
 ## rapid-fire-017 --- What can a disconnected replica promise if writes must remain linearizable?
 
@@ -9676,7 +9675,7 @@ What can a disconnected replica promise if writes must remain linearizable?
 
 A replica unable to coordinate with the required quorum must reject or defer conflicting operations.
 
-During a network partition a distributed system must choose between
+**Related concept — Consistency levels:** During a network partition a distributed system must choose between
 consistency and availability. Example: a bank ledger rejects writes on
 the minority side to stay consistent, while a social feed keeps serving
 possibly stale data.
@@ -9685,13 +9684,12 @@ possibly stale data.
 
 - [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
 
-**Keywords:** `what, does, the, cap, theorem, say, about, partitions`
+**Keywords:** `linearizability, CAP theorem, network partition, replicas, consistency`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What can the minority side still serve safely, if anything?
+-   How do quorum reads and writes provide linearizability?
 
 ## rapid-fire-018 --- Why can an accepted order briefly be missing from the order summary?
 
@@ -9708,20 +9706,19 @@ Why can an accepted order briefly be missing from the order summary?
 
 Return the accepted order ID and expose the projection watermark so clients can distinguish lag from a missing write.
 
-The write has committed, but the summary projection may still be processing the order event. If the authoritative store confirms the caller owns the order, return a pending status and a polling location while the projection catches up. A missing projection alone cannot distinguish a delayed order from an unknown ID. Monitor the age of pending orders so a stalled consumer does not look like normal delay.
+**Related concept — Consistency levels:** The write has committed, but the summary projection may still be processing the order event. If the authoritative store confirms the caller owns the order, return a pending status and a polling location while the projection catches up. A missing projection alone cannot distinguish a delayed order from an unknown ID. Monitor the age of pending orders so a stalled consumer does not look like normal delay.
 
 **Official documentation**
 
 - [Consistency levels](https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels)
-- [Asynchronous request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply)
+- [Asynchronous request-reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply)
 
 **Keywords:** `eventual consistency, read model, projection lag, polling`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How would the UI show that the summary is still catching up?
+-   When must a read go to the write store instead of the projection?
 
 ## rapid-fire-019 --- How should an operator replay a quarantined message after a schema fix?
 
@@ -9738,7 +9735,7 @@ How should an operator replay a quarantined message after a schema fix?
 
 Validate the repaired payload, preserve its original identity and replay a small batch while watching for repeat failures.
 
-A queue holding messages that could not be processed successfully after
+**Related concept — Dead-letter queues:** A queue holding messages that could not be processed successfully after
 retries or that expired. Example: an order message with invalid data
 lands in the DLQ after five attempts so support can fix and replay it.
 
@@ -9746,13 +9743,12 @@ lands in the DLQ after five attempts so support can fix and replay it.
 
 - [Dead-letter queues](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues)
 
-**Keywords:** `what, is, a, dead-letter, queue`
+**Keywords:** `dead-letter replay, schema fixes, poison messages, quarantine, idempotency`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you stop the replay from processing the same message twice?
+-   Who should approve a replay of financial messages?
 
 ## rapid-fire-020 --- How can one route move off a monolith with a reversible cutover?
 
@@ -9769,7 +9765,7 @@ How can one route move off a monolith with a reversible cutover?
 
 Put routing behind a stable entry point and retain the previous implementation until the replacement is verified. Plan data ownership before switching writes.
 
-Incrementally replacing a legacy system by routing selected
+**Related concept — Strangler Fig:** Incrementally replacing a legacy system by routing selected
 functionality to new components until the old system can be retired.
 Example: routing the documents API to a new ASP.NET Core service while
 Web Forms pages continue to serve the rest.
@@ -9778,13 +9774,12 @@ Web Forms pages continue to serve the rest.
 
 - [Strangler Fig](https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig)
 
-**Keywords:** `what, is, the, strangler, fig, pattern`
+**Keywords:** `strangler fig, routing, reversible cutover, YARP, monolith migration`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you keep data consistent while both old and new code can write?
+-   What metrics tell you the new route is ready for all traffic?
 
 ## rapid-fire-021 --- Can SQL Server rowversion tell you when an invoice changed?
 
@@ -9801,7 +9796,7 @@ Can SQL Server rowversion tell you when an invoice changed?
 
 It is a version marker, not a clock. Store an explicit timestamp for audit history and use the original token for conflict detection.
 
-A column or value that changes on every update and is used to detect
+**Related concept — Concurrency tokens:** A column or value that changes on every update and is used to detect
 conflicting edits. Example: two users edit the same case record and the
 second save fails with a concurrency exception instead of overwriting
 the first.
@@ -9810,13 +9805,12 @@ the first.
 
 - [Concurrency tokens](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
 
-**Keywords:** `what, is, a, rowversion, or, concurrency, token`
+**Keywords:** `rowversion, SQL Server, concurrency tokens, timestamps, change tracking`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What type would you use for an audit timestamp, and why?
+-   How is rowversion surfaced as a concurrency token in EF Core?
 
 ## rapid-fire-022 --- What should happen after an emergency portal edit diverges from the infrastructure template?
 
@@ -9833,7 +9827,7 @@ What should happen after an emergency portal edit diverges from the infrastructu
 
 Review the difference before applying automation. Either encode the intended change in source or explicitly restore the declared configuration.
 
-When the real environment differs from what the code describes, usually
+**Related concept — Detecting drift:** When the real environment differs from what the code describes, usually
 after manual changes. Example: someone opens a firewall port in the
 portal and the next Terraform plan shows an unexpected difference or the
 change is silently lost.
@@ -9842,13 +9836,12 @@ change is silently lost.
 
 - [Detecting drift](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html)
 
-**Keywords:** `what, is, infrastructure, as, code, drift`
+**Keywords:** `configuration drift, Infrastructure as Code, emergency changes, reconciliation`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do you detect drift automatically?
+-   How do you make emergency changes without bypassing review entirely?
 
 ## rapid-fire-023 --- Which probe should fail while a healthy process warms its cache?
 
@@ -9865,22 +9858,21 @@ Which probe should fail while a healthy process warms its cache?
 
 Keep liveness independent of warm-up. Hold readiness false until the instance can handle its assigned traffic.
 
-Liveness asks whether the container should be restarted, readiness asks
+**Related concept — Container probes:** Liveness asks whether the container should be restarted, readiness asks
 whether it should receive traffic. Example: a Pod warming its cache is
 alive but not ready.
 
 **Official documentation**
 
-- [Container probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
+- [Container probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
 
 **Keywords:**
-`what, is, the, difference, between, a, liveness, and, a, readiness`
+`readiness probe, liveness probe, warm-up, Kubernetes probes, cache warming`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What happens if liveness fails during a long warm-up?
+-   How would a startup probe change this setup?
 
 ## rapid-fire-024 --- How many of 10000 requests fall above p99 with unique durations and nearest-rank selection?
 
@@ -9897,7 +9889,7 @@ How many of 10000 requests fall above p99 with unique durations and nearest-rank
 
 The 9900th sorted observation defines that percentile. Exactly 100 observations lie above it under those assumptions.
 
-The latency under which 99 percent of requests complete, showing tail
+**Related concept — Service level objectives:** The latency under which 99 percent of requests complete, showing tail
 behavior that averages hide. Example: an average of 200 ms can coexist
 with a p99 of 4 seconds that frustrates one in a hundred customers.
 
@@ -9905,13 +9897,12 @@ with a p99 of 4 seconds that frustrates one in a hundred customers.
 
 - [Service level objectives](https://sre.google/sre-book/service-level-objectives/)
 
-**Keywords:** `what, is, p99, latency, and, why, use, it`
+**Keywords:** `p99, percentiles, nearest-rank method, latency, tail latency`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   How do other percentile methods, such as interpolation, change the answer?
+-   Why can you not average p99 values from several servers?
 
 ## rapid-fire-025 --- Why keep a verifier separate from the authorization code?
 
@@ -9928,7 +9919,7 @@ Why keep a verifier separate from the authorization code?
 
 The token exchange must demonstrate possession of the original verifier corresponding to the challenge. Bind it to the initiating login session.
 
-Proof Key for Code Exchange is an OAuth extension where the client
+**Related concept — PKCE specification:** Proof Key for Code Exchange is an OAuth extension where the client
 proves it started the authorization code flow, protecting against
 intercepted codes. Example: a single-page or mobile app that cannot keep
 a client secret uses it with Authorization Code flow.
@@ -9937,10 +9928,9 @@ a client secret uses it with Authorization Code flow.
 
 - [PKCE specification](https://www.rfc-editor.org/rfc/rfc7636.html)
 
-**Keywords:** `what, is, pkce`
+**Keywords:** `PKCE, code verifier, authorization code flow, OAuth 2.0, interception attacks`
 
 **Follow-ups:**
 
--   Ask for a production example.
--   Ask about trade-offs and failure modes.
--   Ask how the solution would be tested and monitored.
+-   What attack does PKCE prevent for public clients?
+-   Why is the plain challenge method discouraged compared with S256?

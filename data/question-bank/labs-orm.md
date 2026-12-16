@@ -1214,7 +1214,7 @@ A unique secondary key distinguishes rows sharing the boundary timestamp and the
 **Real-world example**
 
 ```csharp
-var page=await db.Posts.Where(p=>p.At>at?true:p.At==at && p.Id>id).OrderBy(p=>p.At).ThenBy(p=>p.Id).Take(20).ToListAsync();
+var page=await db.Posts.Where(p=>p.At>at || (p.At==at && p.Id>id)).OrderBy(p=>p.At).ThenBy(p=>p.Id).Take(20).ToListAsync();
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.

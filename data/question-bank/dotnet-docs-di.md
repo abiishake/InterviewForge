@@ -30,7 +30,7 @@ await app.RunAsync();
 
 **Official documentation**
 
-- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
 
 **Keywords:** `singleton, root provider, startup`
 
@@ -69,7 +69,7 @@ foreach (var file in files)
 
 **Official documentation**
 
-- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
 
 **Keywords:** `transient, ownership, disposal`
 
@@ -110,7 +110,7 @@ foreach (string path in paths)
 **Official documentation**
 
 - [ActivatorUtilities](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.activatorutilities.createinstance)
-- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
 
 **Keywords:** `ActivatorUtilities, factory, runtime arguments`
 
@@ -149,7 +149,7 @@ _ = scope.ServiceProvider.GetRequiredService<IRepository<Refund>>();
 **Official documentation**
 
 - [ValidateOnBuild](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovideroptions.validateonbuild)
-- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
 
 **Keywords:** `open generic, validation, registration tests`
 
@@ -185,7 +185,7 @@ services.AddScoped<IDraftReader>(p => p.GetRequiredService<DraftStore>());
 
 **Official documentation**
 
-- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
 
 **Keywords:** `scoped, shared state, interface mapping`
 
@@ -224,7 +224,7 @@ static void StageAudit(AppDb db, Order order) =>
 
 **Official documentation**
 
-- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
 
 **Keywords:** `scope boundaries, unit of work, transaction`
 

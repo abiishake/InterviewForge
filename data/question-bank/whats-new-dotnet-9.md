@@ -453,7 +453,7 @@ What other notable .NET 9 library and SDK changes should you know?
 byte[] hash = CryptographicOperations.HashData(HashAlgorithmName.SHA256, data);
 var cert = X509CertificateLoader.LoadPkcs12FromFile(path, password);   // replaces guessing constructors
 string s = Base64Url.EncodeToString(bytes);
-// BinaryFormatter.Serialize(...) now always throws NotSupportedException
+// BinaryFormatter.Serialize(...) now always throws PlatformNotSupportedException
 ```
 
 **Official documentation**

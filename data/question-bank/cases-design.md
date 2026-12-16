@@ -18,6 +18,8 @@ Unread counts rise when an old phone reconnects. In a design review for conversa
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Answer**
@@ -34,7 +36,7 @@ Exercise    Replay a cursor of 18 after 25 and retain 25
 Design      Merge read cursors using the highest acknowledged sequence per user and conversation
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Socket gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Taking the maximum makes the cursor a grow-only value, so an old device replaying 18 cannot undo 25, and merges are order-independent. The cost is that a deliberate "mark as unread" can no longer be expressed by moving the cursor back; model it as a separate per-conversation flag. Also reject cursors above the conversation's latest server sequence, or a buggy client can mark future messages as read.
 
 **Official documentation**
 
@@ -44,8 +46,8 @@ Design      Merge read cursors using the highest acknowledged sequence per user 
 
 **Follow-ups:**
 
-- What evidence would you collect at the Socket gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How would you implement "mark as unread" without breaking the max-merge rule?
+- Where would you store per-device delivery state versus the per-user read cursor, and why keep them separate?
 
 ## case-design-chat-002 --- Push preview leaks a deleted message
 
@@ -63,6 +65,8 @@ Push preview leaks a deleted message. In a design review for conversation delive
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Answer**
@@ -79,7 +83,7 @@ Exercise    Delete a message while the phone is offline and inspect its lock scr
 Design      Send an opaque wake-up identifier and fetch currently visible content after authentication
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Socket gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — The push payload leaves your control as soon as the push provider accepts it, so anything in it can sit on a lock screen after the message is deleted. An opaque ID costs one authenticated fetch when the notification is opened (or by a notification-service extension), and that fetch can return "message deleted". If product insists on previews, encrypt them with a device key and accept that a delete cannot recall an already-displayed preview.
 
 **Official documentation**
 
@@ -89,8 +93,8 @@ Design      Send an opaque wake-up identifier and fetch currently visible conten
 
 **Follow-ups:**
 
-- What evidence would you collect at the Socket gateway boundary?
-- Which guarantee must survive a partial rollout?
+- What does the device show if the authenticated fetch fails because the phone is offline?
+- How would you handle a user who has disabled background fetch on their phone?
 
 ## case-design-chat-003 --- Rejoining a room exposes messages from a private interval
 
@@ -108,6 +112,8 @@ Rejoining a room exposes messages from a private interval. In a design review fo
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Answer**
@@ -124,7 +130,7 @@ Exercise    Request a page that straddles both boundaries
 Design      Authorize history against membership intervals using the server sequence at join and leave
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Socket gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Store membership as intervals of server sequence numbers (joined at 120, left at 340, rejoined at 500) and filter history reads against all intervals, not just current membership. Using timestamps instead of sequences breaks when clocks drift between nodes. Search indexes, push payloads and cached history pages must apply the same filter, otherwise the gap leaks through a side channel.
 
 **Official documentation**
 
@@ -134,8 +140,8 @@ Design      Authorize history against membership intervals using the server sequ
 
 **Follow-ups:**
 
-- What evidence would you collect at the Socket gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How do you enforce the same membership rule in a full-text search index?
+- What should happen to messages a user posted during an interval they are no longer allowed to read?
 
 ## case-design-chat-004 --- Two tenants choose the same room alias
 
@@ -153,6 +159,8 @@ Two tenants choose the same room alias. In a design review for conversation deli
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Answer**
@@ -169,7 +177,7 @@ Exercise    Join general in two tenants and verify isolated streams
 Design      Resolve a room by tenant and stable room key before routing a socket subscription
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Socket gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Aliases are display names; routing needs an identifier that is unique across tenants, such as (tenant ID, room ID). Resolve the alias once, inside the caller's tenant, and route sockets by the stable key, so two tenants can both own `#general`. Subscriptions keyed only by alias are a cross-tenant data leak, not just a naming bug, so add a test where two tenants use the same alias concurrently.
 
 **Official documentation**
 
@@ -179,8 +187,8 @@ Design      Resolve a room by tenant and stable room key before routing a socket
 
 **Follow-ups:**
 
-- What evidence would you collect at the Socket gateway boundary?
-- Which guarantee must survive a partial rollout?
+- Where should tenant scoping be enforced: the gateway, the chat service, or both?
+- How would you migrate existing subscriptions that were keyed by alias only?
 
 ## case-design-chat-005 --- A busy chat hides urgent direct messages on one socket
 
@@ -198,6 +206,8 @@ A busy chat hides urgent direct messages on one socket. In a design review for c
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Answer**
@@ -214,7 +224,7 @@ Exercise    Flood one room and measure delivery time for another
 Design      Schedule bounded queues per conversation with a fair writer and resume cursors
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Socket gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A single FIFO queue per socket lets a busy group chat starve a direct message (head-of-line blocking). Per-conversation queues with round-robin or weighted fairness bound the delay for any one conversation. Each queue still needs a size limit: when a queue overflows, drop deliveries and let the client resume from its cursor, rather than buffering without limit on the gateway.
 
 **Official documentation**
 
@@ -224,8 +234,8 @@ Design      Schedule bounded queues per conversation with a fair writer and resu
 
 **Follow-ups:**
 
-- What evidence would you collect at the Socket gateway boundary?
-- Which guarantee must survive a partial rollout?
+- What metric shows that fairness is working for direct messages during a busy event?
+- What does the client do when the gateway tells it to resume from a cursor instead of streaming?
 
 ## case-design-chat-006 --- Old mobile clients crash on a new reaction event
 
@@ -243,6 +253,8 @@ Old mobile clients crash on a new reaction event. In a design review for convers
 ```architecture
 Sender > Socket gateway > Chat service > Message log
 Message log > Fan-out queue > Recipient gateway > Device
+Fan-out queue > Push notifier > Push provider > Device
+Device > Read receipt API > Read cursor store
 ```
 
 **Answer**
@@ -259,7 +271,7 @@ Exercise    Replay a reaction between two supported text messages on an older cl
 Design      Version event envelopes and let readers advance past unknown optional records
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Socket gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Each envelope carries a type and version, and the client contract says to skip unknown optional types while advancing the cursor. Unknown required changes need a new protocol version that old clients refuse cleanly. Without this rule, one new event type can crash every old app at once and the cursor never moves past it. Test old client builds against new server events in CI.
 
 **Official documentation**
 
@@ -269,8 +281,8 @@ Design      Version event envelopes and let readers advance past unknown optiona
 
 **Follow-ups:**
 
-- What evidence would you collect at the Socket gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How would you mark an event type as required versus optional in the envelope?
+- How long would you support old mobile protocol versions, and how would you measure that?
 
 # TOPIC --- Feed ranking
 **topic_id:** `case-design-feed`
@@ -308,7 +320,7 @@ Exercise    Refresh scores between pages while keeping the original cursor
 Design      Pin the ranking epoch and use a stable score plus post ID cursor within that epoch
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Post store` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Pinning an epoch makes pages consistent within a session, but the user sees slightly stale ranking until they refresh. The cursor must encode (epoch, score, post ID) so equal scores still have a total order. Expire epochs after a bounded time and fall back to a fresh first page rather than keeping old ranking snapshots forever.
 
 **Official documentation**
 
@@ -318,8 +330,8 @@ Design      Pin the ranking epoch and use a stable score plus post ID cursor wit
 
 **Follow-ups:**
 
-- What evidence would you collect at the Post store boundary?
-- Which guarantee must survive a partial rollout?
+- How long would you keep a ranking epoch, and what happens when it expires mid-scroll?
+- Why is score alone not a safe pagination cursor?
 
 ## case-design-feed-002 --- A muted author returns through a quoted post
 
@@ -353,7 +365,7 @@ Exercise    Quote a muted account from a followed account
 Design      Apply mute rules to quoted origins as well as top-level authors before rendering
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Post store` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Mute rules must be evaluated on every author whose content renders, including quoted, reposted and embedded origins, not just the top-level post. Doing this at read time (in the visibility filter) keeps the fan-out index simple and makes rule changes take effect immediately. The cost is extra lookups per page, so cache per-viewer mute sets with short TTLs.
 
 **Official documentation**
 
@@ -363,8 +375,8 @@ Design      Apply mute rules to quoted origins as well as top-level authors befo
 
 **Follow-ups:**
 
-- What evidence would you collect at the Post store boundary?
-- Which guarantee must survive a partial rollout?
+- Where else can a muted author's content appear besides quotes?
+- How would you test that a newly added mute takes effect on already-delivered inbox items?
 
 ## case-design-feed-003 --- Following a creator produces an empty inbox for hours
 
@@ -398,7 +410,7 @@ Exercise    Publish during the backfill and inspect the merged boundary
 Design      Backfill a bounded recent window and merge it with live delivery by post ID
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Post store` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A new follow only affects future fan-out, so the inbox stays empty until the creator posts again. Backfilling a bounded window (for example the last 20 posts or 7 days) gives immediate content without a large write burst, and merging by post ID avoids duplicates when live fan-out catches up. Large creators may need pull-on-read instead of push fan-out.
 
 **Official documentation**
 
@@ -408,8 +420,8 @@ Design      Backfill a bounded recent window and merge it with live delivery by 
 
 **Follow-ups:**
 
-- What evidence would you collect at the Post store boundary?
-- Which guarantee must survive a partial rollout?
+- When would you switch from fan-out-on-write to fan-out-on-read for a creator?
+- How do you remove backfilled posts when the user unfollows?
 
 ## case-design-feed-004 --- One news story occupies every recommendation slot
 
@@ -443,7 +455,7 @@ Exercise    Rank syndicated copies above all independent stories
 Design      Cluster related candidates by canonical story and impose a per-cluster display limit
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Post store` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Diversity rules belong after scoring: group candidates by canonical story (a URL or a clustering ID) and cap each group per page. The trade-off is slightly lower predicted engagement for a page that users perceive as less repetitive. Keep the cap configurable and measure its effect in an experiment, not by intuition.
 
 **Official documentation**
 
@@ -453,8 +465,8 @@ Design      Cluster related candidates by canonical story and impose a per-clust
 
 **Follow-ups:**
 
-- What evidence would you collect at the Post store boundary?
-- Which guarantee must survive a partial rollout?
+- How would you build the canonical story ID for posts that link to different URLs?
+- What metric would show the diversity cap is too strict?
 
 ## case-design-feed-005 --- Sponsored insertions shift organic pagination
 
@@ -488,7 +500,7 @@ Exercise    Change the ad frequency between successive page requests
 Design      Advance the organic cursor only for consumed organic records and track ad slots separately
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Post store` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Organic and sponsored content need separate cursors: the organic cursor advances only past organic items actually shown, and ad slots are filled by an independent ad decision. Mixing them shifts organic results every time ad density changes, which causes duplicates or gaps. Also make sure an ad is never counted as an impression on a page the client discarded.
 
 **Official documentation**
 
@@ -498,8 +510,8 @@ Design      Advance the organic cursor only for consumed organic records and tra
 
 **Follow-ups:**
 
-- What evidence would you collect at the Post store boundary?
-- Which guarantee must survive a partial rollout?
+- How do you prevent the same ad appearing twice in one scrolling session?
+- What happens to pagination if an ad request times out?
 
 ## case-design-feed-006 --- A ranking experiment pollutes another cohort's cache
 
@@ -533,7 +545,7 @@ Exercise    Compare two cohort requests for the same account snapshot
 Design      Include the experiment assignment and ranking model revision in cached ranking keys
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Post store` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Cached rankings are valid only for the inputs that produced them, so the cache key must include experiment arm and model revision, not just user and page. The cost is lower hit rate during experiments. Alternatively cache candidate generation (shared) and rank per request. Never let an experiment arm read another arm's cached output, or the experiment's results are invalid.
 
 **Official documentation**
 
@@ -543,8 +555,8 @@ Design      Include the experiment assignment and ranking model revision in cach
 
 **Follow-ups:**
 
-- What evidence would you collect at the Post store boundary?
-- Which guarantee must survive a partial rollout?
+- Which parts of the ranking pipeline are safe to share between experiment arms?
+- How would you detect cross-arm cache contamination after the fact?
 
 # TOPIC --- Collaborative editing
 **topic_id:** `case-design-editor`
@@ -582,7 +594,7 @@ Exercise    Insert a paragraph before an active remote selection
 Design      Anchor presence to stable character identifiers and resolve positions against the current document
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Session server` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Integer offsets become wrong as soon as a remote insert lands before the cursor. Anchoring to the ID of the neighbouring character (as CRDTs and most OT implementations do) lets each peer recompute the position against its current document. Presence updates are ephemeral, so send them at a capped rate and never persist them with edits.
 
 **Official documentation**
 
@@ -592,8 +604,8 @@ Design      Anchor presence to stable character identifiers and resolve position
 
 **Follow-ups:**
 
-- What evidence would you collect at the Session server boundary?
-- Which guarantee must survive a partial rollout?
+- What should a remote cursor do when the character it is anchored to is deleted?
+- Why should presence and edit operations use different delivery guarantees?
 
 ## case-design-editor-002 --- Undo removes text typed by a collaborator
 
@@ -627,7 +639,7 @@ Exercise    Interleave local and remote insertions before undo
 Design      Record operation authorship and generate an inverse for the local contribution in the current revision
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Session server` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Collaborative undo should reverse only the local user's own operations, transformed against everything applied since. A global undo stack removes a colleague's work and feels like data loss. Selective undo can fail when later edits depend on the text being undone; in that case skip or partially apply, and tell the user, rather than corrupting the document.
 
 **Official documentation**
 
@@ -637,8 +649,8 @@ Design      Record operation authorship and generate an inverse for the local co
 
 **Follow-ups:**
 
-- What evidence would you collect at the Session server boundary?
-- Which guarantee must survive a partial rollout?
+- What should undo do when a collaborator has edited inside the text you are undoing?
+- How would you test undo behaviour with three concurrent editors?
 
 ## case-design-editor-003 --- A stale offline edit references compacted tombstones
 
@@ -672,7 +684,7 @@ Exercise    Reconnect a client older than the compaction horizon
 Design      Require a snapshot refresh below a retention watermark and surface unmappable edits for reconciliation
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Session server` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Compaction removes tombstones that old offline edits may still reference. Keep a retention watermark: edits based on a revision above it are transformed normally, and edits below it force the client to fetch a snapshot and replay what it can. Edits that cannot be mapped are shown to the user for manual merge rather than silently dropped. A longer retention window means fewer conflicts but more storage.
 
 **Official documentation**
 
@@ -682,8 +694,8 @@ Design      Require a snapshot refresh below a retention watermark and surface u
 
 **Follow-ups:**
 
-- What evidence would you collect at the Session server boundary?
-- Which guarantee must survive a partial rollout?
+- How long would you retain tombstones, and what drives that number?
+- How would you present unmappable offline edits to the user?
 
 ## case-design-editor-004 --- A deleted document reappears when an offline tab reconnects
 
@@ -717,7 +729,7 @@ Exercise    Recreate a file with the same display name before reconnecting
 Design      Persist a deletion epoch and reject operations belonging to an older document incarnation
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Session server` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Deleting and recreating a document with the same ID lets an old tab's operations resurrect content. A deletion epoch (incarnation number) stored with the document lets the server reject operations from an older incarnation. The reconnecting tab should then show "this document was deleted" and offer to export its local copy instead of failing silently.
 
 **Official documentation**
 
@@ -727,8 +739,8 @@ Design      Persist a deletion epoch and reject operations belonging to an older
 
 **Follow-ups:**
 
-- What evidence would you collect at the Session server boundary?
-- Which guarantee must survive a partial rollout?
+- Should a deleted document's ID ever be reused? Why or why not?
+- What should the offline tab offer the user when its operations are rejected?
 
 ## case-design-editor-005 --- Two live tabs issue identical edit sequence numbers
 
@@ -762,7 +774,7 @@ Exercise    Edit concurrently in two tabs belonging to one user
 Design      Namespace counters by replica identity and persist the replica key with pending operations
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Session server` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Two tabs in the same browser can share a user ID, so (user, counter) is not unique. Give each tab or replica its own random ID and persist it with pending operations, so a reload continues the same sequence. Operation IDs become (replica ID, counter), which is what CRDT algorithms such as RGA or Yjs assume.
 
 **Official documentation**
 
@@ -772,8 +784,8 @@ Design      Namespace counters by replica identity and persist the replica key w
 
 **Follow-ups:**
 
-- What evidence would you collect at the Session server boundary?
-- Which guarantee must survive a partial rollout?
+- How do you keep a replica ID stable across a page reload but unique across duplicated tabs?
+- What breaks if two replicas ever share an ID?
 
 ## case-design-editor-006 --- A reviewer sees comments attached to unrelated replacement text
 
@@ -807,7 +819,7 @@ Exercise    Replace an entire annotated section and reopen the review
 Design      Preserve range identities and mark a thread orphaned if both anchors disappear
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Session server` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Comments anchored by offsets drift onto replacement text. Anchor each end of the comment to stable character or range IDs, and when both anchors are deleted, mark the thread orphaned and show it in a side panel instead of reattaching it to nearby text. Reattaching heuristically is convenient but can put a reviewer's remark on content they never saw.
 
 **Official documentation**
 
@@ -817,8 +829,8 @@ Design      Preserve range identities and mark a thread orphaned if both anchors
 
 **Follow-ups:**
 
-- What evidence would you collect at the Session server boundary?
-- Which guarantee must survive a partial rollout?
+- When is it acceptable to reattach a comment automatically?
+- How should an orphaned comment appear in exported documents?
 
 # TOPIC --- Ledger reconciliation
 **topic_id:** `case-design-ledger`
@@ -856,7 +868,7 @@ Exercise    Split a converted payment across three beneficiaries
 Design      Balance each currency independently with explicit exchange and rounding accounts
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Ledger service` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A journal entry must balance in each currency separately. Converting lines individually and rounding each produces residuals that do not sum to zero. Post an explicit FX conversion pair (debit in one currency, credit in the other through an FX clearing account) and send the rounding difference to a dedicated rounding account, so the residual is visible and auditable rather than hidden in a customer balance.
 
 **Official documentation**
 
@@ -866,8 +878,8 @@ Design      Balance each currency independently with explicit exchange and round
 
 **Follow-ups:**
 
-- What evidence would you collect at the Ledger service boundary?
-- Which guarantee must survive a partial rollout?
+- How would you choose and record the exchange rate used for a posting?
+- Who reviews the rounding account, and what threshold triggers an investigation?
 
 ## case-design-ledger-002 --- Partial refunds collectively exceed the captured payment
 
@@ -901,7 +913,7 @@ Exercise    Race two refunds each worth sixty percent of the capture
 Design      Reserve refundable value atomically against the capture including pending refunds
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Ledger service` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Concurrent partial refunds can each pass a check against the captured amount and together exceed it. Make the check and reservation one atomic step on the capture (a conditional update or a row lock), counting pending refunds as already used. Release reservations when the provider rejects a refund. This trades a little contention on hot payments for a guarantee finance relies on.
 
 **Official documentation**
 
@@ -911,8 +923,8 @@ Design      Reserve refundable value atomically against the capture including pe
 
 **Follow-ups:**
 
-- What evidence would you collect at the Ledger service boundary?
-- Which guarantee must survive a partial rollout?
+- How would you handle a refund whose provider result is unknown after a timeout?
+- What isolation level or locking strategy would you use for the reservation?
 
 ## case-design-ledger-003 --- A settlement file arrives after the accounting period closes
 
@@ -946,7 +958,7 @@ Exercise    Import a late settlement after locking last month
 Design      Post an adjustment in the open period and preserve the original effective date for reporting
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Ledger service` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Closed periods are immutable once reported, so late items are posted into the current open period as an adjustment that keeps the original effective date and a reference to the source file. Reports then show both what was booked when, and what it related to. Reopening a closed period instead breaks previously filed figures.
 
 **Official documentation**
 
@@ -956,8 +968,8 @@ Design      Post an adjustment in the open period and preserve the original effe
 
 **Follow-ups:**
 
-- What evidence would you collect at the Ledger service boundary?
-- Which guarantee must survive a partial rollout?
+- Which reports should use posting date and which should use effective date?
+- How would you alert finance when adjustments to a closed period exceed a threshold?
 
 ## case-design-ledger-004 --- A card authorization expires during capture
 
@@ -991,7 +1003,7 @@ Exercise    Deliver expiry and provider confirmation in both orders
 Design      Serialize release and capture on the hold state and reconcile ambiguous provider outcomes before freeing funds
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Ledger service` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Capture and expiry release race on the same hold. Make the hold a small state machine (held, capturing, captured, released) and allow only one transition with a conditional update. If a capture call times out, mark the hold ambiguous and reconcile with the provider before releasing funds, or the customer can be charged while the system believes the money is free.
 
 **Official documentation**
 
@@ -1001,8 +1013,8 @@ Design      Serialize release and capture on the hold state and reconcile ambigu
 
 **Follow-ups:**
 
-- What evidence would you collect at the Ledger service boundary?
-- Which guarantee must survive a partial rollout?
+- What states would your hold state machine have, and which transitions are allowed?
+- How often would you reconcile ambiguous holds with the provider?
 
 ## case-design-ledger-005 --- The same banking reference appears in two provider accounts
 
@@ -1036,7 +1048,7 @@ Exercise    Import equal transaction references from different accounts
 Design      Scope reconciliation keys by institution and source account plus the provider transaction identifier
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Ledger service` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Provider references are unique only inside one institution account. Reconciliation keys must include institution, source account and provider transaction ID, or two unrelated payments can be matched as duplicates and one dropped. Add a uniqueness constraint on the full key so the database rejects accidental collisions.
 
 **Official documentation**
 
@@ -1046,8 +1058,8 @@ Design      Scope reconciliation keys by institution and source account plus the
 
 **Follow-ups:**
 
-- What evidence would you collect at the Ledger service boundary?
-- Which guarantee must survive a partial rollout?
+- How would you reconcile when a provider changes its transaction ID format?
+- What unique constraint would you add, and on which table?
 
 ## case-design-ledger-006 --- A finance export mixes journal positions across pages
 
@@ -1081,7 +1093,7 @@ Exercise    Append a correction halfway through an export
 Design      Bound the export by a committed journal watermark and paginate by immutable posting key
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Ledger service` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Paging with OFFSET over a table that is still receiving postings shifts rows between pages. Fix the export to a committed watermark (the highest posting ID or LSN at export start) and page by the immutable posting key after that watermark. The export is then reproducible: running it again with the same watermark returns the same rows.
 
 **Official documentation**
 
@@ -1091,8 +1103,8 @@ Design      Bound the export by a committed journal watermark and paginate by im
 
 **Follow-ups:**
 
-- What evidence would you collect at the Ledger service boundary?
-- Which guarantee must survive a partial rollout?
+- How would you let finance re-run yesterday's export exactly?
+- Why is OFFSET pagination unsafe for a table that receives inserts?
 
 # TOPIC --- Webhook operations
 **topic_id:** `case-design-hooks`
@@ -1130,7 +1142,7 @@ Exercise    Change the destination during an outage
 Design      Suspend pending deliveries until the new destination is verified and reauthorize any replay
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Outbox` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Queued deliveries were authorized for the old URL. When the destination changes, pause pending deliveries for that subscription, verify the new endpoint (for example with a challenge request), and require explicit approval before replaying data that was queued for the old owner. Recording the destination revision on each attempt makes the rule enforceable.
 
 **Official documentation**
 
@@ -1140,8 +1152,8 @@ Design      Suspend pending deliveries until the new destination is verified and
 
 **Follow-ups:**
 
-- What evidence would you collect at the Outbox boundary?
-- Which guarantee must survive a partial rollout?
+- How would you verify that the new endpoint belongs to the same customer?
+- What should happen to deliveries that were already in flight when the URL changed?
 
 ## case-design-hooks-002 --- Historical webhook replay triggers live billing
 
@@ -1175,7 +1187,7 @@ Exercise    Replay a paid event into a sandbox and check production counters
 Design      Isolate replay credentials and endpoints from side-effecting production handlers
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Outbox` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Replays must be distinguishable from live events: send them with a replay flag, a separate signing secret or a dedicated endpoint, and design receivers to treat event IDs idempotently. Otherwise a support engineer's replay can charge customers twice. The cost is extra configuration for customers, which is cheaper than a billing incident.
 
 **Official documentation**
 
@@ -1185,8 +1197,8 @@ Design      Isolate replay credentials and endpoints from side-effecting product
 
 **Follow-ups:**
 
-- What evidence would you collect at the Outbox boundary?
-- Which guarantee must survive a partial rollout?
+- How do receivers deduplicate events across live delivery and replay?
+- Who is allowed to trigger a replay, and how is it audited?
 
 ## case-design-hooks-003 --- A receiver rejects signed payloads after pretty printing
 
@@ -1220,7 +1232,7 @@ Exercise    Change whitespace without changing the parsed object
 Design      Verify the signature against the exact transmitted bytes before parsing JSON
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Outbox` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — An HMAC signature covers bytes, not JSON meaning. If the receiver parses and re-serializes the body before verifying, whitespace or key order changes and the check fails. Verify against the raw request body first, then parse. Include a timestamp in the signed content and reject old timestamps to block replays.
 
 **Official documentation**
 
@@ -1230,8 +1242,8 @@ Design      Verify the signature against the exact transmitted bytes before pars
 
 **Follow-ups:**
 
-- What evidence would you collect at the Outbox boundary?
-- Which guarantee must survive a partial rollout?
+- How does a timestamp in the signature protect against replay attacks?
+- How would you rotate webhook signing secrets without failed deliveries?
 
 ## case-design-hooks-004 --- A slow tenant blocks all outgoing callbacks
 
@@ -1265,7 +1277,7 @@ Exercise    Delay one receiver while tracking unrelated queue age
 Design      Limit in-flight calls per destination and rotate among eligible tenants
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Outbox` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — One slow receiver can occupy every worker if concurrency is global. Cap in-flight requests per destination, apply short timeouts, and schedule across tenants fairly so the slow one only delays itself. When a destination keeps failing, open a circuit for it and back off, rather than retrying it at full rate.
 
 **Official documentation**
 
@@ -1275,8 +1287,8 @@ Design      Limit in-flight calls per destination and rotate among eligible tena
 
 **Follow-ups:**
 
-- What evidence would you collect at the Outbox boundary?
-- Which guarantee must survive a partial rollout?
+- What timeout would you choose for webhook calls, and why?
+- How do you report a persistently failing endpoint to the customer?
 
 ## case-design-hooks-005 --- A webhook subscription is disabled with retries outstanding
 
@@ -1310,7 +1322,7 @@ Exercise    Disable then re-enable before a scheduled retry fires
 Design      Check subscription generation at dispatch and cancel jobs for retired generations
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Outbox` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Disabling a subscription should stop retries, but queued jobs were created earlier. Store a generation number on the subscription and on each job, and drop jobs whose generation no longer matches at dispatch. Re-enabling creates a new generation, so old retries cannot suddenly resume. Keep the dropped attempts in history for support.
 
 **Official documentation**
 
@@ -1320,8 +1332,8 @@ Design      Check subscription generation at dispatch and cancel jobs for retire
 
 **Follow-ups:**
 
-- What evidence would you collect at the Outbox boundary?
-- Which guarantee must survive a partial rollout?
+- Should re-enabling a subscription redeliver events missed while it was disabled?
+- How would support see which deliveries were cancelled by the disable?
 
 ## case-design-hooks-006 --- New subscribers receive events created before enrollment
 
@@ -1355,7 +1367,7 @@ Exercise    Delay queue processing until after a new subscription is created
 Design      Record an activation watermark and evaluate eligibility against original event position
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Outbox` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A new subscriber should receive events that happen after activation, not the backlog. Record the event-log position at activation and compare each event's original position (not its retry time) against it. Offer backfill as an explicit, separately authorized action if customers need history.
 
 **Official documentation**
 
@@ -1365,8 +1377,8 @@ Design      Record an activation watermark and evaluate eligibility against orig
 
 **Follow-ups:**
 
-- What evidence would you collect at the Outbox boundary?
-- Which guarantee must survive a partial rollout?
+- How would you offer historical backfill safely to a new subscriber?
+- Why compare the original event position rather than the delivery time?
 
 # TOPIC --- Scheduler recovery
 **topic_id:** `case-design-jobs`
@@ -1404,7 +1416,7 @@ Exercise    Simulate both occurrences of the repeated hour
 Design      Define whether the occurrence key represents wall time or an instant and persist the chosen offset
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Due scan` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — When clocks fall back, 01:30 local time happens twice. Decide whether the schedule means a wall-clock time (run once, at the first or second occurrence) or a fixed instant in UTC, and store the resolved offset in the occurrence key so a restart cannot run it again. Spring-forward gaps need the opposite rule: skip or shift the missing time.
 
 **Official documentation**
 
@@ -1414,8 +1426,8 @@ Design      Define whether the occurrence key represents wall time or an instant
 
 **Follow-ups:**
 
-- What evidence would you collect at the Due scan boundary?
-- Which guarantee must survive a partial rollout?
+- What should a 02:30 daily job do on the night clocks spring forward?
+- Why store the resolved UTC offset in the occurrence key?
 
 ## case-design-jobs-002 --- A monthly schedule skips short months unintentionally
 
@@ -1449,7 +1461,7 @@ Exercise    Advance January 31 through February into March
 Design      Define a last-day policy and derive each date from the original anchor day
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Due scan` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Adding one month repeatedly drifts (Jan 31 to Feb 28 to Mar 28). Store the anchor day and compute each month from it, clamping to the month's last day when needed, so March returns to the 31st. Make the policy explicit ("last day" versus "day 31 or skip") because finance and HR schedules often need different rules.
 
 **Official documentation**
 
@@ -1459,8 +1471,8 @@ Design      Define a last-day policy and derive each date from the original anch
 
 **Follow-ups:**
 
-- What evidence would you collect at the Due scan boundary?
-- Which guarantee must survive a partial rollout?
+- How would you express "last business day of the month" in this model?
+- What test dates would you include for monthly schedules?
 
 ## case-design-jobs-003 --- A scheduler restart floods a downstream provider with missed runs
 
@@ -1494,7 +1506,7 @@ Exercise    Restore service after missing a full day of hourly work
 Design      Classify schedules as catch-up or coalescing and throttle replay against a separate budget
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Due scan` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — After an outage, a catch-up schedule needs every missed run while a coalescing one needs only the latest. Classify each schedule, then replay missed runs through a rate limit that respects the downstream provider's capacity rather than releasing them all at once. Coalescing loses history but protects partners; catch-up preserves data but takes longer to recover.
 
 **Official documentation**
 
@@ -1504,8 +1516,8 @@ Design      Classify schedules as catch-up or coalescing and throttle replay aga
 
 **Follow-ups:**
 
-- What evidence would you collect at the Due scan boundary?
-- Which guarantee must survive a partial rollout?
+- Which kinds of jobs should coalesce, and which must catch up?
+- How would you size the replay rate limit?
 
 ## case-design-jobs-004 --- A schedule edit mutates parameters of already running tasks
 
@@ -1539,7 +1551,7 @@ Exercise    Change a template while an earlier run is retrying
 Design      Capture an immutable definition revision and arguments when creating each run
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Due scan` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Runs must use the definition that existed when they were created. Store an immutable revision ID and the resolved arguments on each run, so editing the schedule affects only future runs. Running tasks read their own snapshot and are never mutated in place, which also makes run history auditable.
 
 **Official documentation**
 
@@ -1549,8 +1561,8 @@ Design      Capture an immutable definition revision and arguments when creating
 
 **Follow-ups:**
 
-- What evidence would you collect at the Due scan boundary?
-- Which guarantee must survive a partial rollout?
+- How would you let an operator deliberately apply a fix to runs already queued?
+- What should the UI show when a run used an older definition revision?
 
 ## case-design-jobs-005 --- An obsolete worker publishes after a lease transfer
 
@@ -1584,7 +1596,7 @@ Exercise    Pause the first worker until a successor commits
 Design      Require a monotonically increasing fencing token at the result store
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Due scan` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A paused worker can wake up after its lease expired and write a stale result. Issue a fencing token that increases with every lease grant and make the result store reject writes with a token lower than the last accepted one. Leases alone are not enough, because the old worker cannot know it was paused.
 
 **Official documentation**
 
@@ -1594,8 +1606,8 @@ Design      Require a monotonically increasing fencing token at the result store
 
 **Follow-ups:**
 
-- What evidence would you collect at the Due scan boundary?
-- Which guarantee must survive a partial rollout?
+- Which component must check the fencing token, and why not the worker itself?
+- How would you generate a monotonically increasing token across restarts?
 
 ## case-design-jobs-006 --- A scheduled report starts before all partitions close
 
@@ -1629,7 +1641,7 @@ Exercise    Delay one partition beyond the nominal start time
 Design      Gate dispatch on per-partition completion markers for the reporting interval
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Due scan` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A schedule time is not evidence that the data is ready. Gate the report on completion markers for every partition in the interval, with a deadline: if a partition is still open after the deadline, either publish with a visible "incomplete" flag or alert, depending on the report's purpose.
 
 **Official documentation**
 
@@ -1639,8 +1651,8 @@ Design      Gate dispatch on per-partition completion markers for the reporting 
 
 **Follow-ups:**
 
-- What evidence would you collect at the Due scan boundary?
-- Which guarantee must survive a partial rollout?
+- What should happen if one partition never closes?
+- How would consumers know a report was published as incomplete?
 
 # TOPIC --- File synchronization
 **topic_id:** `case-design-sync`
@@ -1678,7 +1690,7 @@ Exercise    Run cleanup between the last chunk and manifest publication
 Design      Lease staged chunks until manifest commit or session expiry and recheck references before deletion
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Chunk upload` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Chunks uploaded before the manifest commits look unreferenced. Give staged chunks a lease tied to the upload session; garbage collection deletes only chunks with no live lease and no manifest reference, rechecking references just before deletion. A long-running upload must renew its lease.
 
 **Official documentation**
 
@@ -1688,8 +1700,8 @@ Design      Lease staged chunks until manifest commit or session expiry and rech
 
 **Follow-ups:**
 
-- What evidence would you collect at the Chunk upload boundary?
-- Which guarantee must survive a partial rollout?
+- How long should a staged chunk lease last?
+- Why recheck references immediately before deleting a chunk?
 
 ## case-design-sync-002 --- A case-only rename breaks synchronization across operating systems
 
@@ -1723,7 +1735,7 @@ Exercise    Rename Notes to notes on a case-sensitive client
 Design      Compare normalized names under a declared portability policy and preserve display spelling separately
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Chunk upload` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Linux treats `Report.txt` and `report.txt` as different files, while Windows and default macOS file systems do not. Choose a portability policy (for example reject case-only conflicts within a folder) and compare normalized names (case-folded and Unicode-normalized) when checking conflicts, while keeping the user's spelling for display.
 
 **Official documentation**
 
@@ -1733,8 +1745,8 @@ Design      Compare normalized names under a declared portability policy and pre
 
 **Follow-ups:**
 
-- What evidence would you collect at the Chunk upload boundary?
-- Which guarantee must survive a partial rollout?
+- How should the client handle a folder that already contains a case-only conflict from Linux?
+- Which Unicode normalization form would you use for comparison, and why?
 
 ## case-design-sync-003 --- An interrupted folder move duplicates a subtree
 
@@ -1768,7 +1780,7 @@ Exercise    Disconnect while descendants are still syncing
 Design      Represent the move as a parent change on a stable folder ID with a revision precondition
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Chunk upload` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Implementing a move as copy plus delete duplicates the subtree if the process stops halfway. Model folders with stable IDs and make a move a single update of the parent ID, guarded by the folder's current revision so a concurrent move is detected instead of overwritten. Clients then apply one change instead of thousands.
 
 **Official documentation**
 
@@ -1778,8 +1790,8 @@ Design      Represent the move as a parent change on a stable folder ID with a r
 
 **Follow-ups:**
 
-- What evidence would you collect at the Chunk upload boundary?
-- Which guarantee must survive a partial rollout?
+- How do you prevent a move that would place a folder inside its own descendant?
+- What does a client do when its move fails the revision check?
 
 ## case-design-sync-004 --- Deduplicated storage charges the wrong customer
 
@@ -1813,7 +1825,7 @@ Exercise    Upload identical files from two accounts and delete one copy
 Design      Keep tenant-level logical usage separate from physical chunk reference counts
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Chunk upload` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Deduplication shares physical chunks, so billing by physical bytes charges whoever uploaded first. Track logical usage per tenant (every file's full size) separately from physical reference counts, and bill on logical usage. Keep cross-tenant deduplication off for sensitive data, because it can reveal whether another tenant holds the same file.
 
 **Official documentation**
 
@@ -1823,8 +1835,8 @@ Design      Keep tenant-level logical usage separate from physical chunk referen
 
 **Follow-ups:**
 
-- What evidence would you collect at the Chunk upload boundary?
-- Which guarantee must survive a partial rollout?
+- What privacy risk does cross-tenant deduplication create?
+- How would you reconcile logical usage totals with physical storage?
 
 ## case-design-sync-005 --- A shared file link survives an ownership transfer
 
@@ -1858,7 +1870,7 @@ Exercise    Follow a previously issued link after the transfer
 Design      Bind grants to an ownership epoch and require fresh authorization after transfer
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Chunk upload` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Share links created by the previous owner should not silently outlive an ownership transfer. Bind each grant to an ownership epoch; after transfer, old grants either expire or need the new owner's confirmation. This may break some links users expect to work, so notify both owners.
 
 **Official documentation**
 
@@ -1868,8 +1880,8 @@ Design      Bind grants to an ownership epoch and require fresh authorization af
 
 **Follow-ups:**
 
-- What evidence would you collect at the Chunk upload boundary?
-- Which guarantee must survive a partial rollout?
+- Should existing share links survive a transfer by default? Argue both sides.
+- How would you audit which links were revoked by a transfer?
 
 ## case-design-sync-006 --- A sync client misses changes while taking its initial snapshot
 
@@ -1903,7 +1915,7 @@ Exercise    Delete a file while the client is midway through initial enumeration
 Design      Capture a stable snapshot cursor and replay later changes before entering live mode
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Chunk upload` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Changes made while the snapshot is being read are lost if the client switches straight to live mode. Record the change-stream position before starting the snapshot, then replay changes from that position after the snapshot completes, applying them idempotently. Only then switch to live updates.
 
 **Official documentation**
 
@@ -1913,8 +1925,8 @@ Design      Capture a stable snapshot cursor and replay later changes before ent
 
 **Follow-ups:**
 
-- What evidence would you collect at the Chunk upload boundary?
-- Which guarantee must survive a partial rollout?
+- Why record the cursor before the snapshot rather than after?
+- How do you make replayed changes idempotent on the client?
 
 # TOPIC --- Video delivery
 **topic_id:** `case-design-video`
@@ -1952,7 +1964,7 @@ Exercise    Switch bitrate at every available boundary
 Design      Align segment boundaries and keyframes across renditions on a common timeline
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Source bucket` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Adaptive bitrate switching works cleanly only when every rendition has keyframes and segment boundaries at the same timestamps. Encode with a fixed GOP size aligned to the segment duration across all renditions. Otherwise the player has to decode partial segments or jumps in time when it changes quality.
 
 **Official documentation**
 
@@ -1962,8 +1974,8 @@ Design      Align segment boundaries and keyframes across renditions on a common
 
 **Follow-ups:**
 
-- What evidence would you collect at the Source bucket boundary?
-- Which guarantee must survive a partial rollout?
+- How would you choose the segment duration, and what does it trade off?
+- How would you test alignment across renditions automatically?
 
 ## case-design-video-002 --- A corrected subtitle track stays stale at the edge
 
@@ -1997,7 +2009,7 @@ Exercise    Replace one cue with an already warm cache
 Design      Version subtitle URLs and publish a manifest that points to the new revision
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Source bucket` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — CDNs cache by URL, so overwriting a subtitle file in place leaves stale copies at the edge for up to its TTL. Publish each revision under a new URL and update the manifest, which has a short TTL. Purge requests are a backup, not the primary mechanism, because they are slow and not always complete.
 
 **Official documentation**
 
@@ -2007,8 +2019,8 @@ Design      Version subtitle URLs and publish a manifest that points to the new 
 
 **Follow-ups:**
 
-- What evidence would you collect at the Source bucket boundary?
-- Which guarantee must survive a partial rollout?
+- What TTL would you give manifests versus segments?
+- When would you still use an explicit CDN purge?
 
 ## case-design-video-003 --- Video thumbnails expose content before moderation
 
@@ -2042,7 +2054,7 @@ Exercise    Delay moderation while requesting a thumbnail
 Design      Keep derivatives private until a publication decision covers the corresponding source revision
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Source bucket` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Thumbnails, previews and transcodes are derived from unmoderated content. Keep all derivatives in a private location and publish them only after the moderation decision for that exact source revision. If a new revision is uploaded, the previous approval must not apply to it.
 
 **Official documentation**
 
@@ -2052,8 +2064,8 @@ Design      Keep derivatives private until a publication decision covers the cor
 
 **Follow-ups:**
 
-- What evidence would you collect at the Source bucket boundary?
-- Which guarantee must survive a partial rollout?
+- How do you prevent a cached thumbnail from staying public after a takedown?
+- What should the player show while moderation is pending?
 
 ## case-design-video-004 --- A late encoder replaces a newer video upload
 
@@ -2087,7 +2099,7 @@ Exercise    Complete a slow earlier encode after its replacement
 Design      Condition manifest publication on the active source generation
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Source bucket` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Encoding jobs can finish out of order. Store a source generation number with each upload and publish a manifest only if it matches the video's current generation, using a conditional update. A late job for an older upload then fails cleanly instead of replacing newer content.
 
 **Official documentation**
 
@@ -2097,8 +2109,8 @@ Design      Condition manifest publication on the active source generation
 
 **Follow-ups:**
 
-- What evidence would you collect at the Source bucket boundary?
-- Which guarantee must survive a partial rollout?
+- What happens to renditions produced by an obsolete encoding job?
+- How would you implement the conditional publish in your storage layer?
 
 ## case-design-video-005 --- The first minute plays but viewers cannot seek
 
@@ -2132,7 +2144,7 @@ Exercise    Seek into the final third from an empty client cache
 Design      Validate segment indexes and byte-range support through the actual distribution path
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Source bucket` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Seeking needs correct segment indexes and, for single-file renditions, HTTP range requests that work through the CDN. A test from the origin can pass while the CDN strips `Range` or misreports length. Validate playback, including seeks, from outside the CDN, in the same way a viewer would.
 
 **Official documentation**
 
@@ -2142,8 +2154,8 @@ Design      Validate segment indexes and byte-range support through the actual d
 
 **Follow-ups:**
 
-- What evidence would you collect at the Source bucket boundary?
-- Which guarantee must survive a partial rollout?
+- Which HTTP headers must the CDN preserve for seeking to work?
+- How would you monitor seek failures in production players?
 
 ## case-design-video-006 --- A live stream ends while viewers are behind the live edge
 
@@ -2177,7 +2189,7 @@ Exercise    End a stream with viewers five minutes behind
 Design      Retain a final playlist and segments through the promised catch-up period
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Source bucket` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — When a live stream ends, viewers behind the live edge still need the remaining segments. Keep the final playlist (with an end marker) and its segments available for at least the advertised catch-up window, and convert to VOD afterwards if needed. Deleting segments at stream end cuts off the last minutes for anyone watching with a delay.
 
 **Official documentation**
 
@@ -2187,8 +2199,8 @@ Design      Retain a final playlist and segments through the promised catch-up p
 
 **Follow-ups:**
 
-- What evidence would you collect at the Source bucket boundary?
-- Which guarantee must survive a partial rollout?
+- How do you signal to players that the stream has ended?
+- How long would you retain live segments after the end?
 
 # TOPIC --- Search suggestions
 **topic_id:** `case-design-suggest`
@@ -2226,7 +2238,7 @@ Exercise    Return results for ca after results for cat
 Design      Tag requests with a monotonically increasing input revision and render only the current one
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Change stream` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Responses for "lap" and "laptop" can arrive out of order. Tag each request with an increasing input revision and render only the response for the latest revision; cancel in-flight requests where the client supports it. Debouncing reduces load but does not fix ordering on its own.
 
 **Official documentation**
 
@@ -2236,8 +2248,8 @@ Design      Tag requests with a monotonically increasing input revision and rend
 
 **Follow-ups:**
 
-- What evidence would you collect at the Change stream boundary?
-- Which guarantee must survive a partial rollout?
+- How does debouncing interact with this revision check?
+- Should the server ever know about the client's input revision?
 
 ## case-design-suggest-002 --- Accent folding collapses two different catalog products
 
@@ -2271,7 +2283,7 @@ Exercise    Index two products that differ only by an accent
 Design      Map normalized text to a set of product IDs and preserve exact spelling as a ranking feature
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Change stream` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Accent folding is useful for matching but should not merge different products. Map each normalized key to a set of product IDs, display the original spelling, and use an exact-accent match as a ranking boost. That keeps "resume" finding "résumé" without collapsing two distinct items into one suggestion.
 
 **Official documentation**
 
@@ -2281,8 +2293,8 @@ Design      Map normalized text to a set of product IDs and preserve exact spell
 
 **Follow-ups:**
 
-- What evidence would you collect at the Change stream boundary?
-- Which guarantee must survive a partial rollout?
+- Which normalization steps would you apply besides accent folding?
+- How would you evaluate whether normalization changes improve results?
 
 ## case-design-suggest-003 --- An empty prefix overloads the suggestion index
 
@@ -2316,7 +2328,7 @@ Exercise    Clear the search box across many concurrent sessions
 Design      Serve a bounded curated list for blank input and enforce a minimum search length for broad prefixes
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Change stream` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — An empty or one-character prefix matches most of the index. Serve a small curated or popular list for empty input from cache, and require a minimum length (often two or three characters) before querying the index. This limits load while keeping the box useful at first focus.
 
 **Official documentation**
 
@@ -2326,8 +2338,8 @@ Design      Serve a bounded curated list for blank input and enforce a minimum s
 
 **Follow-ups:**
 
-- What evidence would you collect at the Change stream boundary?
-- Which guarantee must survive a partial rollout?
+- How would you choose the minimum prefix length per language?
+- What would you show for an empty prefix to a logged-out user?
 
 ## case-design-suggest-004 --- A single automated client poisons trending suggestions
 
@@ -2361,7 +2373,7 @@ Exercise    Replay one query thousands of times from one session
 Design      Limit contributions per source and aggregate distinct eligible sessions before promotion
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Change stream` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Trending lists can be gamed by a single client repeating a query. Count distinct eligible sessions or users per term, cap the contribution from one source, and require a minimum number of distinct sources before a term is promoted. Add a moderation list for terms that must never trend.
 
 **Official documentation**
 
@@ -2371,8 +2383,8 @@ Design      Limit contributions per source and aggregate distinct eligible sessi
 
 **Follow-ups:**
 
-- What evidence would you collect at the Change stream boundary?
-- Which guarantee must survive a partial rollout?
+- What signals would you use to detect coordinated manipulation?
+- How quickly should a term be allowed to rise into trending?
 
 ## case-design-suggest-005 --- Localized suggestions appear under the wrong language
 
@@ -2406,7 +2418,7 @@ Exercise    Alternate languages for an identical prefix
 Design      Partition candidate caches by locale and use a deterministic fallback chain
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Change stream` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Caches keyed only by prefix mix languages. Include locale in the cache key and candidate selection, and define a deterministic fallback (for example `fr-CA` to `fr` to `en`) so missing translations behave the same way every time.
 
 **Official documentation**
 
@@ -2416,8 +2428,8 @@ Design      Partition candidate caches by locale and use a deterministic fallbac
 
 **Follow-ups:**
 
-- What evidence would you collect at the Change stream boundary?
-- Which guarantee must survive a partial rollout?
+- How do you handle users whose browser locale differs from their account setting?
+- What should happen for a locale with very little catalog data?
 
 ## case-design-suggest-006 --- A product removal never reaches a rebuilt suggestion index
 
@@ -2451,7 +2463,7 @@ Exercise    Remove an item while a full rebuild is in progress
 Design      Replay deletions from the snapshot watermark before switching the index alias
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Change stream` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A rebuild from a snapshot misses deletes that happened after the snapshot was taken. Record the change-stream position at snapshot time, replay all changes, including deletions, from that point into the new index, then switch the alias. Validate that a sample of recently deleted items is absent before the switch.
 
 **Official documentation**
 
@@ -2461,8 +2473,8 @@ Design      Replay deletions from the snapshot watermark before switching the in
 
 **Follow-ups:**
 
-- What evidence would you collect at the Change stream boundary?
-- Which guarantee must survive a partial rollout?
+- How would you roll back if the new index is worse after the alias switch?
+- Why replay deletions specifically, not just inserts and updates?
 
 # TOPIC --- Quota enforcement
 **topic_id:** `case-design-limit`
@@ -2500,7 +2512,7 @@ Exercise    Mix long reports and cheap lookups under one budget
 Design      Assign weighted costs and reserve enough tokens atomically before execution
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Counting requests treats a heavy report like a cheap lookup. Assign each operation a cost (for example from measured database time) and reserve that many tokens before running it. The tricky part is choosing costs: publish them so clients can plan, and refund unused tokens if the work turns out to be cheaper.
 
 **Official documentation**
 
@@ -2510,8 +2522,8 @@ Design      Assign weighted costs and reserve enough tokens atomically before ex
 
 **Follow-ups:**
 
-- What evidence would you collect at the Gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How would you derive cost weights from production measurements?
+- Should failed requests be refunded? Why or why not?
 
 ## case-design-limit-002 --- Failed quota checks debit one of two nested budgets
 
@@ -2545,7 +2557,7 @@ Exercise    Exhaust one budget while leaving the other available
 Design      Evaluate global and tenant budgets in one atomic decision or compensate partial reservations
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Checking a global budget and a tenant budget separately can debit one and then fail the other, leaking quota. Evaluate both in one atomic operation (for example a single Lua script in Redis or one conditional transaction), or reserve and compensate if the second check fails.
 
 **Official documentation**
 
@@ -2555,8 +2567,8 @@ Design      Evaluate global and tenant budgets in one atomic decision or compens
 
 **Follow-ups:**
 
-- What evidence would you collect at the Gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How would you implement the combined check in Redis?
+- What happens to correctness if the counter store is briefly unavailable?
 
 ## case-design-limit-003 --- Autoscaling increases traffic beyond a partner allowance
 
@@ -2590,7 +2602,7 @@ Exercise    Double the gateway count under continuous load
 Design      Allocate bounded regional shares from the partner contract and reconcile outstanding allocations on scale-in
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Each new instance applying the full partner limit multiplies the real call rate. Allocate shares of the partner allowance to regions or instances from a central budget, and return the share when an instance scales in. Alternatively route partner calls through one rate-limited egress component.
 
 **Official documentation**
 
@@ -2600,8 +2612,8 @@ Design      Allocate bounded regional shares from the partner contract and recon
 
 **Follow-ups:**
 
-- What evidence would you collect at the Gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How would you redistribute shares when one region is idle?
+- What happens if an instance crashes without returning its share?
 
 ## case-design-limit-004 --- Every waiting client retries at the same reset instant
 
@@ -2635,7 +2647,7 @@ Exercise    Chart attempts around a synchronized window boundary
 Design      Return an explicit retry delay and add bounded client jitter after the minimum wait
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A fixed reset time makes every rejected client retry at the same instant, causing a new spike. Return `Retry-After` (or rate-limit headers) and ask clients to add random jitter after the minimum wait. Sliding windows or token buckets also spread load better than fixed windows.
 
 **Official documentation**
 
@@ -2645,8 +2657,8 @@ Design      Return an explicit retry delay and add bounded client jitter after t
 
 **Follow-ups:**
 
-- What evidence would you collect at the Gateway boundary?
-- Which guarantee must survive a partial rollout?
+- Which rate-limit headers would you return to clients?
+- Why do token buckets reduce synchronized retries compared with fixed windows?
 
 ## case-design-limit-005 --- User identity changes midway through a checkout session
 
@@ -2680,7 +2692,7 @@ Exercise    Sign in immediately after consuming guest allowance
 Design      Define a transition from anonymous to authenticated accounting without resetting the abuse budget
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Switching the quota key from IP or anonymous session to user ID at login can give an abuser a fresh budget. Carry the anonymous usage into the authenticated key for the rest of the session (or charge both keys), so logging in does not reset limits.
 
 **Official documentation**
 
@@ -2690,8 +2702,8 @@ Design      Define a transition from anonymous to authenticated accounting witho
 
 **Follow-ups:**
 
-- What evidence would you collect at the Gateway boundary?
-- Which guarantee must survive a partial rollout?
+- What quota key would you use for an anonymous user behind a shared corporate IP address?
+- How would you stop attackers creating many accounts to get fresh budgets?
 
 ## case-design-limit-006 --- A quota reset removes counters for in-flight work
 
@@ -2725,7 +2737,7 @@ Exercise    Hold a slow request across the window boundary
 Design      Track concurrency leases separately from time-window request counts
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Gateway` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Time-window counters reset regardless of what is still running. Track concurrency separately as leases: acquire on start, release on completion, with an expiry for crashed workers. Rate limits then control how often work starts, and concurrency limits control how much runs at once.
 
 **Official documentation**
 
@@ -2735,8 +2747,8 @@ Design      Track concurrency leases separately from time-window request counts
 
 **Follow-ups:**
 
-- What evidence would you collect at the Gateway boundary?
-- Which guarantee must survive a partial rollout?
+- How do you release a concurrency lease when a worker crashes?
+- When would you use a concurrency limit instead of a rate limit?
 
 # TOPIC --- Dispatch coordination
 **topic_id:** `case-design-ride`
@@ -2774,7 +2786,7 @@ Exercise    Deliver acceptance immediately after cancellation
 Design      Condition assignment on an open request revision and release reservations when cancellation wins
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Location index` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — The offer and the cancellation race on the same request. Make assignment a conditional write that succeeds only if the request is still open at the revision the offer was based on; if cancellation wins, release the driver reservation immediately. The driver app must handle "offer no longer available" gracefully.
 
 **Official documentation**
 
@@ -2784,8 +2796,8 @@ Design      Condition assignment on an open request revision and release reserva
 
 **Follow-ups:**
 
-- What evidence would you collect at the Location index boundary?
-- Which guarantee must survive a partial rollout?
+- What does the driver see when their acceptance loses the race?
+- How would you test this race deterministically?
 
 ## case-design-ride-002 --- Stale GPS points move a driver backwards on the map
 
@@ -2819,7 +2831,7 @@ Exercise    Deliver a buffered older sample after a newer one
 Design      Apply position updates by device session and monotonic sample sequence
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Location index` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Mobile networks deliver GPS samples out of order. Each device session sends a monotonic sequence number, and the location index ignores samples older than the latest accepted one. A new session (app restart) starts a new sequence, so include the session ID in the comparison.
 
 **Official documentation**
 
@@ -2829,8 +2841,8 @@ Design      Apply position updates by device session and monotonic sample sequen
 
 **Follow-ups:**
 
-- What evidence would you collect at the Location index boundary?
-- Which guarantee must survive a partial rollout?
+- Why is the device timestamp alone not reliable for ordering?
+- How would you smooth jitter on the map without hiding real movement?
 
 ## case-design-ride-003 --- The closest driver is across an impassable river
 
@@ -2864,7 +2876,7 @@ Exercise    Compare nearby drivers on opposite sides of a bridge
 Design      Use geospatial distance for shortlisting and road travel time for final ranking
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Location index` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Straight-line distance is fast and good for shortlisting, but ignores rivers, highways and one-way streets. Shortlist by geospatial distance, then rank the shortlist by estimated travel time from a routing service. The routing call adds latency, so limit the shortlist size and cache travel times briefly.
 
 **Official documentation**
 
@@ -2874,8 +2886,8 @@ Design      Use geospatial distance for shortlisting and road travel time for fi
 
 **Follow-ups:**
 
-- What evidence would you collect at the Location index boundary?
-- Which guarantee must survive a partial rollout?
+- How large should the shortlist be?
+- What would you do if the routing service is down?
 
 ## case-design-ride-004 --- Drivers near a tile boundary receive too few offers
 
@@ -2909,7 +2921,7 @@ Exercise    Place a rider and driver on opposite edges of adjacent cells
 Design      Search intersecting neighbors and deduplicate candidates by stable driver ID
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Location index` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — A rider near a tile edge is close to drivers in neighbouring tiles. Query the rider's tile plus all intersecting neighbours (or use a radius query on the index), then deduplicate drivers by ID, since a moving driver can appear in two tiles during an update.
 
 **Official documentation**
 
@@ -2919,8 +2931,8 @@ Design      Search intersecting neighbors and deduplicate candidates by stable d
 
 **Follow-ups:**
 
-- What evidence would you collect at the Location index boundary?
-- Which guarantee must survive a partial rollout?
+- How would you choose the tile size?
+- What index structure would you use for driver locations, and why?
 
 ## case-design-ride-005 --- A ride estimate changes while the user confirms
 
@@ -2954,7 +2966,7 @@ Exercise    Submit a quote just after expiration
 Design      Issue a time-limited quote ID and require explicit acceptance of any replacement price
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Location index` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Prices change with demand, so the confirmed price must be the one the user saw. Issue a quote with an ID and expiry; booking must reference a valid quote, and if it expired, the new price must be shown and explicitly accepted. Never silently substitute a higher price at booking time.
 
 **Official documentation**
 
@@ -2964,8 +2976,8 @@ Design      Issue a time-limited quote ID and require explicit acceptance of any
 
 **Follow-ups:**
 
-- What evidence would you collect at the Location index boundary?
-- Which guarantee must survive a partial rollout?
+- How long should a quote be valid?
+- How do you prevent clients from forging or reusing quotes?
 
 ## case-design-ride-006 --- Driver location remains visible after trip completion
 
@@ -2999,7 +3011,7 @@ Exercise    Keep the rider app open while the driver begins another trip
 Design      Terminate trip-scoped location grants and detach subscriptions at the terminal transition
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Location index` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Location sharing should be scoped to the trip. On the transition to completed or cancelled, revoke the rider's location grant and close subscriptions server-side, rather than relying on the client to stop polling. Keep trip location history only as long as your retention policy allows.
 
 **Official documentation**
 
@@ -3009,8 +3021,8 @@ Design      Terminate trip-scoped location grants and detach subscriptions at th
 
 **Follow-ups:**
 
-- What evidence would you collect at the Location index boundary?
-- Which guarantee must survive a partial rollout?
+- Which components hold subscriptions that must be closed at trip end?
+- How long would you retain trip location history, and who can access it?
 
 # TOPIC --- Telemetry aggregation
 **topic_id:** `case-design-metrics`
@@ -3030,7 +3042,7 @@ A fleet latency chart averages instance percentiles. In a design review for tele
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 
@@ -3048,7 +3060,7 @@ Exercise    Compare a busy fast instance with a quiet slow instance
 Design      Merge compatible histogram buckets and derive the requested quantile from combined counts
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Collector` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Averaging per-instance p99 values is mathematically wrong and usually understates the fleet tail. Collect histograms with compatible bucket boundaries, sum the buckets across instances, then compute the quantile from the merged counts. This needs agreement on bucket layouts across services.
 
 **Official documentation**
 
@@ -3058,8 +3070,8 @@ Design      Merge compatible histogram buckets and derive the requested quantile
 
 **Follow-ups:**
 
-- What evidence would you collect at the Collector boundary?
-- Which guarantee must survive a partial rollout?
+- What happens if two services use different histogram buckets?
+- When is an average of percentiles misleading in practice? Give an example.
 
 ## case-design-metrics-002 --- A restarted process produces a negative request rate
 
@@ -3075,7 +3087,7 @@ A restarted process produces a negative request rate. In a design review for tel
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 
@@ -3093,7 +3105,7 @@ Exercise    Restart one replica during a measurement window
 Design      Detect counter resets per process before aggregating positive deltas
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Collector` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Counters restart at zero when a process restarts, so a naive delta goes negative. Detect resets per process (a value lower than the previous sample) and treat the new value as the delta, as Prometheus `rate()` does, before summing across processes.
 
 **Official documentation**
 
@@ -3103,8 +3115,8 @@ Design      Detect counter resets per process before aggregating positive deltas
 
 **Follow-ups:**
 
-- What evidence would you collect at the Collector boundary?
-- Which guarantee must survive a partial rollout?
+- Why must reset detection happen before aggregating across processes?
+- How do you handle a counter that wraps around at its maximum value?
 
 ## case-design-metrics-003 --- Missing samples make an unavailable service look healthy
 
@@ -3120,7 +3132,7 @@ Missing samples make an unavailable service look healthy. In a design review for
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 
@@ -3138,7 +3150,7 @@ Exercise    Stop the exporter without changing the application
 Design      Track freshness and surface an explicit unknown state alongside the last measured value
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Collector` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Missing data is not "healthy". Track sample freshness and show an explicit "no data" or "stale" state when it exceeds a threshold. Alerts should fire on absence (for example Prometheus `absent()` or a heartbeat metric) as well as on bad values.
 
 **Official documentation**
 
@@ -3148,8 +3160,8 @@ Design      Track freshness and surface an explicit unknown state alongside the 
 
 **Follow-ups:**
 
-- What evidence would you collect at the Collector boundary?
-- Which guarantee must survive a partial rollout?
+- How would you alert on a service that stops sending metrics?
+- What freshness threshold would you use for a dashboard tile?
 
 ## case-design-metrics-004 --- A dashboard double counts during a resolution switch
 
@@ -3165,7 +3177,7 @@ A dashboard double counts during a resolution switch. In a design review for tel
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 
@@ -3183,7 +3195,7 @@ Exercise    Request a range centered exactly on a rollup boundary
 Design      Use nonoverlapping half-open ranges for recent samples and completed rollups
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Collector` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — When a dashboard combines raw recent samples with older rollups, overlapping ranges are counted twice. Use half-open intervals, `[start, end)`: raw data covers from the last completed rollup boundary onwards and rollups cover everything before it. The boundary is defined by rollup completion, not by wall-clock time.
 
 **Official documentation**
 
@@ -3193,8 +3205,8 @@ Design      Use nonoverlapping half-open ranges for recent samples and completed
 
 **Follow-ups:**
 
-- What evidence would you collect at the Collector boundary?
-- Which guarantee must survive a partial rollout?
+- Why half-open intervals instead of closed ones?
+- How does the query service know which rollups are complete?
 
 ## case-design-metrics-005 --- Late telemetry rewrites a closed billing interval
 
@@ -3210,7 +3222,7 @@ Late telemetry rewrites a closed billing interval. In a design review for teleme
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 
@@ -3228,7 +3240,7 @@ Exercise    Deliver delayed usage after invoice generation
 Design      Define a lateness watermark and record subsequent financial changes as auditable adjustments
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Collector` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Billing totals must not change silently after an invoice is issued. Define a lateness watermark: data arriving before it updates the open interval, and data after it is recorded as an explicit, auditable adjustment in a later period. Telemetry dashboards can still show the corrected history.
 
 **Official documentation**
 
@@ -3238,8 +3250,8 @@ Design      Define a lateness watermark and record subsequent financial changes 
 
 **Follow-ups:**
 
-- What evidence would you collect at the Collector boundary?
-- Which guarantee must survive a partial rollout?
+- How would you choose the lateness watermark for billing?
+- How do billing adjustments appear on the customer's next invoice?
 
 ## case-design-metrics-006 --- A new label makes old and new series incomparable
 
@@ -3255,7 +3267,7 @@ A new label makes old and new series incomparable. In a design review for teleme
 **Architecture — Telemetry aggregation**
 
 ```architecture
-Applications > Collector > Partitioned log > Rollups
+Applications > Collector > Partitioned log > Rollups > Time-series store
 Dashboard > Query service > Time-series store
 ```
 
@@ -3273,7 +3285,7 @@ Exercise    Roll out the new instrumentation to half the fleet
 Design      Publish a versioned metric definition and aggregate both shapes to shared dimensions during migration
 ```
 
-**Review question** — what should be observable during recovery? Capture a trace across `Collector` and its downstream dependency. Compare the visible outcome against the expected state after all delayed work completes.
+**Trade-offs and edge cases** — Adding a label splits one series into many, so before/after comparisons break. Version the metric definition, and during migration aggregate both shapes to the shared label set so dashboards show a continuous line. Watch cardinality: a new label with high variety (like user ID) can overload the time-series store.
 
 **Official documentation**
 
@@ -3283,5 +3295,5 @@ Design      Publish a versioned metric definition and aggregate both shapes to s
 
 **Follow-ups:**
 
-- What evidence would you collect at the Collector boundary?
-- Which guarantee must survive a partial rollout?
+- How would you review new labels for cardinality risk?
+- How long would you keep emitting the old metric shape?
