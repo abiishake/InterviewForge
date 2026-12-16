@@ -54,7 +54,7 @@ Mirror a user edit as the value changes. For a TypeScript component holding a re
 
 **Answer**
 
-Listen for `input` on `HTMLInputElement`. The TypeScript DOM event map associates that key with `Event`. The property `event.type` is available without asserting a more specific target type.
+Listen for `input` on `HTMLInputElement`. The TypeScript DOM event map in TypeScript 5.9 and earlier (the version this application's Angular frontend uses) associates that key with `Event`; TypeScript 6.0 changed it to `InputEvent`, which adds `inputType` and `data`. Typing the listener parameter as `Event` compiles on both, and the property `event.type` is available without asserting a more specific target type.
 
 **Real-world example** — editing and form events in a view with a disposable lifetime.
 

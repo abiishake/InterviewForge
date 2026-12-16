@@ -35,7 +35,7 @@ public class Query
 
 **Official documentation**
 
-- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+- [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
 
 **Keywords:** `Hot Chocolate, AddGraphQLServer, MapGraphQL, annotation-based, code-first, schema-first, resolvers, Nitro`
 
@@ -74,7 +74,7 @@ internal static async Task<IReadOnlyDictionary<int, Customer>> GetCustomerByIdAs
 
 **Official documentation**
 
-- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+- [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
 
 **Keywords:** `DataLoader, batching, N+1, GroupedDataLoader, IDbContextFactory, projection, caching per request`
 
@@ -117,7 +117,7 @@ public class Query
 **Official documentation**
 
 - [EF Core](https://learn.microsoft.com/en-us/ef/core/)
-- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+- [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
 
 **Keywords:** `UsePaging, UseFiltering, UseSorting, UseProjection, cursor connection, IQueryable, expression tree`
 
@@ -161,7 +161,7 @@ public class Mutation
 
 **Official documentation**
 
-- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+- [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
 
 **Keywords:** `mutation conventions, subscriptions, Authorize, cost analysis, max depth, persisted queries, error masking`
 
@@ -200,7 +200,7 @@ this.apollo.watchQuery<{ orders: { nodes: Order[] } }>({
 
 **Official documentation**
 
-- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+- [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
 
 **Keywords:** `Apollo Angular, GraphQL Code Generator, Fusion, federation, schema stitching, gateway, typed client`
 

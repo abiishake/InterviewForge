@@ -187,7 +187,9 @@ export class ClaimsComponent {}
 
 **Official documentation**
 
-- [Angular errors](https://angular.dev/errors)
+- [NG8001: Invalid Element](https://angular.dev/errors/NG8001)
+- [NG8002: Invalid Attribute](https://angular.dev/errors/NG8002)
+- [NG0302: Pipe Not Found](https://angular.dev/errors/NG0302)
 
 **Keywords:**
 `NG8001, NG8002, NG8003, NG0301, NG0302, standalone imports, declarations, exports, CUSTOM_ELEMENTS_SCHEMA, template scope`
@@ -232,7 +234,7 @@ class RevenueChartStubFixed {}
 **Official documentation**
 
 - [NG0300](https://angular.dev/errors/NG0300)
-- [Angular errors](https://angular.dev/errors)
+- [NG0912: Component ID generation collision](https://angular.dev/errors/NG0912)
 
 **Keywords:**
 `NG0300, NG0912, selector collision, component id, style encapsulation, hydration, selector prefix`
@@ -276,7 +278,7 @@ this.fb.control("", { validators: [Validators.email], asyncValidators: [uniqueEm
 **Official documentation**
 
 - [NG01203](https://angular.dev/errors/NG01203)
-- [Angular errors](https://angular.dev/errors)
+- [NG01101: Wrong Async Validator Return Type](https://angular.dev/errors/NG01101)
 
 **Keywords:**
 `NG01203, NG01101, NG_VALUE_ACCESSOR, ControlValueAccessor, ngDefaultControl, async validator, AsyncValidatorFn`
@@ -471,7 +473,7 @@ export class EditorComponent {
 **Official documentation**
 
 - [NG0950](https://angular.dev/errors/NG0950)
-- [Angular errors](https://angular.dev/errors)
+- [NG0951: Child query result is required](https://angular.dev/errors/NG0951)
 
 **Keywords:**
 `NG0950, NG0951, input.required, viewChild.required, contentChild.required, lifecycle timing, signal queries, afterNextRender`

@@ -155,18 +155,19 @@ builder.Services.AddSingleton<IObjectStore>(sp => builder.Configuration["Cloud"]
 ```
 
 ## aws-003
-Cloud-native means managed services, stateless compute, config in the environment and automation: a twelve-factor ECS service.
+One codebase, two hosts: the same minimal API runs in a container on ECS Fargate or as a Lambda function.
 
-```yaml
-# ECS task definition fragment: stateless container, config via env/secrets, logs to stdout, health check, autoscaling target
-containerDefinitions:
-  - name: api
-    image: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/claims-api:1.8.2     # immutable, versioned image
-    portMappings: [{ containerPort: 8080 }]
-    environment: [{ name: ASPNETCORE_ENVIRONMENT, value: Production }]
-    secrets: [{ name: ConnectionStrings__Default, valueFrom: arn:aws:secretsmanager:eu-west-1:123456789012:secret:claims/db }]
-    healthCheck: { command: ["CMD-SHELL", "curl -f http://localhost:8080/health/live || exit 1"], interval: 15, retries: 3 }
-    logConfiguration: { logDriver: awslogs, options: { awslogs-group: /ecs/claims-api, awslogs-region: eu-west-1 } }
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+// No-op when not running in Lambda, so the same image/package works on ECS Fargate.
+builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
+builder.Services.AddHealthChecks();
+
+var app = builder.Build();
+app.MapHealthChecks("/health/live");
+app.MapGet("/claims/{id:int}", (int id) => Results.Ok(new { id, status = "open" }));
+app.Run();
 ```
 
 ## aws-004

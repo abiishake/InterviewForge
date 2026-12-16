@@ -36,7 +36,7 @@ builder.Services.AddAzureClients(clients =>
 
 **Official documentation**
 
-- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+- [Azure SDK for .NET overview](https://learn.microsoft.com/en-us/dotnet/azure/sdk/azure-sdk-for-dotnet)
 
 **Keywords:** `DefaultAzureCredential, ManagedIdentityCredential, ChainedTokenCredential, Azure.Identity, workload identity, credential chain, token cache`
 
@@ -82,7 +82,7 @@ public sealed class OrderPublisher(IAzureClientFactory<ServiceBusClient> factory
 
 **Official documentation**
 
-- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+- [Azure SDK for .NET overview](https://learn.microsoft.com/en-us/dotnet/azure/sdk/azure-sdk-for-dotnet)
 
 **Keywords:** `Microsoft.Extensions.Azure, AddAzureClients, singleton, thread safety, IAzureClientFactory, ClientOptions, named clients`
 
@@ -129,7 +129,7 @@ catch (RequestFailedException ex) when (ex.Status == 409 || ex.Status == 412)
 **Official documentation**
 
 - [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
-- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+- [Azure SDK for .NET overview](https://learn.microsoft.com/en-us/dotnet/azure/sdk/azure-sdk-for-dotnet)
 
 **Keywords:** `Pageable, AsyncPageable, long-running operation, WaitUntil, RequestFailedException, retry policy, ETag, continuation token`
 
@@ -178,7 +178,7 @@ var client = new BlobServiceClient("UseDevelopmentStorage=true");
 
 **Official documentation**
 
-- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+- [Azure SDK for .NET overview](https://learn.microsoft.com/en-us/dotnet/azure/sdk/azure-sdk-for-dotnet)
 
 **Keywords:** `mocking, Azure SDK, Azurite, ModelFactory, Moq, emulator, Testcontainers, Response.FromValue`
 

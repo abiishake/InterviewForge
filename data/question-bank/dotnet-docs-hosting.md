@@ -369,7 +369,7 @@ builder.Host.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.Validat
 -   Why is scope validation only on by default in Development?
 -   How does `ValidateOnBuild` differ from `ValidateScopes`?
 
-## dn-hosting-104 --- How do you use scoped services inside a BackgroundService?
+## dn-hosting-104 --- How do you run a recurring job in a BackgroundService without overlap or drift?
 
 **question_id:** `dn-hosting-104`\
 **topic_id:** `dn-hosting`\
@@ -378,40 +378,48 @@ builder.Host.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.Validat
 
 **Question**
 
-How do you use scoped services inside a BackgroundService?
+How do you run a recurring job inside a `BackgroundService` so runs never overlap, do not drift, stop promptly on shutdown and can be unit-tested?
 
 **Answer**
 
-A hosted service is registered as a singleton, so you cannot constructor-inject scoped services into it. Inject `IServiceScopeFactory` (always a singleton) and create a scope for each unit of work, resolving the scoped services from `scope.ServiceProvider`. Disposing the scope at the end of each iteration releases scoped services such as `DbContext` correctly and gives each iteration a fresh instance.
+Use `PeriodicTimer` and await the work inside the loop: `while (await timer.WaitForNextTickAsync(ct)) { await RunOnceAsync(ct); }`. Because the next tick is only awaited after the work completes, runs **never overlap**. If a run takes longer than the period, the missed ticks **coalesce into one** instead of queuing up, so the job does not fire repeatedly to catch up. Ticks follow the timer's schedule rather than "period after the last run finished", so the loop does not drift. Pass the `stoppingToken` so shutdown cancels the wait and the work. Catch and log exceptions inside each iteration, because an unhandled exception in `ExecuteAsync` stops the host by default (`BackgroundServiceExceptionBehavior.StopHost`). For tests, inject `TimeProvider` (`new PeriodicTimer(period, timeProvider)` on .NET 8+) and advance a `FakeTimeProvider` instead of sleeping. A `PeriodicTimer` runs in **every** replica; when several instances must not run the same job, add a distributed lock or move to a scheduler such as Hangfire or Quartz.NET.
 
-**Real-world example**
+**Real-world example** — a five-minute cleanup job that survives failures and is testable.
 
 ```csharp
-public sealed class Worker(IServiceScopeFactory scopeFactory, ILogger<Worker> logger) : BackgroundService
+public sealed class CleanupService(IServiceScopeFactory scopes, TimeProvider clock, ILogger<CleanupService> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5), clock);
+        do
         {
-            using IServiceScope scope = scopeFactory.CreateScope();
-            var store = scope.ServiceProvider.GetRequiredService<IObjectStore>();
-            var next = await store.GetNextAsync();
-            await scope.ServiceProvider.GetRequiredService<IObjectProcessor>().ProcessAsync(next);
-        }
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<ICleanup>().RunAsync(stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Cleanup run failed; will retry on the next tick");
+            }
+        } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }
+// Test: var fake = new FakeTimeProvider(); start the service; fake.Advance(TimeSpan.FromMinutes(5)); assert a second run.
 ```
 
 **Official documentation**
 
-- [Dependency injection in .NET](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
+- [PeriodicTimer](https://learn.microsoft.com/en-us/dotnet/api/system.threading.periodictimer)
+- [Background tasks with hosted services in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
 
-**Keywords:** `BackgroundService, IHostedService, IServiceScopeFactory, CreateScope, scoped service, worker`
+**Keywords:** `PeriodicTimer, BackgroundService, recurring job, TimeProvider, FakeTimeProvider, graceful shutdown`
 
 **Follow-ups:**
 
--   What happens to a scoped `DbContext` if you inject it directly into the worker?
--   Why create the scope inside the loop rather than outside?
+- How would you stop two replicas from running the same cleanup at the same time?
+- Why is `Task.Delay` in a loop a worse choice than `PeriodicTimer` for a fixed schedule?
 
 ## dn-hosting-105 --- How does the container choose a constructor when a type has several?
 

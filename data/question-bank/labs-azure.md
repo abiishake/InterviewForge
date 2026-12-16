@@ -1268,7 +1268,7 @@ Run a bounded fixture against an isolated container. Compare returned items, req
 
 **Official documentation**
 
-- [Azure — Pagination](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/pagination)
+- [Azure — Pagination](https://learn.microsoft.com/en-us/cosmos-db/query/pagination)
 
 **Keywords:** `Azure, Cosmos DB data modeling, pagination`
 
@@ -1309,7 +1309,7 @@ Run a bounded fixture against an isolated container. Compare returned items, req
 
 **Official documentation**
 
-- [Azure — Pagination](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/pagination)
+- [Azure — Pagination](https://learn.microsoft.com/en-us/cosmos-db/query/pagination)
 
 **Keywords:** `Azure, Cosmos DB data modeling, pagination`
 
@@ -1391,7 +1391,7 @@ Run a bounded fixture against an isolated container. Compare returned items, req
 
 **Official documentation**
 
-- [Azure — Partitioning overview](https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview)
+- [Azure — Partitioning overview](https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning)
 
 **Keywords:** `Azure, Cosmos DB data modeling, partitioning overview`
 
@@ -1634,7 +1634,7 @@ Run a bounded fixture against an isolated container. Compare returned items, req
 
 **Official documentation**
 
-- [Azure — How to manage indexing policy](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/how-to-manage-indexing-policy)
+- [Azure — How to manage indexing policy](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-indexing-policy)
 
 **Keywords:** `Azure, Cosmos DB data modeling, how to manage indexing policy`
 

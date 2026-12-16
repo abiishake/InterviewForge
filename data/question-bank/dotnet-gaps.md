@@ -31,7 +31,7 @@ decimal total = getter(order);
 
 **Official documentation**
 
-- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+- [Reflection in .NET](https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/overview)
 
 **Keywords:** `reflection, Type, attributes, Activator, source generators, AOT, trimming`
 
@@ -246,7 +246,7 @@ Real-world example: a strangler route: YARP forwards migrated paths to ASP.NET C
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `Web Forms, ViewState, page lifecycle, strangler fig, YARP, code-behind, modernisation`
 
@@ -287,7 +287,7 @@ public async Task<Customer?> GetAsync(int id, CancellationToken ct)
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `ADO.NET, SqlCommand, stored procedures, WCF, CoreWCF, repository, characterization tests`
 

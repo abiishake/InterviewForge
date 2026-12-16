@@ -170,7 +170,7 @@ static partial void LogShipped(ILogger logger, Guid orderId);
 
 **Official documentation**
 
-- [Reflection](https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/reflection)
+- [Reflection](https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/overview)
 
 **Keywords:** `reflection, attributes, source generators, IIncrementalGenerator, Roslyn analyzers, editorconfig, trimming, Native AOT`
 

@@ -11,36 +11,42 @@
 
 **Question**
 
-A .NET 10 regression test exercises `File.Move(sourceFileName, destFileName)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `File.Move(sourceFileName, destFileName)` (parameter names shown). The API reference still lists `NotSupportedException` for the condition below. Predict what the test actually observes on .NET 10, explain why, and describe a control test.
 
 > sourceFileName or destFileName is in an invalid format.
 
 **Answer**
 
-Expect `NotSupportedException` from `File.Move`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds and creates a file whose name contains the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. The same reasoning applies to other "invalid format" entries in System.IO reference pages.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.File`.
+**Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
-```text
-Operation   File.Move(sourceFileName, destFileName)
-Arrange     sourceFileName or destFileName is in an invalid format.
-Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var dir = Directory.CreateTempSubdirectory().FullName;
+var path = Path.Combine(dir, "report:2026.txt");
+var source = Path.Combine(dir, "a.txt");
+File.WriteAllText(source, "x");
+var ex = Record.Exception(() => File.Move(source, path));
+if (OperatingSystem.IsWindows())
+    Assert.True(ex is null or IOException or UnauthorizedAccessException);
+else
+    Assert.Null(ex); // observed on .NET 10 / Linux
+Assert.False(ex is NotSupportedException);
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Validate user-supplied file names yourself (for example with an allow-list of characters) when the rule matters to the business, because the runtime no longer does it consistently across platforms. Use a control case with a plain file name in the same directory.
 
 **Official documentation**
 
-- [File.Move overloads](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [File.Move](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.move)
+- [File path formats on Windows systems](https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats)
 
-**Keywords:** `File, Move, NotSupportedException, .NET`
+**Keywords:** `File.Move, NotSupportedException, path validation, cross-platform, .NET Core breaking change`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in File.Move?
-- Where would you handle NotSupportedException if this happened inside a worker?
+- Why would a test that passes on a Windows build agent fail when the same suite runs in a Linux container?
+- Where in your application would you validate file names supplied by users, and with what rule?
 
 ## case-fault-dn-io-002 --- SemaphoreSlim.Wait
 
@@ -531,36 +537,42 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `FileInfo.CopyTo(destFileName)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `FileInfo.CopyTo(destFileName)` (parameter names shown). The API reference still lists `NotSupportedException` for the condition below. Predict what the test actually observes on .NET 10, explain why, and describe a control test.
 
 > destFileName contains a colon (:) within the string but does not specify the volume.
 
 **Answer**
 
-Expect `NotSupportedException` from `FileInfo.CopyTo`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds and copies the file to a name containing the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. 
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.FileInfo`.
+**Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
-```text
-Operation   FileInfo.CopyTo(destFileName)
-Arrange     destFileName contains a colon (:) within the string but does not specify the volume.
-Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var dir = Directory.CreateTempSubdirectory().FullName;
+var path = Path.Combine(dir, "report:2026.txt");
+var source = Path.Combine(dir, "a.txt");
+File.WriteAllText(source, "x");
+var ex = Record.Exception(() => new FileInfo(source).CopyTo(path));
+if (OperatingSystem.IsWindows())
+    Assert.True(ex is null or IOException or UnauthorizedAccessException);
+else
+    Assert.Null(ex); // observed on .NET 10 / Linux
+Assert.False(ex is NotSupportedException);
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Validate user-supplied file names yourself (for example with an allow-list of characters) when the rule matters to the business, because the runtime no longer does it consistently across platforms. Use a control case with a plain file name in the same directory.
 
 **Official documentation**
 
-- [FileInfo.CopyTo overloads](https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.copyto)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [FileInfo.CopyTo](https://learn.microsoft.com/en-us/dotnet/api/system.io.fileinfo.copyto)
+- [File path formats on Windows systems](https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats)
 
-**Keywords:** `FileInfo, CopyTo, NotSupportedException, .NET`
+**Keywords:** `FileInfo.CopyTo, NotSupportedException, path validation, cross-platform, .NET Core breaking change`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in FileInfo.CopyTo?
-- Where would you handle NotSupportedException if this happened inside a worker?
+- Why would a test that passes on a Windows build agent fail when the same suite runs in a Linux container?
+- Where in your application would you validate file names supplied by users, and with what rule?
 
 ## case-fault-dn-io-015 --- DeflateStream.Read
 
@@ -2211,36 +2223,44 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `File.SetCreationTime(path, creationTime)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `File.SetCreationTime(path, creationTime)` (parameter names shown). The API reference still lists `NotSupportedException` for the condition below. Predict what the test actually observes on .NET 10, explain why, and describe a control test.
 
 > path is in an invalid format.
 
 **Answer**
 
-Expect `NotSupportedException` from `File.SetCreationTime`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds when such a file exists, and throws `FileNotFoundException` when it does not (both observed on .NET 10). On Windows creating that file can already fail, and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. Write the test so it fails for the right reason: create the file first, otherwise a `FileNotFoundException` can be mistaken for a format check.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.File`.
+**Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
-```text
-Operation   File.SetCreationTime(path, creationTime)
-Arrange     path is in an invalid format.
-Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var dir = Directory.CreateTempSubdirectory().FullName;
+var path = Path.Combine(dir, "report:2026.txt");
+var ex = Record.Exception(() =>
+{
+    File.WriteAllText(path, "x");
+    File.SetCreationTime(path, DateTime.UtcNow);
+});
+if (OperatingSystem.IsWindows())
+    Assert.True(ex is null or IOException or UnauthorizedAccessException);
+else
+    Assert.Null(ex); // observed on .NET 10 / Linux
+Assert.False(ex is NotSupportedException);
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Validate user-supplied file names yourself (for example with an allow-list of characters) when the rule matters to the business, because the runtime no longer does it consistently across platforms. Use a control case with a plain file name in the same directory.
 
 **Official documentation**
 
-- [File.SetCreationTime overloads](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.setcreationtime)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [File.SetCreationTime](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.setcreationtime)
+- [File path formats on Windows systems](https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats)
 
-**Keywords:** `File, SetCreationTime, NotSupportedException, .NET`
+**Keywords:** `File.SetCreationTime, NotSupportedException, path validation, cross-platform, .NET Core breaking change`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in File.SetCreationTime?
-- Where would you handle NotSupportedException if this happened inside a worker?
+- Why would a test that passes on a Windows build agent fail when the same suite runs in a Linux container?
+- Where in your application would you validate file names supplied by users, and with what rule?
 
 ## case-fault-dn-io-057 --- Dns.GetHostByName
 
@@ -2291,36 +2311,40 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `DirectoryInfo.CreateSubdirectory(path)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `DirectoryInfo.CreateSubdirectory(path)` (parameter names shown). The API reference still lists `NotSupportedException` for the condition below. Predict what the test actually observes on .NET 10, explain why, and describe a control test.
 
-> path contains a colon character (:) that is not part of a drive label ("C:\").
+> path contains a colon character (:) that is not part of a drive label ("C:\\").
 
 **Answer**
 
-Expect `NotSupportedException` from `DirectoryInfo.CreateSubdirectory`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds and creates a directory whose name contains the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. 
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.DirectoryInfo`.
+**Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
-```text
-Operation   DirectoryInfo.CreateSubdirectory(path)
-Arrange     path contains a colon character (:) that is not part of a drive label ("C:\").
-Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var dir = Directory.CreateTempSubdirectory().FullName;
+var path = Path.Combine(dir, "report:2026.txt");
+var ex = Record.Exception(() => new DirectoryInfo(dir).CreateSubdirectory("report:2026"));
+if (OperatingSystem.IsWindows())
+    Assert.True(ex is null or IOException or UnauthorizedAccessException);
+else
+    Assert.Null(ex); // observed on .NET 10 / Linux
+Assert.False(ex is NotSupportedException);
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Validate user-supplied file names yourself (for example with an allow-list of characters) when the rule matters to the business, because the runtime no longer does it consistently across platforms. Use a control case with a plain file name in the same directory.
 
 **Official documentation**
 
-- [DirectoryInfo.CreateSubdirectory overloads](https://learn.microsoft.com/en-us/dotnet/api/system.io.directoryinfo.createsubdirectory)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [DirectoryInfo.CreateSubdirectory](https://learn.microsoft.com/en-us/dotnet/api/system.io.directoryinfo.createsubdirectory)
+- [File path formats on Windows systems](https://learn.microsoft.com/en-us/dotnet/standard/io/file-path-formats)
 
-**Keywords:** `DirectoryInfo, CreateSubdirectory, NotSupportedException, .NET`
+**Keywords:** `DirectoryInfo.CreateSubdirectory, NotSupportedException, path validation, cross-platform, .NET Core breaking change`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in DirectoryInfo.CreateSubdirectory?
-- Where would you handle NotSupportedException if this happened inside a worker?
+- Why would a test that passes on a Windows build agent fail when the same suite runs in a Linux container?
+- Where in your application would you validate file names supplied by users, and with what rule?
 
 ## case-fault-dn-io-059 --- File.GetUnixFileMode
 
@@ -4095,36 +4119,37 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `TypeDescriptor.GetProperties(component)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `TypeDescriptor.GetProperties(component)` (parameter names shown). The API reference lists `NotSupportedException` for the condition below. Can the test reproduce it on .NET 10? Explain, and say which failure the test should cover instead.
 
 > component is a cross-process remoted object.
 
 **Answer**
 
-Expect `NotSupportedException` from `TypeDescriptor.GetProperties`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+No. The condition needs .NET Remoting (`MarshalByRefObject` proxies across application domains or processes), which does not exist in .NET Core or .NET 5+, so there is no way to create a cross-process remoted object to pass in. The documentation line is inherited from .NET Framework. A useful .NET 10 test covers what can happen: `GetProperties(null)` returns an empty collection rather than throwing, and properties added through a custom `TypeDescriptionProvider` appear only after the provider is registered. Both behaviours affect property grids, data binding and model binders that use `TypeDescriptor`.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.TypeDescriptor`.
+**Real-world example** — a reporting component that lists editable properties for an admin form.
 
-```text
-Operation   TypeDescriptor.GetProperties(component)
-Arrange     component is a cross-process remoted object.
-Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var props = TypeDescriptor.GetProperties(new Order { Id = 7, Total = 12.5m });
+Assert.Contains(props.Cast<PropertyDescriptor>(), p => p.Name == "Total");
+Assert.Empty(TypeDescriptor.GetProperties((object?)null!));
+
+record Order { public int Id { get; init; } public decimal Total { get; init; } }
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+For cross-process calls in modern .NET use gRPC, HTTP APIs or named pipes, and describe the payload with a contract instead of a live proxy object.
 
 **Official documentation**
 
-- [TypeDescriptor.GetProperties overloads](https://learn.microsoft.com/en-us/dotnet/api/system.componentmodel.typedescriptor.getproperties)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [TypeDescriptor.GetProperties](https://learn.microsoft.com/en-us/dotnet/api/system.componentmodel.typedescriptor.getproperties)
+- [.NET Framework technologies unavailable on .NET](https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable)
 
-**Keywords:** `TypeDescriptor, GetProperties, NotSupportedException, .NET`
+**Keywords:** `TypeDescriptor, .NET Remoting, NotSupportedException, porting, PropertyDescriptor`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in TypeDescriptor.GetProperties?
-- Where would you handle NotSupportedException if this happened inside a worker?
+- What would you replace .NET Remoting with when porting a .NET Framework service?
+- Where does ASP.NET Core still use `TypeDescriptor`, and why does that matter for trimming?
 
 ## case-fault-csharp-019 --- INumberBase.Parse
 
@@ -10907,36 +10932,35 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `Assembly.UnsafeLoadFrom(assemblyFile)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `Assembly.UnsafeLoadFrom(assemblyFile)` (parameter names shown). The API reference lists `PathTooLongException` for the condition below. Predict what a test running on Linux actually observes, and describe a control test that keeps the assertion portable.
 
 > The assembly name exceeds the system-defined maximum length.
 
 **Answer**
 
-Expect `PathTooLongException` from `Assembly.UnsafeLoadFrom`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+Do not hard-code `PathTooLongException`. On .NET 10 under Linux, a 5,000-character file name passed to `Assembly.UnsafeLoadFrom` surfaces as `FileLoadException` (observed): the loader wraps the OS failure instead of pre-validating length. The documented `PathTooLongException` comes from Windows-era path validation; on Windows, modern .NET also accepts paths beyond 260 characters when the OS long-path setting is enabled, so the limit itself is environment-dependent. Treat "path too long" as one cause of a load failure and assert on the broader `IOException` family (`FileLoadException` and `PathTooLongException` both derive from it) unless the test is pinned to one OS.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Assembly`.
+**Real-world example** — a plugin loader that reports a clear error for any unloadable file.
 
-```text
-Operation   Assembly.UnsafeLoadFrom(assemblyFile)
-Arrange     The assembly name exceeds the system-defined maximum length.
-Observe     PathTooLongException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var path = Path.Combine(Path.GetTempPath(), new string('a', 5000) + ".dll");
+var ex = Record.Exception(() => Assembly.UnsafeLoadFrom(path));
+Assert.IsAssignableFrom<IOException>(ex); // FileLoadException on Linux, .NET 10
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Control: load a real assembly from a short path in the same directory and assert success. In production prefer `AssemblyLoadContext` for plugins, because `UnsafeLoadFrom` only exists to bypass .NET Framework sandbox checks and offers no isolation or unloading.
 
 **Official documentation**
 
-- [Assembly.UnsafeLoadFrom overloads](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.unsafeloadfrom)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [Assembly.UnsafeLoadFrom](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assembly.unsafeloadfrom)
+- [Managed assembly loading algorithm](https://learn.microsoft.com/en-us/dotnet/core/dependency-loading/loading-managed)
 
-**Keywords:** `Assembly, UnsafeLoadFrom, PathTooLongException, .NET`
+**Keywords:** `Assembly.UnsafeLoadFrom, FileLoadException, PathTooLongException, plugin loading, cross-platform`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in Assembly.UnsafeLoadFrom?
-- Where would you handle PathTooLongException if this happened inside a worker?
+- Why would `AssemblyLoadContext` be a better choice than `UnsafeLoadFrom` for a plugin host on .NET 10?
+- How would you report a plugin that fails to load without stopping the host?
 
 ## case-fault-dn-runtime-014 --- Pointer.Box
 
@@ -11347,36 +11371,38 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `AssemblyName.GetAssemblyName(assemblyFile)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `AssemblyName.GetAssemblyName(assemblyFile)` (parameter names shown). The API reference lists `FileLoadException` for the condition below. Is the condition meaningful on .NET 10? Explain, and describe the failure cases a test should cover instead.
 
 > An assembly or module was loaded twice with two different sets of evidence.
 
 **Answer**
 
-Expect `FileLoadException` from `AssemblyName.GetAssemblyName`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+No. "Evidence" belongs to .NET Framework Code Access Security, which .NET Core and .NET 5+ do not implement, so a test cannot construct two evidence sets. `GetAssemblyName` also only reads metadata; it does not load the assembly into the current context. On .NET 10 the realistic failures are `FileNotFoundException` for a missing file, `BadImageFormatException` for a file that is not a managed assembly (a text file gives "Image is too small", observed), and `ArgumentException` for an empty path. Use it in plugin scanners to read name and version before deciding whether to load.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.AssemblyName`.
+**Real-world example** — a plugin scanner that skips files that are not assemblies.
 
-```text
-Operation   AssemblyName.GetAssemblyName(assemblyFile)
-Arrange     An assembly or module was loaded twice with two different sets of evidence.
-Observe     FileLoadException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var junk = Path.GetTempFileName();
+File.WriteAllText(junk, "not a dll");
+Assert.Throws<BadImageFormatException>(() => AssemblyName.GetAssemblyName(junk));
+
+var self = AssemblyName.GetAssemblyName(typeof(object).Assembly.Location);
+Assert.Equal("System.Private.CoreLib", self.Name);
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Log the file name and the exception type, skip the file, and continue scanning the remaining candidates.
 
 **Official documentation**
 
-- [AssemblyName.GetAssemblyName overloads](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assemblyname.getassemblyname)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [AssemblyName.GetAssemblyName](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.assemblyname.getassemblyname)
+- [.NET Framework technologies unavailable on .NET](https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable)
 
-**Keywords:** `AssemblyName, GetAssemblyName, FileLoadException, .NET`
+**Keywords:** `AssemblyName, GetAssemblyName, BadImageFormatException, Code Access Security, plugin scanning`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in AssemblyName.GetAssemblyName?
-- Where would you handle FileLoadException if this happened inside a worker?
+- Why read the assembly name before loading a plugin, and what would you compare?
+- How does `AssemblyLoadContext` isolation change version-conflict handling compared with .NET Framework?
 
 ## case-fault-dn-runtime-025 --- AssemblyLoadContext.GetAssemblyName
 
@@ -11467,36 +11493,37 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `RuntimeReflectionExtensions.GetMethodInfo(del)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `RuntimeReflectionExtensions.GetMethodInfo(del)` (parameter names shown). The API reference lists `MemberAccessException` for the condition below. Predict what the test observes on .NET 10 and explain what the documented case was about.
 
 > The caller does not have access to the method represented by the delegate (for example, if the method is private).
 
 **Answer**
 
-Expect `MemberAccessException` from `RuntimeReflectionExtensions.GetMethodInfo`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+No exception. On .NET 10, calling `GetMethodInfo()` on a delegate that targets a private static method returns its `MethodInfo` normally (observed). Reflection metadata access is not restricted by C# accessibility in .NET Core: the `MemberAccessException` entry dates from partial-trust and Code Access Security in .NET Framework, which .NET Core does not implement. Accessibility is a compile-time rule, not a security boundary, so never rely on `private` to hide a method from code running in the same process.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.RuntimeReflectionExtensions`.
+**Real-world example** — a diagnostics helper that logs which handler a delegate points at.
 
-```text
-Operation   RuntimeReflectionExtensions.GetMethodInfo(del)
-Arrange     The caller does not have access to the method represented by the delegate (for example, if the method is private).
-Observe     MemberAccessException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+static class Handlers { static int Hidden() => 1; public static Func<int> Expose() => Hidden; }
+
+var info = Handlers.Expose().GetMethodInfo();
+Assert.Equal("Hidden", info.Name);   // observed on .NET 10
+Assert.True(info.IsPrivate);
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Control: build the delegate from a public method and assert the same shape. If a value must stay secret, keep it out of the process (for example in a key vault) rather than in a private member.
 
 **Official documentation**
 
-- [RuntimeReflectionExtensions.GetMethodInfo overloads](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.runtimereflectionextensions.getmethodinfo)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [RuntimeReflectionExtensions.GetMethodInfo](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.runtimereflectionextensions.getmethodinfo)
+- [Reflection in .NET](https://learn.microsoft.com/en-us/dotnet/fundamentals/reflection/overview)
 
-**Keywords:** `RuntimeReflectionExtensions, GetMethodInfo, MemberAccessException, .NET`
+**Keywords:** `GetMethodInfo, MemberAccessException, reflection, Code Access Security, private members`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in RuntimeReflectionExtensions.GetMethodInfo?
-- Where would you handle MemberAccessException if this happened inside a worker?
+- Why is `private` not a security boundary inside one .NET process?
+- Which .NET Framework security features were removed in .NET Core, and how does that change old exception documentation?
 
 ## case-fault-dn-runtime-028 --- GC.RegisterNoGCRegionCallback
 
@@ -12351,36 +12378,41 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `RegexRunner.Scan(text)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `RegexRunner.Scan(text)` (parameter names shown). The API reference lists `NotSupportedException` for the condition below. Can the test reach that condition on .NET 10? Explain what it observes instead and what a modern replacement looks like.
 
 > ReadOnlySpan-based Regex methods are not supported from Regex-derived types generated by CompileToAssembly.
 
 **Answer**
 
-Expect `NotSupportedException` from `RegexRunner.Scan`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+Not on .NET 10. The condition needs a `Regex`-derived type produced by `Regex.CompileToAssembly`, and that method itself throws `PlatformNotSupportedException` on .NET Core and .NET 5+ ("This platform does not support writing compiled regular expressions to an assembly", observed on .NET 10). Only assemblies compiled earlier on .NET Framework could carry such a type. The supported way to get ahead-of-time regex code is the `[GeneratedRegex]` source generator, whose generated runner supports the span-based APIs such as `IsMatch(ReadOnlySpan<char>)` and `EnumerateMatches`.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.RegularExpressions.RegexRunner`.
+**Real-world example** — replacing a precompiled .NET Framework regex assembly during a migration.
 
-```text
-Operation   RegexRunner.Scan(text)
-Arrange     ReadOnlySpan-based Regex methods are not supported from Regex-derived types generated by CompileToAssembly.
-Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+partial class Validators
+{
+    [GeneratedRegex(@"^[A-Z]{3}-\d{4}$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    public static partial Regex OrderCode();
+}
+
+Assert.True(Validators.OrderCode().IsMatch("ABC-1234".AsSpan()));
+Assert.Throws<PlatformNotSupportedException>(() =>
+    Regex.CompileToAssembly([], new AssemblyName("Legacy")));
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Control: run the same pattern through `new Regex(pattern)` and confirm identical matches before deleting the legacy assembly.
 
 **Official documentation**
 
-- [RegexRunner.Scan overloads](https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regexrunner.scan)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [RegexRunner.Scan](https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regexrunner.scan)
+- [.NET regular expression source generators](https://learn.microsoft.com/en-us/dotnet/standard/base-types/regular-expression-source-generators)
 
-**Keywords:** `RegexRunner, Scan, NotSupportedException, .NET`
+**Keywords:** `RegexRunner, CompileToAssembly, GeneratedRegex, PlatformNotSupportedException, source generator`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in RegexRunner.Scan?
-- Where would you handle NotSupportedException if this happened inside a worker?
+- What are the trade-offs between `RegexOptions.Compiled` and `[GeneratedRegex]`?
+- How would you detect at build time that a project still references a precompiled .NET Framework regex assembly?
 
 ## case-fault-dn-text-010 --- HebrewCalendar.IsLeapMonth
 
@@ -13231,36 +13263,36 @@ Observe the operation through completion, including any await or deferred enumer
 
 **Question**
 
-A .NET 10 regression test exercises `XmlWriter.WriteNode(reader, defattr)` (parameter names shown). Predict the documented exception for this case and describe a control test. Assume other preconditions hold.
+A .NET 10 regression test exercises `XmlWriter.WriteNode(reader, defattr)` (parameter names shown). Predict the exception for the condition below and describe a control test. Pay attention to which component sees the bad character first.
 
 > reader contains invalid characters.
 
 **Answer**
 
-Expect `ArgumentException` from `XmlWriter.WriteNode`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+It depends on the reader. With default `XmlReaderSettings` (`CheckCharacters = true`) the reader rejects `&#1;` while it is being read, so the test observes `XmlException` from the reader, not an exception from the writer. The documented `ArgumentException` from `WriteNode` appears only when the reader passes the character through, for example with `CheckCharacters = false`; the writer, which checks characters by default, then throws `ArgumentException` ("hexadecimal value 0x01, is an invalid character"). Both outcomes were observed on .NET 10.
 
-**Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlWriter`.
+**Real-world example** — copying an untrusted XML fragment into an outgoing document.
 
-```text
-Operation   XmlWriter.WriteNode(reader, defattr)
-Arrange     reader contains invalid characters.
-Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
+```csharp
+var settings = new XmlReaderSettings { CheckCharacters = false };
+using var reader = XmlReader.Create(new StringReader("<a>&#1;</a>"), settings);
+using var writer = XmlWriter.Create(new StringWriter());
+Assert.Throws<ArgumentException>(() => writer.WriteNode(reader, true));
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+Control: run the same copy with default reader settings and assert `XmlException`, then with a clean fragment and assert success. Decide in one place whether invalid characters are rejected at input or stripped, so the error does not depend on which side happens to check.
 
 **Official documentation**
 
-- [XmlWriter.WriteNode overloads](https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlwriter.writenode)
-- [Handling exceptions in .NET](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [XmlWriter.WriteNode](https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlwriter.writenode)
+- [XmlReaderSettings.CheckCharacters](https://learn.microsoft.com/en-us/dotnet/api/system.xml.xmlreadersettings.checkcharacters)
 
-**Keywords:** `XmlWriter, WriteNode, ArgumentException, .NET`
+**Keywords:** `XmlWriter.WriteNode, XmlException, ArgumentException, CheckCharacters, XML`
 
 **Follow-ups:**
 
-- How would you isolate this failure from other checks in XmlWriter.WriteNode?
-- Where would you handle ArgumentException if this happened inside a worker?
+- When would you deliberately set `CheckCharacters = false`, and what must you do instead?
+- How would you log the offending position without echoing untrusted content?
 
 ## case-fault-dn-text-032 --- HebrewCalendar.IsLeapDay
 

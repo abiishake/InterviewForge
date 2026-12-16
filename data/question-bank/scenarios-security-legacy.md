@@ -424,7 +424,7 @@ app.Run();
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `strangler fig, YARP, migration, System.Web, incremental modernisation`
 
@@ -489,7 +489,7 @@ public class PriceCalculatorCharacterization
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `characterization test, refactoring, seam, snapshot test, legacy code`
 
@@ -552,7 +552,7 @@ Option 2. Orders and Customers stay as they are.
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `rewrite, refactoring, technical debt, decision record, risk`
 
@@ -620,7 +620,7 @@ foreach ($repo in Get-Content ./repos.txt) {
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `.NET upgrade, LTS, STS, end of support, global.json, automation`
 
@@ -683,7 +683,7 @@ union withsource = TableName *
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
 
 **Keywords:** `FinOps, cloud cost, right-sizing, autoscaling, log volume, tagging`
 

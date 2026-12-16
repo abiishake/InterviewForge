@@ -561,7 +561,7 @@ Console.WriteLine($"RU charge: {response.RequestCharge}");
 
 **Official documentation**
 
-- [Cosmos DB partitioning](https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview)
+- [Cosmos DB partitioning](https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning)
 
 **Keywords:** `Cosmos DB, partition key, RU, consistency levels, session, hot partition, cross-partition query`
 
@@ -607,7 +607,7 @@ public async Task<Product?> GetAsync(int id)
 
 **Official documentation**
 
-- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models)
 
 **Keywords:** `Redis, eviction, TTL, ConnectionMultiplexer, failover, cache-aside, persistence`
 
@@ -644,7 +644,7 @@ az sql failover-group create -g rg-data -s sql-prod-weu --name fog-shop \
 
 **Official documentation**
 
-- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models)
 
 **Keywords:** `Azure SQL, PITR, backup, restore, geo-replication, failover group, RPO, RTO`
 
