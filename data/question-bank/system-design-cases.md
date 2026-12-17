@@ -256,6 +256,45 @@ the cats | the cats | same: True
 -   How would you check permissions when access is removed during a session?
 -   How would you test that all clients end up with the same document?
 
+
+## sdc-social-incident-01 --- A blocked author remains visible in cached feeds
+
+**question_id:** `sdc-social-incident-01`\
+**topic_id:** `sdc-social`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A blocked author remains visible in cached feeds. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```csharp
+return cache[user]
+```
+
+**Answer**
+
+Cached ranked IDs outlive relationship changes. Recheck visibility at serving time and invalidate affected pages.
+
+**Real-world example**
+
+```csharp
+return [p for p in cache[user] if visible(user,p)]
+```
+
+**Regression check** — Block after cache fill and request the same page. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
+**Keywords:** `Messaging, Feeds and Collaboration, scenario, cached, feeds`
+
+**Follow-ups:**
+
+- What changes if the author is unblocked minutes later?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Payments, Webhooks and Scheduling
 **topic_id:** `sdc-money`
 **priority:** `Core`
@@ -499,6 +538,45 @@ CREATE PROCEDURE CompleteJob @Id INT, @Token BIGINT, @Next DATETIME2 AS
 -   How do you stop one customer's jobs from starving everyone else's?
 -   What happens if a worker's clock is five minutes wrong?
 
+
+## sdc-money-incident-01 --- A refund race exceeds the captured amount
+
+**question_id:** `sdc-money-incident-01`\
+**topic_id:** `sdc-money`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A refund race exceeds the captured amount. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+if amount<=remaining: refund(amount)
+```
+
+**Answer**
+
+Concurrent checks observe the same remaining funds. Reserve refundable capacity atomically before provider dispatch and reconcile uncertain outcomes.
+
+**Real-world example**
+
+```text
+reserve_refund_once(payment,idempotency_key,amount)
+```
+
+**Regression check** — Race two refunds of 70 against a capture of 100. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
+**Keywords:** `Payments, Webhooks and Scheduling, scenario, captured, amount`
+
+**Follow-ups:**
+
+- What changes if a provider times out after accepting the refund?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Storage, Media and Search
 **topic_id:** `sdc-storage`
 **priority:** `Core`
@@ -733,6 +811,45 @@ dotnet | dotnet aspire
 -   How would you handle spelling mistakes?
 -   How would you personalise suggestions without storing a list per user?
 -   How do you measure whether the suggestions are good?
+
+
+## sdc-storage-incident-01 --- Two uploads with the same filename collide
+
+**question_id:** `sdc-storage-incident-01`\
+**topic_id:** `sdc-storage`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two uploads with the same filename collide. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+key = filename
+```
+
+**Answer**
+
+A display name lacks tenant scope and uniqueness. Generate opaque object IDs and authorize access through stored ownership metadata.
+
+**Real-world example**
+
+```text
+key = (tenant_id,new_id())
+```
+
+**Regression check** — Upload two reports named May and verify separate retrieval. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
+**Keywords:** `Storage, Media and Search, scenario, filename, collide`
+
+**Follow-ups:**
+
+- What changes if two uploads contain identical bytes?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Traffic, Location and Telemetry
 **topic_id:** `sdc-infra`
@@ -991,3 +1108,41 @@ average of p99s=525  real p99=100
 -   How would you find which team caused a cardinality explosion?
 -   How do you move 2 years of data to a new storage engine?
 -   How would you add logs and traces so people can move between all three?
+
+## sdc-infra-incident-01 --- A regional failover leaves two active writers
+
+**question_id:** `sdc-infra-incident-01`\
+**topic_id:** `sdc-infra`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A regional failover leaves two active writers. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+if peer_timeout: promote()
+```
+
+**Answer**
+
+A partition can isolate two healthy writers. Require quorum ownership and fence previous epochs at storage.
+
+**Real-world example**
+
+```text
+storage.write_if_current(epoch,change)
+```
+
+**Regression check** — Partition the old primary and reject its stale writes. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
+**Keywords:** `Traffic, Location and Telemetry, scenario, active, writers`
+
+**Follow-ups:**
+
+- What changes if a quorum cannot be reached?
+- What would the caller observe during partial failure?

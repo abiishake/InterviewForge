@@ -120,6 +120,45 @@ public sealed class OrderStatusConsumer(IHubContext<NotificationsHub> hub) : ICo
 -   How do you load-test connections?
 -   How would you ensure ordering of updates?
 
+
+## realtime-incident-01 --- A reconnecting client misses chat updates
+
+**question_id:** `realtime-incident-01`\
+**topic_id:** `realtime`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A reconnecting client misses chat updates. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+await connection.StartAsync();
+```
+
+**Answer**
+
+Transport reconnection alone does not replay missed application events. Resubscribe and reconcile from an authorized durable cursor while deduplicating live events.
+
+**Real-world example**
+
+```csharp
+await connection.InvokeAsync("Resume",roomId,lastSequence);
+```
+
+**Regression check** — Disconnect after event 10 and recover 11 and 12 once. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
+
+**Keywords:** `Real-Time Communication: SignalR, WebSockets and Server-Sent Events, scenario, chat, updates`
+
+**Follow-ups:**
+
+- What changes if the cursor is older than retained history?
+- Where would you inject a failure to prove cleanup runs?
+
 # TOPIC --- Modern Frontend Architecture: Code Splitting, SSR, Microfrontends and PWA
 **topic_id:** `frontend-modern`
 **priority:** `Strong`
@@ -292,3 +331,41 @@ registerRoute(({ url }) => url.pathname.startsWith('/api/catalog'),
 -   How do you ship an update to a service worker?
 -   What should never be cached?
 -   How does background sync work?
+
+## frontend-modern-incident-01 --- A failed lazy import stays broken on retry
+
+**question_id:** `frontend-modern-incident-01`\
+**topic_id:** `frontend-modern`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A failed lazy import stays broken on retry. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```csharp
+return pending ??= import("./chart.js");
+```
+
+**Answer**
+
+The cache retains a rejected promise. Clear the application cache on rejection for transient load errors.
+
+**Real-world example**
+
+```csharp
+return pending ??= import("./chart.js").catch(e=>{pending=undefined; throw e;});
+```
+
+**Regression check** — Fail one mocked import and resolve the next. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
+**Keywords:** `Modern Frontend Architecture: Code Splitting, SSR, Microfrontends and PWA, scenario, broken, retry`
+
+**Follow-ups:**
+
+- What changes if the browser caches a module evaluation error?
+- How would you isolate this behavior from unrelated browser or network timing?

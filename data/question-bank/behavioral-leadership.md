@@ -308,6 +308,45 @@ Handover: The pipeline is documented, and a weekly check warns if it goes over 1
 -   What do you do if your manager says no?
 -   How do you keep side improvements from delaying your main work?
 
+
+## bhv-ownership-incident-01 --- A customer incident has no handoff owner
+
+**question_id:** `bhv-ownership-incident-01`\
+**topic_id:** `bhv-ownership`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A customer incident has no handoff owner. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+ticket.close("sent to vendor")
+```
+
+**Answer**
+
+A vendor escalation leaves customer impact unresolved. Keep an internal incident owner, publish update times and verify recovery before closure.
+
+**Real-world example**
+
+```text
+if customer_verified and healthy: ticket.close()
+```
+
+**Regression check** — Simulate an unavailable vendor and identify the next escalation. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
+**Keywords:** `Ownership, Failure and Judgement, scenario, handoff, owner`
+
+**Follow-ups:**
+
+- What changes if the vendor misses the response deadline?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Conflict, Influence and Stakeholders
 **topic_id:** `bhv-conflict`
 **priority:** `Core`
@@ -617,6 +656,45 @@ Result: Review time fell to under a day. "Default if I hear nothing" unblocked m
 -   What belongs in a meeting, and what belongs in a document?
 -   How do you build trust with people you have never met?
 -   How do you run an incident that crosses a shift change?
+
+
+## bhv-conflict-incident-01 --- Two engineers disagree on a caching rewrite
+
+**question_id:** `bhv-conflict-incident-01`\
+**topic_id:** `bhv-conflict`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two engineers disagree on a caching rewrite. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+choose(fastest_demo)
+```
+
+**Answer**
+
+A single demo hides invalidation cost and stale responses. Agree on correctness and latency thresholds together and run comparable traces.
+
+**Real-world example**
+
+```text
+eligible = p95_ms < 200 and stale_reads == 0
+```
+
+**Regression check** — Replay updates during reads and discuss the trade-off if neither option qualifies. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Working agreements](https://www.atlassian.com/team-playbook/plays/working-agreements)
+
+**Keywords:** `Conflict, Influence and Stakeholders, scenario, caching, rewrite`
+
+**Follow-ups:**
+
+- What changes if one design wins on latency but doubles cloud costs?
+- Which outcome would you revisit with the team a week later?
 
 # TOPIC --- Leading People, Hiring and Delegation
 **topic_id:** `bhv-leading`
@@ -941,6 +1019,45 @@ Message to B: "We are doing the tax change first because of a legal date on the 
 -   What if two requests have equal value?
 -   How do you handle a team that goes around you to your manager?
 -   How do you stop this from happening every sprint?
+
+
+## bhv-leading-incident-01 --- A junior developer waits days for review
+
+**question_id:** `bhv-leading-incident-01`\
+**topic_id:** `bhv-leading`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A junior developer waits days for review. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+assign(all_changes,lead)
+```
+
+**Answer**
+
+One reviewer creates a bottleneck and limits learning. Pair on high-risk changes, rotate routine reviews and review outcomes together.
+
+**Real-world example**
+
+```text
+reviewer = rotation.next_available()
+```
+
+**Regression check** — Compare review wait and escaped defects over two iterations. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
+**Keywords:** `Leading People, Hiring and Delegation, scenario, days, review`
+
+**Follow-ups:**
+
+- What changes if the only specialist is on leave?
+- Which outcome would you revisit with the team a week later?
 
 # TOPIC --- Career Story, Salary and Closing Questions
 **topic_id:** `bhv-career`
@@ -1288,3 +1405,41 @@ Undecided: "I'm choosing between staff engineer and management. This year I'm te
 -   What have you done this year to move towards that?
 -   What part of management would you dislike?
 -   How do you keep your technical skills current?
+
+## bhv-career-incident-01 --- A promotion story claims a speedup without evidence
+
+**question_id:** `bhv-career-incident-01`\
+**topic_id:** `bhv-career`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A promotion story claims a speedup without evidence. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+gain = old_max - new_avg
+```
+
+**Answer**
+
+Different statistics make the claimed improvement unreliable. Describe your own intervention, credit collaborators and compare matched percentiles under equivalent load.
+
+**Real-world example**
+
+```text
+gain_pct = 100*(old_p95-new_p95)/old_p95
+```
+
+**Regression check** — Compare 800 ms with 500 ms and explain the 37.5 percent reduction. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
+**Keywords:** `Career Story, Salary and Closing Questions, scenario, without, evidence`
+
+**Follow-ups:**
+
+- What changes if traffic tripled between measurements?
+- Which outcome would you revisit with the team a week later?

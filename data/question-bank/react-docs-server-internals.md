@@ -243,3 +243,41 @@ function Page() { return (<><title>Claims | Portal</title><ClaimsList /></>); } 
 
 -   What replaces `defaultProps` and `propTypes` on function components?
 -   How do you migrate safely when some libraries still use `forwardRef` or `ReactDOM.render`?
+
+## react-server-apis-incident-01 --- A static export never becomes interactive
+
+**question_id:** `react-server-apis-incident-01`\
+**topic_id:** `react-server-apis`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A static export never becomes interactive. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+renderToStaticMarkup(<App/>)
+```
+
+**Answer**
+
+Static markup lacks the React hydration contract. Render hydratable HTML and use matching client props.
+
+**Real-world example**
+
+```tsx
+const html=renderToString(<App/>);
+```
+
+**Regression check** — Hydrate with hydrateRoot and click a counter. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [React server APIs](https://react.dev/reference/react-dom/server)
+
+**Keywords:** `React 19, Server Components APIs and Debugging, scenario, becomes, interactive`
+
+**Follow-ups:**
+
+- What changes if the client renders a different timestamp?
+- How would you isolate this behavior from unrelated browser or network timing?

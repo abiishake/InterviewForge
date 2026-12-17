@@ -587,3 +587,41 @@ var audited = typeof(Order).GetProperties()
 
 -   How do you cache reflection results to avoid repeated cost?
 -   Why do trimmers struggle with reflection-based code?
+
+## dn-memory-incident-01 --- A small retained slice holds an entire download
+
+**question_id:** `dn-memory-incident-01`\
+**topic_id:** `dn-memory`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A small retained slice holds an entire download. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+return packet.AsMemory(0,16);
+```
+
+**Answer**
+
+The view keeps the large backing array reachable. Copy a small header when its lifetime exceeds the packet.
+
+**Real-world example**
+
+```csharp
+return packet.AsSpan(0,16).ToArray();
+```
+
+**Regression check** — Mutate the source and measure retained heap after many packets. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Span of T](https://learn.microsoft.com/en-us/dotnet/api/system.span-1)
+
+**Keywords:** `Types, Collections and Memory, scenario, entire, download`
+
+**Follow-ups:**
+
+- What changes if the slice is consumed immediately?
+- What would a caller relying on the previous behavior need to change?

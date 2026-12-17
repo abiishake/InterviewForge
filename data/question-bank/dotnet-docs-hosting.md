@@ -964,3 +964,41 @@ fake.Advance(TimeSpan.FromHours(2));   // no Thread.Sleep
 
 -   How does `TimeProvider.CreateTimer` help test periodic work?
 -   What breaks if some code still uses `DateTime.UtcNow`?
+
+## dn-hosting-incident-01 --- A worker delays host startup
+
+**question_id:** `dn-hosting-incident-01`\
+**topic_id:** `dn-hosting`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A worker delays host startup. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+public async Task StartAsync(CancellationToken ct)=>await Loop(ct);
+```
+
+**Answer**
+
+StartAsync never returns while the loop is active. Move the lifetime loop into BackgroundService and honor shutdown.
+
+**Real-world example**
+
+```text
+protected override Task ExecuteAsync(CancellationToken ct)=>Loop(ct);
+```
+
+**Regression check** — Start the host with a pending asynchronous loop and stop it. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET Generic Host](https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host)
+
+**Keywords:** `Hosting, Configuration, Logging and Caching, scenario, host, startup`
+
+**Follow-ups:**
+
+- What changes if initialization must finish before readiness?
+- What would a caller relying on the previous behavior need to change?

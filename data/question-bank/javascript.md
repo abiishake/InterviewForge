@@ -193,6 +193,45 @@ cache.token ??= await fetchToken(); // assign only when missing
 -   What does `a?.b.c` do if `a` exists but `b` is undefined?
 -   Why can you not mix `??` with `||` without parentheses?
 
+
+## js-fundamentals-incident-01 --- A zero discount becomes ten percent
+
+**question_id:** `js-fundamentals-incident-01`\
+**topic_id:** `js-fundamentals`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A zero discount becomes ten percent. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+const discount = input || 10;
+```
+
+**Answer**
+
+Zero is falsy. Default only nullish values. Null and undefined select the fallback. An explicit zero passes through unchanged, so a customer with no discount pays full price.
+
+**Real-world example**
+
+```javascript
+const discount = input ?? 10;
+```
+
+**Regression check** — Compare zero with undefined. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
+**Keywords:** `JavaScript Language Fundamentals, scenario, becomes, percent`
+
+**Follow-ups:**
+
+- What changes if an empty string is also valid?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Functions, Closures and this
 **topic_id:** `js-functions`
 **priority:** `Core`
@@ -401,6 +440,45 @@ window.addEventListener("scroll", throttle(updateStickyHeader, 100), { passive: 
 -   What is the difference between leading and trailing edge execution?
 -   Why add `{ passive: true }` to scroll listeners?
 
+
+## js-functions-incident-01 --- Every handler opens the last row
+
+**question_id:** `js-functions-incident-01`\
+**topic_id:** `js-functions`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Every handler opens the last row. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+for(var i=0;i<3;i++) buttons[i].onclick=()=>openRow(i);
+```
+
+**Answer**
+
+Closures share one function-scoped binding. Create a per-iteration binding.
+
+**Real-world example**
+
+```javascript
+for(let i=0;i<3;i++) buttons[i].onclick=()=>openRow(i);
+```
+
+**Regression check** — Click the first and third buttons. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
+**Keywords:** `Functions, Closures and this, scenario, opens, last`
+
+**Follow-ups:**
+
+- What changes if the buttons are dynamically reordered?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Objects, Prototypes and Classes
 **topic_id:** `js-objects`
 **priority:** `Strong`
@@ -590,6 +668,45 @@ Object.defineProperty(config, "internalId", { value: 1, enumerable: false });
 
 -   Does `const` plus `Object.freeze` give deep immutability?
 -   How does `Object.defineProperty` help build observable models?
+
+
+## js-objects-incident-01 --- Editing a draft changes the saved address
+
+**question_id:** `js-objects-incident-01`\
+**topic_id:** `js-objects`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Editing a draft changes the saved address. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+const draft = {...person};
+```
+
+**Answer**
+
+Shallow copies share nested objects. Copy the changed branch too.
+
+**Real-world example**
+
+```javascript
+const draft = {...person,address:{...person.address}};
+```
+
+**Regression check** — Edit draft city and inspect the saved city. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
+**Keywords:** `Objects, Prototypes and Classes, scenario, saved, address`
+
+**Follow-ups:**
+
+- What changes if the nested address contains an array?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Asynchronous JavaScript
 **topic_id:** `js-async`
@@ -798,6 +915,45 @@ await mapLimit(files, 4, (file) => uploadFile(file));
 -   Why is jitter important when thousands of clients retry?
 -   How would you stop all workers on the first fatal error?
 
+
+## js-async-incident-01 --- A receipt appears before saves finish
+
+**question_id:** `js-async-incident-01`\
+**topic_id:** `js-async`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A receipt appears before saves finish. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+await rows.forEach(async r => save(r));
+```
+
+**Answer**
+
+forEach discards returned promises. Await the independent saves together.
+
+**Real-world example**
+
+```javascript
+await Promise.all(rows.map(r => save(r)));
+```
+
+**Regression check** — Reject the last pending save. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Using promises](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises)
+
+**Keywords:** `Asynchronous JavaScript, scenario, saves, finish`
+
+**Follow-ups:**
+
+- What changes if one save fails while others are pending?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Modern JavaScript Features
 **topic_id:** `js-modern`
 **priority:** `Strong`
@@ -985,6 +1141,45 @@ const lookup = new Map(claims.map(c => [c.id, c]));        // O(1) join instead 
 
 -   Why can't you iterate a WeakMap?
 -   When is a plain object still the better choice?
+
+
+## js-modern-incident-01 --- An optional property read still throws
+
+**question_id:** `js-modern-incident-01`\
+**topic_id:** `js-modern`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An optional property read still throws. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+(user?.address).city
+```
+
+**Answer**
+
+Parentheses end the guarded chain. Guard both nullable links.
+
+**Real-world example**
+
+```javascript
+user?.address?.city
+```
+
+**Regression check** — Omit the user and then just the address. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
+
+**Keywords:** `Modern JavaScript Features, scenario, still, throws`
+
+**Follow-ups:**
+
+- What changes if address exists but city is empty?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Browser, DOM and Web APIs
 **topic_id:** `js-browser`
@@ -1182,6 +1377,45 @@ self.addEventListener("fetch", (e) => {
 
 -   What can and cannot be transferred to a worker?
 -   How do you version and update a service worker safely?
+
+
+## js-browser-incident-01 --- A submit reloads the page despite validation
+
+**question_id:** `js-browser-incident-01`\
+**topic_id:** `js-browser`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A submit reloads the page despite validation. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+await validate(); event.preventDefault();
+```
+
+**Answer**
+
+The dispatch finishes before asynchronous validation resumes. Cancel synchronously and submit deliberately on success.
+
+**Real-world example**
+
+```javascript
+event.preventDefault(); if(await validate()) send();
+```
+
+**Regression check** — Hold validation pending and inspect navigation. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
+**Keywords:** `Browser, DOM and Web APIs, scenario, despite, validation`
+
+**Follow-ups:**
+
+- What changes if the user submits again during validation?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- JavaScript Performance, Memory and Security
 **topic_id:** `js-performance`
@@ -1382,3 +1616,41 @@ export const routes = [
 
 -   What is the difference between `async` and `defer` scripts?
 -   How would you stop a performance regression from reaching production?
+
+## js-performance-incident-01 --- A large table forces layout on every row
+
+**question_id:** `js-performance-incident-01`\
+**topic_id:** `js-performance`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A large table forces layout on every row. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+for(const r of rows) r.style.width=box.offsetWidth+'px';
+```
+
+**Answer**
+
+Each style write can invalidate the next layout read. Read the stable width once before mutating rows.
+
+**Real-world example**
+
+```javascript
+const w=box.offsetWidth; for(const r of rows) r.style.width=w+'px';
+```
+
+**Regression check** — Profile layout events for 500 rows. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+
+**Keywords:** `JavaScript Performance, Memory and Security, scenario, layout, every`
+
+**Follow-ups:**
+
+- What changes if the container resizes during the update?
+- How would you isolate this behavior from unrelated browser or network timing?

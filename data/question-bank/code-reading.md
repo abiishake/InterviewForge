@@ -582,6 +582,45 @@ Real-world example: an invoice that differs by one cent between two systems, bec
 -   Why does `int x = int.MaxValue + 1;` not compile?
 -   How would you store money in a database?
 
+
+## read-output-incident-01 --- A deferred query prints a later threshold
+
+**question_id:** `read-output-incident-01`\
+**topic_id:** `read-output`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A deferred query prints a later threshold. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var q=xs.Where(x=>x>limit); limit=10;
+```
+
+**Answer**
+
+The predicate reads the captured variable during enumeration. Capture the original value in a separate unchanged local.
+
+**Real-world example**
+
+```csharp
+var initial=limit; var q=xs.Where(x=>x>initial);
+```
+
+**Regression check** — Start at 5 with [6,11] then raise the threshold to 10. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
+**Keywords:** `What Does It Print?, scenario, later, threshold`
+
+**Follow-ups:**
+
+- What changes if the collection changes after query construction?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Find the Bug: Async and Concurrency
 **topic_id:** `read-async`
 **priority:** `Core`
@@ -915,6 +954,45 @@ Real-world example: a nightly export that contained 9,998 of 10,000 invoices on 
 -   Can several parallel tasks share one `DbContext`?
 -   How do you collect errors without stopping the whole loop?
 -   How do you choose the degree of parallelism?
+
+
+## read-async-incident-01 --- A nested task completes before the file arrives
+
+**question_id:** `read-async-incident-01`\
+**topic_id:** `read-async`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A nested task completes before the file arrives. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+await Task.Factory.StartNew(async ()=>await Download());
+```
+
+**Answer**
+
+Awaiting the outer task yields an inner task that the statement ignores. Await asynchronous I/O directly.
+
+**Real-world example**
+
+```csharp
+await Download();
+```
+
+**Regression check** — Gate the download and assert the caller remains incomplete. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
+
+**Keywords:** `Find the Bug: Async and Concurrency, scenario, file, arrives`
+
+**Follow-ups:**
+
+- What changes if the inner task faults after the outer completes?
+- Where would you inject a failure to prove cleanup runs?
 
 # TOPIC --- Find the Bug: Data Access, DI and APIs
 **topic_id:** `read-data`
@@ -1270,6 +1348,45 @@ Real-world example: a generic repository with `IEnumerable<T> Find(Func<T, bool>
 -   How would you find this problem in a large code base?
 -   When is it right to continue in memory with `AsEnumerable()`?
 
+
+## read-data-incident-01 --- A missing optional price throws during mapping
+
+**question_id:** `read-data-incident-01`\
+**topic_id:** `read-data`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A missing optional price throws during mapping. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+var amount=row.Price.Value;
+```
+
+**Answer**
+
+A nullable value can be absent. Preserve null when an unknown price differs from free.
+
+**Real-world example**
+
+```text
+decimal? amount=row.Price;
+```
+
+**Regression check** — Distinguish a missing price from zero. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+
+**Keywords:** `Find the Bug: Data Access, DI and APIs, scenario, during, mapping`
+
+**Follow-ups:**
+
+- What changes if a missing price should block checkout?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Review This Pull Request
 **topic_id:** `read-review`
 **priority:** `Strong`
@@ -1535,3 +1652,41 @@ Real-world example: a worker that stopped after one corrupt PDF on a Friday even
 -   How long may the host take to shut down, and how do you change it?
 -   The OCR call takes longer than the queue's visibility timeout. What happens?
 -   How would you process ten documents at once?
+
+## read-review-incident-01 --- A broad catch hides invalid configuration
+
+**question_id:** `read-review-incident-01`\
+**topic_id:** `read-review`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A broad catch hides invalid configuration. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+catch(Exception){return Defaults; }
+```
+
+**Answer**
+
+Malformed input and permission errors take the optional-file path. Catch only the documented missing-file condition.
+
+**Real-world example**
+
+```text
+catch(FileNotFoundException){return Defaults;}
+```
+
+**Regression check** — Supply invalid JSON and require a visible parse failure. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+
+**Keywords:** `Review This Pull Request, scenario, invalid, configuration`
+
+**Follow-ups:**
+
+- What changes if the default file itself is missing?
+- What would a caller relying on the previous behavior need to change?

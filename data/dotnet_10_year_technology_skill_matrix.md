@@ -3029,3 +3029,13 @@ Each major skill area is covered by one or more interview topics
 -   Support work takes up half of every sprint, and planned features are always late. What do you change?
 -   A developer submits AI-generated code that works but that they cannot explain. How do you handle it?
 -   The finished feature does exactly what the ticket says, but the customer says it is not what they wanted. What went wrong?
+
+# 47. Interview Scenarios
+
+## 10-year target
+
+### Backend Interview Cases --- Core
+
+-   Diagnose early completion, duplicated async work and lost cancellation in C# services.
+-   Trace slow APIs and verify tenant isolation and EF Core context lifetimes.
+-   Design covering indexes, stable pagination and deterministic regression tests.

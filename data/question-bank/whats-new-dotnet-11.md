@@ -652,3 +652,42 @@ outer: foreach (var a in rows) foreach (var b in a) { if (b < 0) continue outer;
 
 -   How do closed hierarchies help exhaustive `switch` expressions?
 -   What does a labeled `continue` replace?
+
+## dn-whatsnew-11-incident-01 --- A runtime upgrade benchmark compares different builds
+
+**question_id:** `dn-whatsnew-11-incident-01`\
+**topic_id:** `dn-whatsnew-11`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A runtime upgrade benchmark compares different builds. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+dotnet run -f net11.0
+```
+
+**Answer**
+
+A single debug run conflates build configuration, startup and steady-state costs. Compare identical multi-targeted workloads in Release on the same host and separate warmup from measurement.
+
+**Real-world example**
+
+```text
+dotnet run -c Release -f net10.0
+dotnet run -c Release -f net11.0
+```
+
+**Regression check** — Alternate runtimes and compare allocation counts and latency distributions. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
+
+**Keywords:** `What's New in .NET 11, scenario, different, builds`
+
+**Follow-ups:**
+
+- What changes if only cold-start time regresses?
+- How would you detect configuration drift between two environments?

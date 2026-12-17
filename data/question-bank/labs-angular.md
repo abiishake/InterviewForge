@@ -1172,6 +1172,45 @@ expect(actual).toEqual(null);
 - How would you verify the parent form state after this operation?
 - Which public Validators behavior does this assertion depend on?
 
+
+## lab-angular-forms-incident-01 --- A reset turns a string control into null
+
+**question_id:** `lab-angular-forms-incident-01`\
+**topic_id:** `lab-angular-forms`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A reset turns a string control into null. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+new FormControl('guest')
+```
+
+**Answer**
+
+Nullable controls reset to null by default. Choose a non-nullable control with an initial default.
+
+**Real-world example**
+
+```typescript
+new FormControl('guest',{nonNullable:true})
+```
+
+**Regression check** — Edit then reset to guest. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular — FormControl](https://angular.dev/api/forms/FormControl)
+
+**Keywords:** `Angular forms diagnostics, scenario, into, null`
+
+**Follow-ups:**
+
+- What changes if reset receives an explicit value?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular http diagnostics
 **topic_id:** `lab-angular-http`
 **priority:** `Strong`
@@ -1708,6 +1747,45 @@ expect(actual).toEqual([false,1,1,1]);
 - How would you assert this behavior at the interceptor boundary?
 - Which public HttpContext behavior does this assertion depend on?
 
+
+## lab-angular-http-incident-01 --- A save button issues no network call
+
+**question_id:** `lab-angular-http-incident-01`\
+**topic_id:** `lab-angular-http`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A save button issues no network call. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+this.http.post('/save',dto);
+```
+
+**Answer**
+
+Creating a cold Observable performs no work. Subscribe once and surface errors.
+
+**Real-world example**
+
+```typescript
+this.http.post('/save',dto).subscribe({next:done,error:showError});
+```
+
+**Regression check** — Expect one POST and flush an error. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular — HttpParams](https://angular.dev/api/common/http/HttpParams)
+
+**Keywords:** `Angular http diagnostics, scenario, network, call`
+
+**Follow-ups:**
+
+- What changes if two components subscribe to the same save?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular signals diagnostics
 **topic_id:** `lab-angular-signals`
 **priority:** `Strong`
@@ -2054,6 +2132,45 @@ This check captures the synchronous result directly. An assertion on rendered HT
 - Which source update would cause the next read to behave differently?
 - Which public computed behavior does this assertion depend on?
 
+
+## lab-angular-signals-incident-01 --- A computed total ignores a changed multiplier
+
+**question_id:** `lab-angular-signals-incident-01`\
+**topic_id:** `lab-angular-signals`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A computed total ignores a changed multiplier. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+total=computed(()=>this.count()*this.factor);
+```
+
+**Answer**
+
+Reading an ordinary mutable property adds no reactive dependency. Store the multiplier in a signal too.
+
+**Real-world example**
+
+```typescript
+factor=signal(2); total=computed(()=>this.count()*this.factor());
+```
+
+**Regression check** — Change only factor and reread total. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular — WritableSignal](https://angular.dev/api/core/signal)
+
+**Keywords:** `Angular signals diagnostics, scenario, changed, multiplier`
+
+**Follow-ups:**
+
+- What changes if the multiplier is read only on one branch?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular routing diagnostics
 **topic_id:** `lab-angular-routing`
 **priority:** `Strong`
@@ -2217,6 +2334,45 @@ expect(actual).toEqual(["docs","a/b"]);
 
 - What changes with an empty path or a repeated parameter?
 - Which public DefaultUrlSerializer behavior does this assertion depend on?
+
+
+## lab-angular-routing-incident-01 --- A redirect loops on nested paths
+
+**question_id:** `lab-angular-routing-incident-01`\
+**topic_id:** `lab-angular-routing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A redirect loops on nested paths. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+{path:'',redirectTo:'home'}
+```
+
+**Answer**
+
+Empty prefix matches even nonempty paths. Limit the redirect to a full empty match.
+
+**Real-world example**
+
+```typescript
+{path:'',pathMatch:'full',redirectTo:'home'}
+```
+
+**Regression check** — Navigate directly to a deep link. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular — DefaultUrlSerializer](https://angular.dev/api/router/DefaultUrlSerializer)
+
+**Keywords:** `Angular routing diagnostics, scenario, nested, paths`
+
+**Follow-ups:**
+
+- What changes if the app lives under a parent route?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Angular templates diagnostics
 **topic_id:** `lab-angular-templates`
@@ -2501,3 +2657,41 @@ expect(actual).toEqual("2024-12-31 20:00");
 
 - Which boundary input would you add to the pipe test?
 - Which public DatePipe behavior does this assertion depend on?
+
+## lab-angular-templates-incident-01 --- A child receives the literal word selectedId
+
+**question_id:** `lab-angular-templates-incident-01`\
+**topic_id:** `lab-angular-templates`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A child receives the literal word selectedId. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```html
+<app-card id="selectedId" />
+```
+
+**Answer**
+
+Static attributes supply text. Bind the component expression.
+
+**Real-world example**
+
+```html
+<app-card [id]="selectedId" />
+```
+
+**Regression check** — Change selectedId and check the child input. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular — DecimalPipe](https://angular.dev/api/common/DecimalPipe)
+
+**Keywords:** `Angular templates diagnostics, scenario, word, selected`
+
+**Follow-ups:**
+
+- What changes if the input expects a number?
+- How would you isolate this behavior from unrelated browser or network timing?

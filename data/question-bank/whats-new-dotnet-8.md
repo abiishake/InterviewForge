@@ -473,3 +473,41 @@ Console.WriteLine("hello");
 
 -   Why would a team adopt the artifacts output layout?
 -   How do you make `dotnet build` use Release by default?
+
+## dn-whatsnew-8-incident-01 --- A time-based retry test sleeps for a minute
+
+**question_id:** `dn-whatsnew-8-incident-01`\
+**topic_id:** `dn-whatsnew-8`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A time-based retry test sleeps for a minute. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await Task.Delay(TimeSpan.FromMinutes(1),ct);
+```
+
+**Answer**
+
+Real timers couple test duration to policy. Use the .NET 8 TimeProvider overload and advance a fake provider.
+
+**Real-world example**
+
+```csharp
+await Task.Delay(TimeSpan.FromMinutes(1),clock,ct);
+```
+
+**Regression check** — Advance 59 seconds then one more. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [TimeProvider](https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview)
+
+**Keywords:** `What's New in .NET 8, scenario, sleeps, minute`
+
+**Follow-ups:**
+
+- What changes if the timer is cancelled at its deadline?
+- What would a caller relying on the previous behavior need to change?

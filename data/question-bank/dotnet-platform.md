@@ -246,6 +246,45 @@ public class PricingTests
 -   What does mutation testing reveal that line coverage does not?
 -   How do you share an expensive fixture between tests?
 
+
+## dn-tooling-incident-01 --- CI selects a different SDK from the workstation
+
+**question_id:** `dn-tooling-incident-01`\
+**topic_id:** `dn-tooling`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+CI selects a different SDK from the workstation. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+dotnet build
+```
+
+**Answer**
+
+SDK resolution varies with installed versions. Pin the approved feature band with global.json and provision it on agents.
+
+**Real-world example**
+
+```text
+{"sdk":{"version":"8.0.400","rollForward":"latestPatch"}}
+```
+
+**Regression check** — Compare dotnet --version in both build directories. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [.NET CLI](https://learn.microsoft.com/en-us/dotnet/core/tools/)
+
+**Keywords:** `SDK, Tooling and Diagnostics, scenario, from, workstation`
+
+**Follow-ups:**
+
+- What changes if the approved SDK patch is absent?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Modern C# 14 and .NET 10 Features
 **topic_id:** `dn-modern`
 **priority:** `Strong`
@@ -442,3 +481,41 @@ List<string> tags = ["new", .. existingTags, "eu"];                     // colle
 -   What does a primary-constructor parameter compile to?
 -   How do record equality and with-expressions work for reference-type members?
 -   How do you migrate a large code base to nullable reference types gradually?
+
+## dn-modern-incident-01 --- A required property still contains whitespace
+
+**question_id:** `dn-modern-incident-01`\
+**topic_id:** `dn-modern`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A required property still contains whitespace. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+public required string Name {get;init;}
+```
+
+**Answer**
+
+Required enforces initialization but has no content validation. Validate the domain invariant at construction.
+
+**Real-world example**
+
+```text
+ArgumentException.ThrowIfNullOrWhiteSpace(name);
+```
+
+**Regression check** — Pass spaces and expect rejection. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [C# 14 features](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14)
+
+**Keywords:** `Modern C# 14 and .NET 10 Features, scenario, contains, whitespace`
+
+**Follow-ups:**
+
+- What changes if the name arrives through JSON deserialization?
+- What would a caller relying on the previous behavior need to change?

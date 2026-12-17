@@ -735,6 +735,48 @@ Compare the build output for a clean build and a second build changing only the 
 - Which build step should be the first observed cache miss?
 - How would you detect a regression involving attestations after deployment?
 
+
+## lab-image-incident-01 --- A one-line source edit triggers package restore
+
+**question_id:** `lab-image-incident-01`\
+**topic_id:** `lab-image`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A one-line source edit triggers package restore. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+COPY . .
+RUN dotnet restore
+```
+
+**Answer**
+
+Source changes invalidate the entire restore layer. Copy dependency descriptors first for this single-project build.
+
+**Real-world example**
+
+```text
+COPY Api.csproj ./
+RUN dotnet restore
+COPY . .
+```
+
+**Regression check** — Edit a controller and check the restore layer is cached. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Docker — Optimize](https://docs.docker.com/build/cache/optimize/)
+
+**Keywords:** `Container builds, scenario, package, restore`
+
+**Follow-ups:**
+
+- What changes if the project uses central package versions?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Compose troubleshooting
 **topic_id:** `lab-compose`
 **priority:** `Strong`
@@ -1229,6 +1271,45 @@ Render the effective Compose model locally with nonsecret test values. Compare i
 - What would you inspect in the merged configuration before restarting anything?
 - How would you detect a regression involving file watch after deployment?
 
+
+## lab-compose-incident-01 --- A container tries to reach its own database port
+
+**question_id:** `lab-compose-incident-01`\
+**topic_id:** `lab-compose`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A container tries to reach its own database port. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+Host=localhost;Port=5432
+```
+
+**Answer**
+
+Loopback refers to the API container. Use Compose service DNS and the container port on the shared network.
+
+**Real-world example**
+
+```text
+Host=db;Port=5432
+```
+
+**Regression check** — Recreate db with a different IP and reconnect by name. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Docker — Startup order](https://docs.docker.com/compose/how-tos/startup-order/)
+
+**Keywords:** `Compose troubleshooting, scenario, database, port`
+
+**Follow-ups:**
+
+- What changes if the database is reachable but initializing?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Container runtime diagnosis
 **topic_id:** `lab-container`
 **priority:** `Strong`
@@ -1639,3 +1720,41 @@ Reproduce with an isolated container and disposable storage. Compare image metad
 
 - What would differ between restarting the existing container and creating a fresh one?
 - How would you detect a regression involving resource_constraints after deployment?
+
+## lab-container-incident-01 --- A mapped port refuses connections
+
+**question_id:** `lab-container-incident-01`\
+**topic_id:** `lab-container`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A mapped port refuses connections. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+ASPNETCORE_URLS=http://localhost:8080
+```
+
+**Answer**
+
+The server listens only on container loopback. Listen on container interfaces and restrict host publication appropriately.
+
+**Real-world example**
+
+```text
+ASPNETCORE_URLS=http://+:8080
+```
+
+**Regression check** — Probe the mapped port from the host. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Docker — Port publishing](https://docs.docker.com/engine/network/port-publishing/)
+
+**Keywords:** `Container runtime diagnosis, scenario, refuses, connections`
+
+**Follow-ups:**
+
+- What changes if the host must accept only local clients?
+- How would you detect configuration drift between two environments?

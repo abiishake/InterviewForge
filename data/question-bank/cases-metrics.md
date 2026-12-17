@@ -462,6 +462,45 @@ FROM d;
 - How would a missing rank affect this calculation?
 - What would you assert for an empty reporting window?
 
+
+## case-metric-retrieval-incident-01 --- A retrieval evaluation rewards incomplete results
+
+**question_id:** `case-metric-retrieval-incident-01`\
+**topic_id:** `case-metric-retrieval`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A retrieval evaluation rewards incomplete results. Five results contain four of ten relevant passages. The team wants recall. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+score = 4 / 5
+```
+
+**Answer**
+
+Four relevant passages among five hits measures precision while ten are relevant overall. Measure recall against all labeled relevant passages.
+
+**Real-world example**
+
+```python
+recall = 4 / 10
+```
+
+**Regression check** — Add an irrelevant hit and confirm recall stays at 40 percent. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+
+**Keywords:** `RAG evaluation in SQLite, scenario, incomplete, results`
+
+**Follow-ups:**
+
+- What changes if some passages are unlabeled?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Inference billing in SQLite
 **topic_id:** `case-metric-inference`
 **priority:** `Strong`
@@ -925,6 +964,45 @@ FROM d;
 
 - How would a missing prompt affect this calculation?
 - What would you assert for an empty reporting window?
+
+
+## case-metric-inference-incident-01 --- A fast first token masks a slow response
+
+**question_id:** `case-metric-inference-incident-01`\
+**topic_id:** `case-metric-inference`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A fast first token masks a slow response. The first token arrives after 300 ms. Another 100 tokens follow at 20 tokens per second. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+latency = .3
+```
+
+**Answer**
+
+The first token takes 300 ms and another 100 tokens stream at 20 per second. Include the remaining generation time.
+
+**Real-world example**
+
+```python
+latency = .3 + 100 / 20
+```
+
+**Regression check** — Confirm 5.3 seconds with a simulated token stream. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+
+**Keywords:** `Inference billing in SQLite, scenario, slow, response`
+
+**Follow-ups:**
+
+- What changes if generation stops after the first token?
+- How would a skewed distribution change the estimate?
 
 # TOPIC --- Agent tool traces in SQLite
 **topic_id:** `case-metric-tools`
@@ -1390,6 +1468,45 @@ FROM d;
 - How would a missing step affect this calculation?
 - What would you assert for an empty reporting window?
 
+
+## case-metric-tools-incident-01 --- Retries inflate tool success rates
+
+**question_id:** `case-metric-tools-incident-01`\
+**topic_id:** `case-metric-tools`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Retries inflate tool success rates. Of 100 tasks, 98 succeed eventually and 18 of those need retries. Estimate first-attempt success. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+success = 98 / 100
+```
+
+**Answer**
+
+98 completed tasks include 18 rescued by retries. Separate first-attempt success from eventual success.
+
+**Real-world example**
+
+```python
+first_pass = (98 - 18) / 100
+```
+
+**Regression check** — Reconcile 80 first successes, 18 recoveries and two failures. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+
+**Keywords:** `Agent tool traces in SQLite, scenario, success, rates`
+
+**Follow-ups:**
+
+- What changes if one task requires three tools?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Message backlog in SQLite
 **topic_id:** `case-metric-queue`
 **priority:** `Strong`
@@ -1853,3 +1970,41 @@ FROM d;
 
 - How would a missing arrived affect this calculation?
 - What would you assert for an empty reporting window?
+
+## case-metric-queue-incident-01 --- A worker dashboard understates user latency
+
+**question_id:** `case-metric-queue-incident-01`\
+**topic_id:** `case-metric-queue`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A worker dashboard understates user latency. A job waits 12 seconds and runs for two seconds. The current timer starts at dequeue. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+elapsed = end - start
+```
+
+**Answer**
+
+The timer starts at dequeue and misses 12 seconds of waiting before 2 seconds of processing. Track from enqueue using comparable clocks.
+
+**Real-world example**
+
+```python
+elapsed = end - enqueued
+```
+
+**Regression check** — Expect 14 seconds end to end and two seconds of service. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+
+**Keywords:** `Message backlog in SQLite, scenario, user, latency`
+
+**Follow-ups:**
+
+- What changes if worker clocks drift?
+- How would a skewed distribution change the estimate?

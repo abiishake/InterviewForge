@@ -543,3 +543,41 @@ app.UseCookiePolicy();   // before UseAuthentication
 
 -   How does SameSite mitigate CSRF?
 -   Why can't ASP.NET Core do the user-agent sniffing for you?
+
+## dn-whatsnew-legacy-incident-01 --- A .NET 6 batch allocates thousands of pending tasks
+
+**question_id:** `dn-whatsnew-legacy-incident-01`\
+**topic_id:** `dn-whatsnew-legacy`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A .NET 6 batch allocates thousands of pending tasks. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await Task.WhenAll(ids.Select(Fetch));
+```
+
+**Answer**
+
+Eager task creation launches unbounded concurrent requests. Bound independent I/O with Parallel.ForEachAsync and propagate its token.
+
+**Real-world example**
+
+```csharp
+await Parallel.ForEachAsync(ids,new ParallelOptions{MaxDegreeOfParallelism=8,CancellationToken=ct},async (id,t)=>{await Fetch(id,t);});
+```
+
+**Regression check** — Block responses and verify at most eight active calls. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET 7](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-7)
+
+**Keywords:** `What's New in .NET 7, 6, 5 and .NET Core 3.x, scenario, pending, tasks`
+
+**Follow-ups:**
+
+- What changes if the vendor caps requests per second?
+- What would a caller relying on the previous behavior need to change?

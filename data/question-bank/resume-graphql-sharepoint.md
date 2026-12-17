@@ -210,6 +210,45 @@ this.apollo.watchQuery<{ orders: { nodes: Order[] } }>({
 -   What are the downsides of a gateway for GraphQL?
 -   How do you evolve a schema without breaking clients?
 
+
+## res-hotchocolate-incident-01 --- A GraphQL schema publishes an internal property
+
+**question_id:** `res-hotchocolate-incident-01`\
+**topic_id:** `res-hotchocolate`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A GraphQL schema publishes an internal property. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+descriptor.BindFieldsImplicitly();
+```
+
+**Answer**
+
+Adding a public CLR property expands the exposed schema. Explicitly allow the fields intended for clients.
+
+**Real-world example**
+
+```text
+descriptor.BindFieldsExplicitly(); descriptor.Field(x=>x.Name);
+```
+
+**Regression check** — Snapshot the schema and assert an internal note field is absent. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+
+**Keywords:** `GraphQL on .NET with Hot Chocolate, scenario, internal, property`
+
+**Follow-ups:**
+
+- What changes if a derived type exposes another field?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- SharePoint Online, SPFx and Microsoft 365 Integration
 **topic_id:** `res-spfx`
 **priority:** `Strong`
@@ -452,3 +491,41 @@ async function withRetry<T>(call: () => Promise<Response>): Promise<Response> {
 -   How do you work with a list of 200,000 items?
 -   Why are webhooks better than polling for changes?
 -   How do you design a retry policy that does not worsen throttling?
+
+## res-spfx-incident-01 --- A web part leaves handlers after removal
+
+**question_id:** `res-spfx-incident-01`\
+**topic_id:** `res-spfx`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A web part leaves handlers after removal. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```text
+window.addEventListener("resize",this.resize.bind(this));
+```
+
+**Answer**
+
+Binding inline creates an identity that disposal cannot reproduce. Store a stable bound function for registration and removal.
+
+**Real-world example**
+
+```text
+private readonly handler=this.resize.bind(this); protected onDispose(){window.removeEventListener("resize",this.handler)}
+```
+
+**Regression check** — Mount twice with disposal between and dispatch resize. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [SharePoint Framework](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/sharepoint-framework-overview)
+
+**Keywords:** `SharePoint Online, SPFx and Microsoft 365 Integration, scenario, after, removal`
+
+**Follow-ups:**
+
+- What changes if the component remounts after navigation?
+- How would you isolate this behavior from unrelated browser or network timing?

@@ -284,6 +284,45 @@ Design      Version event envelopes and let readers advance past unknown optiona
 - How would you mark an event type as required versus optional in the envelope?
 - How long would you support old mobile protocol versions, and how would you measure that?
 
+
+## case-design-chat-incident-01 --- Chat messages reverse on different phones
+
+**question_id:** `case-design-chat-incident-01`\
+**topic_id:** `case-design-chat`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Chat messages reverse on different phones. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+sorted(messages,key=lambda x:x.client_time)
+```
+
+**Answer**
+
+Client clocks disagree. Assign a monotonically ordered conversation sequence at durable append.
+
+**Real-world example**
+
+```text
+seq = log.append_once(room,client_id,message)
+```
+
+**Regression check** — Skew client clocks and replay an acknowledgement. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+
+**Keywords:** `Conversation delivery, scenario, different, phones`
+
+**Follow-ups:**
+
+- What changes if a sender uses two devices?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Feed ranking
 **topic_id:** `case-design-feed`
 **priority:** `Strong`
@@ -557,6 +596,45 @@ Design      Include the experiment assignment and ranking model revision in cach
 
 - Which parts of the ranking pipeline are safe to share between experiment arms?
 - How would you detect cross-arm cache contamination after the fact?
+
+
+## case-design-feed-incident-01 --- A celebrity post stalls publishing
+
+**question_id:** `case-design-feed-incident-01`\
+**topic_id:** `case-design-feed`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A celebrity post stalls publishing. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+for user in followers: push(user,post)
+```
+
+**Answer**
+
+Synchronous fanout scales with follower count. Queue ordinary fanout and merge high-fanout authors at read time.
+
+**Real-world example**
+
+```text
+feed = merge_by_time(inbox,hot_author_posts)
+```
+
+**Regression check** — Measure publish latency and deduplicate merged IDs. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — materialized view](https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view)
+
+**Keywords:** `Feed ranking, scenario, stalls, publishing`
+
+**Follow-ups:**
+
+- What changes if an author deletes an already distributed post?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Collaborative editing
 **topic_id:** `case-design-editor`
@@ -832,6 +910,45 @@ Design      Preserve range identities and mark a thread orphaned if both anchors
 - When is it acceptable to reattach a comment automatically?
 - How should an orphaned comment appear in exported documents?
 
+
+## case-design-editor-incident-01 --- An offline edit overwrites a newer paragraph
+
+**question_id:** `case-design-editor-incident-01`\
+**topic_id:** `case-design-editor`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An offline edit overwrites a newer paragraph. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+save(doc_id,text)
+```
+
+**Answer**
+
+The client submits a stale full snapshot. Compare the base revision atomically and surface conflicts for merging.
+
+**Real-world example**
+
+```text
+if not replace_if_revision(doc_id,base,text): request_merge()
+```
+
+**Regression check** — Reconnect two editors from revision 8. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+
+**Keywords:** `Collaborative editing, scenario, newer, paragraph`
+
+**Follow-ups:**
+
+- What changes if both editors change unrelated paragraphs?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Ledger reconciliation
 **topic_id:** `case-design-ledger`
 **priority:** `Strong`
@@ -1105,6 +1222,45 @@ Design      Bound the export by a committed journal watermark and paginate by im
 
 - How would you let finance re-run yesterday's export exactly?
 - Why is OFFSET pagination unsafe for a table that receives inserts?
+
+
+## case-design-ledger-incident-01 --- A transfer posts only the debit
+
+**question_id:** `case-design-ledger-incident-01`\
+**topic_id:** `case-design-ledger`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A transfer posts only the debit. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+debit(a,n); credit(b,n)
+```
+
+**Answer**
+
+Separate commits leave money missing after a crash. Persist balanced entries and a unique transfer reference in one atomic transaction.
+
+**Real-world example**
+
+```text
+ledger.post_once(ref,[(a,-n),(b,n)])
+```
+
+**Regression check** — Fail the credit insert and assert the sum and both balances are unchanged. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+
+**Keywords:** `Ledger reconciliation, scenario, only, debit`
+
+**Follow-ups:**
+
+- What changes if the transfer involves different currencies?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Webhook operations
 **topic_id:** `case-design-hooks`
@@ -1380,6 +1536,45 @@ Design      Record an activation watermark and evaluate eligibility against orig
 - How would you offer historical backfill safely to a new subscriber?
 - Why compare the original event position rather than the delivery time?
 
+
+## case-design-hooks-incident-01 --- One failing webhook blocks all subscribers
+
+**question_id:** `case-design-hooks-incident-01`\
+**topic_id:** `case-design-hooks`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+One failing webhook blocks all subscribers. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+for url in subscribers: deliver(url,event)
+```
+
+**Answer**
+
+Serial delivery couples every destination to the slowest endpoint. Queue independently with destination-specific backoff and delivery IDs.
+
+**Real-world example**
+
+```text
+enqueue_once((subscriber.id,event.id),payload)
+```
+
+**Regression check** — Stall one destination while observing other deliveries. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — queue based load leveling](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling)
+
+**Keywords:** `Webhook operations, scenario, blocks, subscribers`
+
+**Follow-ups:**
+
+- What changes if the subscriber rotates its endpoint?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Scheduler recovery
 **topic_id:** `case-design-jobs`
 **priority:** `Strong`
@@ -1653,6 +1848,45 @@ Design      Gate dispatch on per-partition completion markers for the reporting 
 
 - What should happen if one partition never closes?
 - How would consumers know a report was published as incomplete?
+
+
+## case-design-jobs-incident-01 --- Two schedulers run the same nightly report
+
+**question_id:** `case-design-jobs-incident-01`\
+**topic_id:** `case-design-jobs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two schedulers run the same nightly report. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+if due(job): run(job)
+```
+
+**Answer**
+
+The due check and claim are separate. Acquire a durable unique run slot with recovery for abandoned claims.
+
+**Real-world example**
+
+```text
+if claim(job.id,scheduled_at): run_once(job,scheduled_at)
+```
+
+**Regression check** — Release two schedulers simultaneously. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — scheduler agent supervisor](https://learn.microsoft.com/en-us/azure/architecture/patterns/scheduler-agent-supervisor)
+
+**Keywords:** `Scheduler recovery, scenario, nightly, report`
+
+**Follow-ups:**
+
+- What changes if the winning scheduler dies after claiming?
+- What would the caller observe during partial failure?
 
 # TOPIC --- File synchronization
 **topic_id:** `case-design-sync`
@@ -1928,6 +2162,45 @@ Design      Capture a stable snapshot cursor and replay later changes before ent
 - Why record the cursor before the snapshot rather than after?
 - How do you make replayed changes idempotent on the client?
 
+
+## case-design-sync-incident-01 --- Deleted contacts reappear after offline sync
+
+**question_id:** `case-design-sync-incident-01`\
+**topic_id:** `case-design-sync`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Deleted contacts reappear after offline sync. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+del contacts[id]
+```
+
+**Answer**
+
+Physical deletion removes evidence needed by stale clients. Retain versioned tombstones through the supported offline window.
+
+**Real-world example**
+
+```text
+changes.append((id,revision,"deleted"))
+```
+
+**Regression check** — Reconnect a client with a stale update. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — valet key](https://learn.microsoft.com/en-us/azure/architecture/patterns/valet-key)
+
+**Keywords:** `File synchronization, scenario, offline, sync`
+
+**Follow-ups:**
+
+- What changes if the offline window is exceeded?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Video delivery
 **topic_id:** `case-design-video`
 **priority:** `Strong`
@@ -2201,6 +2474,45 @@ Design      Retain a final playlist and segments through the promised catch-up p
 
 - How do you signal to players that the stream has ended?
 - How long would you retain live segments after the end?
+
+
+## case-design-video-incident-01 --- A player receives a playlist with missing segments
+
+**question_id:** `case-design-video-incident-01`\
+**topic_id:** `case-design-video`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A player receives a playlist with missing segments. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+publish(playlist); encode(video)
+```
+
+**Answer**
+
+Clients discover segment URLs before durable upload. Publish immutable segments first and switch the playlist only after validation.
+
+**Real-world example**
+
+```text
+if all_uploaded(segments): publish(playlist)
+```
+
+**Regression check** — Interrupt encoding before the final segment. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — pipes and filters](https://learn.microsoft.com/en-us/azure/architecture/patterns/pipes-and-filters)
+
+**Keywords:** `Video delivery, scenario, missing, segments`
+
+**Follow-ups:**
+
+- What changes if a CDN caches the previous manifest?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Search suggestions
 **topic_id:** `case-design-suggest`
@@ -2476,6 +2788,45 @@ Design      Replay deletions from the snapshot watermark before switching the in
 - How would you roll back if the new index is worse after the alias switch?
 - Why replay deletions specifically, not just inserts and updates?
 
+
+## case-design-suggest-incident-01 --- Autocomplete returns stale results after a locale switch
+
+**question_id:** `case-design-suggest-incident-01`\
+**topic_id:** `case-design-suggest`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Autocomplete returns stale results after a locale switch. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+cache[prefix]
+```
+
+**Answer**
+
+The same prefix maps to different dictionaries. Include locale and dictionary revision in the cache key.
+
+**Real-world example**
+
+```text
+cache[(locale,revision,prefix)]
+```
+
+**Regression check** — Query the same prefix in two languages. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — materialized view](https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view)
+
+**Keywords:** `Search suggestions, scenario, locale, switch`
+
+**Follow-ups:**
+
+- What changes if dictionary revisions change during a request?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Quota enforcement
 **topic_id:** `case-design-limit`
 **priority:** `Strong`
@@ -2749,6 +3100,45 @@ Design      Track concurrency leases separately from time-window request counts
 
 - How do you release a concurrency lease when a worker crashes?
 - When would you use a concurrency limit instead of a rate limit?
+
+
+## case-design-limit-incident-01 --- A fixed window allows twice the expected burst
+
+**question_id:** `case-design-limit-incident-01`\
+**topic_id:** `case-design-limit`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A fixed window allows twice the expected burst. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+bucket = timestamp // 60
+```
+
+**Answer**
+
+Adjacent windows allow back-to-back bursts at their boundary. For a strict rolling quota count recent accepted events atomically with admission.
+
+**Real-world example**
+
+```text
+admit_if_below(key,now-60,now,limit)
+```
+
+**Regression check** — Submit the full quota at second 59 and retry at 61. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — throttling](https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling)
+
+**Keywords:** `Quota enforcement, scenario, expected, burst`
+
+**Follow-ups:**
+
+- What changes if clients connect through multiple regions?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Dispatch coordination
 **topic_id:** `case-design-ride`
@@ -3024,6 +3414,45 @@ Design      Terminate trip-scoped location grants and detach subscriptions at th
 - Which components hold subscriptions that must be closed at trip end?
 - How long would you retain trip location history, and who can access it?
 
+
+## case-design-ride-incident-01 --- Two drivers accept a single ride
+
+**question_id:** `case-design-ride-incident-01`\
+**topic_id:** `case-design-ride`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two drivers accept a single ride. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+ride.driver = driver
+```
+
+**Answer**
+
+Both read the pending state before either saves. Condition assignment on pending status in one write.
+
+**Real-world example**
+
+```text
+assigned = compare_exchange(ride.id,"pending",driver)
+```
+
+**Regression check** — Race two accepts and emit one confirmation. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — compensating transaction](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)
+
+**Keywords:** `Dispatch coordination, scenario, single, ride`
+
+**Follow-ups:**
+
+- What changes if the winning driver immediately disconnects?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Telemetry aggregation
 **topic_id:** `case-design-metrics`
 **priority:** `Strong`
@@ -3297,3 +3726,41 @@ Design      Publish a versioned metric definition and aggregate both shapes to s
 
 - How would you review new labels for cardinality risk?
 - How long would you keep emitting the old metric shape?
+
+## case-design-metrics-incident-01 --- A fleet dashboard averages incompatible percentiles
+
+**question_id:** `case-design-metrics-incident-01`\
+**topic_id:** `case-design-metrics`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A fleet dashboard averages incompatible percentiles. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+mean(node_p99)
+```
+
+**Answer**
+
+Percentiles cannot be averaged into a population percentile. Merge compatible histogram counts before estimating the quantile.
+
+**Real-world example**
+
+```text
+p99 = quantile(merge(histograms),.99)
+```
+
+**Regression check** — Compare a busy fast node and a quiet slow node against raw samples. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — pipes and filters](https://learn.microsoft.com/en-us/azure/architecture/patterns/pipes-and-filters)
+
+**Keywords:** `Telemetry aggregation, scenario, incompatible, percentiles`
+
+**Follow-ups:**
+
+- What changes if the histograms have incompatible buckets?
+- What would the caller observe during partial failure?

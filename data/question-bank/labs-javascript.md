@@ -737,6 +737,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `[1,2,3]`?
 - How would you test this operation on a much larger input without relying on display formatting?
 
+
+## lab-arrays-incident-01 --- Prices appear in alphabetical order
+
+**question_id:** `lab-arrays-incident-01`\
+**topic_id:** `lab-arrays`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Prices appear in alphabetical order. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```javascript
+prices.sort()
+```
+
+**Answer**
+
+Default sorting compares string representations. Supply a numeric comparator. The comparator returns a negative value when the first number belongs before the second. In contrast, comparing the strings puts 10 before 2 because the first digit is smaller.
+
+**Real-world example**
+
+```javascript
+prices.sort((a,b)=>a-b)
+```
+
+**Regression check** — Sort 2,10,1. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ECMAScript specification — indexed collections](https://tc39.es/ecma262/multipage/indexed-collections.html)
+
+**Keywords:** `Array methods exercises, scenario, alphabetical, order`
+
+**Follow-ups:**
+
+- What changes if a price is NaN?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Set algebra exercises
 **topic_id:** `lab-jssets`
 **priority:** `Strong`
@@ -985,6 +1024,45 @@ console.log(JSON.stringify(result));
 
 - Which step determines the result for `["cd","ef"]`?
 - How would you test this operation on a much larger input without relying on display formatting?
+
+
+## lab-jssets-incident-01 --- Duplicate attendees survive deduplication
+
+**question_id:** `lab-jssets-incident-01`\
+**topic_id:** `lab-jssets`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Duplicate attendees survive deduplication. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+new Set(attendees)
+```
+
+**Answer**
+
+Object uniqueness uses identity. Deduplicate stable IDs.
+
+**Real-world example**
+
+```javascript
+new Set(attendees.map(a=>a.id))
+```
+
+**Regression check** — Pass two objects with the same ID. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [ECMAScript specification — keyed collections](https://tc39.es/ecma262/multipage/keyed-collections.html)
+
+**Keywords:** `Set algebra exercises, scenario, survive, deduplication`
+
+**Follow-ups:**
+
+- What changes if two entries for one ID disagree?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Object utilities exercises
 **topic_id:** `lab-jsobjects`
@@ -1480,6 +1558,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `{"name":"Ana","id":1}`?
 - What input would expose an incorrect assumption about object utilities in this implementation?
 
+
+## lab-jsobjects-incident-01 --- A null-prototype dictionary breaks membership checks
+
+**question_id:** `lab-jsobjects-incident-01`\
+**topic_id:** `lab-jsobjects`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A null-prototype dictionary breaks membership checks. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+dict.hasOwnProperty(key)
+```
+
+**Answer**
+
+The object lacks inherited methods. Call the static own-property check.
+
+**Real-world example**
+
+```javascript
+Object.hasOwn(dict,key)
+```
+
+**Regression check** — Use Object.create(null). Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — Object](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object)
+
+**Keywords:** `Object utilities exercises, scenario, membership, checks`
+
+**Follow-ups:**
+
+- What changes if the key is named hasOwnProperty?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Map semantics exercises
 **topic_id:** `lab-jsmaps`
 **priority:** `Strong`
@@ -1728,6 +1845,45 @@ console.log(JSON.stringify(result));
 
 - Which step determines the result for `["k","orange"]`?
 - How would you test this operation on a much larger input without relying on display formatting?
+
+
+## lab-jsmaps-incident-01 --- A cached zero is recomputed repeatedly
+
+**question_id:** `lab-jsmaps-incident-01`\
+**topic_id:** `lab-jsmaps`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A cached zero is recomputed repeatedly. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+if(!cache.get(id)) load(id);
+```
+
+**Answer**
+
+A falsy value is treated as a miss. Check key presence.
+
+**Real-world example**
+
+```javascript
+if(!cache.has(id)) load(id);
+```
+
+**Regression check** — Cache zero and count loader calls. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [ECMAScript specification — keyed collections](https://tc39.es/ecma262/multipage/keyed-collections.html)
+
+**Keywords:** `Map semantics exercises, scenario, recomputed, repeatedly`
+
+**Follow-ups:**
+
+- What changes if the cached value is undefined?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- String methods exercises
 **topic_id:** `lab-jsstrings`
@@ -2498,6 +2654,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `" foo BAR "`?
 - What input would expose an incorrect assumption about string methods in this implementation?
 
+
+## lab-jsstrings-incident-01 --- A redaction leaves repeated placeholders
+
+**question_id:** `lab-jsstrings-incident-01`\
+**topic_id:** `lab-jsstrings`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A redaction leaves repeated placeholders. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+text.replace(token,"***")
+```
+
+**Answer**
+
+A literal replace changes only the first occurrence. Replace every nonempty literal occurrence.
+
+**Real-world example**
+
+```javascript
+text.replaceAll(token,"***")
+```
+
+**Regression check** — Repeat the same token three times. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [ECMAScript specification — text processing](https://tc39.es/ecma262/multipage/text-processing.html)
+
+**Keywords:** `String methods exercises, scenario, repeated, placeholders`
+
+**Follow-ups:**
+
+- What changes if the replacement includes a dollar sign?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Number conversion exercises
 **topic_id:** `lab-jsnumbers`
 **priority:** `Strong`
@@ -3042,6 +3237,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `"3.14"`?
 - What input would expose an incorrect assumption about number conversion in this implementation?
 
+
+## lab-jsnumbers-incident-01 --- A quantity field accepts 12kg
+
+**question_id:** `lab-jsnumbers-incident-01`\
+**topic_id:** `lab-jsnumbers`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A quantity field accepts 12kg. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+parseInt(raw,10)
+```
+
+**Answer**
+
+Parsing stops at the first invalid digit. Validate the entire decimal input before conversion and enforce safe bounds.
+
+**Real-world example**
+
+```javascript
+const n=/^[0-9]+$/.test(raw)?Number(raw):NaN; if(!Number.isSafeInteger(n)) throw Error();
+```
+
+**Regression check** — Compare 12, 12kg and blank. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — Number](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number)
+
+**Keywords:** `Number conversion exercises, scenario, accepts, 12kg`
+
+**Follow-ups:**
+
+- What changes if the quantity exceeds MAX_SAFE_INTEGER?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- UTC dates exercises
 **topic_id:** `lab-jstime`
 **priority:** `Strong`
@@ -3429,6 +3663,45 @@ console.log(JSON.stringify(result));
 
 - Which step determines the result for `"2026-01-31T12:00:00Z"`?
 - What input would expose an incorrect assumption about utc dates in this implementation?
+
+
+## lab-jstime-incident-01 --- A UTC report shifts a day west of London
+
+**question_id:** `lab-jstime-incident-01`\
+**topic_id:** `lab-jstime`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A UTC report shifts a day west of London. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+date.getDate()
+```
+
+**Answer**
+
+The local getter applies the browser time zone. Read the UTC day consistently.
+
+**Real-world example**
+
+```javascript
+date.getUTCDate()
+```
+
+**Regression check** — Render midnight UTC under two time zones. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — Date](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date)
+
+**Keywords:** `UTC dates exercises, scenario, west, london`
+
+**Follow-ups:**
+
+- What changes if the reporting day follows a named zone?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Math functions exercises
 **topic_id:** `lab-jsmath`
@@ -3850,6 +4123,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `-1`?
 - What input would expose an incorrect assumption about math functions in this implementation?
 
+
+## lab-jsmath-incident-01 --- A page counter hides the final partial page
+
+**question_id:** `lab-jsmath-incident-01`\
+**topic_id:** `lab-jsmath`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A page counter hides the final partial page. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+Math.floor(total/size)
+```
+
+**Answer**
+
+Rounding down loses any remainder. Round up for positive page size.
+
+**Real-world example**
+
+```javascript
+Math.ceil(total/size)
+```
+
+**Regression check** — Compare 20 and 21 rows at size ten. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — Math](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math)
+
+**Keywords:** `Math functions exercises, scenario, final, partial`
+
+**Follow-ups:**
+
+- What changes if the page size is zero?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- JSON conversion exercises
 **topic_id:** `lab-jsjson`
 **priority:** `Strong`
@@ -4141,6 +4453,45 @@ console.log(JSON.stringify(result));
 
 - Which step determines the result for `{"id":0,"nested":{"price":8}}`?
 - What input would expose an incorrect assumption about json conversion in this implementation?
+
+
+## lab-jsjson-incident-01 --- An update silently preserves a deleted field
+
+**question_id:** `lab-jsjson-incident-01`\
+**topic_id:** `lab-jsjson`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An update silently preserves a deleted field. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+JSON.stringify({memo:undefined})
+```
+
+**Answer**
+
+Undefined object properties disappear during serialization. Send explicit null under a nullable merge contract.
+
+**Real-world example**
+
+```javascript
+JSON.stringify({memo:null})
+```
+
+**Regression check** — Distinguish omitted and cleared fields. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — JSON](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON)
+
+**Keywords:** `JSON conversion exercises, scenario, deleted, field`
+
+**Follow-ups:**
+
+- What changes if the server interprets null as deletion?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- BigInt arithmetic exercises
 **topic_id:** `lab-jsbig`
@@ -4440,6 +4791,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `"255"`?
 - What input would expose an incorrect assumption about bigint arithmetic in this implementation?
 
+
+## lab-jsbig-incident-01 --- An external ID changes on import
+
+**question_id:** `lab-jsbig-incident-01`\
+**topic_id:** `lab-jsbig`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An external ID changes on import. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+BigInt(Number(raw))
+```
+
+**Answer**
+
+Conversion through Number rounds large integers. Parse the original decimal string directly.
+
+**Real-world example**
+
+```javascript
+BigInt(raw)
+```
+
+**Regression check** — Round-trip 9007199254740993. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [ECMAScript specification — numbers and dates](https://tc39.es/ecma262/multipage/numbers-and-dates.html)
+
+**Keywords:** `BigInt arithmetic exercises, scenario, changes, import`
+
+**Follow-ups:**
+
+- What changes if the server sends a JSON number instead of a string?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Promise composition exercises
 **topic_id:** `lab-jspromise`
 **priority:** `Strong`
@@ -4732,6 +5122,45 @@ console.log(JSON.stringify(result));
 - Which step determines the result for `[]`?
 - How would you test this operation on a much larger input without relying on display formatting?
 
+
+## lab-jspromise-incident-01 --- The fastest failed mirror ends a download
+
+**question_id:** `lab-jspromise-incident-01`\
+**topic_id:** `lab-jspromise`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+The fastest failed mirror ends a download. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+await Promise.race(mirrors)
+```
+
+**Answer**
+
+The first settlement may be a rejection. Accept the first fulfillment and handle aggregate failure.
+
+**Real-world example**
+
+```javascript
+await Promise.any(mirrors)
+```
+
+**Regression check** — Reject the fastest mirror and fulfill another. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)
+
+**Keywords:** `Promise composition exercises, scenario, ends, download`
+
+**Follow-ups:**
+
+- What changes if every mirror rejects?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Typed arrays exercises
 **topic_id:** `lab-jstyped`
 **priority:** `Strong`
@@ -5023,3 +5452,41 @@ console.log(JSON.stringify(result));
 
 - Which step determines the result for `[4,9,16]`?
 - How would you test this operation on a much larger input without relying on display formatting?
+
+## lab-jstyped-incident-01 --- An archived packet changes when the buffer refills
+
+**question_id:** `lab-jstyped-incident-01`\
+**topic_id:** `lab-jstyped`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An archived packet changes when the buffer refills. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+bytes.subarray(0,8)
+```
+
+**Answer**
+
+The view shares the backing ArrayBuffer. Copy the Uint8Array range.
+
+**Real-world example**
+
+```javascript
+bytes.slice(0,8)
+```
+
+**Regression check** — Overwrite the source after capture. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — TypedArray](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray)
+
+**Keywords:** `Typed arrays exercises, scenario, buffer, refills`
+
+**Follow-ups:**
+
+- What changes if the input is a Node Buffer?
+- How would you isolate this behavior from unrelated browser or network timing?

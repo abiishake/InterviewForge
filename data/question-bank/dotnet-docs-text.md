@@ -727,3 +727,41 @@ builder.Logging.EnableRedaction();
 
 -   Why prefer a keyed HMAC over simply erasing a value in logs?
 -   How can compile-time audit reports help a compliance review?
+
+## dn-text-incident-01 --- A machine identifier changes under Turkish culture
+
+**question_id:** `dn-text-incident-01`\
+**topic_id:** `dn-text`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A machine identifier changes under Turkish culture. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+key.ToUpper()==expected
+```
+
+**Answer**
+
+Culture-dependent casing changes the comparison. Use ordinal case-insensitive comparison for this protocol.
+
+**Real-world example**
+
+```text
+StringComparer.OrdinalIgnoreCase.Equals(key,expected)
+```
+
+**Regression check** — Compare id and ID under tr-TR. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [StringBuilder](https://learn.microsoft.com/en-us/dotnet/standard/base-types/stringbuilder)
+
+**Keywords:** `Text, Serialization and Time, scenario, turkish, culture`
+
+**Follow-ups:**
+
+- What changes if the value is a human name?
+- What would a caller relying on the previous behavior need to change?

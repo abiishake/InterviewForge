@@ -326,6 +326,45 @@ Approach      Inventory screens and services, extract the business logic into AP
 -   What can you do with a Silverlight screen no one is willing to rewrite?
 -   How do you decide between Angular and Blazor for the replacement?
 
+
+## res-legacy-net-incident-01 --- A classic ASP.NET request deadlocks on a task
+
+**question_id:** `res-legacy-net-incident-01`\
+**topic_id:** `res-legacy-net`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A classic ASP.NET request deadlocks on a task. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var data=LoadAsync().Result;
+```
+
+**Answer**
+
+The blocked request thread holds the context needed by a continuation. Propagate asynchronous execution to the controller action.
+
+**Real-world example**
+
+```csharp
+var data=await LoadAsync();
+```
+
+**Regression check** — Run with a context-bound incomplete operation. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ADO.NET](https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/)
+
+**Keywords:** `Legacy .NET Data Access and Web Stack: ADO.NET, MVC 5, Web API 2, EF6, Silverlight and AngularJS, scenario, deadlocks, task`
+
+**Follow-ups:**
+
+- What changes if the library runs under ASP.NET Core?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Resume-Based Scenarios: Scheduling, Archiving, Cloud Migration, AI Tooling and Test Automation
 **topic_id:** `res-scenarios`
 **priority:** `Core`
@@ -563,3 +602,41 @@ Confidence High (reproduced locally with the failing record)
 -   How do you handle a bug you cannot reproduce?
 -   How do you decide whether a hotfix or a proper fix is needed?
 -   How do you communicate a root cause to non-technical stakeholders?
+
+## res-scenarios-incident-01 --- An interview panel challenges a migration claim
+
+**question_id:** `res-scenarios-incident-01`\
+**topic_id:** `res-scenarios`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An interview panel challenges a migration claim. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+coverage = migrated_rows / source_rows
+```
+
+**Answer**
+
+Row counts can agree while values differ. Explain your reconciliation role and show anonymous before-and-after evidence with exception handling.
+
+**Real-world example**
+
+```text
+mismatch = source_by_id.keys() ^ target_by_id.keys()
+```
+
+**Regression check** — Change one amount with equal counts and add a field-level comparison. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
+**Keywords:** `Resume-Based Scenarios: Scheduling, Archiving, Cloud Migration, AI Tooling and Test Automation, scenario, migration, claim`
+
+**Follow-ups:**
+
+- What changes if customer data cannot leave production?
+- Which outcome would you revisit with the team a week later?

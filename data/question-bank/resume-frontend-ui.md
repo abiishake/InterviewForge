@@ -253,6 +253,45 @@ Sign-off        Compare to the baseline, log every intentional difference
 -   Which accessibility problems cannot be found automatically?
 -   How do you decide what to test manually?
 
+
+## res-bootstrap-incident-01 --- A modal ignores its launch button after migration
+
+**question_id:** `res-bootstrap-incident-01`\
+**topic_id:** `res-bootstrap`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A modal ignores its launch button after migration. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```text
+data-toggle="modal" data-target="#help"
+```
+
+**Answer**
+
+The Bootstrap 5 data API expects namespaced attributes. Update the trigger and load the matching JavaScript bundle.
+
+**Real-world example**
+
+```text
+data-bs-toggle="modal" data-bs-target="#help"
+```
+
+**Regression check** — Open and dismiss the dialog by keyboard. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Bootstrap JavaScript](https://getbootstrap.com/docs/5.3/getting-started/javascript/)
+
+**Keywords:** `Bootstrap Upgrades, Sass and CSS Architecture, scenario, after, migration`
+
+**Follow-ups:**
+
+- What changes if two modals share an ID?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Kendo UI, Grids and JSReport
 **topic_id:** `res-kendo`
 **priority:** `Strong`
@@ -457,3 +496,41 @@ return File(pdf, "application/pdf", "invoice.pdf");
 -   How would you generate a 5,000-page PDF without timing out the request?
 -   How do you protect the report server?
 -   When would you still choose SSRS?
+
+## res-kendo-incident-01 --- A remote grid shows only one page
+
+**question_id:** `res-kendo-incident-01`\
+**topic_id:** `res-kendo`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A remote grid shows only one page. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```csharp
+return {data:page,total:page.length};
+```
+
+**Answer**
+
+The grid interprets total as the full filtered count. Count before slicing.
+
+**Real-world example**
+
+```csharp
+return {data:page,total:filteredCount};
+```
+
+**Regression check** — Return ten of 23 rows and expect three pages. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Kendo UI for Angular](https://www.telerik.com/kendo-angular-ui/components/)
+
+**Keywords:** `Kendo UI, Grids and JSReport, scenario, only, page`
+
+**Follow-ups:**
+
+- What changes if the user changes filters on page three?
+- How would you isolate this behavior from unrelated browser or network timing?

@@ -219,6 +219,45 @@ Tabs.Panel = function Panel({ id, children }: { id: string; children: ReactNode 
 -   Why did hooks largely replace HOCs and render props?
 -   What are the trade-offs of context for compound components?
 
+
+## react-components-incident-01 --- Editing one row moves focus after sorting
+
+**question_id:** `react-components-incident-01`\
+**topic_id:** `react-components`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Editing one row moves focus after sorting. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+rows.map((r,i)=><Row key={i} row={r}/>)
+```
+
+**Answer**
+
+Position keys attach component state to a slot. Use persistent entity keys.
+
+**Real-world example**
+
+```tsx
+rows.map(r=><Row key={r.id} row={r}/>)
+```
+
+**Regression check** — Type into row B then reverse the list. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [React components](https://react.dev/reference/react/components)
+
+**Keywords:** `React Components, JSX and Props, scenario, after, sorting`
+
+**Follow-ups:**
+
+- What changes if a new unsaved row lacks an ID?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- React Hooks
 **topic_id:** `react-hooks`
 **priority:** `Core`
@@ -501,6 +540,45 @@ function ClaimSearch() {
 -   Do two components using the same custom hook share state?
 -   How would you test a custom hook?
 
+
+## react-hooks-incident-01 --- An interval counter stalls at one
+
+**question_id:** `react-hooks-incident-01`\
+**topic_id:** `react-hooks`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An interval counter stalls at one. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+useEffect(()=>{setInterval(()=>setN(n+1),1000)},[]);
+```
+
+**Answer**
+
+The callback retains the initial count and the timer leaks. Use a functional update and clean up the interval.
+
+**Real-world example**
+
+```tsx
+useEffect(()=>{const t=setInterval(()=>setN(x=>x+1),1000); return ()=>clearInterval(t)},[]);
+```
+
+**Regression check** — Advance three fake ticks then unmount. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [useEffect](https://react.dev/reference/react/useEffect)
+
+**Keywords:** `React Hooks, scenario, counter, stalls`
+
+**Follow-ups:**
+
+- What changes if the interval period changes?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- React State Management and Context
 **topic_id:** `react-state`
 **priority:** `Strong`
@@ -737,6 +815,45 @@ function SaveBar() {
 -   Why must `getSnapshot` return a stable reference?
 -   What is "tearing"?
 
+
+## react-state-incident-01 --- Two increments produce one point
+
+**question_id:** `react-state-incident-01`\
+**topic_id:** `react-state`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two increments produce one point. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+setScore(score+1); setScore(score+1);
+```
+
+**Answer**
+
+Both updates replace the score from the same render snapshot. Compose updater functions.
+
+**Real-world example**
+
+```tsx
+setScore(s=>s+1); setScore(s=>s+1);
+```
+
+**Regression check** — Start at five and expect seven. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Managing state](https://react.dev/learn/managing-state)
+
+**Keywords:** `React State Management and Context, scenario, produce, point`
+
+**Follow-ups:**
+
+- What changes if one update resets the score?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- React Rendering and Performance
 **topic_id:** `react-rendering`
 **priority:** `Core`
@@ -962,6 +1079,45 @@ export function Modal({ open, onClose, children }: { open: boolean; onClose: () 
 
 -   Which kinds of errors do error boundaries not catch?
 -   How do you restore focus when a modal closes?
+
+
+## react-rendering-incident-01 --- A memoized total survives a currency switch
+
+**question_id:** `react-rendering-incident-01`\
+**topic_id:** `react-rendering`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A memoized total survives a currency switch. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+useMemo(()=>format(total,currency),[total])
+```
+
+**Answer**
+
+The cached value ignores currency changes. Include every reactive input.
+
+**Real-world example**
+
+```tsx
+useMemo(()=>format(total,currency),[total,currency])
+```
+
+**Regression check** — Switch USD to EUR at a fixed total. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Render and commit](https://react.dev/learn/render-and-commit)
+
+**Keywords:** `React Rendering and Performance, scenario, currency, switch`
+
+**Follow-ups:**
+
+- What changes if the formatter also depends on locale?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- React Data Fetching and Forms
 **topic_id:** `react-data`
@@ -1197,6 +1353,45 @@ export function SubscribeForm() {
 -   What does `use()` do differently from other hooks?
 -   Why must Server Actions still authorise every call?
 
+
+## react-data-incident-01 --- A profile from the previous route flashes after navigation
+
+**question_id:** `react-data-incident-01`\
+**topic_id:** `react-data`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A profile from the previous route flashes after navigation. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+useEffect(()=>{load(id).then(setUser)},[id]);
+```
+
+**Answer**
+
+The previous request still owns a state setter after navigation. Invalidate stale effects during cleanup.
+
+**Real-world example**
+
+```tsx
+useEffect(()=>{let live=true; load(id).then(u=>{if(live)setUser(u)}); return ()=>{live=false};},[id]);
+```
+
+**Regression check** — Resolve the original profile last. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [useEffect](https://react.dev/reference/react/useEffect)
+
+**Keywords:** `React Data Fetching and Forms, scenario, after, navigation`
+
+**Follow-ups:**
+
+- What changes if the user navigates back to the first profile?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- React Routing, SSR and Server Components
 **topic_id:** `react-next`
 **priority:** `Strong`
@@ -1428,6 +1623,45 @@ function Field() { const id = useId(); return (<><label htmlFor={id}>Name</label
 
 -   Why does `Math.random()` in render break hydration?
 -   How does `useId` solve id mismatches?
+
+
+## react-next-incident-01 --- A server-rendered page crashes reading local storage
+
+**question_id:** `react-next-incident-01`\
+**topic_id:** `react-next`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A server-rendered page crashes reading local storage. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+const mode=localStorage.getItem("mode");
+```
+
+**Answer**
+
+Browser storage is unavailable during server rendering. Read storage after mounting a client component with a stable initial mode.
+
+**Real-world example**
+
+```tsx
+useEffect(()=>setMode(localStorage.getItem("mode") ?? "light"),[]);
+```
+
+**Regression check** — Render on the server and hydrate with dark mode stored. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Next.js App Router](https://nextjs.org/docs/app)
+
+**Keywords:** `React Routing, SSR and Server Components, scenario, local, storage`
+
+**Follow-ups:**
+
+- What changes if local storage is unavailable?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- React Testing and Accessibility
 **topic_id:** `react-testing`
@@ -1668,3 +1902,41 @@ test("customer submits a claim", async ({ page, seededPolicy }) => {
 
 -   How do you reduce flakiness in E2E tests?
 -   What is the right split between unit, integration and E2E tests?
+
+## react-testing-incident-01 --- A test checks success before the response arrives
+
+**question_id:** `react-testing-incident-01`\
+**topic_id:** `react-testing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A test checks success before the response arrives. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+screen.getByText("Saved")
+```
+
+**Answer**
+
+Synchronous lookup runs before the async update. Await the observable UI result.
+
+**Real-world example**
+
+```tsx
+await screen.findByText("Saved")
+```
+
+**Regression check** — Delay completion behind a controlled promise. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+
+**Keywords:** `React Testing and Accessibility, scenario, response, arrives`
+
+**Follow-ups:**
+
+- What changes if two elements display Saved?
+- How would you isolate this behavior from unrelated browser or network timing?

@@ -665,6 +665,45 @@ Use the input reference for the current value. Programmatic assignments do not r
 - What does event.clipboardData tell the handler?
 - How would you test unmounting before the next cut event?
 
+
+## case-ui-edit-incident-01 --- A paste bypasses the character counter
+
+**question_id:** `case-ui-edit-incident-01`\
+**topic_id:** `case-ui-edit`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A paste bypasses the character counter. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+editor.onkeyup = refresh;
+```
+
+**Answer**
+
+Keyboard events miss paste and speech input. Observe actual edits and refresh explicitly for programmatic changes.
+
+**Real-world example**
+
+```typescript
+editor.addEventListener("input",refresh);
+```
+
+**Regression check** — Paste without a key press. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Editing and form events specification](https://html.spec.whatwg.org/multipage/indices.html#events-2)
+
+**Keywords:** `Editing and form events, scenario, character, counter`
+
+**Follow-ups:**
+
+- What changes if an IME composition is in progress?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Form lifecycle
 **topic_id:** `case-ui-form`
 **priority:** `Strong`
@@ -785,6 +824,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.type tell the handler?
 - How would you test unmounting before the next reset event?
+
+
+## case-ui-form-incident-01 --- Pressing Enter bypasses a save handler
+
+**question_id:** `case-ui-form-incident-01`\
+**topic_id:** `case-ui-form`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Pressing Enter bypasses a save handler. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+button.onclick = save;
+```
+
+**Answer**
+
+A click handler covers only one submission path. Handle form submission and prevent default navigation synchronously.
+
+**Real-world example**
+
+```typescript
+form.onsubmit=e=>{e.preventDefault(); save()};
+```
+
+**Regression check** — Submit via Enter with no button. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Form lifecycle specification](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html)
+
+**Keywords:** `Form lifecycle, scenario, save, handler`
+
+**Follow-ups:**
+
+- What changes if the form has several submit buttons?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Mouse interactions
 **topic_id:** `case-ui-mouse`
@@ -1258,6 +1336,45 @@ Check the origin of the event when controls are nested. An event on a child can 
 - What does event.deltaY tell the handler?
 - How would you test unmounting before the next wheel event?
 
+
+## case-ui-mouse-incident-01 --- A hover menu shuts when entering a child
+
+**question_id:** `case-ui-mouse-incident-01`\
+**topic_id:** `case-ui-mouse`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A hover menu shuts when entering a child. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+menu.onmouseout=closeMenu;
+```
+
+**Answer**
+
+Mouseout bubbles during transitions between descendants. Use a boundary crossing event for the whole menu.
+
+**Real-world example**
+
+```typescript
+menu.onmouseleave=closeMenu;
+```
+
+**Regression check** — Move from the menu to an inner icon. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [DOM event listeners](https://dom.spec.whatwg.org/#interface-eventtarget)
+
+**Keywords:** `Mouse interactions, scenario, entering, child`
+
+**Follow-ups:**
+
+- What changes if the menu is keyboard accessible?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Pointer capture
 **topic_id:** `case-ui-pointer`
 **priority:** `Strong`
@@ -1652,6 +1769,45 @@ Use the pointer identifier to keep simultaneous gestures separate. Clear gesture
 - What does event.pointerId tell the handler?
 - How would you test unmounting before the next lostpointercapture event?
 
+
+## case-ui-pointer-incident-01 --- A slider loses a drag outside its bounds
+
+**question_id:** `case-ui-pointer-incident-01`\
+**topic_id:** `case-ui-pointer`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A slider loses a drag outside its bounds. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+slider.onpointerdown=start;
+```
+
+**Answer**
+
+Subsequent pointer events can target another element. Capture the active pointer and handle cancellation and lost capture.
+
+**Real-world example**
+
+```typescript
+slider.onpointerdown=e=>{slider.setPointerCapture(e.pointerId); start(e)};
+```
+
+**Regression check** — Drag beyond the element and release. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Pointer capture specification](https://www.w3.org/TR/pointerevents3/)
+
+**Keywords:** `Pointer capture, scenario, outside, bounds`
+
+**Follow-ups:**
+
+- What changes if the browser emits pointercancel?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Drag interactions
 **topic_id:** `case-ui-drag`
 **priority:** `Strong`
@@ -1928,6 +2084,45 @@ Inspect transfer data only during the permitted stage of a drag. Treat content c
 
 - What does event.dataTransfer tell the handler?
 - How would you test unmounting before the next drop event?
+
+
+## case-ui-drag-incident-01 --- A drop zone ignores files
+
+**question_id:** `case-ui-drag-incident-01`\
+**topic_id:** `case-ui-drag`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A drop zone ignores files. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+zone.ondrop=receive;
+```
+
+**Answer**
+
+The default dragover action keeps the target ineligible. Cancel dragover for acceptable items and prevent native drop navigation.
+
+**Real-world example**
+
+```typescript
+zone.ondragover=e=>e.preventDefault(); zone.ondrop=e=>{e.preventDefault(); receive(e)};
+```
+
+**Regression check** — Drop a supported file and count one import. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Drag interactions specification](https://html.spec.whatwg.org/multipage/dnd.html)
+
+**Keywords:** `Drag interactions, scenario, ignores, files`
+
+**Follow-ups:**
+
+- What changes if multiple files are dropped?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Media playback
 **topic_id:** `case-ui-media`
@@ -2791,6 +2986,45 @@ Read the playback state on the video element when the callback runs. Media event
 - What does event.message tell the handler?
 - How would you test unmounting before the next error event?
 
+
+## case-ui-media-incident-01 --- A video UI claims playback while blocked
+
+**question_id:** `case-ui-media-incident-01`\
+**topic_id:** `case-ui-media`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A video UI claims playback while blocked. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+player.play(); showPlaying();
+```
+
+**Answer**
+
+Playback permission can reject the returned promise. Await actual playback and offer a user gesture on refusal.
+
+**Real-world example**
+
+```typescript
+try{await player.play(); showPlaying()}catch{showPlayButton()}
+```
+
+**Regression check** — Reject play with a simulated permission error. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Media playback specification](https://html.spec.whatwg.org/multipage/media.html)
+
+**Keywords:** `Media playback, scenario, while, blocked`
+
+**Follow-ups:**
+
+- What changes if the player stalls after playback begins?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- CSS motion events
 **topic_id:** `case-ui-animation`
 **priority:** `Strong`
@@ -2911,6 +3145,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.animationName tell the handler?
 - How would you test unmounting before the next animationend event?
+
+
+## case-ui-animation-incident-01 --- A child animation dismisses the whole toast
+
+**question_id:** `case-ui-animation-incident-01`\
+**topic_id:** `case-ui-animation`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A child animation dismisses the whole toast. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+toast.onanimationend=dismiss;
+```
+
+**Answer**
+
+Animation completion bubbles from descendants. Filter by originating element and animation name.
+
+**Real-world example**
+
+```typescript
+toast.onanimationend=e=>{if(e.target===toast && e.animationName==="exit") dismiss()};
+```
+
+**Regression check** — Complete a child spinner before the parent exit. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [CSS motion events specification](https://www.w3.org/TR/css-animations-1/)
+
+**Keywords:** `CSS motion events, scenario, whole, toast`
+
+**Follow-ups:**
+
+- What changes if reduced motion disables the animation?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- CSS transitions
 **topic_id:** `case-ui-transition`
@@ -3071,6 +3344,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.propertyName tell the handler?
 - How would you test unmounting before the next transitioncancel event?
+
+
+## case-ui-transition-incident-01 --- Panel cleanup runs once per CSS property
+
+**question_id:** `case-ui-transition-incident-01`\
+**topic_id:** `case-ui-transition`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A panel cleanup runs once per CSS property. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+panel.ontransitionend=cleanup;
+```
+
+**Answer**
+
+Each transitioned property emits an event. Choose the authoritative property and handle cancellation separately.
+
+**Real-world example**
+
+```typescript
+panel.ontransitionend=e=>{if(e.target===panel && e.propertyName==="opacity") cleanup()};
+```
+
+**Regression check** — Transition width and opacity together. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [DOM event listeners](https://dom.spec.whatwg.org/#interface-eventtarget)
+
+**Keywords:** `CSS transitions, scenario, once, property`
+
+**Follow-ups:**
+
+- What changes if the transition is interrupted?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Page lifecycle
 **topic_id:** `case-ui-page`
@@ -3661,6 +3973,45 @@ A page can survive a navigation in the browser cache. Guard against installing a
 - What does event.key tell the handler?
 - How would you test unmounting before the next storage event?
 
+
+## case-ui-page-incident-01 --- Browser Back restores stale account details
+
+**question_id:** `case-ui-page-incident-01`\
+**topic_id:** `case-ui-page`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Browser Back restores stale account details. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+window.onload=refresh;
+```
+
+**Answer**
+
+A page restored from the back-forward cache may skip load. Refresh sensitive state on persisted restoration and revalidate server access.
+
+**Real-world example**
+
+```typescript
+window.onpageshow=e=>{if(e.persisted) refresh()};
+```
+
+**Regression check** — Navigate back after a session change. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Page lifecycle specification](https://html.spec.whatwg.org/multipage/indices.html#events-2)
+
+**Keywords:** `Page lifecycle, scenario, account, details`
+
+**Follow-ups:**
+
+- What changes if the signed-in account changes while away?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Document state
 **topic_id:** `case-ui-document`
 **priority:** `Strong`
@@ -3781,6 +4132,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.type tell the handler?
 - How would you test unmounting before the next visibilitychange event?
+
+
+## case-ui-document-incident-01 --- A hidden tab continues polling
+
+**question_id:** `case-ui-document-incident-01`\
+**topic_id:** `case-ui-document`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A hidden tab continues polling. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+window.onblur=stop;
+```
+
+**Answer**
+
+Focus and page visibility represent different states. Synchronize polling with visibility changes using idempotent start and stop.
+
+**Real-world example**
+
+```typescript
+document.onvisibilitychange=()=>document.hidden?stop():start();
+```
+
+**Regression check** — Hide and restore the tab twice. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Document state specification](https://html.spec.whatwg.org/multipage/indices.html#events-2)
+
+**Keywords:** `Document state, scenario, continues, polling`
+
+**Follow-ups:**
+
+- What changes if a request is pending when the tab hides?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Media recording
 **topic_id:** `case-ui-record`
@@ -3942,6 +4332,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 - What does event.type tell the handler?
 - How would you test unmounting before the next stop event?
 
+
+## case-ui-record-incident-01 --- A recorded clip misses the final chunk
+
+**question_id:** `case-ui-record-incident-01`\
+**topic_id:** `case-ui-record`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A recorded clip misses the final chunk. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+recorder.stop(); upload(chunks);
+```
+
+**Answer**
+
+The final dataavailable event arrives asynchronously before stop fires. Upload from the stop handler after collecting chunks.
+
+**Real-world example**
+
+```typescript
+recorder.onstop=()=>upload(chunks); recorder.stop();
+```
+
+**Regression check** — Emit a final chunk before stop. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [DOM event listeners](https://dom.spec.whatwg.org/#interface-eventtarget)
+
+**Keywords:** `Media recording, scenario, final, chunk`
+
+**Follow-ups:**
+
+- What changes if the final chunk is empty?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- IndexedDB transactions
 **topic_id:** `case-ui-idb`
 **priority:** `Strong`
@@ -4062,6 +4491,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.type tell the handler?
 - How would you test unmounting before the next error event?
+
+
+## case-ui-idb-incident-01 --- An IndexedDB save reports success before rollback
+
+**question_id:** `case-ui-idb-incident-01`\
+**topic_id:** `case-ui-idb`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An IndexedDB save reports success before rollback. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+request.onsuccess=showSaved;
+```
+
+**Answer**
+
+One successful request does not guarantee transaction commit. Show success on transaction completion and handle abort.
+
+**Real-world example**
+
+```typescript
+tx.oncomplete=showSaved; tx.onabort=showFailure;
+```
+
+**Regression check** — Abort after the first successful write. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [IndexedDB transactions specification](https://w3c.github.io/IndexedDB/)
+
+**Keywords:** `IndexedDB transactions, scenario, before, rollback`
+
+**Follow-ups:**
+
+- What changes if a second object store write fails?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- IndexedDB requests
 **topic_id:** `case-ui-request`
@@ -4184,6 +4652,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 - What does event.type tell the handler?
 - How would you test unmounting before the next success event?
 
+
+## case-ui-request-incident-01 --- An upload progress bar tracks the response
+
+**question_id:** `case-ui-request-incident-01`\
+**topic_id:** `case-ui-request`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An upload progress bar tracks the response. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+xhr.onprogress=update;
+```
+
+**Answer**
+
+The main request target reports incoming response bytes. Listen on the upload object before sending and handle unknown totals.
+
+**Real-world example**
+
+```typescript
+xhr.upload.onprogress=e=>e.lengthComputable?percent(e.loaded/e.total):busy();
+```
+
+**Regression check** — Simulate progress with an unknown total. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [IndexedDB requests specification](https://w3c.github.io/IndexedDB/)
+
+**Keywords:** `IndexedDB requests, scenario, tracks, response`
+
+**Follow-ups:**
+
+- What changes if the server rejects the upload after all bytes arrive?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Web workers
 **topic_id:** `case-ui-worker`
 **priority:** `Strong`
@@ -4304,6 +4811,45 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.data tell the handler?
 - How would you test unmounting before the next messageerror event?
+
+
+## case-ui-worker-incident-01 --- A transferred buffer appears empty
+
+**question_id:** `case-ui-worker-incident-01`\
+**topic_id:** `case-ui-worker`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A transferred buffer appears empty. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+worker.postMessage(buffer,[buffer]);
+```
+
+**Answer**
+
+Transfer detaches the sender's ArrayBuffer. Use structured cloning when both sides need independent bytes.
+
+**Real-world example**
+
+```typescript
+worker.postMessage(buffer);
+```
+
+**Regression check** — Read the sender byte length after posting. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Web workers specification](https://html.spec.whatwg.org/multipage/workers.html)
+
+**Keywords:** `Web workers, scenario, appears, empty`
+
+**Follow-ups:**
+
+- What changes if the worker needs exclusive ownership?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- WebSocket lifecycle
 **topic_id:** `case-ui-socket`
@@ -4464,6 +5010,45 @@ Check the socket instance when reconnecting. An old callback can arrive after a 
 
 - What does event.type tell the handler?
 - How would you test unmounting before the next error event?
+
+
+## case-ui-socket-incident-01 --- A greeting fails on slow connections
+
+**question_id:** `case-ui-socket-incident-01`\
+**topic_id:** `case-ui-socket`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A greeting fails on slow connections. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+socket.send("hello");
+```
+
+**Answer**
+
+A newly constructed socket can still be connecting. Send after the open event and handle early close separately.
+
+**Real-world example**
+
+```typescript
+socket.addEventListener("open",()=>socket.send("hello"),{once:true});
+```
+
+**Regression check** — Delay the open event and verify no premature send. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [WebSocket lifecycle specification](https://websockets.spec.whatwg.org/)
+
+**Keywords:** `WebSocket lifecycle, scenario, slow, connections`
+
+**Follow-ups:**
+
+- What changes if the connection closes before opening?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Local file reads
 **topic_id:** `case-ui-reader`
@@ -4703,6 +5288,45 @@ Each reader has a lifecycle of its own. Guard against an older read updating the
 - What does event.type tell the handler?
 - How would you test unmounting before the next loadstart event?
 
+
+## case-ui-reader-incident-01 --- A file preview shows null
+
+**question_id:** `case-ui-reader-incident-01`\
+**topic_id:** `case-ui-reader`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A file preview shows null. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+reader.readAsText(file); preview(reader.result);
+```
+
+**Answer**
+
+FileReader completes asynchronously. Register success and error handlers before starting the read.
+
+**Real-world example**
+
+```typescript
+reader.onload=()=>preview(reader.result); reader.onerror=showError; reader.readAsText(file);
+```
+
+**Regression check** — Simulate an error and verify preview remains untouched. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Local file reads specification](https://www.w3.org/TR/FileAPI/)
+
+**Keywords:** `Local file reads, scenario, shows, null`
+
+**Follow-ups:**
+
+- What changes if a second file is selected mid-read?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Cancellation
 **topic_id:** `case-ui-signal`
 **priority:** `Strong`
@@ -4745,3 +5369,41 @@ Keep the cleanup function with the component that owns the subscription. Call it
 
 - What does event.type tell the handler?
 - How would you test unmounting before the next abort event?
+
+## case-ui-signal-incident-01 --- A second search cancels immediately
+
+**question_id:** `case-ui-signal-incident-01`\
+**topic_id:** `case-ui-signal`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A second search cancels immediately. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+fetch(url,{signal:previous.signal});
+```
+
+**Answer**
+
+An aborted signal remains aborted for its lifetime. Create a fresh controller per search and cancel the prior one.
+
+**Real-world example**
+
+```typescript
+previous.abort(); previous=new AbortController(); await fetch(url,{signal:previous.signal});
+```
+
+**Regression check** — Cancel the first search and resolve the next. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Cancellation specification](https://dom.spec.whatwg.org/)
+
+**Keywords:** `Cancellation, scenario, cancels, immediately`
+
+**Follow-ups:**
+
+- What changes if the previous fetch has already resolved?
+- How would you isolate this behavior from unrelated browser or network timing?

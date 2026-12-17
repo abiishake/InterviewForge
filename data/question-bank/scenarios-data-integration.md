@@ -381,6 +381,45 @@ var total = await db.Orders.Where(o => o.CreatedUtc >= from && o.CreatedUtc < to
 -   Why should you not call `.Date` on the column in the query?
 -   How do you test code that depends on time zones?
 
+
+## scn-data-incident-01 --- A backfill reports success with missing accounts
+
+**question_id:** `scn-data-incident-01`\
+**topic_id:** `scn-data`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A backfill reports success with missing accounts. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+done = processed == expected
+```
+
+**Answer**
+
+Duplicate processing can mask omissions. Pause dependent reports, reconcile distinct keys and replay gaps idempotently.
+
+**Real-world example**
+
+```text
+missing = expected_ids - processed_ids
+```
+
+**Regression check** — Duplicate one account and omit another. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
+**Keywords:** `Data Problems in Production, scenario, missing, accounts`
+
+**Follow-ups:**
+
+- What changes if the source changes during backfill?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Integrations and Messaging
 **topic_id:** `scn-integration`
 **priority:** `Core`
@@ -771,3 +810,41 @@ private async Task<IReadOnlyList<ProductDto>> RecommendationsOrEmptyAsync(int id
 -   How do you choose the right timeout?
 -   How do you notice that the recommendations have been missing for days?
 -   How do you test this behaviour on purpose?
+
+## scn-integration-incident-01 --- A partner changes a field without notice
+
+**question_id:** `scn-integration-incident-01`\
+**topic_id:** `scn-integration`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A partner changes a field without notice. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+amount = payload["total"]
+```
+
+**Answer**
+
+The adapter assumes one immutable external schema. Quarantine incompatible payloads, contact the partner and deploy explicit version adapters.
+
+**Real-world example**
+
+```text
+amount = adapters[version].amount(payload)
+```
+
+**Regression check** — Replay both versions with agreed currency examples. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
+**Keywords:** `Integrations and Messaging, scenario, without, notice`
+
+**Follow-ups:**
+
+- What changes if the partner cannot replay deliveries?
+- Which outcome would you revisit with the team a week later?

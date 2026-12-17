@@ -630,6 +630,45 @@ Run the test against both a successful flow and a controlled failure. Confirm th
 - Which change to the user experience should deliberately break this test?
 - How would you detect a regression involving screenshots after deployment?
 
+
+## lab-pw-ui-incident-01 --- A Playwright check flakes on slow rendering
+
+**question_id:** `lab-pw-ui-incident-01`\
+**topic_id:** `lab-pw-ui`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A Playwright check flakes on slow rendering. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+expect(await page.getByRole('alert').isVisible()).toBe(true);
+```
+
+**Answer**
+
+Immediate visibility samples once. Use a retrying web assertion.
+
+**Real-world example**
+
+```typescript
+await expect(page.getByRole('alert')).toBeVisible();
+```
+
+**Regression check** — Insert the alert after a controlled response. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Playwright locators](https://playwright.dev/docs/locators)
+
+**Keywords:** `Playwright UI tests, scenario, slow, rendering`
+
+**Follow-ups:**
+
+- What changes if the alert disappears immediately?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Browser test isolation
 **topic_id:** `lab-pw-data`
 **priority:** `Strong`
@@ -1093,6 +1132,45 @@ Use a fresh browser context and a controlled local test endpoint. Assert the use
 - Which real integration risk remains after this isolated test passes?
 - How would you detect a regression involving clock after deployment?
 
+
+## lab-pw-data-incident-01 --- Parallel browser tests overwrite one account
+
+**question_id:** `lab-pw-data-incident-01`\
+**topic_id:** `lab-pw-data`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Parallel browser tests overwrite one account. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+const email='test@example.org';
+```
+
+**Answer**
+
+Isolated contexts still share backend data. Allocate a unique fixture per test and clean it up.
+
+**Real-world example**
+
+```typescript
+const email=crypto.randomUUID()+'@example.org';
+```
+
+**Regression check** — Run two workers updating different profiles. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Playwright browser contexts](https://playwright.dev/docs/browser-contexts)
+
+**Keywords:** `Browser test isolation, scenario, overwrite, account`
+
+**Follow-ups:**
+
+- What changes if a worker retries an interrupted test?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Test runner configuration
 **topic_id:** `lab-pw-run`
 **priority:** `Strong`
@@ -1368,6 +1446,45 @@ Confirm the effective configuration in a small CI run. Include one intentional f
 
 - What overhead does this choice introduce on a fully parallel suite?
 - How would you detect a regression involving test parallel after deployment?
+
+
+## lab-pw-run-incident-01 --- CI hides an intermittent checkout failure
+
+**question_id:** `lab-pw-run-incident-01`\
+**topic_id:** `lab-pw-run`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+CI hides an intermittent checkout failure. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+retries:3
+```
+
+**Answer**
+
+A green retry obscures the initial trace. Retain diagnostic evidence and report flaky outcomes.
+
+**Real-world example**
+
+```typescript
+use:{trace:'retain-on-failure'}
+```
+
+**Regression check** — Force a first-attempt failure and inspect artifacts. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Playwright trace viewer](https://playwright.dev/docs/trace-viewer)
+
+**Keywords:** `Test runner configuration, scenario, checkout, failure`
+
+**Follow-ups:**
+
+- What changes if traces may contain customer data?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- .NET test execution
 **topic_id:** `lab-dotnet-tests`
@@ -1645,6 +1762,45 @@ Run the command in a disposable checkout with restored test dependencies and the
 - How would you make the pipeline fail when the intended test set is empty?
 - How would you detect a regression involving unit testing code coverage after deployment?
 
+
+## lab-dotnet-tests-incident-01 --- A CI filter silently excludes regression tests
+
+**question_id:** `lab-dotnet-tests-incident-01`\
+**topic_id:** `lab-dotnet-tests`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A CI filter silently excludes regression tests. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+dotnet test --filter Category=Smoke
+```
+
+**Answer**
+
+The xUnit trait is named Suite in this project. Match the actual trait and assert a nonzero discovered count in CI.
+
+**Real-world example**
+
+```text
+dotnet test --filter Suite=Smoke
+```
+
+**Regression check** — List selected tests and check the known regression name. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Microsoft Learn — Selective unit tests](https://learn.microsoft.com/en-us/dotnet/core/testing/selective-unit-tests)
+
+**Keywords:** `.NET test execution, scenario, regression, tests`
+
+**Follow-ups:**
+
+- What changes if the CI adapter changes?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- ASP.NET integration fixtures
 **topic_id:** `lab-aspnet-tests`
 **priority:** `Strong`
@@ -1750,3 +1906,41 @@ Use WebApplicationFactory with test-only configuration and isolated storage. Ass
 
 - How would parallel test runs avoid sharing application state?
 - How would you detect a regression involving integration tests after deployment?
+
+## lab-aspnet-tests-incident-01 --- An integration test mistakes a login page for success
+
+**question_id:** `lab-aspnet-tests-incident-01`\
+**topic_id:** `lab-aspnet-tests`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An integration test mistakes a login page for success. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var client=factory.CreateClient();
+```
+
+**Answer**
+
+Automatic redirect following hides the initial challenge. Disable redirects and inspect the first response for a redirecting web route.
+
+**Real-world example**
+
+```csharp
+var client=factory.CreateClient(new WebApplicationFactoryClientOptions{AllowAutoRedirect=false});
+```
+
+**Regression check** — Request a protected page anonymously and verify the login location. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET Core integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests)
+
+**Keywords:** `ASP.NET integration fixtures, scenario, page, success`
+
+**Follow-ups:**
+
+- What changes if the API challenge should return 401?
+- What would a caller relying on the previous behavior need to change?

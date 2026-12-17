@@ -166,6 +166,45 @@ submit() {
 -   What does `emitEvent: false` prevent?
 -   Why do server errors on a control disappear when the user edits it?
 
+
+## ng-forms-docs-incident-01 --- A disabled account number disappears on submit
+
+**question_id:** `ng-forms-docs-incident-01`\
+**topic_id:** `ng-forms-docs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A disabled account number disappears on submit. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+const dto=form.value;
+```
+
+**Answer**
+
+An enabled group omits disabled children in its value. Read the complete form for display exports while preserving server ownership checks.
+
+**Real-world example**
+
+```typescript
+const dto=form.getRawValue();
+```
+
+**Regression check** — Disable account and compare both shapes. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
+
+**Keywords:** `Angular Forms Deep Dive, scenario, disappears, submit`
+
+**Follow-ups:**
+
+- What changes if the server must ignore disabled identifiers?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Router Deep Dive
 **topic_id:** `ng-routing-docs`
 **priority:** `Strong`
@@ -367,3 +406,41 @@ export const routes: Routes = [
 
 -   How do you build a `routerLink` for a route that uses a custom matcher?
 -   Why must a matcher return `null` rather than throw when the URL does not fit?
+
+## ng-routing-docs-incident-01 --- A routed profile keeps the previous ID
+
+**question_id:** `ng-routing-docs-incident-01`\
+**topic_id:** `ng-routing-docs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A routed profile keeps the previous ID. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+this.route.snapshot.paramMap.get('id')
+```
+
+**Answer**
+
+Reusing a component does not rerun initialization. Observe parameter changes and switch requests.
+
+**Real-world example**
+
+```typescript
+this.route.paramMap.pipe(switchMap(p=>load(p.get('id')!)))
+```
+
+**Regression check** — Navigate from profile 1 to 2 without destroying the component. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
+
+**Keywords:** `Angular Router Deep Dive, scenario, keeps, previous`
+
+**Follow-ups:**
+
+- What changes if the route parameter disappears?
+- How would you isolate this behavior from unrelated browser or network timing?

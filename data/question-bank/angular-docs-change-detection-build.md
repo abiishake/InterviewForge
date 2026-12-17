@@ -192,6 +192,45 @@ export class TickerComponent implements OnInit, OnDestroy {
 -   Why is calling `detectChanges` inside `ngAfterViewChecked` dangerous?
 -   How does `markForCheck` differ from `detectChanges` in timing?
 
+
+## ng-cd-advanced-incident-01 --- An OnPush child keeps the old customer name
+
+**question_id:** `ng-cd-advanced-incident-01`\
+**topic_id:** `ng-cd-advanced`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An OnPush child keeps the old customer name. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+this.user.name=name;
+```
+
+**Answer**
+
+The input reference stays unchanged when the parent mutates the object. Replace the input value during the parent update.
+
+**Real-world example**
+
+```typescript
+this.user={...this.user,name};
+```
+
+**Regression check** — Trigger a parent event and check the child text. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
+**Keywords:** `Angular Change Detection Tuning, scenario, customer, name`
+
+**Follow-ups:**
+
+- What changes if a nested address changes?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Compiler, Build Tooling and CLI
 **topic_id:** `ng-build-tooling`
 **priority:** `Strong`
@@ -468,3 +507,41 @@ src/app/
 
 -   Why organize by feature rather than by technical type?
 -   Which style rules can be enforced automatically with lint?
+
+## ng-build-tooling-incident-01 --- A release accepts a doubled initial bundle
+
+**question_id:** `ng-build-tooling-incident-01`\
+**topic_id:** `ng-build-tooling`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A release accepts a doubled initial bundle. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+"budgets":[]
+```
+
+**Answer**
+
+CI has no size threshold. Set a production initial bundle budget and run that configuration in CI.
+
+**Real-world example**
+
+```typescript
+"budgets":[{"type":"initial","maximumError":"500kb"}]
+```
+
+**Regression check** — Build with a deliberately oversized dependency. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Building Angular apps](https://angular.dev/tools/cli/build)
+
+**Keywords:** `Angular Compiler, Build Tooling and CLI, scenario, initial, bundle`
+
+**Follow-ups:**
+
+- What changes if one lazy route exceeds its budget?
+- How would you isolate this behavior from unrelated browser or network timing?

@@ -622,6 +622,46 @@ Check the controller conditions, replica counts and recent events in a staging n
 - Which controller condition would confirm the diagnosis?
 - How would you detect a regression involving init containers after deployment?
 
+
+## lab-pod-release-incident-01 --- A rollout temporarily removes the only replica
+
+**question_id:** `lab-pod-release-incident-01`\
+**topic_id:** `lab-pod-release`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rollout temporarily removes the only replica. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+maxUnavailable: 1
+```
+
+**Answer**
+
+The controller may remove the old pod before its replacement is ready. Allow a surge and require readiness before reducing old capacity.
+
+**Real-world example**
+
+```text
+maxUnavailable: 0
+maxSurge: 1
+```
+
+**Regression check** — Delay readiness and observe the old replica serving. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Kubernetes — Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+
+**Keywords:** `Workload rollouts, scenario, only, replica`
+
+**Follow-ups:**
+
+- What changes if the cluster lacks surge capacity?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Scheduling and capacity
 **topic_id:** `lab-pod-schedule`
 **priority:** `Strong`
@@ -1239,6 +1279,45 @@ Reproduce with a disposable workload using the same requests, labels and schedul
 
 - Which node or namespace property would invalidate your proposed fix?
 - How would you detect a regression involving assign pod node after deployment?
+
+
+## lab-pod-schedule-incident-01 --- A small workload stays Pending
+
+**question_id:** `lab-pod-schedule-incident-01`\
+**topic_id:** `lab-pod-schedule`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A small workload stays Pending. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+requests: {cpu: "4"}
+```
+
+**Answer**
+
+No eligible node has four allocatable cores free. Confirm scheduler events and right-size from measured demand or add larger nodes.
+
+**Real-world example**
+
+```text
+kubectl describe pod reports
+```
+
+**Regression check** — Compare requested CPU with available capacity on eligible nodes. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Kubernetes — Node pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
+
+**Keywords:** `Scheduling and capacity, scenario, stays, pending`
+
+**Follow-ups:**
+
+- What changes if node affinity rules also exclude free nodes?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Service routing and storage
 **topic_id:** `lab-pod-network`
@@ -2061,3 +2140,41 @@ Inspect the live resource, its selectors and the objects it references. Compare 
 
 - Which observation would rule out the configuration mismatch?
 - How would you detect a regression involving sidecar containers after deployment?
+
+## lab-pod-network-incident-01 --- A service routes to an unopened port
+
+**question_id:** `lab-pod-network-incident-01`\
+**topic_id:** `lab-pod-network`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A service routes to an unopened port. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+ports: [{port: 80,targetPort: 80}]
+```
+
+**Answer**
+
+The container listens on 8080. Keep the public service port and correct the target.
+
+**Real-world example**
+
+```text
+ports: [{port: 80,targetPort: 8080}]
+```
+
+**Regression check** — Compare a direct pod probe with the service response. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Kubernetes — Service](https://kubernetes.io/docs/concepts/services-networking/service/)
+
+**Keywords:** `Service routing and storage, scenario, unopened, port`
+
+**Follow-ups:**
+
+- What changes if the pod listens only on loopback?
+- How would you detect configuration drift between two environments?

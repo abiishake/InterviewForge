@@ -188,6 +188,45 @@ var client = new BlobServiceClient("UseDevelopmentStorage=true");
 -   When is an emulator better than a mock?
 -   How do you test throttling (429) behaviour?
 
+
+## azd-sdk-incident-01 --- A blob listing stops at its first page
+
+**question_id:** `azd-sdk-incident-01`\
+**topic_id:** `azd-sdk`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A blob listing stops at its first page. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await pages.FirstAsync();
+```
+
+**Answer**
+
+The continuation token is ignored. Enumerate the asynchronous pageable sequence through exhaustion.
+
+**Real-world example**
+
+```csharp
+await foreach(var blob in container.GetBlobsAsync(cancellationToken:ct)) Collect(blob.Name);
+```
+
+**Regression check** — Fake two pages with a single final item. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure SDK for .NET](https://learn.microsoft.com/en-us/dotnet/azure/sdk/)
+
+**Keywords:** `Azure SDK Clients and Authentication, scenario, first, page`
+
+**Follow-ups:**
+
+- What changes if a page token expires mid-export?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure Functions and Serverless
 **topic_id:** `azd-functions`
 **priority:** `Strong`
@@ -334,6 +373,45 @@ public static async Task<string> OrderOrchestrator([OrchestrationTrigger] TaskOr
 -   Why does using DateTime.UtcNow in an orchestrator break it?
 -   How do you version an orchestration with running instances?
 -   When is Durable Functions the wrong tool compared with Logic Apps or a saga in code?
+
+
+## azd-functions-incident-01 --- A queue trigger acknowledges failed processing
+
+**question_id:** `azd-functions-incident-01`\
+**topic_id:** `azd-functions`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A queue trigger acknowledges failed processing. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+catch(Exception ex){logger.LogError(ex,"Failed");}
+```
+
+**Answer**
+
+Normal return signals success to the runtime. Log context and propagate failure for configured retry and poison handling.
+
+**Real-world example**
+
+```text
+catch(Exception ex){logger.LogError(ex,"Processing failed"); throw;}
+```
+
+**Regression check** — Fail repeatedly and inspect the poison queue. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+
+**Keywords:** `Azure Functions and Serverless, scenario, failed, processing`
+
+**Follow-ups:**
+
+- What changes if only one item in a batch is malformed?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Azure Messaging and Events
 **topic_id:** `azd-messaging`
@@ -531,6 +609,45 @@ foreach (var msg in (await queue.ReceiveMessagesAsync(maxMessages: 16, visibilit
 -   Why does Event Grid not guarantee order?
 -   How do you handle poison messages in Storage Queues?
 
+
+## azd-messaging-incident-01 --- A Service Bus processor mixes manual and automatic settlement
+
+**question_id:** `azd-messaging-incident-01`\
+**topic_id:** `azd-messaging`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A Service Bus processor completes twice. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await args.CompleteMessageAsync(args.Message);
+```
+
+**Answer**
+
+The sample mixes two completion policies. The SDK can skip automatic settlement for an already settled message, so check the settlement logs before attributing any duplicate to this configuration. Choose explicit settlement when handling success and dead letters separately.
+
+**Real-world example**
+
+```csharp
+new ServiceBusProcessorOptions{AutoCompleteMessages=false}
+```
+
+**Regression check** — Observe one settlement for success and one for invalid input. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
+**Keywords:** `Azure Messaging and Events, scenario, completes, twice`
+
+**Follow-ups:**
+
+- What changes if the message lock expires during processing?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Configuration, Aspire and azd Deployment
 **topic_id:** `azd-deploy`
 **priority:** `Strong`
@@ -666,6 +783,45 @@ az role assignment create --assignee "$(az ad signed-in-user show --query id -o 
 -   Why prefer RBAC with your own identity over a shared storage key?
 -   What are the limits of emulators compared with the real service?
 -   How do you keep dev environments from accumulating cost?
+
+
+## azd-deploy-incident-01 --- A deployment publishes test settings
+
+**question_id:** `azd-deploy-incident-01`\
+**topic_id:** `azd-deploy`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A deployment publishes test settings. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```html
+dotnet publish -c Debug
+```
+
+**Answer**
+
+The workflow selects an unapproved build profile and copies local overrides. Publish Release and explicitly exclude local settings from output.
+
+**Real-world example**
+
+```html
+<Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+```
+
+**Regression check** — Inspect the published archive before promotion. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
+
+**Keywords:** `Configuration, Aspire and azd Deployment, scenario, test, settings`
+
+**Follow-ups:**
+
+- What changes if a publish profile overrides the pipeline?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Migrating .NET Apps to Azure
 **topic_id:** `azd-migrate`
@@ -880,6 +1036,45 @@ COPY --from=build C:/out/ .
 -   How do you handle Windows authentication after the move?
 -   When is a Windows container better than App Service for a legacy app?
 
+
+## azd-migrate-incident-01 --- A cloud migration loses uploaded files on restart
+
+**question_id:** `azd-migrate-incident-01`\
+**topic_id:** `azd-migrate`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A cloud migration loses uploaded files on restart. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await File.WriteAllBytesAsync(localPath,bytes,ct);
+```
+
+**Answer**
+
+Instance-local files disappear on replacement and are invisible to peers. Store durable uploads in shared blob storage using stable authorized object keys.
+
+**Real-world example**
+
+```csharp
+await blob.UploadAsync(stream,overwrite:false,cancellationToken:ct);
+```
+
+**Regression check** — Upload on instance A and retrieve from B after replacing A. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
+**Keywords:** `Migrating .NET Apps to Azure, scenario, files, restart`
+
+**Follow-ups:**
+
+- What changes if two instances upload the same object?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure AI Services for .NET
 **topic_id:** `azd-ai`
 **priority:** `Strong`
@@ -1024,3 +1219,41 @@ foreach (var doc in op.Value.Documents)
 -   When would you pick Document Intelligence over sending a PDF to an LLM?
 -   How do you route low-confidence results to a human?
 -   How do you combine a prebuilt service with an LLM?
+
+## azd-ai-incident-01 --- A deployment name change breaks inference
+
+**question_id:** `azd-ai-incident-01`\
+**topic_id:** `azd-ai`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A deployment name change breaks inference. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+client.GetChatClient("production-v1")
+```
+
+**Answer**
+
+A retired Azure deployment name is hard-coded. Bind the configured deployment per environment and validate with a startup smoke request.
+
+**Real-world example**
+
+```text
+client.GetChatClient(options.DeploymentName)
+```
+
+**Regression check** — Switch staging deployments without rebuilding. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+
+**Keywords:** `Azure AI Services for .NET, scenario, breaks, inference`
+
+**Follow-ups:**
+
+- What changes if the new deployment enforces a smaller context limit?
+- How would you detect configuration drift between two environments?

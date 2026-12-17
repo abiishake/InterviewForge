@@ -431,3 +431,41 @@ console.log(c.createdAt, c.isDeleted);                // fully typed intersectio
 
 -   Why is composition often preferable to mixin chains?
 -   What problems do exported mixins cause for declaration files?
+
+## ts-handbook-incident-01 --- A payment switch forgets refunds
+
+**question_id:** `ts-handbook-incident-01`\
+**topic_id:** `ts-handbook`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A payment switch forgets refunds. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+default: return 0;
+```
+
+**Answer**
+
+The fallback silently accepts new discriminated union members. Require exhaustive narrowing.
+
+**Real-world example**
+
+```typescript
+default: { const missing: never = payment; return missing; }
+```
+
+**Regression check** — Add a refund variant and expect a compiler error. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
+**Keywords:** `TypeScript Handbook Deep Dive, scenario, forgets, refunds`
+
+**Follow-ups:**
+
+- What changes if the server sends an unknown payment variant?
+- How would you migrate callers that rely on the old contract?

@@ -557,6 +557,45 @@ Compare `IOTimeout` on the instance actually consumed by the service. Compare a 
 - Which registration supplies SessionOptions in your application?
 - How could you detect a change to IOTimeout before deploying an upgrade?
 
+
+## case-config-cache-incident-01 --- A popular entry never refreshes
+
+**question_id:** `case-config-cache-incident-01`\
+**topic_id:** `case-config-cache`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A popular entry never refreshes. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+entry.SlidingExpiration=TimeSpan.FromMinutes(5);
+```
+
+**Answer**
+
+Frequent reads keep extending the idle timeout. Add a maximum lifetime for cached data.
+
+**Real-world example**
+
+```text
+entry.AbsoluteExpirationRelativeToNow=TimeSpan.FromHours(1);
+```
+
+**Regression check** — Simulate reads every minute and verify expiry after an hour. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [MemoryCacheEntryOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.caching.memory.memorycacheentryoptions)
+
+**Keywords:** `ASP.NET Core configuration - cache, scenario, never, refreshes`
+
+**Follow-ups:**
+
+- What changes if several callers miss at the same instant?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- ASP.NET Core configuration - accounts
 **topic_id:** `case-config-accounts`
 **priority:** `Strong`
@@ -1374,6 +1413,45 @@ Compare `ValidationInterval` on the instance actually consumed by the service. U
 
 - Which registration supplies SecurityStampValidatorOptions in your application?
 - How could you detect a change to ValidationInterval before deploying an upgrade?
+
+
+## case-config-accounts-incident-01 --- Sign-in cookies exceed proxy limits
+
+**question_id:** `case-config-accounts-incident-01`\
+**topic_id:** `case-config-accounts`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Sign-in cookies exceed proxy limits. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+options.SaveTokens=true;
+```
+
+**Answer**
+
+Remote tokens enlarge the authentication ticket stored in the cookie. Disable token persistence if downstream access is unnecessary.
+
+**Real-world example**
+
+```text
+options.SaveTokens=false;
+```
+
+**Regression check** — Compare Set-Cookie size and verify sign-in still works. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [CookieAuthenticationOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.cookies.cookieauthenticationoptions)
+
+**Keywords:** `ASP.NET Core configuration - accounts, scenario, proxy, limits`
+
+**Follow-ups:**
+
+- What changes if downstream calls still require a refresh token?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- ASP.NET Core configuration - hosting
 **topic_id:** `case-config-hosting`
@@ -2674,6 +2752,45 @@ Compare `TokenLifespan` on the instance actually consumed by the service. Compar
 - Which registration supplies DataProtectionTokenProviderOptions in your application?
 - How could you detect a change to TokenLifespan before deploying an upgrade?
 
+
+## case-config-hosting-incident-01 --- A graceful shutdown loses pending flushes
+
+**question_id:** `case-config-hosting-incident-01`\
+**topic_id:** `case-config-hosting`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A graceful shutdown loses pending flushes. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+options.ShutdownTimeout=TimeSpan.FromSeconds(2);
+```
+
+**Answer**
+
+A five-second cooperative drain exceeds the host budget. Allow drain time within the external termination grace period.
+
+**Real-world example**
+
+```text
+options.ShutdownTimeout=TimeSpan.FromSeconds(10);
+```
+
+**Regression check** — Stop during a five-second flush and verify persistence. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [HostOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.hosting.hostoptions)
+
+**Keywords:** `ASP.NET Core configuration - hosting, scenario, pending, flushes`
+
+**Follow-ups:**
+
+- What changes if the orchestrator grants only three seconds?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- ASP.NET Core configuration - stream
 **topic_id:** `case-config-stream`
 **priority:** `Strong`
@@ -3676,6 +3793,45 @@ Compare `StatefulReconnectBufferSize` on the instance actually consumed by the s
 
 - Which registration supplies HubOptions in your application?
 - How could you detect a change to StatefulReconnectBufferSize before deploying an upgrade?
+
+
+## case-config-stream-incident-01 --- A live progress stream arrives in one burst
+
+**question_id:** `case-config-stream-incident-01`\
+**topic_id:** `case-config-stream`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A live progress stream arrives in one burst. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await response.WriteAsync(chunk,ct);
+```
+
+**Answer**
+
+Application or proxy buffering can delay visible chunks. Flush at meaningful boundaries and verify intermediary buffering separately.
+
+**Real-world example**
+
+```csharp
+await response.Body.FlushAsync(ct);
+```
+
+**Regression check** — Observe the first chunk before allowing the second. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [HttpConnectionDispatcherOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.connections.httpconnectiondispatcheroptions)
+
+**Keywords:** `ASP.NET Core configuration - stream, scenario, arrives, burst`
+
+**Follow-ups:**
+
+- What changes if a reverse proxy buffers the stream?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- ASP.NET Core configuration - render
 **topic_id:** `case-config-render`
@@ -4716,6 +4872,45 @@ Compare `CheckBoxHiddenInputRenderMode` on the instance actually consumed by the
 
 - Which registration supplies HtmlHelperOptions in your application?
 - How could you detect a change to CheckBoxHiddenInputRenderMode before deploying an upgrade?
+
+
+## case-config-render-incident-01 --- A JSON view emits PascalCase fields
+
+**question_id:** `case-config-render-incident-01`\
+**topic_id:** `case-config-render`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A JSON view emits PascalCase fields. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+options.JsonSerializerOptions.PropertyNamingPolicy=null;
+```
+
+**Answer**
+
+The serializer preserves CLR member names. Set the MVC JSON naming contract explicitly.
+
+**Real-world example**
+
+```text
+options.JsonSerializerOptions.PropertyNamingPolicy=JsonNamingPolicy.CamelCase;
+```
+
+**Regression check** — Assert orderId appears in the rendered JSON. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [JsonOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.jsonoptions)
+
+**Keywords:** `ASP.NET Core configuration - render, scenario, case, fields`
+
+**Follow-ups:**
+
+- What changes if one field has a custom JSON name?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- ASP.NET Core configuration - request
 **topic_id:** `case-config-request`
@@ -6681,3 +6876,41 @@ Compare `DisableStringReuse` on the instance actually consumed by the service. R
 
 - Which registration supplies KestrelServerOptions in your application?
 - How could you detect a change to DisableStringReuse before deploying an upgrade?
+
+## case-config-request-incident-01 --- A valid multipart upload fails before model binding
+
+**question_id:** `case-config-request-incident-01`\
+**topic_id:** `case-config-request`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A valid multipart upload fails before model binding. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+options.MultipartBodyLengthLimit=1024;
+```
+
+**Answer**
+
+The form reader rejects a 2 MiB section before the action executes. Set a bounded section limit consistent with server and proxy limits.
+
+**Real-world example**
+
+```text
+options.MultipartBodyLengthLimit=3*1024*1024;
+```
+
+**Regression check** — Accept 2 MiB and reject 4 MiB. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [NamedPipeTransportOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.server.kestrel.transport.namedpipes.namedpipetransportoptions)
+
+**Keywords:** `ASP.NET Core configuration - request, scenario, model, binding`
+
+**Follow-ups:**
+
+- What changes if the proxy limit is lower?
+- What would a caller relying on the previous behavior need to change?

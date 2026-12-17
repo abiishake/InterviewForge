@@ -387,6 +387,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"?A=3&sort=desc"`?
 - What input would expose an incorrect assumption about asp.net query strings in this implementation?
 
+
+## lab-query-incident-01 --- Repeated filters collapse into one value
+
+**question_id:** `lab-query-incident-01`\
+**topic_id:** `lab-query`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Repeated filters collapse into one value. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var tags = Request.Query["tag"].ToString();
+```
+
+**Answer**
+
+Joining multiple values loses boundaries when values contain commas. Preserve the parsed values.
+
+**Real-world example**
+
+```csharp
+var tags = Request.Query["tag"].ToArray();
+```
+
+**Regression check** — Send two tags including one encoded comma. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [QueryString.Create](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.querystring?view=aspnetcore-10.0)
+
+**Keywords:** `ASP.NET query strings exercises, scenario, into, value`
+
+**Follow-ups:**
+
+- What changes if the same tag occurs twice?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- ASP.NET paths exercises
 **topic_id:** `lab-requestpath`
 **priority:** `Strong`
@@ -637,6 +676,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"/API"`?
 - What input would expose an incorrect assumption about asp.net paths in this implementation?
 
+
+## lab-requestpath-incident-01 --- An API prefix matches an unrelated path
+
+**question_id:** `lab-requestpath-incident-01`\
+**topic_id:** `lab-requestpath`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An API prefix matches an unrelated path. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+path.Value.StartsWith("/api")
+```
+
+**Answer**
+
+A character prefix also matches /apiculture. Match complete path segments.
+
+**Real-world example**
+
+```text
+path.StartsWithSegments("/api")
+```
+
+**Regression check** — Compare /api/orders and /apiculture. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET paths on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.pathstring?view=aspnetcore-10.0)
+
+**Keywords:** `ASP.NET paths exercises, scenario, unrelated, path`
+
+**Follow-ups:**
+
+- What changes if the app runs under a path base?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- ASP.NET host parsing exercises
 **topic_id:** `lab-host`
 **priority:** `Strong`
@@ -786,6 +864,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"EXAMPLE.org"`?
 - What input would expose an incorrect assumption about asp.net host parsing in this implementation?
+
+
+## lab-host-incident-01 --- An IPv6 hostname gets truncated
+
+**question_id:** `lab-host-incident-01`\
+**topic_id:** `lab-host`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An IPv6 hostname gets truncated. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+host.Value.Split(':')[0]
+```
+
+**Answer**
+
+Colons separate IPv6 groups as well as ports. Use HostString parsing.
+
+**Real-world example**
+
+```csharp
+var name = host.Host; var port = host.Port;
+```
+
+**Regression check** — Parse [::1]:8080. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET host parsing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.hoststring?view=aspnetcore-10.0)
+
+**Keywords:** `ASP.NET host parsing exercises, scenario, gets, truncated`
+
+**Follow-ups:**
+
+- What changes if the host omits the port?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- HTTP methods exercises
 **topic_id:** `lab-verbs`
@@ -940,6 +1057,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"head"`?
 - What input would expose an incorrect assumption about http methods in this implementation?
+
+
+## lab-verbs-incident-01 --- Link previews cancel bookings
+
+**question_id:** `lab-verbs-incident-01`\
+**topic_id:** `lab-verbs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Link previews cancel bookings. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+app.MapGet("/cancel/{id}", Cancel);
+```
+
+**Answer**
+
+Crawlers may prefetch safe methods. Use an authorized state-changing endpoint with antiforgery validation for cookie sessions.
+
+**Real-world example**
+
+```csharp
+app.MapPost("/cancel/{id}", Cancel).RequireAuthorization();
+```
+
+**Regression check** — Prefetch the old GET and verify no change. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [HTTP methods on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpmethods?view=aspnetcore-10.0)
+
+**Keywords:** `HTTP methods exercises, scenario, cancel, bookings`
+
+**Follow-ups:**
+
+- What changes if the browser retries a cancellation?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- ASP.NET status codes exercises
 **topic_id:** `lab-status`
@@ -1098,6 +1254,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `204`?
 - What input would expose an incorrect assumption about asp.net status codes in this implementation?
+
+
+## lab-status-incident-01 --- A queued job looks complete to clients
+
+**question_id:** `lab-status-incident-01`\
+**topic_id:** `lab-status`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A queued job looks complete to clients. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+return Results.Ok(job);
+```
+
+**Answer**
+
+Consumers interpret a completed response as final output. Return an acceptance contract and status URL.
+
+**Real-world example**
+
+```csharp
+return Results.Accepted($"/jobs/{job.Id}", job);
+```
+
+**Regression check** — Check 202 and poll a pending job. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET status codes on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.webutilities.reasonphrases?view=aspnetcore-10.0)
+
+**Keywords:** `ASP.NET status codes exercises, scenario, complete, clients`
+
+**Follow-ups:**
+
+- What changes if the job later fails?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- HTTP header values exercises
 **topic_id:** `lab-headers`
@@ -1351,6 +1546,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `["a,b"]`?
 - How would you test this operation on a much larger input without relying on display formatting?
 
+
+## lab-headers-incident-01 --- A response drops an existing Vary dimension
+
+**question_id:** `lab-headers-incident-01`\
+**topic_id:** `lab-headers`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A response drops an existing Vary dimension. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+response.Headers["Vary"]="Origin";
+```
+
+**Answer**
+
+Assignment replaces previous cache selection criteria. Append the new dimension.
+
+**Real-world example**
+
+```text
+response.Headers.Append("Vary","Origin");
+```
+
+**Regression check** — Preserve Accept-Encoding alongside Origin. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [StringValues](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.primitives.stringvalues)
+
+**Keywords:** `HTTP header values exercises, scenario, vary, dimension`
+
+**Follow-ups:**
+
+- What changes if a previous layer supplied Vary star?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- HTTP media types exercises
 **topic_id:** `lab-media`
 **priority:** `Strong`
@@ -1551,6 +1785,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"text/plain"`?
 - What input would expose an incorrect assumption about http media types in this implementation?
 
+
+## lab-media-incident-01 --- A JSON endpoint rejects UTF-8 clients
+
+**question_id:** `lab-media-incident-01`\
+**topic_id:** `lab-media`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A JSON endpoint rejects UTF-8 clients. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+request.ContentType == "application/json"
+```
+
+**Answer**
+
+Literal equality includes the charset parameter. Parse the media type using the framework helper if JSON suffixes are supported.
+
+**Real-world example**
+
+```text
+request.HasJsonContentType()
+```
+
+**Regression check** — Submit JSON with a charset and plain text. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [HTTP media types on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.net.http.headers.mediatypeheadervalue?view=aspnetcore-10.0)
+
+**Keywords:** `HTTP media types exercises, scenario, rejects, clients`
+
+**Follow-ups:**
+
+- What changes if the vendor sends application/problem+json?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- HTTP form data exercises
 **topic_id:** `lab-forms`
 **priority:** `Strong`
@@ -1650,6 +1923,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"name=A%26B&name=C"`?
 - What input would expose an incorrect assumption about http form data in this implementation?
+
+
+## lab-forms-incident-01 --- Only one invoice attachment survives
+
+**question_id:** `lab-forms-incident-01`\
+**topic_id:** `lab-forms`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Only one invoice attachment survives. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+form.Files.GetFile("invoice")
+```
+
+**Answer**
+
+The singular accessor returns the first match. Read all matching files within configured limits.
+
+**Real-world example**
+
+```text
+form.Files.GetFiles("invoice")
+```
+
+**Regression check** — Submit two invoices and an unrelated field. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [HTTP form data on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.webutilities.formreader?view=aspnetcore-10.0)
+
+**Keywords:** `HTTP form data exercises, scenario, attachment, survives`
+
+**Follow-ups:**
+
+- What changes if the combined uploads exceed the request limit?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- ASP.NET routing exercises
 **topic_id:** `lab-routes`
@@ -1799,6 +2111,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"0"`?
 - What input would expose an incorrect assumption about asp.net routing in this implementation?
+
+
+## lab-routes-incident-01 --- A numeric route swallows a slug
+
+**question_id:** `lab-routes-incident-01`\
+**topic_id:** `lab-routes`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A numeric route swallows a slug. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+app.MapGet("/items/{id}", ById);
+```
+
+**Answer**
+
+Unconstrained route parameters also accept text. Constrain the numeric route and provide a slug fallback.
+
+**Real-world example**
+
+```csharp
+app.MapGet("/items/{id:int}", ById); app.MapGet("/items/{slug}", BySlug);
+```
+
+**Regression check** — Request 42 and blue separately. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET routing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.routing.routevaluedictionary?view=aspnetcore-10.0)
+
+**Keywords:** `ASP.NET routing exercises, scenario, swallows, slug`
+
+**Follow-ups:**
+
+- What changes if a slug contains digits only?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- ASP.NET encoding exercises
 **topic_id:** `lab-encoding`
@@ -2003,6 +2354,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"a+b c"`?
 - What input would expose an incorrect assumption about asp.net encoding in this implementation?
 
+
+## lab-encoding-incident-01 --- A search for A&B loses its suffix
+
+**question_id:** `lab-encoding-incident-01`\
+**topic_id:** `lab-encoding`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A search for A&B loses its suffix. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+"/search?q=" + term
+```
+
+**Answer**
+
+An ampersand starts another query parameter. Encode the parameter value once.
+
+**Real-world example**
+
+```text
+QueryHelpers.AddQueryString("/search","q",term)
+```
+
+**Regression check** — Round-trip A&B plus a literal percent. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET encoding on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.text.encodings.web.htmlencoder)
+
+**Keywords:** `ASP.NET encoding exercises, scenario, loses, suffix`
+
+**Follow-ups:**
+
+- What changes if the original term contains a plus sign?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Configuration keys exercises
 **topic_id:** `lab-configuration`
 **priority:** `Strong`
@@ -2199,6 +2589,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"Servers:0:Name"`?
 - What input would expose an incorrect assumption about configuration keys in this implementation?
 
+
+## lab-configuration-incident-01 --- A deployment ignores a nested timeout
+
+**question_id:** `lab-configuration-incident-01`\
+**topic_id:** `lab-configuration`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A deployment ignores a nested timeout. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+Client_Timeout=30
+```
+
+**Answer**
+
+A single underscore remains part of the key. Use the environment provider hierarchy delimiter.
+
+**Real-world example**
+
+```text
+Client__Timeout=30
+```
+
+**Regression check** — Read Client:Timeout from the final configuration. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Configuration keys on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.configuration.configurationpath?view=net-10.0-pp)
+
+**Keywords:** `Configuration keys exercises, scenario, nested, timeout`
+
+**Follow-ups:**
+
+- What changes if a command-line argument supplies a different timeout?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Dependency injection exercises
 **topic_id:** `lab-services`
 **priority:** `Strong`
@@ -2343,3 +2772,41 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `1`?
 - What input would expose an incorrect assumption about dependency injection in this implementation?
+
+## lab-services-incident-01 --- Two stores appear identical in a resolver
+
+**question_id:** `lab-services-incident-01`\
+**topic_id:** `lab-services`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two stores appear identical in a resolver. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+services.AddScoped<IStore, Local>(); services.AddScoped<IStore, Remote>();
+```
+
+**Answer**
+
+Single service resolution selects the last registration. Resolve the collection when both providers are required.
+
+**Real-world example**
+
+```csharp
+var stores = provider.GetServices<IStore>().ToArray();
+```
+
+**Regression check** — Assert both implementations and their order. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Dependency injection on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.servicecollection)
+
+**Keywords:** `Dependency injection exercises, scenario, identical, resolver`
+
+**Follow-ups:**
+
+- What changes if one implementation depends on a scoped service?
+- What would a caller relying on the previous behavior need to change?

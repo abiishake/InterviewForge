@@ -614,6 +614,45 @@ Draw the request path and name the component responsible for each transformation
 - What new coupling does the proposed boundary introduce?
 - How would you detect a regression involving health endpoint monitoring after deployment?
 
+
+## lab-patterns-edge-incident-01 --- An API gateway hides failed dependencies
+
+**question_id:** `lab-patterns-edge-incident-01`\
+**topic_id:** `lab-patterns-edge`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An API gateway hides failed dependencies. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```csharp
+except TimeoutError: return []
+```
+
+**Answer**
+
+Clients confuse unavailable data with an empty result. Expose an explicit unavailable state for optional data and fail required dependencies.
+
+**Real-world example**
+
+```csharp
+return {"reviews":None,"status":"unavailable"}
+```
+
+**Regression check** — Compare a healthy empty response and a timeout. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — Gateway aggregation](https://learn.microsoft.com/en-us/azure/architecture/patterns/gateway-aggregation)
+
+**Keywords:** `Service boundary decisions, scenario, failed, dependencies`
+
+**Follow-ups:**
+
+- What changes if reviews become mandatory for purchase?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Data distribution decisions
 **topic_id:** `lab-patterns-data`
 **priority:** `Strong`
@@ -1023,6 +1062,45 @@ State which copy owns writes, which copies may lag and how to rebuild the derive
 
 - How would an operator measure divergence and decide when repair is complete?
 - How would you detect a regression involving quarantine after deployment?
+
+
+## lab-patterns-data-incident-01 --- A projection moves backwards after redelivery
+
+**question_id:** `lab-patterns-data-incident-01`\
+**topic_id:** `lab-patterns-data`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A projection moves backwards after redelivery. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+view.save(event.snapshot)
+```
+
+**Answer**
+
+An old full snapshot arrives after a newer version. Apply snapshots only when the stored revision is lower using an atomic condition.
+
+**Real-world example**
+
+```text
+view.replace_if_newer(event.id,event.version,event.snapshot)
+```
+
+**Regression check** — Deliver revision 7 then 6 and keep 7. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — Materialized view](https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view)
+
+**Keywords:** `Data distribution decisions, scenario, after, redelivery`
+
+**Follow-ups:**
+
+- What changes if events are deltas instead of snapshots?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Workflow failure decisions
 **topic_id:** `lab-patterns-jobs`
@@ -1637,3 +1715,41 @@ Trace one operation from submission to its durable outcome. Inject a failure bet
 
 - Which durable record tells a recovering worker that the operation already finished?
 - How would you detect a regression involving leader election after deployment?
+
+## lab-patterns-jobs-incident-01 --- A failed compensation repeats a successful refund
+
+**question_id:** `lab-patterns-jobs-incident-01`\
+**topic_id:** `lab-patterns-jobs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A failed compensation repeats a successful refund. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+for step in reversed(steps): undo(step)
+```
+
+**Answer**
+
+Restarting the loop loses completed compensation progress. Record durable per-step outcomes and use stable operation keys.
+
+**Real-world example**
+
+```text
+undo_once(workflow.id,step.id)
+```
+
+**Regression check** — Crash after issuing the refund before recording success. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center — Sequential convoy](https://learn.microsoft.com/en-us/azure/architecture/patterns/sequential-convoy)
+
+**Keywords:** `Workflow failure decisions, scenario, successful, refund`
+
+**Follow-ups:**
+
+- What changes if a compensation is irreversible?
+- What would the caller observe during partial failure?

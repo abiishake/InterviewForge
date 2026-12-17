@@ -463,6 +463,39 @@ Changing a field used by the hash code after insertion can send lookups to the w
 -   Why is default struct equality slow?
 -   How does EF Core use equality for tracked entities?
 
+
+## csharp-incident-01 --- A dictionary loses a customer after a rename
+
+**question_id:** `csharp-incident-01`\
+**topic_id:** `csharp`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A dictionary loses a customer after a rename. Customer equality and GetHashCode both use Name. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+key.Name = "Lee"; return map[key];
+```
+
+**Answer**
+
+Key equality and hashing use mutable Name. The entry stays in the old bucket. Use an immutable customer ID.
+
+**Regression check** — Rename twice and retrieve the original entry. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Value equality](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/statements-expressions-operators/how-to-define-value-equality-for-a-type)
+
+**Keywords:** `C# and .NET Language Internals, scenario, after, rename`
+
+**Follow-ups:**
+
+- What changes if two customers share a display name?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- ASP.NET Core and Web API
 
 **topic_id:** `aspnet-core`\
@@ -770,6 +803,39 @@ Keep it in the application or domain operation so an HTTP endpoint and a queue h
 -   Why must authentication come before authorization?
 -   Can filters use dependency injection?
 
+
+## aspnet-core-incident-01 --- An exception handler misses controller failures
+
+**question_id:** `aspnet-core-incident-01`\
+**topic_id:** `aspnet-core`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An exception handler misses controller failures. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+app.Map("/pay", Pay); app.UseExceptionHandler("/error");
+```
+
+**Answer**
+
+The matching branch short-circuits before the handler runs. Wrap the branch with exception middleware.
+
+**Regression check** — Throw before response headers and verify a sanitized 500. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET Core middleware](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/)
+
+**Keywords:** `ASP.NET Core and Web API, scenario, controller, failures`
+
+**Follow-ups:**
+
+- What changes if the response has already started?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- REST API Design
 
 **topic_id:** `rest`\
@@ -1009,6 +1075,39 @@ Persist the operation and its lookup key before acknowledging it. A retry with t
 -   How should the status resource represent failure and partial results?
 -   When would you use webhooks instead of polling?
 -   How do you make the job restartable after a worker crash?
+
+
+## rest-incident-01 --- Two editors overwrite the same invoice
+
+**question_id:** `rest-incident-01`\
+**topic_id:** `rest`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two editors overwrite the same invoice. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```sql
+UPDATE Invoice SET Memo=@m WHERE Id=@id
+```
+
+**Answer**
+
+Both clients read version 4 and the second write silently wins. Bind If-Match to an atomic version check and return 412 for zero changes.
+
+**Regression check** — Race two writes at version 4 and accept exactly one. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
+
+**Keywords:** `REST API Design, scenario, same, invoice`
+
+**Follow-ups:**
+
+- What changes if the client omits If-Match?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Entity Framework Core
 
@@ -1310,6 +1409,39 @@ Raw commands or explicit filter bypasses can escape a query filter. Enforce owne
 -   How do you index a soft-delete filter?
 -   How do owned collections map?
 
+
+## ef-core-incident-01 --- An export loads every attachment
+
+**question_id:** `ef-core-incident-01`\
+**topic_id:** `ef-core`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An export loads every attachment. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```csharp
+var rows = await db.Files.ToListAsync(ct);
+```
+
+**Answer**
+
+Materializing entities transfers binary bodies even when only names appear. Project before materialization.
+
+**Regression check** — Inspect generated SQL for absence of Body. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [Query tracking](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
+
+**Keywords:** `Entity Framework Core, scenario, every, attachment`
+
+**Follow-ups:**
+
+- What changes if the export needs a million names?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- SQL Server and Query Performance
 
 **topic_id:** `sql`\
@@ -1579,6 +1711,39 @@ A right-side predicate in WHERE can reject the null-extended rows. Move the qual
 -   Why does a WHERE on a left-joined table change the result?
 -   What frame does a running SUM use by default?
 
+
+## sql-incident-01 --- A dashboard drops customers without orders
+
+**question_id:** `sql-incident-01`\
+**topic_id:** `sql`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A dashboard drops customers without orders. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+FROM Customers c LEFT JOIN Orders o ON o.CustomerId=c.Id WHERE o.Paid=1
+```
+
+**Answer**
+
+The predicate rejects null-extended rows. Move the payment condition into the join and count non-null IDs.
+
+**Regression check** — Include one unpaid customer and expect a zero count. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
+**Keywords:** `SQL Server and Query Performance, scenario, without, orders`
+
+**Follow-ups:**
+
+- What changes if the customer has only unpaid orders?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Transactions, Isolation and Concurrency
 
 **topic_id:** `transactions`\
@@ -1757,6 +1922,39 @@ with a background expiry handled carts abandoned at checkout.
 -   How would you hold seats temporarily during checkout?
 -   How do you handle the payment failing after inventory was reserved?
 
+
+## transactions-incident-01 --- A retry debits the wallet twice
+
+**question_id:** `transactions-incident-01`\
+**topic_id:** `transactions`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A retry debits the wallet twice. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```sql
+UPDATE Wallet SET Balance=Balance-@sum WHERE Id=@id
+```
+
+**Answer**
+
+The commit succeeds but its acknowledgement is lost. Insert a unique operation receipt and debit inside one transaction, returning the stored result on replay.
+
+**Regression check** — Drop the first response and verify a single balance change. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+
+**Keywords:** `Transactions, Isolation and Concurrency, scenario, wallet, twice`
+
+**Follow-ups:**
+
+- What changes if an operation ID is reused with a different amount?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Redis and Caching
 
 **topic_id:** `redis`\
@@ -1929,6 +2127,39 @@ size were corrected.
 -   Which Redis structure would you use for a leaderboard, and why?
 -   What is the difference between RDB snapshots and AOF?
 -   What does allkeys-lru do when memory is full?
+
+
+## redis-incident-01 --- A lock owner deletes its successor's lease
+
+**question_id:** `redis-incident-01`\
+**topic_id:** `redis`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A lock owner deletes its successor's lease. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+redis.call('DEL', KEYS[1])
+```
+
+**Answer**
+
+The old worker resumes after expiry and deletes the replacement lock. Compare the unique owner token inside one Lua script and fence stale writes at the destination.
+
+**Regression check** — Expire A, acquire B and verify A cannot release B. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Redis data types](https://redis.io/docs/latest/develop/data-types/)
+
+**Keywords:** `Redis and Caching, scenario, successor, lease`
+
+**Follow-ups:**
+
+- What changes if the lease expires during a write?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Microservices and Distributed Systems
 
@@ -2105,6 +2336,39 @@ independent deploy frequency as the success signal.
 -   How do you spot a distributed monolith in an existing system?
 -   When is a synchronous query to another service acceptable?
 -   How do you keep a replicated read model up to date?
+
+
+## microservices-incident-01 --- An order remains reserved after payment rejection
+
+**question_id:** `microservices-incident-01`\
+**topic_id:** `microservices`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An order remains reserved after payment rejection. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+reserve(order); charge(order)
+```
+
+**Answer**
+
+A remote operation cannot share the local transaction. Persist saga state and schedule an idempotent release on confirmed rejection.
+
+**Regression check** — Replay a rejection and verify one release. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
+
+**Keywords:** `Microservices and Distributed Systems, scenario, payment, rejection`
+
+**Follow-ups:**
+
+- What changes if the payment outcome is unknown?
+- What would the caller observe during partial failure?
 
 # TOPIC --- RabbitMQ, MassTransit and Messaging
 
@@ -2327,6 +2591,39 @@ date.
 -   What happens if processing takes longer than the lock duration?
 -   How would you cancel a scheduled message?
 
+
+## messaging-incident-01 --- A paid order never reaches shipping
+
+**question_id:** `messaging-incident-01`\
+**topic_id:** `messaging`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A paid order never reaches shipping. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+await db.SaveChangesAsync(ct); await bus.Send(order);
+```
+
+**Answer**
+
+A crash between the commits loses the event. Persist an outbox record alongside the order and dispatch with an idempotent consumer.
+
+**Regression check** — Restart after commit and observe one shipment. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
+
+**Keywords:** `RabbitMQ, MassTransit and Messaging, scenario, reaches, shipping`
+
+**Follow-ups:**
+
+- What changes if the outbox dispatcher crashes after sending?
+- Where would you inject a failure to prove cleanup runs?
+
 # TOPIC --- Microsoft Orleans and Actor Model
 
 **topic_id:** `orleans`\
@@ -2539,6 +2836,39 @@ Silos join a cluster through a membership table (Azure Table, SQL, Consul and so
 -   What happens to in-flight calls when a silo dies?
 -   When is a StatelessWorker appropriate?
 -   How do you roll out a new grain version?
+
+
+## orleans-incident-01 --- A grain forgets an accepted reservation
+
+**question_id:** `orleans-incident-01`\
+**topic_id:** `orleans`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A grain forgets an accepted reservation. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+state.State.Seats--; return true;
+```
+
+**Answer**
+
+Activation memory disappears on deactivation. Await durable state persistence before confirming and handle failed writes by reloading.
+
+**Regression check** — Reactivate after success and check remaining seats. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Orleans](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
+
+**Keywords:** `Microsoft Orleans and Actor Model, scenario, accepted, reservation`
+
+**Follow-ups:**
+
+- What changes if the grain deactivates during persistence?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- GraphQL, SignalR and WebSockets
 
@@ -2840,6 +3170,39 @@ GraphQL avoids URL versioning by evolving a single schema continuously. Additive
 -   Why are mutation payload types recommended?
 -   What is schema stitching versus federation?
 
+
+## graphql-incident-01 --- A nested resolver performs 101 reads
+
+**question_id:** `graphql-incident-01`\
+**topic_id:** `graphql`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A nested resolver performs 101 reads. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+return await repo.GetCustomer(order.CustomerId);
+```
+
+**Answer**
+
+Resolving one customer per order repeats database work. Batch keys per request and enforce authorization in the batch query.
+
+**Regression check** — Load 100 orders sharing three customers and inspect query count. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [API design](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design)
+
+**Keywords:** `GraphQL, SignalR and WebSockets, scenario, performs, reads`
+
+**Follow-ups:**
+
+- What changes if the batch contains unauthorized customer IDs?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Angular, React and Frontend Engineering
 
 **topic_id:** `frontend`\
@@ -3096,6 +3459,39 @@ Core Web Vitals are Google's user-centered performance metrics: Largest Contentf
 -   Lab data versus field data?
 -   How does code splitting help?
 -   What causes layout shift?
+
+
+## frontend-incident-01 --- A delayed search replaces newer results
+
+**question_id:** `frontend-incident-01`\
+**topic_id:** `frontend`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A delayed search replaces newer results. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```text
+results=await search(q);
+```
+
+**Answer**
+
+Response order differs from request order. Commit only the latest generation.
+
+**Regression check** — Complete request B before A. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Virtual scrolling](https://material.angular.dev/cdk/scrolling/overview)
+
+**Keywords:** `Angular, React and Frontend Engineering, scenario, newer, results`
+
+**Follow-ups:**
+
+- What changes if the latest search fails before the old one returns?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Azure Architecture
 
@@ -3358,6 +3754,39 @@ tolerate cold-start latency.
 -   What problems do Durable Functions orchestrations solve?
 -   What are the replay rules for orchestrator code?
 
+
+## azure-incident-01 --- A staging slot writes to production storage
+
+**question_id:** `azure-incident-01`\
+**topic_id:** `azure`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A staging slot writes to production storage. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+{"name":"Storage","slotSetting":false}
+```
+
+**Answer**
+
+A swap moves environment-specific configuration with the release. Mark the storage reference as slot-specific and isolate permissions.
+
+**Regression check** — Swap staging and verify each slot writes to its original test container. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
+
+**Keywords:** `Azure Architecture, scenario, production, storage`
+
+**Follow-ups:**
+
+- What changes if both slots share a managed identity?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- AWS and Multi-Cloud
 
 **topic_id:** `aws`\
@@ -3607,6 +4036,39 @@ RDS runs managed relational engines (SQL Server, PostgreSQL, MySQL) with backups
 -   Security group versus network ACL?
 -   How does Multi-AZ differ from a read replica?
 
+
+## aws-incident-01 --- A queue redelivers long-running exports
+
+**question_id:** `aws-incident-01`\
+**topic_id:** `aws`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A queue redelivers long-running exports. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+VisibilityTimeout=30
+```
+
+**Answer**
+
+A 90-second export outlives message invisibility. Renew visibility while progressing and deduplicate by export ID.
+
+**Regression check** — Simulate a slow export and a worker crash. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html)
+
+**Keywords:** `AWS and Multi-Cloud, scenario, running, exports`
+
+**Follow-ups:**
+
+- What changes if the worker loses visibility renewal?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Docker
 
 **topic_id:** `docker`\
@@ -3845,6 +4307,39 @@ Expose separate endpoints: a liveness check that only proves the process is not 
 -   How do you stop a BackgroundService cleanly?
 -   What happens to messages being processed during shutdown?
 
+
+## docker-incident-01 --- A container cannot receive graceful termination
+
+**question_id:** `docker-incident-01`\
+**topic_id:** `docker`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A container cannot receive graceful termination. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+ENTRYPOINT dotnet Api.dll
+```
+
+**Answer**
+
+A shell wrapper can intercept termination intended for the application. Use exec form to make the process receive container signals directly.
+
+**Regression check** — Stop the container and verify the shutdown hook. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
+
+**Keywords:** `Docker, scenario, graceful, termination`
+
+**Follow-ups:**
+
+- What changes if the app starts through a wrapper script?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Kubernetes and AKS
 
 **topic_id:** `kubernetes`\
@@ -4055,6 +4550,39 @@ have found without comparing the exact tag.
 -   What does kubectl logs --previous show and why is it useful here?
 -   How can a failing liveness probe cause CrashLoopBackOff?
 -   How do you debug a pull secret or registry permission problem?
+
+
+## kubernetes-incident-01 --- A database outage restarts healthy pods
+
+**question_id:** `kubernetes-incident-01`\
+**topic_id:** `kubernetes`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A database outage restarts healthy pods. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+livenessProbe: {httpGet: {path: /ready, port: 8080}}
+```
+
+**Answer**
+
+Dependency availability is being used to decide process liveness. Separate readiness from local liveness checks.
+
+**Regression check** — Disconnect the database and check readiness fails without restart storms. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
+
+**Keywords:** `Kubernetes and AKS, scenario, healthy, pods`
+
+**Follow-ups:**
+
+- What changes if startup takes longer than the probe deadline?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- CI/CD and DevOps
 
@@ -4342,6 +4870,39 @@ Helm packages Kubernetes manifests as a chart with templates and a `values.yaml`
 -   Push versus pull deployment?
 -   How do you handle secrets in GitOps?
 -   Helm versus Kustomize?
+
+
+## devops-incident-01 --- A rollback deploys the same broken image
+
+**question_id:** `devops-incident-01`\
+**topic_id:** `devops`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rollback deploys the same broken image. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+docker pull registry/api:latest
+```
+
+**Answer**
+
+A mutable tag no longer identifies the previously approved artifact. Record the content digest in the release manifest and redeploy that digest.
+
+**Regression check** — Move latest and confirm rollback uses the original digest. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
+**Keywords:** `CI/CD and DevOps, scenario, broken, image`
+
+**Follow-ups:**
+
+- What changes if the registry removes old digests?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Authentication, OAuth2, OIDC and JWT
 
@@ -4679,6 +5240,39 @@ Never store passwords or encrypt them reversibly; store a salted hash from a slo
 -   How do you migrate old hashes to a new algorithm?
 -   How do you handle account recovery securely?
 
+
+## security-incident-01 --- A role change leaves an old session active
+
+**question_id:** `security-incident-01`\
+**topic_id:** `security`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A role change leaves an old session active. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+return User.IsInRole("Admin");
+```
+
+**Answer**
+
+Cookie claims reflect issuance time and may outlive revocation. Invalidate the security stamp on role changes and validate it against current server state before authorization.
+
+**Regression check** — Replay the pre-demotion cookie against an admin action. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ASP.NET Core security](https://learn.microsoft.com/en-us/aspnet/core/security/)
+
+**Keywords:** `Authentication, OAuth2, OIDC and JWT, scenario, session, active`
+
+**Follow-ups:**
+
+- What changes if the account is disabled while a tab stays open?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Application Security and OWASP
 
 **topic_id:** `appsec`\
@@ -4852,6 +5446,39 @@ DTO. Both fall under OWASP's top category, Broken Access Control.
 -   How do you test for IDOR systematically?
 -   Why do input DTOs prevent mass assignment?
 -   Do random GUIDs fix IDOR? Why not?
+
+
+## appsec-incident-01 --- A profile edit changes a protected flag
+
+**question_id:** `appsec-incident-01`\
+**topic_id:** `appsec`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A profile edit changes a protected flag. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+db.Update(postedAccount);
+```
+
+**Answer**
+
+Binding a persistence entity lets submitted fields control sensitive state. Load the account by authenticated claim and copy only allowed profile fields.
+
+**Regression check** — Submit an extra role field and verify membership is unchanged. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Cross-origin requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+
+**Keywords:** `Application Security and OWASP, scenario, protected, flag`
+
+**Follow-ups:**
+
+- What changes if the submitted account ID belongs to a colleague?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Observability and Production Engineering
 
@@ -5062,6 +5689,39 @@ remaining ones actionable.
 -   What is a burn-rate alert and why is it better than a static threshold?
 -   How do you decide that an alert should be deleted?
 -   What should every page-worthy alert link to?
+
+
+## observability-incident-01 --- A metric backend runs out of series
+
+**question_id:** `observability-incident-01`\
+**topic_id:** `observability`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A metric backend runs out of series. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+counter.Add(1, new KeyValuePair<string,object?>("user", userId));
+```
+
+**Answer**
+
+Each distinct ID creates another series. Use bounded operation labels and correlate individual calls through traces.
+
+**Regression check** — Send 1000 unique users and check series count stays flat. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
+
+**Keywords:** `Observability and Production Engineering, scenario, runs, series`
+
+**Follow-ups:**
+
+- What changes if the label is a raw URL containing IDs?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Testing Strategy
 
@@ -5301,6 +5961,39 @@ A stub returns canned answers, a fake is a working lightweight implementation (a
 -   Why avoid mocking DbContext?
 -   When is verifying a call actually appropriate?
 
+
+## testing-incident-01 --- A midnight test fails intermittently
+
+**question_id:** `testing-incident-01`\
+**topic_id:** `testing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A midnight test fails intermittently. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+Assert.Equal(DateTime.UtcNow.Date, service.Today());
+```
+
+**Answer**
+
+The assertion and service sample a moving clock separately. Inject TimeProvider and freeze the instant in the test.
+
+**Regression check** — Advance a fake clock one second across midnight. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
+**Keywords:** `Testing Strategy, scenario, fails, intermittently`
+
+**Follow-ups:**
+
+- What changes if today follows a tenant time zone?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Clean Architecture, SOLID and Design Patterns
 
 **topic_id:** `architecture`\
@@ -5519,6 +6212,39 @@ freely.
 -   Why is a shared database between services an anti-pattern?
 -   How do you make a web app disposable and quick to start?
 
+
+## architecture-incident-01 --- Domain tests need a live email server
+
+**question_id:** `architecture-incident-01`\
+**topic_id:** `architecture`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Domain tests need a live email server. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+smtp.send(receipt)
+```
+
+**Answer**
+
+Business decisions are coupled to transport availability. Return a domain event and dispatch through an adapter after durable commit.
+
+**Regression check** — Exercise the decision with no network. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Design principles](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/architectural-principles)
+
+**Keywords:** `Clean Architecture, SOLID and Design Patterns, scenario, email, server`
+
+**Follow-ups:**
+
+- What changes if the email provider rejects a committed receipt?
+- What would the caller observe during partial failure?
+
 # TOPIC --- CQRS, DDD, Saga and Event-Driven Architecture
 
 **topic_id:** `ddd`\
@@ -5730,6 +6456,39 @@ so internal refactoring does not break other teams.
 -   How large should an aggregate be?
 -   How do you publish integration events reliably from an aggregate change?
 -   Why should aggregates reference each other by ID?
+
+
+## ddd-incident-01 --- A negative reservation increases availability
+
+**question_id:** `ddd-incident-01`\
+**topic_id:** `ddd`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A negative reservation increases availability. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+available -= requested
+```
+
+**Answer**
+
+The aggregate accepts an invalid quantity. Enforce positive quantity and available capacity before mutation.
+
+**Regression check** — Try negative and excessive quantities and verify unchanged state. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [CQRS pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
+
+**Keywords:** `CQRS, DDD, Saga and Event-Driven Architecture, scenario, increases, availability`
+
+**Follow-ups:**
+
+- What changes if two valid reservations race?
+- What would the caller observe during partial failure?
 
 # TOPIC --- System Design and Scalability
 
@@ -6024,6 +6783,39 @@ database or cache design that can serve the read share.
 -   How do you turn daily volume into peak QPS?
 -   Which estimate usually changes the design the most?
 
+
+## system-design-incident-01 --- A short URL redirects to a different customer
+
+**question_id:** `system-design-incident-01`\
+**topic_id:** `system-design`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A short URL redirects to a different customer. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+links[short_code] = target
+```
+
+**Answer**
+
+A random collision overwrites an existing mapping. Use a unique key and retry collisions with a bounded attempt budget.
+
+**Regression check** — Force a repeated code and preserve the original link. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Capacity planning](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/capacity-planning)
+
+**Keywords:** `System Design and Scalability, scenario, different, customer`
+
+**Follow-ups:**
+
+- What changes if the same user requests the same URL twice?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Performance Engineering
 
 **topic_id:** `performance`\
@@ -6238,6 +7030,39 @@ latency spikes caused by gen-2 collections.
 -   When does pooling make code slower or riskier?
 -   Which allocation would you remove first in a JSON-heavy endpoint?
 
+
+## performance-incident-01 --- A report spends most CPU rebuilding strings
+
+**question_id:** `performance-incident-01`\
+**topic_id:** `performance`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A report spends most CPU rebuilding strings. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+foreach (var r in rows) csv += r.Line;
+```
+
+**Answer**
+
+Each concatenation copies the accumulated prefix, producing quadratic work for fixed size rows. Stream lines into a buffered writer.
+
+**Regression check** — Double the rows and compare allocations and exact output. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
+**Keywords:** `Performance Engineering, scenario, rebuilding, strings`
+
+**Follow-ups:**
+
+- What changes if the client disconnects halfway through the CSV?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Resilience, Rate Limiting and Backpressure
 
 **topic_id:** `resilience`\
@@ -6450,6 +7275,40 @@ fixed before it could occur in production.
 -   What did your last failover drill reveal?
 -   How do you keep DR runbooks up to date?
 
+
+## resilience-incident-01 --- A retry policy amplifies a vendor outage
+
+**question_id:** `resilience-incident-01`\
+**topic_id:** `resilience`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A retry policy amplifies a vendor outage. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+for (int i=0; i<5; i++)
+    if (await TrySend()) break;
+```
+
+**Answer**
+
+Five attempts per layer multiply across services and identical schedules synchronize bursts. Choose one retry owner with jitter, transient filtering and an overall deadline.
+
+**Regression check** — Simulate persistent 503s and count bounded attempts. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [Retry pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+
+**Keywords:** `Resilience, Rate Limiting and Backpressure, scenario, vendor, outage`
+
+**Follow-ups:**
+
+- What changes if the vendor returns Retry-After?
+- Where would you inject a failure to prove cleanup runs?
+
 # TOPIC --- Background Services and Async Processing
 
 **topic_id:** `background`\
@@ -6623,6 +7482,39 @@ not complete by 3 a.m.
 -   How do you make sure only one instance runs a scheduled job?
 -   What should happen to runs missed during an outage?
 -   How do you monitor that scheduled jobs actually ran?
+
+
+## background-incident-01 --- A worker loses its scoped repository
+
+**question_id:** `background-incident-01`\
+**topic_id:** `background`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A worker loses its scoped repository. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+using var scope = factory.CreateScope(); _ = Process(scope);
+```
+
+**Answer**
+
+Disposal can precede asynchronous database access. Await the work within a fresh scope per batch.
+
+**Regression check** — Pause the query and verify disposal follows completion. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services)
+
+**Keywords:** `Background Services and Async Processing, scenario, scoped, repository`
+
+**Follow-ups:**
+
+- What changes if a batch starts parallel handlers?
+- Where would you inject a failure to prove cleanup runs?
 
 # TOPIC --- Legacy .NET and Modernization
 
@@ -6843,6 +7735,39 @@ production.
 -   What do you do when no patched version supports .NET Framework?
 -   How would you prevent new vulnerable packages from being added?
 
+
+## legacy-incident-01 --- A migration counts one transaction twice
+
+**question_id:** `legacy-incident-01`\
+**topic_id:** `legacy`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A migration counts one transaction twice. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+old.write(tx); new.write(tx)
+```
+
+**Answer**
+
+Independent writes allow partial failures and unsafe retries. Choose one authoritative writer and replicate committed operations by stable ID.
+
+**Regression check** — Interrupt replication and reconcile IDs and totals. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
+**Keywords:** `Legacy .NET and Modernization, scenario, transaction, twice`
+
+**Follow-ups:**
+
+- What changes if writes continue during reconciliation?
+- What would the caller observe during partial failure?
+
 # TOPIC --- SSRS, SSIS, Power BI and SharePoint
 
 **topic_id:** `enterprise`\
@@ -7024,6 +7949,39 @@ Design for restartability and idempotency. Extract only changes using a watermar
 -   How do you handle late-arriving dimension data?
 -   Change tracking versus CDC?
 -   How do you monitor package failures?
+
+
+## enterprise-incident-01 --- A partner receives invoices in the wrong currency
+
+**question_id:** `enterprise-incident-01`\
+**topic_id:** `enterprise`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A partner receives invoices in the wrong currency. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+send(total)
+```
+
+**Answer**
+
+An implicit default differs across business units. Version the external money contract and include currency and agreed minor units.
+
+**Regression check** — Round-trip 12.99 USD through both adapters. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Power BI paginated reports](https://learn.microsoft.com/en-us/power-bi/paginated-reports/paginated-reports-report-builder-power-bi)
+
+**Keywords:** `SSRS, SSIS, Power BI and SharePoint, scenario, wrong, currency`
+
+**Follow-ups:**
+
+- What changes if the currency uses three minor digits?
+- What would the caller observe during partial failure?
 
 # TOPIC --- AI-Assisted Development, RAG and MCP
 
@@ -7243,6 +8201,39 @@ of 200 sample documents run in CI whenever the prompt changed.
 -   How do you evaluate answer quality before release?
 -   How do you keep token costs under control?
 
+
+## ai-incident-01 --- A support bot invents a refund policy
+
+**question_id:** `ai-incident-01`\
+**topic_id:** `ai`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A support bot invents a refund policy. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+answer = model(question)
+```
+
+**Answer**
+
+The generator lacks current policy evidence. Retrieve approved policy passages and abstain when evidence is insufficient.
+
+**Regression check** — Ask about a discontinued policy and check citations. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [Copilot best practices](https://docs.github.com/en/copilot/get-started/best-practices)
+
+**Keywords:** `AI-Assisted Development, RAG and MCP, scenario, refund, policy`
+
+**Follow-ups:**
+
+- What changes if two approved policies disagree?
+- Which negative example belongs in the evaluation set?
+
 # TOPIC --- IIS, Windows Hosting and Production Troubleshooting
 
 **topic_id:** `iis`\
@@ -7455,6 +8446,39 @@ authorization inside the application.
 -   How do you check that SPNs are configured correctly?
 -   When would you avoid delegation and use a service account instead?
 
+
+## iis-incident-01 --- A deployment drops the application path
+
+**question_id:** `iis-incident-01`\
+**topic_id:** `iis`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A deployment drops the application path. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+return Redirect("/login");
+```
+
+**Answer**
+
+A root-relative redirect loses the IIS virtual application prefix. Generate a local URL relative to the application base.
+
+**Regression check** — Host under /portal and check the Location header. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [IIS hosting](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/iis/)
+
+**Keywords:** `IIS, Windows Hosting and Production Troubleshooting, scenario, application, path`
+
+**Follow-ups:**
+
+- What changes if a proxy rewrites the path prefix?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Code Review, Mentoring and Architecture Decisions
 
 **topic_id:** `leadership`\
@@ -7643,6 +8667,39 @@ First classify the debt: deliberate and prudent (shipped to hit a date, with a p
 -   How do you prevent new debt?
 -   How do you track debt visibly?
 
+
+## leadership-incident-01 --- A release review has no accountable decision maker
+
+**question_id:** `leadership-incident-01`\
+**topic_id:** `leadership`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A release review has no accountable decision maker. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+ship = votes_for > votes_against
+```
+
+**Answer**
+
+A vote hides unresolved reliability concerns. Name the release owner, gather dissent and agree measurable stop conditions before rollout.
+
+**Regression check** — Rehearse a failed rollback and document who pauses the release. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
+**Keywords:** `Code Review, Mentoring and Architecture Decisions, scenario, decision, maker`
+
+**Follow-ups:**
+
+- What changes if the designated approver is unavailable?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- High-Value Senior Comparisons
 
 **topic_id:** `comparisons`\
@@ -7815,6 +8872,39 @@ unit tests could use fakes.
 -   What restrictions apply when consuming a ValueTask?
 -   When would you add a default interface method instead of a new interface?
 -   Why should most public APIs still return Task?
+
+
+## comparisons-incident-01 --- A queue migration loses billing notifications
+
+**question_id:** `comparisons-incident-01`\
+**topic_id:** `comparisons`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A queue migration loses billing notifications. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+queue.receive_next()
+```
+
+**Answer**
+
+Competing consumers share deliveries while billing and shipping each need every event. Give each business capability its own durable subscription.
+
+**Regression check** — Publish one event and verify both independently acknowledge. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
+**Keywords:** `High-Value Senior Comparisons, scenario, billing, notifications`
+
+**Follow-ups:**
+
+- What changes if shipping adds a second consumer instance?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Senior/Lead Production Scenarios
 
@@ -8220,6 +9310,39 @@ Start by classifying data and mapping each class to a legal basis and retention 
 -   How do you prove deletion happened?
 -   What is pseudonymization versus anonymization?
 
+
+## scenarios-incident-01 --- Feature rollback leaves queued jobs unreadable
+
+**question_id:** `scenarios-incident-01`\
+**topic_id:** `scenarios`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Feature rollback leaves queued jobs unreadable. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+decode_v1(message)
+```
+
+**Answer**
+
+The producer introduced a new payload before rollback compatibility was established. Deploy a version-aware consumer before enabling new producers.
+
+**Regression check** — Replay mixed versions with the rollback candidate. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Incident management](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/incident-response)
+
+**Keywords:** `Senior/Lead Production Scenarios, scenario, jobs, unreadable`
+
+**Follow-ups:**
+
+- What changes if a message version has no decoder?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Modern .NET, Memory and Concurrency
 
 **topic_id:** `modern-dotnet`\
@@ -8520,6 +9643,39 @@ and making the page handler async removed the hang.
 -   Should library code still use ConfigureAwait(false)?
 -   What is still wrong with .Result in ASP.NET Core?
 
+
+## modern-dotnet-incident-01 --- A timer overlaps monthly reconciliation
+
+**question_id:** `modern-dotnet-incident-01`\
+**topic_id:** `modern-dotnet`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A timer overlaps monthly reconciliation. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+new Timer(async _ => await Run(), null, 0, 1000);
+```
+
+**Answer**
+
+The callback returns at the first await and another tick can start work. Keep one awaited loop and dispose the timer on shutdown.
+
+**Regression check** — Block one iteration across two ticks and track peak concurrency. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/)
+
+**Keywords:** `Modern .NET, Memory and Concurrency, scenario, monthly, reconciliation`
+
+**Follow-ups:**
+
+- What changes if a reconciliation takes longer than three ticks?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- NoSQL, Cosmos DB, PostgreSQL and Polyglot Persistence
 
 **topic_id:** `data-stores`\
@@ -8779,6 +9935,39 @@ Both are mature relational engines and EF Core supports both, so the choice is u
 -   How would you migrate with minimal downtime?
 -   When would you pick JSONB instead of a document database?
 
+
+## data-stores-incident-01 --- A replica read says a saved order is missing
+
+**question_id:** `data-stores-incident-01`\
+**topic_id:** `data-stores`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A replica read says a saved order is missing. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+replica.get(order_id)
+```
+
+**Answer**
+
+Replication lag breaks immediate read-after-write expectations. Read from the primary until a replica has caught up to the commit marker.
+
+**Regression check** — Hold replication and verify the writer sees the new order. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/data-store-overview)
+
+**Keywords:** `NoSQL, Cosmos DB, PostgreSQL and Polyglot Persistence, scenario, order, missing`
+
+**Follow-ups:**
+
+- What changes if the primary becomes unavailable?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Behavioral and Situational Interviews
 
 **topic_id:** `behavioral`\
@@ -8977,6 +10166,39 @@ estimates and confidence improved.
 -   How do you set clear expectations with an underperforming developer?
 -   When do you escalate a performance problem?
 
+
+## behavioral-incident-01 --- A retrospective blames the last committer
+
+**question_id:** `behavioral-incident-01`\
+**topic_id:** `behavioral`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A retrospective blames the last committer. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+owner = last_committer
+```
+
+**Answer**
+
+Commit history misses review gaps and contributing conditions. Facilitate a factual timeline and assign preventive work with owners and dates.
+
+**Regression check** — Replay the incident fixture in CI and report the outcome at the next review. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Interview preparation](https://nationalcareers.service.gov.uk/careers-advice/interview-advice)
+
+**Keywords:** `Behavioral and Situational Interviews, scenario, last, committer`
+
+**Follow-ups:**
+
+- What changes if the same incident recurs next sprint?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Low-Level Design and Live Coding Rounds
 
 **topic_id:** `lld-coding`\
@@ -9151,6 +10373,39 @@ writer.
 -   Why add jitter to backoff?
 -   How do you stop retries when the caller's deadline has passed?
 -   How do you apply backpressure in the producer-consumer pipeline?
+
+
+## lld-coding-incident-01 --- A FIFO dispatcher slows as backlog grows
+
+**question_id:** `lld-coding-incident-01`\
+**topic_id:** `lld-coding`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A FIFO dispatcher slows as backlog grows. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var job = jobs[0]; jobs.RemoveAt(0);
+```
+
+**Answer**
+
+A list shifts every remaining element on each dequeue. Use a queue for single-consumer FIFO work.
+
+**Regression check** — Drain a large queue and assert insertion order. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
+
+**Keywords:** `Low-Level Design and Live Coding Rounds, scenario, backlog, grows`
+
+**Follow-ups:**
+
+- What changes if several producers enqueue concurrently?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Rapid-Fire Questions
 
@@ -9934,3 +11189,35 @@ a client secret uses it with Authorization Code flow.
 
 -   What attack does PKCE prevent for public clients?
 -   Why is the plain challenge method discouraged compared with S256?
+
+## rapid-fire-incident-01 --- A search returns the first row for missing IDs
+
+**question_id:** `rapid-fire-incident-01`\
+**topic_id:** `rapid-fire`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A search returns the first row for missing IDs. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+var pos = ids.FirstOrDefault(x => x == target);
+```
+
+**Answer**
+
+The default integer is zero and zero is a valid ID. Make absence explicit.
+
+**Regression check** — Compare a missing target with a real zero. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Dependency injection](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
+
+**Keywords:** `Rapid-Fire Questions, scenario, first, missing`
+
+**Follow-ups:**
+
+- What changes if zero is reserved as a sentinel?
+- What would a caller relying on the previous behavior need to change?

@@ -232,3 +232,41 @@ static void StageAudit(AppDb db, Order order) =>
 
 - How would you verify rollback with a real database?
 - When is an independent scope desirable?
+
+## dn-di-lab-incident-01 --- A singleton captures the first request context
+
+**question_id:** `dn-di-lab-incident-01`\
+**topic_id:** `dn-di-lab`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A singleton captures the first request context. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+services.AddSingleton<ReportBuilder>();
+```
+
+**Answer**
+
+A scoped dependency outlives its request when retained by a singleton. Align the builder with its scoped dependencies and enable scope validation.
+
+**Real-world example**
+
+```csharp
+services.AddScoped<ReportBuilder>();
+```
+
+**Regression check** — Resolve from two scopes and compare request IDs. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines)
+
+**Keywords:** `Dependency Injection Troubleshooting, scenario, request, context`
+
+**Follow-ups:**
+
+- What changes if a singleton must schedule scoped work?
+- What would a caller relying on the previous behavior need to change?

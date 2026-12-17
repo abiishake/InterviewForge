@@ -244,6 +244,45 @@ const logString: Handler<string> = logAny;   // OK
 -   Why can structural typing leak extra fields to an API?
 -   How would you make `UserId` and `OrderId` non-interchangeable?
 
+
+## ts-basics-incident-01 --- A missing element passes a numeric check at compile time
+
+**question_id:** `ts-basics-incident-01`\
+**topic_id:** `ts-basics`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A missing element passes a numeric check at compile time. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+const first:number=items[0];
+```
+
+**Answer**
+
+Unchecked index access assumes a value exists. Enable noUncheckedIndexedAccess and handle absence.
+
+**Real-world example**
+
+```typescript
+const first=items[0]; if(first===undefined) throw Error('empty');
+```
+
+**Regression check** — Pass an empty array and a zero element. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
+**Keywords:** `TypeScript Type System Fundamentals, scenario, compile, time`
+
+**Follow-ups:**
+
+- What changes if the first item can legitimately be undefined?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- TypeScript Generics and Utility Types
 **topic_id:** `ts-generics`
 **priority:** `Core`
@@ -454,6 +493,45 @@ bus.emit("user:signedOut");
 -   How would you type an API client generated from an OpenAPI document?
 -   Why return an unsubscribe function from `on`?
 
+
+## ts-generics-incident-01 --- A helper loses its input type
+
+**question_id:** `ts-generics-incident-01`\
+**topic_id:** `ts-generics`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A helper loses its input type. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+function first(xs:any[]):any{return xs[0]}
+```
+
+**Answer**
+
+Any removes the relation between input and output. Capture the element type and model absence.
+
+**Real-world example**
+
+```typescript
+function first<T>(xs:readonly T[]):T|undefined{return xs[0]}
+```
+
+**Regression check** — Infer number or undefined from a number list. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
+**Keywords:** `TypeScript Generics and Utility Types, scenario, input, type`
+
+**Follow-ups:**
+
+- What changes if the input is a nonempty tuple?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- TypeScript Advanced Types
 **topic_id:** `ts-advanced`
 **priority:** `Strong`
@@ -658,6 +736,45 @@ function assertNever(x: never): never { throw new Error(`Unhandled: ${JSON.strin
 
 -   Why is a wrong type predicate dangerous?
 -   How does TypeScript 5.5 infer type predicates from `filter` callbacks?
+
+
+## ts-advanced-incident-01 --- A union check admits an invalid state
+
+**question_id:** `ts-advanced-incident-01`\
+**topic_id:** `ts-advanced`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A union check admits an invalid state. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Job={done:boolean;result?:string};
+```
+
+**Answer**
+
+Independent properties allow success without data. Encode the invariant as a discriminated union.
+
+**Real-world example**
+
+```typescript
+type Job={done:false}|{done:true;result:string};
+```
+
+**Regression check** — Reject a completed job with no result. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
+**Keywords:** `TypeScript Advanced Types, scenario, invalid, state`
+
+**Follow-ups:**
+
+- What changes if failed jobs need an error reason?
+- How would you migrate callers that rely on the old contract?
 
 # TOPIC --- TypeScript in Real Projects
 **topic_id:** `ts-practice`
@@ -873,3 +990,41 @@ window.dataLayer.push({ event: "claim_submitted" });
 
 -   Why does an augmentation file need an `export {}`?
 -   How do you publish a library with correct type declarations?
+
+## ts-practice-incident-01 --- A valid JSON parse crashes the UI
+
+**question_id:** `ts-practice-incident-01`\
+**topic_id:** `ts-practice`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A valid JSON parse crashes the UI. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+const user=JSON.parse(raw) as User;
+```
+
+**Answer**
+
+A type assertion performs no runtime validation. Parse to unknown and check the complete schema.
+
+**Real-world example**
+
+```typescript
+const value:unknown=JSON.parse(raw); const user=UserSchema.parse(value);
+```
+
+**Regression check** — Submit an object missing its required name. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+
+**Keywords:** `TypeScript in Real Projects, scenario, parse, crashes`
+
+**Follow-ups:**
+
+- What changes if the schema permits additional keys?
+- How would you migrate callers that rely on the old contract?

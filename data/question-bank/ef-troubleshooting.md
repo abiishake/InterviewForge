@@ -452,3 +452,41 @@ modelBuilder.HasDbFunction(method).HasName("OpenTicketCount").HasSchema("dbo");
 
 - How would you test missing database functions?
 - When might a grouped join perform better?
+
+## ef-lab-incident-01 --- A read endpoint accumulates tracked entities
+
+**question_id:** `ef-lab-incident-01`\
+**topic_id:** `ef-lab`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A read endpoint accumulates tracked entities. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```csharp
+await db.Events.ToListAsync(ct);
+```
+
+**Answer**
+
+The context retains tracked entities for potential updates. Use no-tracking reads and limit the result set.
+
+**Real-world example**
+
+```csharp
+await db.Events.AsNoTracking().OrderBy(e=>e.Id).Take(100).ToListAsync(ct);
+```
+
+**Regression check** — Inspect ChangeTracker entries on a fresh context. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [Bulk updates](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete)
+
+**Keywords:** `EF Core Troubleshooting, scenario, tracked, entities`
+
+**Follow-ups:**
+
+- What changes if the endpoint later updates a returned entity?
+- How would you measure the cost on production-sized data?

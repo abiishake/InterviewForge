@@ -518,6 +518,45 @@ console.log(inputs.filter(value => rule.test(value)));
 - Why does the expression accept /v1/?
 - How do string escapes differ from a regular expression literal?
 
+
+## case-match-routes-incident-01 --- A product route accepts extra segments
+
+**question_id:** `case-match-routes-incident-01`\
+**topic_id:** `case-match-routes`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A product route accepts extra segments. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```javascript
+/\/p\/[0-9]+/.test(path)
+```
+
+**Answer**
+
+An unanchored pattern accepts substrings. Require the entire path to match.
+
+**Real-world example**
+
+```javascript
+/^\/p\/[0-9]+$/.test(path)
+```
+
+**Regression check** — Reject /p/42/details. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [RegExp.prototype.test](https://tc39.es/ecma262/multipage/text-processing.html#sec-regexp.prototype.test)
+
+**Keywords:** `Route and path parsing in JavaScript, scenario, extra, segments`
+
+**Follow-ups:**
+
+- What changes if the route permits a trailing slash?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Invoice input in JavaScript
 **topic_id:** `case-match-money`
 **priority:** `Strong`
@@ -1037,6 +1076,45 @@ console.log(inputs.filter(value => rule.test(value)));
 
 - Why does the expression accept 0.25?
 - How do string escapes differ from a regular expression literal?
+
+
+## case-match-money-incident-01 --- A decimal validator accepts 12x34
+
+**question_id:** `case-match-money-incident-01`\
+**topic_id:** `case-match-money`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A decimal validator accepts 12x34. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```javascript
+/^[0-9]+.[0-9]{2}$/
+```
+
+**Answer**
+
+The wildcard matches any separator. Escape the literal decimal point for this fixed format.
+
+**Real-world example**
+
+```javascript
+/^[0-9]+\.[0-9]{2}$/
+```
+
+**Regression check** — Reject 12x34 and accept 12.34. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ECMAScript regular expression patterns](https://tc39.es/ecma262/multipage/text-processing.html#sec-patterns)
+
+**Keywords:** `Invoice input in JavaScript, scenario, accepts, 12x34`
+
+**Follow-ups:**
+
+- What changes if negative amounts are allowed?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Package version labels in JavaScript
 **topic_id:** `case-match-releases`
@@ -1558,6 +1636,45 @@ console.log(inputs.filter(value => rule.test(value)));
 - Why does the expression accept 1.0.0-beta.3?
 - How do string escapes differ from a regular expression literal?
 
+
+## case-match-releases-incident-01 --- A release filter admits v2beta
+
+**question_id:** `case-match-releases-incident-01`\
+**topic_id:** `case-match-releases`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A release filter admits v2beta. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```javascript
+/^v[0-9]+/
+```
+
+**Answer**
+
+Only the major prefix is checked. Enforce the three-number internal tag convention.
+
+**Real-world example**
+
+```javascript
+/^v[0-9]+(?:\.[0-9]+){2}$/
+```
+
+**Regression check** — Reject v2beta and accept v2.1.0. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ECMAScript regular expression patterns](https://tc39.es/ecma262/multipage/text-processing.html#sec-patterns)
+
+**Keywords:** `Package version labels in JavaScript, scenario, admits, v2beta`
+
+**Follow-ups:**
+
+- What changes if the release has a prerelease suffix?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Unicode identifiers in JavaScript
 **topic_id:** `case-match-unicode`
 **priority:** `Strong`
@@ -2078,6 +2195,45 @@ console.log(inputs.filter(value => rule.test(value)));
 - Why does the expression accept a-b?
 - How do string escapes differ from a regular expression literal?
 
+
+## case-match-unicode-incident-01 --- An ASCII order code accepts other digit scripts
+
+**question_id:** `case-match-unicode-incident-01`\
+**topic_id:** `case-match-unicode`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An ASCII order code accepts other digit scripts. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```javascript
+/^\p{Nd}{6}$/u
+```
+
+**Answer**
+
+The Unicode decimal property includes Unicode decimal digits. Use the explicit ASCII range for the partner protocol.
+
+**Real-world example**
+
+```javascript
+/^[0-9]{6}$/
+```
+
+**Regression check** — Compare ASCII and Arabic-Indic digits. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ECMAScript regular expression patterns](https://tc39.es/ecma262/multipage/text-processing.html#sec-patterns)
+
+**Keywords:** `Unicode identifiers in JavaScript, scenario, digit, scripts`
+
+**Follow-ups:**
+
+- What changes if leading zeros must survive parsing?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Log classification in JavaScript
 **topic_id:** `case-match-logs`
 **priority:** `Strong`
@@ -2597,3 +2753,41 @@ console.log(inputs.filter(value => rule.test(value)));
 
 - Why does the expression accept trace:abc123?
 - How do string escapes differ from a regular expression literal?
+
+## case-match-logs-incident-01 --- A log parser combines two bracketed fields
+
+**question_id:** `case-match-logs-incident-01`\
+**topic_id:** `case-match-logs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A log parser combines two bracketed fields. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```javascript
+/\[(.*)\]/
+```
+
+**Answer**
+
+Greedy matching runs to the last closing bracket. Stop at the first closing delimiter on the same line.
+
+**Real-world example**
+
+```javascript
+/\[([^\]\r\n]*)\]/
+```
+
+**Regression check** — Extract INFO alone from [INFO] [api]. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ECMAScript regular expression patterns](https://tc39.es/ecma262/multipage/text-processing.html#sec-patterns)
+
+**Keywords:** `Log classification in JavaScript, scenario, bracketed, fields`
+
+**Follow-ups:**
+
+- What changes if the log has escaped delimiters?
+- What would a caller relying on the previous behavior need to change?

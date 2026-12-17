@@ -500,3 +500,41 @@ Console.WriteLine("\e[1mBold\e[0m");                                           /
 
 -   How is `Lock` different from locking on an `object`?
 -   Why can a `ref struct` implementing an interface not be boxed?
+
+## dn-whatsnew-9-incident-01 --- A lock migration allows two writers inside
+
+**question_id:** `dn-whatsnew-9-incident-01`\
+**topic_id:** `dn-whatsnew-9`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A lock migration allows two writers inside. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+lock((object)gate){Write();}
+```
+
+**Answer**
+
+Casting a System.Threading.Lock to object chooses monitor locking while other code uses its dedicated scope. Keep the precise static type at every acquisition in C# 13.
+
+**Real-world example**
+
+```text
+lock(gate){Write();}
+```
+
+**Regression check** — Coordinate two writers with a barrier and record maximum occupancy. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
+
+**Keywords:** `What's New in .NET 9, scenario, writers, inside`
+
+**Follow-ups:**
+
+- What changes if another library locks the same gate as object?
+- What would a caller relying on the previous behavior need to change?

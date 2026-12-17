@@ -372,6 +372,45 @@ JOIN   sys.database_principals m ON m.principal_id = rm.member_principal_id;
 -   How do you hide personal data from people who only need to see that a row exists?
 -   How do you make an audit log that cannot be changed?
 
+
+## scn-security-incident-01 --- An incident report contains private request details
+
+**question_id:** `scn-security-incident-01`\
+**topic_id:** `scn-security`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An incident report contains private request details. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+logger.info(request.body)
+```
+
+**Answer**
+
+Raw request bodies export sensitive fields into shared logs. Stop collection, restrict existing records and coordinate response with the security owner using approved metadata.
+
+**Real-world example**
+
+```text
+logger.info("request rejected",extra={"trace":trace_id})
+```
+
+**Regression check** — Submit a sentinel secret and verify absence from all log sinks. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
+**Keywords:** `Security and Compliance, scenario, request, details`
+
+**Follow-ups:**
+
+- What changes if copies of the logs reached a vendor?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Modernization, Upgrades and Cost
 **topic_id:** `scn-legacy`
 **priority:** `Strong`
@@ -692,3 +731,41 @@ union withsource = TableName *
 -   How do you reduce traces without losing the interesting ones?
 -   How do you make teams feel responsible for their costs?
 -   When is a reservation a bad idea?
+
+## scn-legacy-incident-01 --- A rewrite passes unit tests but changes invoices
+
+**question_id:** `scn-legacy-incident-01`\
+**topic_id:** `scn-legacy`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rewrite passes unit tests but changes invoices. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+if new_total > 0: accept()
+```
+
+**Answer**
+
+Positive totals say nothing about legacy rounding and exemptions. Shadow representative calculations without duplicate writes and review every discrepancy with finance.
+
+**Real-world example**
+
+```text
+delta = new_total - legacy_total
+```
+
+**Regression check** — Replay tax exemptions and midpoint rounding before enabling a cohort. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
+**Keywords:** `Modernization, Upgrades and Cost, scenario, changes, invoices`
+
+**Follow-ups:**
+
+- What changes if finance confirms the legacy calculation was wrong?
+- Which outcome would you revisit with the team a week later?

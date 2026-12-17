@@ -599,3 +599,41 @@ app.directive('focus', { mounted: el => el.focus() })
 -   How does a composable clean up listeners it registers?
 -   Why are mixins discouraged in Vue 3?
 -   How would you build an accessible modal with Teleport?
+
+## res-vue-incident-01 --- A destructured count stops updating
+
+**question_id:** `res-vue-incident-01`\
+**topic_id:** `res-vue`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A destructured count stops updating. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```text
+const {count}=reactive({count:0});
+```
+
+**Answer**
+
+Destructuring copies the current primitive. Keep a linked ref to the store property.
+
+**Real-world example**
+
+```text
+const {count}=toRefs(store);
+```
+
+**Regression check** — Increment store.count and await nextTick. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Composition API](https://vuejs.org/guide/extras/composition-api-faq.html)
+
+**Keywords:** `Vue.js 3: Reactivity, Components, Pinia, Router and VeeValidate, scenario, stops, updating`
+
+**Follow-ups:**
+
+- What changes if the store is replaced entirely?
+- How would you isolate this behavior from unrelated browser or network timing?

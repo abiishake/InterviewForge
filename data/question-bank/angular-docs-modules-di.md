@@ -189,6 +189,45 @@ export const ADMIN_ROUTES: Routes = [{
 -   Why does an accidental static import defeat lazy loading?
 -   What is the lifetime of services provided at route level?
 
+
+## ng-modules-incident-01 --- A feature cannot see a shared pipe
+
+**question_id:** `ng-modules-incident-01`\
+**topic_id:** `ng-modules`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A feature cannot see a shared pipe. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+@NgModule({declarations:[PricePipe]})
+```
+
+**Answer**
+
+Declaring a nonstandalone pipe keeps it private to the declaring module. Export it and import that module in the consumer.
+
+**Real-world example**
+
+```typescript
+@NgModule({declarations:[PricePipe],exports:[PricePipe]})
+```
+
+**Regression check** — Compile a separate consumer template. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [NgModules](https://angular.dev/guide/ngmodules/overview)
+
+**Keywords:** `Angular NgModules and Standalone Migration, scenario, shared, pipe`
+
+**Follow-ups:**
+
+- What changes if the pipe is standalone?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Dependency Injection Deep Dive
 **topic_id:** `ng-di-advanced`
 **priority:** `Strong`
@@ -429,3 +468,41 @@ export class TabComponent {
 
 -   Which one would you choose for a service used by a child component declared in your template?
 -   How does `@Host()` interact with `viewProviders`?
+
+## ng-di-advanced-incident-01 --- A plugin registration replaces its predecessor
+
+**question_id:** `ng-di-advanced-incident-01`\
+**topic_id:** `ng-di-advanced`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A plugin registration replaces its predecessor. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+{provide:HOOKS,useClass:AuditHook}
+```
+
+**Answer**
+
+A normal provider resolves one implementation. Register every hook as a multi provider.
+
+**Real-world example**
+
+```typescript
+{provide:HOOKS,useClass:AuditHook,multi:true}
+```
+
+**Regression check** — Inject the array and verify both hooks. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
+**Keywords:** `Angular Dependency Injection Deep Dive, scenario, replaces, predecessor`
+
+**Follow-ups:**
+
+- What changes if a child injector supplies more hooks?
+- How would you isolate this behavior from unrelated browser or network timing?

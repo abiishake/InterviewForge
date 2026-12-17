@@ -365,6 +365,45 @@ catch {
 -   How do you verify that a file copy was complete?
 -   How do you handle throttling from Azure Resource Manager?
 
+
+## res-jenkins-incident-01 --- A Jenkins stage passes after a failing test
+
+**question_id:** `res-jenkins-incident-01`\
+**topic_id:** `res-jenkins`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A Jenkins stage passes after a failing test. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+sh 'dotnet test | tee results.log'
+```
+
+**Answer**
+
+The shell returns the final pipeline command status. Propagate the test exit status directly and archive results separately.
+
+**Real-world example**
+
+```text
+sh 'dotnet test --logger trx'
+```
+
+**Regression check** — Introduce one failing test and check deployment is skipped. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/)
+
+**Keywords:** `Jenkins and PowerShell Automation, scenario, failing, test`
+
+**Follow-ups:**
+
+- What changes if reports must publish after failure?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure DevOps Pipelines, Environments and AI-Assisted Workflows
 **topic_id:** `res-azdo`
 **priority:** `Core`
@@ -641,3 +680,41 @@ The **Model Context Protocol** lets an AI client call tools exposed by a server;
 -   How do you prevent prompt injection from a work item description?
 -   Which operations should never be automated?
 -   How do you evaluate whether the AI assistance actually helps?
+
+## res-azdo-incident-01 --- An Azure pipeline deploys a failed main build
+
+**question_id:** `res-azdo-incident-01`\
+**topic_id:** `res-azdo`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An Azure pipeline deploys a failed main build. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+```
+
+**Answer**
+
+A custom condition replaces the default success gate. Require both prior success and the intended branch.
+
+**Real-world example**
+
+```text
+condition: and(succeeded(),eq(variables['Build.SourceBranch'],'refs/heads/main'))
+```
+
+**Regression check** — Fail a main branch build and inspect the skipped stage. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
+**Keywords:** `Azure DevOps Pipelines, Environments and AI-Assisted Workflows, scenario, main, build`
+
+**Follow-ups:**
+
+- What changes if the build runs for a pull request?
+- How would you detect configuration drift between two environments?

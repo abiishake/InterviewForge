@@ -136,6 +136,45 @@ public void Total_sums_lines(int lines, decimal expected) =>
 -   When is a builder better than a constructor call?
 -   How do you keep tests fast?
 
+
+## unit-testing-incident-01 --- An exception assertion misses an asynchronous failure
+
+**question_id:** `unit-testing-incident-01`\
+**topic_id:** `unit-testing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An exception assertion misses an asynchronous failure. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+Assert.Throws<InvalidOperationException>(()=>{_ = RunAsync();});
+```
+
+**Answer**
+
+The delegate returns before the task faults. Await the asynchronous assertion.
+
+**Real-world example**
+
+```csharp
+await Assert.ThrowsAsync<InvalidOperationException>(()=>RunAsync());
+```
+
+**Regression check** — Fault the operation after a controlled yield. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+
+**Keywords:** `Unit Testing: xUnit, NUnit, Mocking and Test Design, scenario, asynchronous, failure`
+
+**Follow-ups:**
+
+- What changes if the operation throws before returning a task?
+- Where would you inject a failure to prove cleanup runs?
+
 # TOPIC --- Integration and End-to-End Testing: Testcontainers, Brokers, Selenium and Playwright
 **topic_id:** `integration-testing`
 **priority:** `Core`
@@ -267,3 +306,41 @@ public class CheckoutTests : PageTest
 -   How do you reduce flaky UI tests?
 -   Why use data-testid?
 -   Where do E2E tests run in the pipeline?
+
+## integration-testing-incident-01 --- An in-memory SQLite fixture loses its tables
+
+**question_id:** `integration-testing-incident-01`\
+**topic_id:** `integration-testing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An in-memory SQLite fixture loses its tables. Trace completion and failure through this fragment. Correct it and propose a test without sleeps.
+
+```csharp
+using var setup=new SqliteConnection("Data Source=:memory:");
+```
+
+**Answer**
+
+A separate private in-memory connection creates a fresh database. Keep one open connection for the fixture and reuse it in sequential contexts.
+
+**Real-world example**
+
+```csharp
+await connection.OpenAsync(); options.UseSqlite(connection);
+```
+
+**Regression check** — Create a row in one context and query it from another. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+
+**Official documentation**
+
+- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+
+**Keywords:** `Integration and End-to-End Testing: Testcontainers, Brokers, Selenium and Playwright, scenario, loses, tables`
+
+**Follow-ups:**
+
+- What changes if test cases run concurrently?
+- Where would you inject a failure to prove cleanup runs?

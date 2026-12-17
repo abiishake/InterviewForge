@@ -493,6 +493,45 @@ Replay the request against both an unchanged representation and a newer revision
 - What would change if the request were sent through a shared cache?
 - How would you detect a regression involving RFC 9110 section 14.1.2 after deployment?
 
+
+## lab-conditional-incident-01 --- A browser re-downloads an unchanged report
+
+**question_id:** `lab-conditional-incident-01`\
+**topic_id:** `lab-conditional`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A browser re-downloads an unchanged report. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+return Results.File(bytes,"application/pdf");
+```
+
+**Answer**
+
+The response has no representation validator. Supply a stable quoted ETag derived from the authorized representation.
+
+**Real-world example**
+
+```csharp
+return Results.File(bytes,"application/pdf",entityTag:etag);
+```
+
+**Regression check** — Send matching If-None-Match and expect 304 with no body. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [RFC 9110 section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1)
+
+**Keywords:** `HTTP conditional requests, scenario, unchanged, report`
+
+**Follow-ups:**
+
+- What changes if compression changes the representation?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- HTTP response semantics
 **topic_id:** `lab-wire`
 **priority:** `Strong`
@@ -1230,6 +1269,45 @@ Write a contract test that captures the raw response before client conveniences 
 - Which client default could hide this behavior in an integration test?
 - How would you detect a regression involving RFC 9110 section 15.6.4 after deployment?
 
+
+## lab-wire-incident-01 --- A delete client tries to parse an empty response
+
+**question_id:** `lab-wire-incident-01`\
+**topic_id:** `lab-wire`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A delete client tries to parse an empty response. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await response.json()
+```
+
+**Answer**
+
+HTTP 204 carries no content. Branch on status before decoding a successful response.
+
+**Real-world example**
+
+```csharp
+if(response.status===204) return;
+```
+
+**Regression check** — Return 204 and assert the JSON parser was never called. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [RFC 9110 section 15.4.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.4)
+
+**Keywords:** `HTTP response semantics, scenario, empty, response`
+
+**Follow-ups:**
+
+- What changes if the API returns 200 with an empty body?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- HTTP caching cases
 **topic_id:** `lab-webcache`
 **priority:** `Strong`
@@ -1640,6 +1718,45 @@ Test two consecutive requests through a standards-compliant cache. Record the ca
 - Which header should you inspect on the stored response before blaming the origin?
 - How would you detect a regression involving RFC 9111 section 4.4 after deployment?
 
+
+## lab-webcache-incident-01 --- A shared cache reuses a personal statement
+
+**question_id:** `lab-webcache-incident-01`\
+**topic_id:** `lab-webcache`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A shared cache reuses a personal statement. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+Cache-Control: public, max-age=300
+```
+
+**Answer**
+
+A public response can be stored by intermediaries. Disallow storage of sensitive statements and purge previously cached copies.
+
+**Real-world example**
+
+```text
+Cache-Control: private, no-store
+```
+
+**Regression check** — Repeat an authenticated request through a test proxy with another account. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [RFC 9111 section 5.2.2.4](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.4)
+
+**Keywords:** `HTTP caching cases, scenario, personal, statement`
+
+**Follow-ups:**
+
+- What changes if the statement was already cached?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- HTTP representation contracts
 **topic_id:** `lab-http-contract`
 **priority:** `Strong`
@@ -2049,3 +2166,41 @@ Write a protocol-level test against a disposable resource. Capture the request m
 
 - How would an older client handle this response without understanding the extension?
 - How would you detect a regression involving RFC 7240 section 3 after deployment?
+
+## lab-http-contract-incident-01 --- A new response field breaks strict consumers
+
+**question_id:** `lab-http-contract-incident-01`\
+**topic_id:** `lab-http-contract`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A new response field breaks strict consumers. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+if(keys.length!==3) throw Error();
+```
+
+**Answer**
+
+Field counts reject compatible additive changes. Validate required fields by name and tolerate agreed extensions.
+
+**Real-world example**
+
+```csharp
+if(typeof body.id!=="string") throw Error("missing id");
+```
+
+**Regression check** — Add a harmless field then remove id. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [RFC 5789 section 3.1](https://www.rfc-editor.org/rfc/rfc5789.html#section-3.1)
+
+**Keywords:** `HTTP representation contracts, scenario, strict, consumers`
+
+**Follow-ups:**
+
+- What changes if a required field becomes nullable?
+- What would a caller relying on the previous behavior need to change?

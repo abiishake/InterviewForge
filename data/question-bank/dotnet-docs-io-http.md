@@ -754,3 +754,41 @@ Because the scan and the atomic move do the real work, a lost or duplicated even
 - How would you make the import idempotent if the same file name is reused with new content?
 - When would you replace the folder hand-off with blob storage events or a message queue?
 
+
+## dn-io-incident-01 --- An HTTP export buffers a huge response
+
+**question_id:** `dn-io-incident-01`\
+**topic_id:** `dn-io`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An HTTP export buffers a huge response. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await client.GetByteArrayAsync(uri,ct);
+```
+
+**Answer**
+
+The entire file must fit in managed memory. Stream into the destination and dispose the source.
+
+**Real-world example**
+
+```csharp
+await using var input=await client.GetStreamAsync(uri,ct); await input.CopyToAsync(output,ct);
+```
+
+**Regression check** — Copy a large generated response and compare peak memory. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [HttpClient](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines)
+
+**Keywords:** `Networking, I/O and Concurrency Primitives, scenario, huge, response`
+
+**Follow-ups:**
+
+- What changes if the destination fails halfway?
+- What would a caller relying on the previous behavior need to change?

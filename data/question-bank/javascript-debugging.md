@@ -924,3 +924,41 @@ const result = Map.groupBy(people, p => p.dept).get(7).length;
 
 - Would the string seven and number seven group together?
 - When would object identity be desirable?
+
+## js-lab-incident-01 --- A UI sort changes the original list
+
+**question_id:** `js-lab-incident-01`\
+**topic_id:** `js-lab`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A UI sort changes the original list. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+const sorted = rows.sort(compare);
+```
+
+**Answer**
+
+Sorting mutates the source array. Copy before sorting.
+
+**Real-world example**
+
+```javascript
+const sorted = [...rows].sort(compare);
+```
+
+**Regression check** — Freeze the original input. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [MDN — Array.sort](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort)
+
+**Keywords:** `JavaScript Debugging Exercises, scenario, original, list`
+
+**Follow-ups:**
+
+- What changes if the comparator sees equal scores?
+- How would you isolate this behavior from unrelated browser or network timing?

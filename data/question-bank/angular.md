@@ -244,6 +244,45 @@ export class RevenueChartComponent {
 -   Why shouldn't you access the DOM in the constructor or `ngOnInit` in an SSR app?
 -   When does `ngOnChanges` fire and why is it rarely needed with signal inputs?
 
+
+## ng-components-incident-01 --- A parent never receives a child change
+
+**question_id:** `ng-components-incident-01`\
+**topic_id:** `ng-components`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A parent never receives a child change. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```html
+this.changed.emit(id);
+```
+
+**Answer**
+
+The template listens for change while the component exposes changed. Bind the declared output name.
+
+**Real-world example**
+
+```html
+<app-row (changed)="select($event)" />
+```
+
+**Regression check** — Emit ID 7 and assert select receives 7. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular components](https://angular.dev/guide/components)
+
+**Keywords:** `Angular Components and Templates, scenario, child, change`
+
+**Follow-ups:**
+
+- What changes if the parent needs to cancel selection?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Change Detection and Signals
 **topic_id:** `ng-signals`
 **priority:** `Core`
@@ -458,6 +497,45 @@ export class ClaimsStore {
 -   Why does this error not appear in production builds?
 -   Why is `setTimeout` a weak fix?
 
+
+## ng-signals-incident-01 --- A cart count stalls after adding an item
+
+**question_id:** `ng-signals-incident-01`\
+**topic_id:** `ng-signals`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A cart count stalls after adding an item. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+this.items().push(item);
+```
+
+**Answer**
+
+Mutating an array bypasses signal notification. Return a new array in update.
+
+**Real-world example**
+
+```typescript
+this.items.update(xs=>[...xs,item]);
+```
+
+**Regression check** — Read the computed count before and after insertion. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular signals](https://angular.dev/guide/signals)
+
+**Keywords:** `Angular Change Detection and Signals, scenario, adding, item`
+
+**Follow-ups:**
+
+- What changes if an item is removed in place?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Dependency Injection and Services
 **topic_id:** `ng-di`
 **priority:** `Strong`
@@ -632,6 +710,45 @@ export class ClaimsPageComponent { facade = inject(ClaimsFacade); constructor() 
 
 -   Why expose `asReadonly()` signals instead of the writable ones?
 -   When would you move from a facade to NgRx?
+
+
+## ng-di-incident-01 --- Sibling tabs show different basket totals
+
+**question_id:** `ng-di-incident-01`\
+**topic_id:** `ng-di`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Sibling tabs show different basket totals. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+providers:[BasketService]
+```
+
+**Answer**
+
+Each tab creates a private service instance. Remove the local providers and share the root registration.
+
+**Real-world example**
+
+```typescript
+@Injectable({providedIn:'root'}) export class BasketService {}
+```
+
+**Regression check** — Compare injected identities across siblings. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular dependency injection](https://angular.dev/guide/di)
+
+**Keywords:** `Angular Dependency Injection and Services, scenario, basket, totals`
+
+**Follow-ups:**
+
+- What changes if each tab intentionally needs a draft basket?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- RxJS and Reactive Programming in Angular
 **topic_id:** `ng-rxjs`
@@ -835,6 +952,45 @@ search$ = this.term$.pipe(
 -   What happens to a stream when `catchError` is placed after the `switchMap` instead of inside?
 -   Which HTTP methods are safe to retry?
 
+
+## ng-rxjs-incident-01 --- Fast submit clicks create duplicate orders
+
+**question_id:** `ng-rxjs-incident-01`\
+**topic_id:** `ng-rxjs`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Fast submit clicks create duplicate orders. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+clicks.pipe(mergeMap(()=>submit()))
+```
+
+**Answer**
+
+Concurrent inner subscriptions submit every click. Ignore additional clicks while the first is active and enforce server idempotency.
+
+**Real-world example**
+
+```typescript
+clicks.pipe(exhaustMap(()=>submit()))
+```
+
+**Regression check** — Send two clicks before completion and one after. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
+
+**Keywords:** `RxJS and Reactive Programming in Angular, scenario, duplicate, orders`
+
+**Follow-ups:**
+
+- What changes if every click must be processed in order?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Routing, Guards and Lazy Loading
 **topic_id:** `ng-routing`
 **priority:** `Strong`
@@ -1005,6 +1161,45 @@ export class ClaimsPage {
 
 -   Why is the component not re-created when `:id` changes?
 -   When is `router.navigate` with `state` preferable to query params?
+
+
+## ng-routing-incident-01 --- A wildcard hides all settings pages
+
+**question_id:** `ng-routing-incident-01`\
+**topic_id:** `ng-routing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A wildcard hides all settings pages. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+[{path:'**',component:Missing},{path:'settings',component:Settings}]
+```
+
+**Answer**
+
+First-match routing captures the URL immediately. Put the fallback last.
+
+**Real-world example**
+
+```typescript
+[{path:'settings',component:Settings},{path:'**',component:Missing}]
+```
+
+**Regression check** — Navigate to settings and an unknown path. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular routing](https://angular.dev/guide/routing)
+
+**Keywords:** `Angular Routing, Guards and Lazy Loading, scenario, settings, pages`
+
+**Follow-ups:**
+
+- What changes if a lazy route owns its own wildcard?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Angular Forms
 **topic_id:** `ng-forms`
@@ -1185,6 +1380,45 @@ export class InvoiceFormComponent {
 -   How does a CVA propagate validation state to the parent form?
 -   What changes with signal-based forms proposals?
 
+
+## ng-forms-incident-01 --- A reactive validator change takes effect only after typing
+
+**question_id:** `ng-forms-incident-01`\
+**topic_id:** `ng-forms`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A reactive validator change takes effect only after typing. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+field.setValidators(Validators.required);
+```
+
+**Answer**
+
+Replacing validators does not recompute current errors. Revalidate immediately.
+
+**Real-world example**
+
+```typescript
+field.setValidators(Validators.required); field.updateValueAndValidity();
+```
+
+**Regression check** — Make a blank optional field required. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular forms](https://angular.dev/guide/forms)
+
+**Keywords:** `Angular Forms, scenario, after, typing`
+
+**Follow-ups:**
+
+- What changes if an asynchronous validator is pending?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular HTTP, Interceptors and Authentication
 **topic_id:** `ng-http`
 **priority:** `Core`
@@ -1356,6 +1590,45 @@ this.http.post("/api/payments", body, { headers: { "Idempotency-Key": crypto.ran
 -   How do you invalidate cached entries after a successful POST or PUT?
 -   Why is blindly retrying a POST dangerous?
 
+
+## ng-http-incident-01 --- A download fails JSON parsing
+
+**question_id:** `ng-http-incident-01`\
+**topic_id:** `ng-http`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A download fails JSON parsing. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+this.http.get('/invoice.pdf')
+```
+
+**Answer**
+
+HttpClient defaults to JSON decoding. Request a binary response.
+
+**Real-world example**
+
+```typescript
+this.http.get('/invoice.pdf',{responseType:'blob'})
+```
+
+**Regression check** — Flush PDF bytes and compare blob size. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
+
+**Keywords:** `Angular HTTP, Interceptors and Authentication, scenario, json, parsing`
+
+**Follow-ups:**
+
+- What changes if the PDF endpoint returns a JSON error?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular State Management
 **topic_id:** `ng-state`
 **priority:** `Strong`
@@ -1483,6 +1756,45 @@ export const ClaimsStore = signalStore(
 
 -   How do you implement an optimistic update and roll it back on failure?
 -   How do you keep state normalised for lists with many relations?
+
+
+## ng-state-incident-01 --- A reducer mutates a previous snapshot
+
+**question_id:** `ng-state-incident-01`\
+**topic_id:** `ng-state`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A reducer mutates a previous snapshot. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+state.rows.push(row); return state;
+```
+
+**Answer**
+
+Both snapshots share the same array and identity. Replace both changed levels.
+
+**Real-world example**
+
+```typescript
+return {...state,rows:[...state.rows,row]};
+```
+
+**Regression check** — Freeze prior state before dispatch. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [NgRx Store](https://ngrx.io/guide/store)
+
+**Keywords:** `Angular State Management, scenario, previous, snapshot`
+
+**Follow-ups:**
+
+- What changes if only a deeply nested row changes?
+- How would you isolate this behavior from unrelated browser or network timing?
 
 # TOPIC --- Angular Performance, SSR and Testing
 **topic_id:** `ng-perf-test`
@@ -1716,3 +2028,41 @@ const pdf = await import("./pdf/export-pdf");             // loaded only when th
 
 -   Why do barrel files hurt tree shaking?
 -   How do you decide what belongs in the initial bundle?
+
+## ng-perf-test-incident-01 --- Filtering a table recreates every row
+
+**question_id:** `ng-perf-test-incident-01`\
+**topic_id:** `ng-perf-test`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Filtering a table recreates every row. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+@for(row of rows; track row){ {{row.name}} }
+```
+
+**Answer**
+
+Refetching recreates objects even when IDs stay stable. Track by unique persistent identity.
+
+**Real-world example**
+
+```typescript
+@for(row of rows; track row.id){ {{row.name}} }
+```
+
+**Regression check** — Compare DOM node references after a refetch. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular performance](https://angular.dev/best-practices/performance)
+
+**Keywords:** `Angular Performance, SSR and Testing, scenario, recreates, every`
+
+**Follow-ups:**
+
+- What changes if the server renumbers rows on each fetch?
+- How would you isolate this behavior from unrelated browser or network timing?

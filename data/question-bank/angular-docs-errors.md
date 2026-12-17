@@ -521,3 +521,41 @@ Real-world example: the fix for both warnings.
 
 -   How do you decide which image is the LCP element?
 -   Why does lazy loading the LCP image slow the page?
+
+## ng-errors-incident-01 --- A template throws while profile data loads
+
+**question_id:** `ng-errors-incident-01`\
+**topic_id:** `ng-errors`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A template throws while profile data loads. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+{{profile.name}}
+```
+
+**Answer**
+
+The async profile starts undefined. Render a loading fallback while data is absent.
+
+**Real-world example**
+
+```typescript
+{{profile?.name ?? 'Loading'}}
+```
+
+**Regression check** — Delay the response until after initial render. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [NG0200](https://angular.dev/errors/NG0200)
+
+**Keywords:** `Angular Error Reference and Debugging, scenario, data, loads`
+
+**Follow-ups:**
+
+- What changes if the profile request fails?
+- How would you isolate this behavior from unrelated browser or network timing?

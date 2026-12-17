@@ -329,3 +329,41 @@ const parsed = validateClaim(claimSchema)(JSON.parse(raw));
 
 -   Why does the compiler verify a variance annotation you write?
 -   When would an instantiation expression replace a wrapper function?
+
+## ts-manipulation-incident-01 --- An API wrapper returns a nested promise type
+
+**question_id:** `ts-manipulation-incident-01`\
+**topic_id:** `ts-manipulation`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An API wrapper returns a nested promise type. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Data=ReturnType<typeof fetchData>;
+```
+
+**Answer**
+
+The return type describes the promise before awaiting. Extract the resolved type.
+
+**Real-world example**
+
+```typescript
+type Data=Awaited<ReturnType<typeof fetchData>>;
+```
+
+**Regression check** — Assign a resolved fixture without a promise. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+
+**Keywords:** `TypeScript Type Manipulation Deep Dive, scenario, promise, type`
+
+**Follow-ups:**
+
+- What changes if the function is overloaded?
+- How would you migrate callers that rely on the old contract?

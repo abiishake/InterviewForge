@@ -232,6 +232,45 @@ app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("r
 -   What goes wrong with retries when many callers retry at once?
 -   How do you decide what a fallback returns?
 
+
+## arch-micro-incident-01 --- A catalog deployment breaks checkout SQL
+
+**question_id:** `arch-micro-incident-01`\
+**topic_id:** `arch-micro`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A catalog deployment breaks checkout SQL. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+SELECT * FROM Catalog.InternalProducts
+```
+
+**Answer**
+
+Checkout depends on another service's private schema. Use a versioned public contract or locally maintained projection.
+
+**Real-world example**
+
+```text
+product = catalog.get_summary(product_id)
+```
+
+**Regression check** — Rename an internal column behind the contract. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
+
+**Keywords:** `Microservices and Containers Architecture, scenario, breaks, checkout`
+
+**Follow-ups:**
+
+- What changes if catalog data is stale during checkout?
+- What would the caller observe during partial failure?
+
 # TOPIC --- DDD and CQRS in a Microservice
 **topic_id:** `arch-ddd`
 **priority:** `Core`
@@ -500,6 +539,45 @@ public sealed class BasketRepository(Container container) : IBasketRepository
 -   How do you choose a partition key for an aggregate document?
 -   How do you keep other services updated when an aggregate document changes?
 -   When would you keep an aggregate in a relational database instead?
+
+
+## arch-ddd-incident-01 --- A shipped order accepts a new line
+
+**question_id:** `arch-ddd-incident-01`\
+**topic_id:** `arch-ddd`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A shipped order accepts a new line. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+order.lines.append(line)
+```
+
+**Answer**
+
+Public mutable collections bypass aggregate state rules. Expose a controlled operation and read-only collection.
+
+**Real-world example**
+
+```text
+if self.status != "draft": raise InvalidTransition()
+```
+
+**Regression check** — Attempt an addition after shipment and check no event is recorded. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
+
+**Keywords:** `DDD and CQRS in a Microservice, scenario, accepts, line`
+
+**Follow-ups:**
+
+- What changes if a cancellation arrives during shipment?
+- What would the caller observe during partial failure?
 
 # TOPIC --- Cloud-Native Architecture on Azure
 **topic_id:** `arch-cloud`
@@ -836,6 +914,45 @@ helm rollback shop 7 -n shop
 -   How does GitOps differ from running helm from a pipeline?
 -   Where do secrets belong when using Helm values?
 
+
+## arch-cloud-incident-01 --- One noisy tenant delays every export
+
+**question_id:** `arch-cloud-incident-01`\
+**topic_id:** `arch-cloud`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+One noisy tenant delays every export. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+worker.consume(global_fifo)
+```
+
+**Answer**
+
+One tenant monopolizes the queue. Apply fair scheduling and per-tenant concurrency limits.
+
+**Real-world example**
+
+```text
+tenant = next_ready_tenant_round_robin()
+```
+
+**Regression check** — Flood A and measure B queue wait. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
+
+**Keywords:** `Cloud-Native Architecture on Azure, scenario, every, export`
+
+**Follow-ups:**
+
+- What changes if tenants have different service tiers?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Modern Web App Architecture
 **topic_id:** `arch-web`
 **priority:** `Core`
@@ -1089,6 +1206,45 @@ resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
 -   Which Well-Architected pillar trades off against cost most often?
 -   How do you reduce non-production cost?
 
+
+## arch-web-incident-01 --- Refreshing a confirmation page duplicates a form
+
+**question_id:** `arch-web-incident-01`\
+**topic_id:** `arch-web`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Refreshing a confirmation page duplicates a form. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```csharp
+return render("receipt")
+```
+
+**Answer**
+
+A refresh can resubmit the previous POST. Redirect to a safe receipt GET after a deduplicated commit.
+
+**Real-world example**
+
+```csharp
+return redirect(receipt_url,status=303)
+```
+
+**Regression check** — Refresh twice and count persisted submissions. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
+
+**Keywords:** `Modern Web App Architecture, scenario, duplicates, form`
+
+**Follow-ups:**
+
+- What changes if the browser repeats the original POST?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Client App Architecture: Blazor and MAUI
 **topic_id:** `arch-client`
 **priority:** `Strong`
@@ -1309,6 +1465,45 @@ public async Task PushAsync(CancellationToken ct)
 -   How do you sync deletes?
 -   How do you keep the outbox from sending the same operation twice?
 
+
+## arch-client-incident-01 --- Offline edits disappear on tab close
+
+**question_id:** `arch-client-incident-01`\
+**topic_id:** `arch-client`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Offline edits disappear on tab close. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```csharp
+pending.append(edit)
+```
+
+**Answer**
+
+An in-memory queue dies with the page. Persist edits before showing a queued indicator and replay with stable IDs.
+
+**Real-world example**
+
+```csharp
+await outbox.put(edit.id,edit)
+```
+
+**Regression check** — Close before sync and reopen to verify recovery. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Blazor render modes](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes)
+
+**Keywords:** `Client App Architecture: Blazor and MAUI, scenario, disappear, close`
+
+**Follow-ups:**
+
+- What changes if the browser evicts local storage?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Design Guidelines for Frameworks and Libraries
 **topic_id:** `arch-guidelines`
 **priority:** `Useful`
@@ -1471,3 +1666,41 @@ public sealed class PriceStream(HttpClient http) : IAsyncDisposable
 -   Why should a library avoid sync-over-async wrappers?
 -   Why use ConfigureAwait(false) in libraries but not necessarily in ASP.NET Core apps?
 -   Who disposes an injected HttpClient?
+
+## arch-guidelines-incident-01 --- A core library imports its database adapter
+
+**question_id:** `arch-guidelines-incident-01`\
+**topic_id:** `arch-guidelines`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A core library imports its database adapter. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+from infrastructure import SqlOrders
+```
+
+**Answer**
+
+The dependency direction forces storage concerns into business logic. Define a port in the core and inject the adapter at composition.
+
+**Real-world example**
+
+```text
+service = Checkout(orders=SqlOrders(connection))
+```
+
+**Regression check** — Run the core with an in-memory port. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
+
+**Keywords:** `Design Guidelines for Frameworks and Libraries, scenario, database, adapter`
+
+**Follow-ups:**
+
+- What changes if two adapters need different transaction boundaries?
+- What would the caller observe during partial failure?

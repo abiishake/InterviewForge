@@ -224,6 +224,45 @@ ng cache clean
 -   Why is the cache disabled on CI by default?
 -   How do you enforce a minimum code coverage threshold?
 
+
+## ng-cli-incident-01 --- A staging build calls production endpoints
+
+**question_id:** `ng-cli-incident-01`\
+**topic_id:** `ng-cli`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A staging build calls production endpoints. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+ng build
+```
+
+**Answer**
+
+The default configuration selects production replacements in this workspace. Name the configured staging target explicitly.
+
+**Real-world example**
+
+```typescript
+ng build --configuration staging
+```
+
+**Regression check** — Intercept the first request in a staging smoke test. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular CLI](https://angular.dev/cli)
+
+**Keywords:** `Angular CLI and Workspace Configuration, scenario, production, endpoints`
+
+**Follow-ups:**
+
+- What changes if the staging configuration is absent?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Core API Essentials
 **topic_id:** `ng-api`
 **priority:** `Strong`
@@ -478,3 +517,41 @@ export class OverlayService {
 
 -   What leaks if you forget `destroy()` on a dynamically created component?
 -   Why must a manually created component's view be attached to `ApplicationRef`?
+
+## ng-api-incident-01 --- An input-dependent request runs too early
+
+**question_id:** `ng-api-incident-01`\
+**topic_id:** `ng-api`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An input-dependent request runs too early. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+constructor(){this.load(this.id())}
+```
+
+**Answer**
+
+Required inputs are unavailable at construction. Read the initial value after Angular initializes inputs.
+
+**Real-world example**
+
+```typescript
+ngOnInit(){this.load(this.id())}
+```
+
+**Regression check** — Set the required input before first change detection. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular API](https://angular.dev/api)
+
+**Keywords:** `Angular Core API Essentials, scenario, runs, early`
+
+**Follow-ups:**
+
+- What changes if the same component receives a different ID?
+- How would you isolate this behavior from unrelated browser or network timing?

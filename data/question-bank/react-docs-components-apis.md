@@ -514,3 +514,41 @@ function ClaimCard({ claim }: { claim: Claim }) {
 
 -   Why shouldn't application code call `document.startViewTransition` itself?
 -   Which updates are eligible to animate and which are not?
+
+## react-components-api-incident-01 --- A custom button submits its surrounding form
+
+**question_id:** `react-components-api-incident-01`\
+**topic_id:** `react-components-api`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A custom button submits its surrounding form. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+<button onClick={open}>Preview</button>
+```
+
+**Answer**
+
+The native button defaults to submission inside forms. Specify a non-submit button.
+
+**Real-world example**
+
+```tsx
+<button type="button" onClick={open}>Preview</button>
+```
+
+**Regression check** — Click Preview and count submit events. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [useMemo](https://react.dev/reference/react/useMemo)
+
+**Keywords:** `React Components, Built-in Components and Legacy APIs, scenario, surrounding, form`
+
+**Follow-ups:**
+
+- What changes if the same component must sometimes submit?
+- How would you isolate this behavior from unrelated browser or network timing?

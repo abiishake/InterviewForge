@@ -3316,3 +3316,41 @@ Here scheduler is the TestScheduler instance. Each trace lists frame → notific
 
 - How would you assert the subscription end frame for sequenceEqual?
 - What changes when the source errors instead of completing at frame three?
+
+## lab-rxtrace-incident-01 --- A search stops listening after one HTTP failure
+
+**question_id:** `lab-rxtrace-incident-01`\
+**topic_id:** `lab-rxtrace`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A search stops listening after one HTTP failure. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+terms.pipe(switchMap(load),catchError(()=>of([])))
+```
+
+**Answer**
+
+The outer recovery replaces the term stream with a completed observable. Recover inside each request.
+
+**Real-world example**
+
+```typescript
+terms.pipe(switchMap(q=>load(q).pipe(catchError(()=>of([])))))
+```
+
+**Regression check** — Emit a failing term followed by a successful one. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [RxJS startWith](https://rxjs.dev/api/operators/startWith)
+
+**Keywords:** `RxJS notification timelines, scenario, http, failure`
+
+**Follow-ups:**
+
+- What changes if the recovery observable itself fails?
+- How would you isolate this behavior from unrelated browser or network timing?

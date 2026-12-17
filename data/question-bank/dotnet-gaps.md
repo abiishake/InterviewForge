@@ -82,6 +82,45 @@ Get-AzResource -ResourceGroupName rg-shop-prod | Select-Object Name, ResourceTyp
 -   How do you call Python from a .NET service?
 -   How do you migrate VB.NET to C# safely?
 
+
+## lang-essentials-incident-01 --- A record copy updates the original tags
+
+**question_id:** `lang-essentials-incident-01`\
+**topic_id:** `lang-essentials`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A record copy updates the original tags. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var copy=source with {}; copy.Tags.Add(tag);
+```
+
+**Answer**
+
+Record copying is shallow for referenced lists. Create a new list when adding tags.
+
+**Real-world example**
+
+```csharp
+var copy=source with { Tags=[..source.Tags,tag] };
+```
+
+**Regression check** — Verify the original list length stays fixed. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [C# language reference](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/)
+
+**Keywords:** `Language Fundamentals: C# Depth, VB.NET, Python and PowerShell, scenario, original, tags`
+
+**Follow-ups:**
+
+- What changes if tag elements are mutable objects?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Architecture Patterns: Hexagonal, Modular Monolith, Gateway and Outbox
 **topic_id:** `dotnet-architecture`
 **priority:** `Core`
@@ -208,6 +247,45 @@ catch (DbUpdateException) { /* already processed */ }
 -   Where do you store processed message ids?
 -   Gateway versus BFF?
 
+
+## dotnet-architecture-incident-01 --- A command handler publishes before commit
+
+**question_id:** `dotnet-architecture-incident-01`\
+**topic_id:** `dotnet-architecture`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A command handler publishes before commit. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await bus.PublishAsync(evt); await db.SaveChangesAsync(ct);
+```
+
+**Answer**
+
+Subscribers can observe an operation that later rolls back. Persist the event in the same transaction and dispatch committed entries separately.
+
+**Real-world example**
+
+```csharp
+db.PendingEvents.Add(evt); await db.SaveChangesAsync(ct);
+```
+
+**Regression check** — Force commit failure and assert no visible event. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+
+**Keywords:** `Architecture Patterns: Hexagonal, Modular Monolith, Gateway and Outbox, scenario, before, commit`
+
+**Follow-ups:**
+
+- What changes if the dispatcher sends twice?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Legacy .NET Expertise: Web Forms, MVC, ADO.NET, WCF and Stored Procedures
 **topic_id:** `legacy-expertise`
 **priority:** `Strong`
@@ -297,6 +375,45 @@ public async Task<Customer?> GetAsync(int id, CancellationToken ct)
 -   What is CoreWCF?
 -   How do you test legacy code safely?
 
+
+## legacy-expertise-incident-01 --- A legacy file reader corrupts accented characters
+
+**question_id:** `legacy-expertise-incident-01`\
+**topic_id:** `legacy-expertise`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A legacy file reader corrupts accented characters. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+File.ReadAllText(path,Encoding.UTF8)
+```
+
+**Answer**
+
+The supplier contract uses Windows-1252 bytes. Register code pages where required and decode using the declared source encoding.
+
+**Real-world example**
+
+```text
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); var data=File.ReadAllText(path,Encoding.GetEncoding(1252));
+```
+
+**Regression check** — Decode a fixture containing a euro sign. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+
+**Keywords:** `Legacy .NET Expertise: Web Forms, MVC, ADO.NET, WCF and Stored Procedures, scenario, accented, characters`
+
+**Follow-ups:**
+
+- What changes if the supplier switches to UTF-8?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Advanced SQL: CTEs, Window Functions and Backup/Restore
 **topic_id:** `sql-advanced`
 **priority:** `Core`
@@ -380,6 +497,45 @@ RESTORE LOG ShopRestore FROM DISK = 'D:\bak\shop_log1.trn' WITH STOPAT = '2026-1
 -   How do you restore to a point in time?
 -   What does RTO depend on?
 
+
+## sql-advanced-incident-01 --- A latest-event query changes across executions
+
+**question_id:** `sql-advanced-incident-01`\
+**topic_id:** `sql-advanced`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A latest-event query changes across executions. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+SELECT TOP(1) * FROM Events ORDER BY Created DESC
+```
+
+**Answer**
+
+Timestamps tie and the order is incomplete. Use a unique tiebreaker matching the business rule.
+
+**Real-world example**
+
+```sql
+SELECT TOP(1) * FROM Events ORDER BY Created DESC, Id DESC
+```
+
+**Regression check** — Insert two events at the same instant and expect the higher ID. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+
+**Keywords:** `Advanced SQL: CTEs, Window Functions and Backup/Restore, scenario, across, executions`
+
+**Follow-ups:**
+
+- What changes if the latest row is needed per device?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Identity Federation: SAML, WS-Federation and SSO
 **topic_id:** `identity-federation`
 **priority:** `Core`
@@ -426,6 +582,45 @@ builder.Services.AddAuthentication(o => { o.DefaultScheme = CookieAuthentication
 -   What must the SP validate in an assertion?
 -   How does single logout work?
 -   When would you bridge SAML to OIDC?
+
+
+## identity-federation-incident-01 --- Two identity providers map to the same local account
+
+**question_id:** `identity-federation-incident-01`\
+**topic_id:** `identity-federation`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two identity providers map to the same local account. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+accounts.FindByEmail(email)
+```
+
+**Answer**
+
+Emails can change or collide across issuers. Link by validated issuer and subject with explicit verified account linking.
+
+**Real-world example**
+
+```text
+accounts.FindByExternalIdentity(issuer,subject)
+```
+
+**Regression check** — Use the same email with two trusted issuers. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/)
+
+**Keywords:** `Identity Federation: SAML, WS-Federation and SSO, scenario, local, account`
+
+**Follow-ups:**
+
+- What changes if a user changes email addresses?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- DevSecOps: Security in the Delivery Pipeline
 **topic_id:** `devsecops`
@@ -475,6 +670,45 @@ jobs:
 -   SAST versus DAST?
 -   How do you handle false positives?
 -   How do you secure the pipeline itself?
+
+
+## devsecops-incident-01 --- A dependency check reports failures without blocking release
+
+**question_id:** `devsecops-incident-01`\
+**topic_id:** `devsecops`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A dependency check reports failures without blocking release. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+scan --report results.json | cat
+```
+
+**Answer**
+
+The pipeline observes the final command status. Use the scanner's documented blocking mode and propagate failures under an explicit severity policy.
+
+**Real-world example**
+
+```text
+if ! run_policy_scan; then exit 1; fi
+```
+
+**Regression check** — Use a synthetic failing policy fixture and verify no deployment. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
+**Keywords:** `DevSecOps: Security in the Delivery Pipeline, scenario, blocking, release`
+
+**Follow-ups:**
+
+- What changes if the policy service times out?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- AI Engineering: Embeddings, Vector Search and AI Coding Agents
 **topic_id:** `ai-embeddings`
@@ -555,3 +789,41 @@ Real-world example: a repository guidance file and guardrails that scope what an
 -   What tasks should you not delegate?
 -   How do you review agent-written code?
 -   How do you prevent secret leakage?
+
+## ai-embeddings-incident-01 --- Search quality drops after an embedding upgrade
+
+**question_id:** `ai-embeddings-incident-01`\
+**topic_id:** `ai-embeddings`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Search quality drops after an embedding upgrade. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+score = cosine(new_query, old_vector)
+```
+
+**Answer**
+
+Equal vector lengths do not establish compatible embedding spaces. Build a separate index using one model revision for both documents and queries.
+
+**Real-world example**
+
+```text
+hits = indexes[revision].search(embed(query, revision))
+```
+
+**Regression check** — Run the same labeled queries before switching traffic. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+
+**Keywords:** `AI Engineering: Embeddings, Vector Search and AI Coding Agents, scenario, embedding, upgrade`
+
+**Follow-ups:**
+
+- What changes if both models have identical dimensions?
+- Which negative example belongs in the evaluation set?

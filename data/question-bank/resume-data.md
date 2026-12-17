@@ -208,6 +208,45 @@ CREATE INDEX ix_orders_status ON Orders (Status, CustomerId);
 -   What does a stale statistics problem look like?
 -   When is a hint justified?
 
+
+## res-oracle-incident-01 --- An Oracle top-five report omits the largest sale
+
+**question_id:** `res-oracle-incident-01`\
+**topic_id:** `res-oracle`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An Oracle top-five report omits the largest sale. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+SELECT * FROM sales WHERE ROWNUM<=5 ORDER BY amount DESC
+```
+
+**Answer**
+
+ROWNUM restricts candidates before this sort. Order in a subquery before limiting.
+
+**Real-world example**
+
+```sql
+SELECT * FROM (SELECT * FROM sales ORDER BY amount DESC,id) WHERE ROWNUM<=5
+```
+
+**Regression check** — Place the largest sale outside the first five input rows. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [Oracle SQL language reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/)
+
+**Keywords:** `Oracle Database and PL/SQL for .NET Developers, scenario, largest, sale`
+
+**Follow-ups:**
+
+- What changes if all sales tied for fifth must appear?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Power BI: Modelling, DAX, Security and Embedding
 **topic_id:** `res-powerbi`
 **priority:** `Core`
@@ -441,3 +480,41 @@ var token = await pbiClient.Reports.GenerateTokenInGroupAsync(
 -   How do you refresh an expiring embed token without reloading the report?
 -   How do you isolate customers in a multi-tenant embed?
 -   What are the cost drivers of embedded capacity?
+
+## res-powerbi-incident-01 --- A dashboard total averages regional percentages
+
+**question_id:** `res-powerbi-incident-01`\
+**topic_id:** `res-powerbi`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A dashboard total averages regional percentages. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```text
+AVERAGE(Regions[Rate])
+```
+
+**Answer**
+
+Small and large regions receive equal weight. Divide aggregate counts in the current filter context.
+
+**Real-world example**
+
+```text
+DIVIDE(SUM(Regions[Wins]),SUM(Regions[Attempts]))
+```
+
+**Regression check** — Combine 1 of 1 and 0 of 99 and expect one percent. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [Power BI](https://learn.microsoft.com/en-us/power-bi/)
+
+**Keywords:** `Power BI: Modelling, DAX, Security and Embedding, scenario, regional, percentages`
+
+**Follow-ups:**
+
+- What changes if the selected region has zero attempts?
+- How would you measure the cost on production-sized data?

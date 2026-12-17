@@ -67,8 +67,8 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var detail = await Get($"/api/sections/{section.GetProperty("id").GetInt32()}");
         var efTopic = detail.GetProperty("topics").EnumerateArray().First(t => t.GetProperty("name").GetString() == "EF Core");
         var questions = await Get($"/api/topics/{efTopic.GetProperty("id").GetInt32()}/questions");
-        // Seven fundamentals, twelve troubleshooting exercises and sixty applied EF labs.
-        Assert.Equal(79, questions.GetProperty("totalCount").GetInt32());
+        // Seven fundamentals, twelve troubleshooting exercises, sixty labs and seven incident cases.
+        Assert.Equal(86, questions.GetProperty("totalCount").GetInt32());
     }
 
     [Fact]

@@ -393,6 +393,45 @@ public static string GetFinalString(string s)
 -   Why is reversing on every i too slow?
 -   Which collection gives O(1) adds at both ends?
 
+
+## coding-strings-incident-01 --- A palindrome check rejects mixed case
+
+**question_id:** `coding-strings-incident-01`\
+**topic_id:** `coding-strings`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A palindrome check rejects mixed case. Inputs contain only ASCII letters. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+s[left] == s[right]
+```
+
+**Answer**
+
+The product contract ignores ASCII letter case. Normalize both compared characters consistently.
+
+**Real-world example**
+
+```text
+char.ToUpperInvariant(s[left]) == char.ToUpperInvariant(s[right])
+```
+
+**Regression check** — Compare Level with Lever. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Strings in C#](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/)
+
+**Keywords:** `String Manipulation, scenario, mixed, case`
+
+**Follow-ups:**
+
+- What changes if punctuation should be ignored?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Array Scans and Counting
 
 **topic_id:** `coding-arrays`\
@@ -885,6 +924,45 @@ public static long[] GetQueryAnswers(int[] a, int[][] queries)
 -   How would you support updates between queries (Fenwick tree)?
 -   How do you avoid overflow in the prefix sums?
 
+
+## coding-arrays-incident-01 --- A rotation fails for long offsets
+
+**question_id:** `coding-arrays-incident-01`\
+**topic_id:** `coding-arrays`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rotation fails for long offsets. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+var start = n - k;
+```
+
+**Answer**
+
+An offset greater than length makes the index negative. Normalize nonnegative rotations after handling empty input.
+
+**Real-world example**
+
+```csharp
+var start = n == 0 ? 0 : (n - k % n) % n;
+```
+
+**Regression check** — Rotate three elements by seven. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
+**Keywords:** `Array Scans and Counting, scenario, long, offsets`
+
+**Follow-ups:**
+
+- What changes if negative rotation means rotate left?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Greedy and Heap Problems
 
 **topic_id:** `coding-greedy`\
@@ -1115,6 +1193,45 @@ public static long MinMergeCost(IEnumerable<int> packets)
 -   Why do the two smallest packets merge first?
 -   How does this relate to Huffman coding?
 
+
+## coding-greedy-incident-01 --- A scheduler books only one of three slots
+
+**question_id:** `coding-greedy-incident-01`\
+**topic_id:** `coding-greedy`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A scheduler books only one of three slots. Maximize the number of non-overlapping jobs with nonnegative start times. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+jobs.OrderBy(j => j.Start)
+```
+
+**Answer**
+
+An early long job blocks multiple compatible short jobs. For maximum count sort by finish and accept starts at or after the previous end.
+
+**Real-world example**
+
+```text
+foreach(var j in jobs.OrderBy(j=>j.End)) if(j.Start>=end) { end=j.End; count++; }
+```
+
+**Regression check** — Compare [0,9) with [1,3) and [3,5). Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
+**Keywords:** `Greedy and Heap Problems, scenario, three, slots`
+
+**Follow-ups:**
+
+- What changes if jobs have different rewards?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Hash Maps and Simulation
 
 **topic_id:** `coding-hashing`\
@@ -1281,6 +1398,45 @@ public static List<int> ProductsInAtLeastTwo(int[] a, int[] b, int[] c)
 -   How would you require presence in all three lists instead?
 -   How would you keep memory low for huge lists?
 
+
+## coding-hashing-incident-01 --- A pair finder reuses one element
+
+**question_id:** `coding-hashing-incident-01`\
+**topic_id:** `coding-hashing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A pair finder reuses one element. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+seen.Add(x); if(seen.Contains(target-x)) return true;
+```
+
+**Answer**
+
+The current element matches itself when it is half the target. Probe before insertion.
+
+**Real-world example**
+
+```csharp
+if(seen.Contains(target-x)) return true; seen.Add(x);
+```
+
+**Regression check** — Compare [5] and [5,5] for target ten. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
+**Keywords:** `Hash Maps and Simulation, scenario, reuses, element`
+
+**Follow-ups:**
+
+- What changes if the caller needs the original indices?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Intervals and Range Sweeps
 
 **topic_id:** `coding-windows`\
@@ -1386,6 +1542,45 @@ public static int LongestSessionRun(int[] usage, int capacity)
 
 -   Why does the sliding window need strictly positive values?
 -   How would you also return the window position?
+
+
+## coding-windows-incident-01 --- A rolling sum double counts the first item
+
+**question_id:** `coding-windows-incident-01`\
+**topic_id:** `coding-windows`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rolling sum double counts the first item. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+sum += a[i];
+```
+
+**Answer**
+
+The previous left endpoint remains after the window advances. Subtract the outgoing element after initializing the first k items.
+
+**Real-world example**
+
+```text
+sum += a[i] - a[i-k];
+```
+
+**Regression check** — Slide width two over 1,2,4 and expect 3 then 6. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
+**Keywords:** `Intervals and Range Sweeps, scenario, first, item`
+
+**Follow-ups:**
+
+- What changes if the sum exceeds the integer range?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Binary Search Trees and JSON Filtering
 
@@ -1516,6 +1711,45 @@ public static async Task<List<string>> GetEliteClubsAsync(
 -   How would you add retries and a timeout with HttpClient?
 -   How would you unit test it without calling the network?
 
+
+## coding-trees-incident-01 --- A breadth-first report mixes depths
+
+**question_id:** `coding-trees-incident-01`\
+**topic_id:** `coding-trees`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A breadth-first report mixes depths. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+for(int i=0;i<q.Count;i++) VisitAndEnqueue(q);
+```
+
+**Answer**
+
+Queue size changes as children enter and parents leave. Freeze each level width.
+
+**Real-world example**
+
+```text
+int width=q.Count; for(int i=0;i<width;i++) VisitAndEnqueue(q);
+```
+
+**Regression check** — Use a root with three children. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [.NET collections](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+
+**Keywords:** `Binary Search Trees and JSON Filtering, scenario, mixes, depths`
+
+**Follow-ups:**
+
+- What changes if the input is a graph with cycles?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Math and Circular Movement
 
 **topic_id:** `coding-math`\
@@ -1624,3 +1858,41 @@ public static int Toolchanger(List<string> tools, int startIndex, string target)
 
 -   What if the target appears more than once?
 -   How would you return the direction as well as the distance?
+
+## coding-math-incident-01 --- A midpoint wraps during binary search
+
+**question_id:** `coding-math-incident-01`\
+**topic_id:** `coding-math`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A midpoint wraps during binary search. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+(lo + hi) / 2
+```
+
+**Answer**
+
+Large positive indices overflow the sum. Halve the nonnegative gap first. For bounds 2,000,000,000 and 2,100,000,000 the sum exceeds Int32.MaxValue, but the difference is only 100,000,000 and the midpoint is 2,050,000,000.
+
+**Real-world example**
+
+```text
+lo + (hi - lo) / 2
+```
+
+**Regression check** — Search near Int32.MaxValue. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [System.Math](https://learn.microsoft.com/en-us/dotnet/api/system.math)
+
+**Keywords:** `Math and Circular Movement, scenario, binary, search`
+
+**Follow-ups:**
+
+- What changes if the search uses signed negative bounds?
+- What would a caller relying on the previous behavior need to change?

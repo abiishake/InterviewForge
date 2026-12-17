@@ -3386,6 +3386,45 @@ Observe the operation through completion, including any await or deferred enumer
 - How would you isolate this failure from other checks in ZipFile.ExtractToDirectory?
 - Where would you handle FileNotFoundException if this happened inside a worker?
 
+
+## case-fault-dn-io-incident-01 --- A decoder sees half a frame
+
+**question_id:** `case-fault-dn-io-incident-01`\
+**topic_id:** `case-fault-dn-io`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A decoder sees half a frame. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await stream.ReadAsync(buffer,ct); Decode(buffer);
+```
+
+**Answer**
+
+A read can complete with fewer bytes than requested. Read exactly the validated fixed frame length and treat premature EOF as truncation.
+
+**Real-world example**
+
+```csharp
+await stream.ReadExactlyAsync(buffer,ct); Decode(buffer);
+```
+
+**Regression check** — Return one byte per read then truncate the final frame. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [DeflateStream.Read overloads](https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.deflatestream.read)
+
+**Keywords:** `Streams, networking and tasks - failure analysis, scenario, half, frame`
+
+**Follow-ups:**
+
+- What changes if zero bytes arrive before the next frame?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Conversions and numeric limits - failure analysis
 **topic_id:** `case-fault-csharp`
 **priority:** `Strong`
@@ -5991,6 +6030,45 @@ Observe the operation through completion, including any await or deferred enumer
 - How would you isolate this failure from other checks in Uri.GetComponents?
 - Where would you handle InvalidOperationException if this happened inside a worker?
 
+
+## case-fault-csharp-incident-01 --- A sensor value of 300 becomes 44
+
+**question_id:** `case-fault-csharp-incident-01`\
+**topic_id:** `case-fault-csharp`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A sensor value of 300 becomes 44. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+byte value=unchecked((byte)reading);
+```
+
+**Answer**
+
+Narrowing discards high bits. Reject out-of-range integers before publishing.
+
+**Real-world example**
+
+```text
+byte value=checked((byte)reading);
+```
+
+**Regression check** — Accept 255 and expect OverflowException for 256. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [BigInteger.ToByteArray overloads](https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.tobytearray)
+
+**Keywords:** `Conversions and numeric limits - failure analysis, scenario, value, becomes`
+
+**Follow-ups:**
+
+- What changes if negative readings signal a fault?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Collections and buffers - failure analysis
 **topic_id:** `case-fault-dn-memory`
 **priority:** `Strong`
@@ -8555,6 +8633,45 @@ Observe the operation through completion, including any await or deferred enumer
 - How would you isolate this failure from other checks in MemoryExtensions.ToLowerInvariant?
 - Where would you handle InvalidOperationException if this happened inside a worker?
 
+
+## case-fault-dn-memory-incident-01 --- A pooled response leaks trailing bytes
+
+**question_id:** `case-fault-dn-memory-incident-01`\
+**topic_id:** `case-fault-dn-memory`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A pooled response leaks trailing bytes. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await output.WriteAsync(rented,ct);
+```
+
+**Answer**
+
+The rented array may be larger than the populated region. Write only initialized bytes and return the buffer in finally after completion.
+
+**Real-world example**
+
+```csharp
+await output.WriteAsync(rented.AsMemory(0,written),ct);
+```
+
+**Regression check** — Prefill the unused tail with a marker and verify it never appears. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [ArrayBufferWriter.GetMemory overloads](https://learn.microsoft.com/en-us/dotnet/api/system.buffers.arraybufferwriter-1.getmemory)
+
+**Keywords:** `Collections and buffers - failure analysis, scenario, trailing, bytes`
+
+**Follow-ups:**
+
+- What changes if the pool reuses sensitive data?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Service and data contracts - failure analysis
 **topic_id:** `case-fault-lab-conditional`
 **priority:** `Strong`
@@ -10159,6 +10276,45 @@ Observe the operation through completion, including any await or deferred enumer
 - How would you isolate this failure from other checks in DataTableReader.GetInt16?
 - Where would you handle InvalidCastException if this happened inside a worker?
 
+
+## case-fault-lab-conditional-incident-01 --- A conditional update returns success after a conflict
+
+**question_id:** `case-fault-lab-conditional-incident-01`\
+**topic_id:** `case-fault-lab-conditional`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A conditional update returns success after a conflict. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+await SaveIfVersionMatches(dto); return Results.Ok();
+```
+
+**Answer**
+
+The caller discards the atomic comparison result. Map a failed If-Match precondition to 412.
+
+**Real-world example**
+
+```csharp
+return await SaveIfVersionMatches(dto) ? Results.Ok() : Results.StatusCode(412);
+```
+
+**Regression check** — Replay an obsolete version and assert unchanged data. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [DbDataAdapter.Update overloads](https://learn.microsoft.com/en-us/dotnet/api/system.data.common.dbdataadapter.update)
+
+**Keywords:** `Service and data contracts - failure analysis, scenario, after, conflict`
+
+**Follow-ups:**
+
+- What changes if the resource was deleted after reading?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Runtime metadata - failure analysis
 **topic_id:** `case-fault-dn-runtime`
 **priority:** `Strong`
@@ -11724,6 +11880,45 @@ Observe the operation through completion, including any await or deferred enumer
 
 - How would you isolate this failure from other checks in TagList.CopyTo?
 - Where would you handle ArgumentException if this happened inside a worker?
+
+
+## case-fault-dn-runtime-incident-01 --- Reflection selects an ambiguous overload
+
+**question_id:** `case-fault-dn-runtime-incident-01`\
+**topic_id:** `case-fault-dn-runtime`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Reflection selects an ambiguous overload. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+type.GetMethod("Run")
+```
+
+**Answer**
+
+Multiple public methods share the name. Specify the required parameter types and fail clearly when absent.
+
+**Real-world example**
+
+```text
+type.GetMethod("Run",new[]{typeof(int)}) ?? throw new MissingMethodException()
+```
+
+**Regression check** — Add a string overload alongside the integer one. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [IReflect.GetMethod overloads](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.ireflect.getmethod)
+
+**Keywords:** `Runtime metadata - failure analysis, scenario, ambiguous, overload`
+
+**Follow-ups:**
+
+- What changes if the method is generic?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Text, dates and structured data - failure analysis
 **topic_id:** `case-fault-dn-text`
@@ -14933,3 +15128,41 @@ Observe the operation through completion, including any await or deferred enumer
 
 - How would you isolate this failure from other checks in CharUnicodeInfo.GetUnicodeCategory?
 - Where would you handle ArgumentOutOfRangeException if this happened inside a worker?
+
+## case-fault-dn-text-incident-01 --- A partner date swaps month and day
+
+**question_id:** `case-fault-dn-text-incident-01`\
+**topic_id:** `case-fault-dn-text`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A partner date swaps month and day. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+DateTime.Parse(raw)
+```
+
+**Answer**
+
+Current culture controls ambiguous numeric dates. Use the agreed exact format and invariant culture.
+
+**Real-world example**
+
+```text
+DateTime.ParseExact(raw,"dd/MM/yyyy",CultureInfo.InvariantCulture)
+```
+
+**Regression check** — Parse 03/04/2026 under US and UK cultures. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [DateTimeFormatInfo.GetAbbreviatedMonthName overloads](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.datetimeformatinfo.getabbreviatedmonthname)
+
+**Keywords:** `Text, dates and structured data - failure analysis, scenario, swaps, month`
+
+**Follow-ups:**
+
+- What changes if the supplier sends a timestamp with an offset?
+- What would a caller relying on the previous behavior need to change?

@@ -92,6 +92,45 @@ az webapp deployment slot swap -g rg-app -n shop-api --slot staging --target-slo
 -   What is swap with preview?
 -   Which settings should be sticky?
 
+
+## az-compute-incident-01 --- Autoscaling loses shopping baskets
+
+**question_id:** `az-compute-incident-01`\
+**topic_id:** `az-compute`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Autoscaling loses shopping baskets. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+cache.Set(sessionId,basket);
+```
+
+**Answer**
+
+In-memory state is local to a single instance. Keep recoverable basket state in a shared store with version checks.
+
+**Real-world example**
+
+```csharp
+await baskets.SaveAsync(accountId,basket,expectedVersion,ct);
+```
+
+**Regression check** — Alternate requests between two instances. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
+
+**Keywords:** `Azure Compute: App Service, Functions and Containers, scenario, shopping, baskets`
+
+**Follow-ups:**
+
+- What changes if two tabs edit the same basket?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure Networking: VNet, NSG, Private Endpoints and Front Door
 **topic_id:** `az-networking`
 **priority:** `Core`
@@ -225,6 +264,45 @@ app.Use(async (ctx, next) =>
 -   Why prefer Front Door over Traffic Manager for web apps?
 -   How does failover time differ?
 -   How do you lock an origin so only Front Door can reach it?
+
+
+## az-networking-incident-01 --- A private endpoint still resolves publicly
+
+**question_id:** `az-networking-incident-01`\
+**topic_id:** `az-networking`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A private endpoint still resolves publicly. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+nslookup account.blob.core.windows.net
+```
+
+**Answer**
+
+The application network lacks the intended private DNS resolution path. Check the private zone link and forwarding from the actual workload network.
+
+**Real-world example**
+
+```text
+Resolve-DnsName account.blob.core.windows.net
+```
+
+**Regression check** — Compare the final address with the endpoint NIC before testing TLS. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure networking](https://learn.microsoft.com/en-us/azure/networking/)
+
+**Keywords:** `Azure Networking: VNet, NSG, Private Endpoints and Front Door, scenario, resolves, publicly`
+
+**Follow-ups:**
+
+- What changes if DNS resolves privately but TLS fails?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Azure Storage: Blob, Queue, Files, SAS and Lifecycle
 **topic_id:** `az-storage`
@@ -361,6 +439,45 @@ foreach (var m in batch)
 -   When is Azure Files needed in a container?
 -   What does a storage account group together?
 
+
+## az-storage-incident-01 --- Concurrent uploads replace a newer blob
+
+**question_id:** `az-storage-incident-01`\
+**topic_id:** `az-storage`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Concurrent uploads replace a newer blob. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await blob.UploadAsync(stream,overwrite:true);
+```
+
+**Answer**
+
+A blind overwrite ignores the version read during editing. Send a conditional write with the original ETag.
+
+**Real-world example**
+
+```csharp
+await blob.UploadAsync(stream,new BlobUploadOptions{Conditions=new BlobRequestConditions{IfMatch=etag}},ct);
+```
+
+**Regression check** — Submit two edits sharing one ETag and require a conflict on the second. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Storage](https://learn.microsoft.com/en-us/azure/storage/common/storage-introduction)
+
+**Keywords:** `Azure Storage: Blob, Queue, Files, SAS and Lifecycle, scenario, newer, blob`
+
+**Follow-ups:**
+
+- What changes if the blob never existed?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure Integration: Logic Apps and API Management
 **topic_id:** `az-integration`
 **priority:** `Strong`
@@ -447,6 +564,45 @@ Real-world example: an APIM inbound policy that validates a JWT, rate-limits per
 -   Difference between versions and revisions?
 -   When is APIM overkill?
 
+
+## az-integration-incident-01 --- A webhook retry creates duplicate tickets
+
+**question_id:** `az-integration-incident-01`\
+**topic_id:** `az-integration`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A webhook retry creates duplicate tickets. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await tickets.CreateAsync(payload);
+```
+
+**Answer**
+
+Delivery is at least once when acknowledgements are lost. Persist a unique source and delivery identifier atomically with ticket creation.
+
+**Real-world example**
+
+```csharp
+await tickets.CreateOnceAsync(source,eventId,payload,ct);
+```
+
+**Regression check** — Repeat a signed delivery and count one ticket. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
+
+**Keywords:** `Azure Integration: Logic Apps and API Management, scenario, duplicate, tickets`
+
+**Follow-ups:**
+
+- What changes if the same delivery ID arrives with different content?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure Security: Entra ID, Key Vault and RBAC
 **topic_id:** `az-security`
 **priority:** `Core`
@@ -526,6 +682,45 @@ az role assignment create --assignee $APP_MI_PRINCIPAL_ID --role "Key Vault Secr
 -   Why avoid custom roles where possible?
 -   How do deny assignments work?
 -   How do you give a pipeline minimal rights?
+
+
+## az-security-incident-01 --- A rotated storage secret breaks every replica
+
+**question_id:** `az-security-incident-01`\
+**topic_id:** `az-security`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rotated storage secret breaks every replica. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+new BlobServiceClient(connectionString)
+```
+
+**Answer**
+
+Each replica depends on a copied secret. Use the workload identity with narrowly scoped data access.
+
+**Real-world example**
+
+```csharp
+new BlobServiceClient(endpoint,new ManagedIdentityCredential())
+```
+
+**Regression check** — Verify approved container access and denied unrelated writes. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
+
+**Keywords:** `Azure Security: Entra ID, Key Vault and RBAC, scenario, every, replica`
+
+**Follow-ups:**
+
+- What changes if the role assignment has not propagated?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Azure Data: Azure SQL, Cosmos DB and Cache for Redis
 **topic_id:** `az-data`
@@ -654,6 +849,45 @@ az sql failover-group create -g rg-data -s sql-prod-weu --name fog-shop \
 -   How do you restore a single dropped table?
 -   Elastic pool versus single database?
 
+
+## az-data-incident-01 --- A tenant read fans out across Cosmos partitions
+
+**question_id:** `az-data-incident-01`\
+**topic_id:** `az-data`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A tenant read fans out across Cosmos partitions. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+container.GetItemQueryIterator<Order>("SELECT * FROM c")
+```
+
+**Answer**
+
+A known item ID and tenant key are discarded. Use a point read when the tenant is the partition key.
+
+**Real-world example**
+
+```csharp
+await container.ReadItemAsync<Order>(id,new PartitionKey(tenant),cancellationToken:ct);
+```
+
+**Regression check** — Compare request charges and test the wrong partition. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Cosmos DB partitioning](https://learn.microsoft.com/en-us/azure/cosmos-db/partitioning-overview)
+
+**Keywords:** `Azure Data: Azure SQL, Cosmos DB and Cache for Redis, scenario, cosmos, partitions`
+
+**Follow-ups:**
+
+- What changes if the partition key is unknown?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure Observability: Application Insights, Monitor and Log Analytics
 **topic_id:** `az-observability`
 **priority:** `Core`
@@ -735,6 +969,45 @@ requests
 -   How do you join requests and dependencies?
 -   Why use p95 instead of average?
 -   How do you alert on it?
+
+
+## az-observability-incident-01 --- A regional outage hides behind average latency
+
+**question_id:** `az-observability-incident-01`\
+**topic_id:** `az-observability`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A regional outage hides behind average latency. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+requests | summarize avg(duration)
+```
+
+**Answer**
+
+A global mean masks the tail in a small region. Group by serving role instance and time and compare percentiles with volume.
+
+**Real-world example**
+
+```text
+requests | summarize percentile(duration,95),count() by cloud_RoleInstance,bin(timestamp,5m)
+```
+
+**Regression check** — Inject slow requests into one instance. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/)
+
+**Keywords:** `Azure Observability: Application Insights, Monitor and Log Analytics, scenario, average, latency`
+
+**Follow-ups:**
+
+- What changes if telemetry is sampled?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Azure Infrastructure as Code: ARM Templates and Bicep
 **topic_id:** `az-infrastructure`
@@ -829,3 +1102,41 @@ Real-world example: a pipeline that runs what-if on pull requests and deploys wi
 -   How do you avoid drift from portal changes?
 -   How do you deploy secrets to Key Vault from a pipeline?
 -   How do you test a Bicep module?
+
+## az-infrastructure-incident-01 --- A preview environment collides with a storage name
+
+**question_id:** `az-infrastructure-incident-01`\
+**topic_id:** `az-infrastructure`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A preview environment collides with a storage name. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+var name = 'reportsprod'
+```
+
+**Answer**
+
+Storage account names share a global namespace. Derive a stable lowercase suffix from the deployment scope.
+
+**Real-world example**
+
+```csharp
+var name = 'rep${uniqueString(resourceGroup().id)}'
+```
+
+**Regression check** — Compare repeated deployments in one group and a second group. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure Resource Manager](https://learn.microsoft.com/en-us/azure/azure-resource-manager/)
+
+**Keywords:** `Azure Infrastructure as Code: ARM Templates and Bicep, scenario, storage, name`
+
+**Follow-ups:**
+
+- What changes if two deployments share the resource group?
+- How would you detect configuration drift between two environments?

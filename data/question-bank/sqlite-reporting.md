@@ -877,3 +877,41 @@ GROUP BY label HAVING count(*)>1 ORDER BY label;
 
 - Would a tab be removed by default?
 - How would you handle Unicode case folding?
+
+## sqlite-lab-incident-01 --- First-use study progress hits a unique conflict
+
+**question_id:** `sqlite-lab-incident-01`\
+**topic_id:** `sqlite-lab`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+First-use study progress hits a unique conflict. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+INSERT INTO Progress(AccountId,QuestionId,Seen) VALUES(?,?,1)
+```
+
+**Answer**
+
+Concurrent callers both assume the row is absent. Serialize personal writes and increment atomically under the composite unique key using the authenticated account.
+
+**Real-world example**
+
+```sql
+INSERT INTO Progress(AccountId,QuestionId,Seen) VALUES(?,?,1) ON CONFLICT(AccountId,QuestionId) DO UPDATE SET Seen=Seen+1
+```
+
+**Regression check** — Queue two visits and expect one row with count two. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — Aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+
+**Keywords:** `SQLite Reporting Exercises, scenario, unique, conflict`
+
+**Follow-ups:**
+
+- What changes if two accounts study the same question?
+- How would you measure the cost on production-sized data?

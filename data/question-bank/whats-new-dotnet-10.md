@@ -499,3 +499,41 @@ await foreach (var x in source.ToAsyncEnumerable()) { }   // System.Linq.AsyncEn
 
 -   How do you find out whether an upgrade hits a breaking change?
 -   What is the effect of the `System.Linq.AsyncEnumerable` move on projects referencing `System.Linq.Async`?
+
+## dn-whatsnew-10-incident-01 --- A left join drops empty categories during modernization
+
+**question_id:** `dn-whatsnew-10-incident-01`\
+**topic_id:** `dn-whatsnew-10`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A left join drops empty categories during modernization. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+categories.Join(items,c=>c.Id,i=>i.CategoryId,(c,i)=>c.Name)
+```
+
+**Answer**
+
+An inner join emits no row for missing items. Use the .NET 10 LINQ left join and handle a missing right element.
+
+**Real-world example**
+
+```text
+categories.LeftJoin(items,c=>c.Id,i=>i.CategoryId,(c,i)=>new {c.Name, Item=i?.Name})
+```
+
+**Regression check** — Include one empty category and expect a null item. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [What's new in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
+
+**Keywords:** `What's New in .NET 10, scenario, during, modernization`
+
+**Follow-ups:**
+
+- What changes if a category has several matching items?
+- What would a caller relying on the previous behavior need to change?

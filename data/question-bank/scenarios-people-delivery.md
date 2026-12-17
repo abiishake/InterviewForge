@@ -368,6 +368,45 @@ public sealed class AuditInterceptor(ICurrentActor actor, TimeProvider clock) : 
 -   How do SQL Server temporal tables compare?
 -   How long may you keep an audit trail with personal data?
 
+
+## scn-customer-incident-01 --- A customer sees errors absent from internal dashboards
+
+**question_id:** `scn-customer-incident-01`\
+**topic_id:** `scn-customer`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A customer sees errors absent from internal dashboards. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+healthy = api_status == 200
+```
+
+**Answer**
+
+Server status misses client rendering failures. Reproduce with consent using sanitized browser evidence and correlate the exact release and request.
+
+**Real-world example**
+
+```text
+success = response_ok and receipt_visible
+```
+
+**Regression check** — Return valid HTTP with a missing display field. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Postmortem culture](https://sre.google/sre-book/postmortem-culture/)
+
+**Keywords:** `Customers and Stakeholders, scenario, internal, dashboards`
+
+**Follow-ups:**
+
+- What changes if the problem occurs only on one browser version?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Working in a Large Team or Enterprise
 **topic_id:** `scn-large-team`
 **priority:** `Core`
@@ -741,6 +780,45 @@ public class ModuleRules
 -   When is it time to turn a module into a service?
 -   Who owns the code that everybody uses?
 
+
+## scn-large-team-incident-01 --- A shared contract change breaks three teams
+
+**question_id:** `scn-large-team-incident-01`\
+**topic_id:** `scn-large-team`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A shared contract change breaks three teams. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+publish(schema)
+```
+
+**Answer**
+
+Producers release without consumer compatibility evidence. Collect consumer fixtures, stage additive changes and assign migration owners.
+
+**Real-world example**
+
+```text
+publish_allowed = all(check(c,schema) for c in required_consumers)
+```
+
+**Regression check** — Remove a required property and demonstrate a blocked release. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Contract testing](https://docs.pact.io/)
+
+**Keywords:** `Working in a Large Team or Enterprise, scenario, three, teams`
+
+**Follow-ups:**
+
+- What changes if a consumer team misses the migration date?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Working in a Small Team or Startup
 **topic_id:** `scn-small-team`
 **priority:** `Strong`
@@ -1043,6 +1121,45 @@ app.MapPost("/orders/{id:int}/confirm", (int id, IBackgroundJobClient jobs) =>
 -   How do you leave a supplier again?
 -   When is it right to build something that you could buy?
 -   How do you check an open-source library before you depend on it?
+
+
+## scn-small-team-incident-01 --- Only one person can restore production
+
+**question_id:** `scn-small-team-incident-01`\
+**topic_id:** `scn-small-team`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Only one person can restore production. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+can_restore = backup_exists
+```
+
+**Answer**
+
+A backup file gives no evidence another operator can recover it. Pair on a documented isolated restore and rotate the operator.
+
+**Real-world example**
+
+```text
+ready = checksum_ok and smoke_passed and minutes <= target
+```
+
+**Regression check** — Have the secondary operator recover a sanitized snapshot. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
+**Keywords:** `Working in a Small Team or Startup, scenario, restore, production`
+
+**Follow-ups:**
+
+- What changes if the recovery target is missed by ten minutes?
+- Which outcome would you revisit with the team a week later?
 
 # TOPIC --- Planning, Quality and Delivery
 **topic_id:** `scn-delivery`
@@ -1348,3 +1465,41 @@ public class LateOrderTests
 -   What do you do if the customer changes their mind after each demo?
 -   How do you work when you never meet the end users?
 -   What about public holidays in this example?
+
+## scn-delivery-incident-01 --- A deadline depends on an unfinished optional feature
+
+**question_id:** `scn-delivery-incident-01`\
+**topic_id:** `scn-delivery`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A deadline depends on an unfinished optional feature. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+release = core_ready and extras_ready
+```
+
+**Answer**
+
+Bundling optional work delays a complete core flow. Agree scope with stakeholders and isolate optional functionality behind a tested default-off flag.
+
+**Real-world example**
+
+```text
+show_extras = enabled and extras_ready
+```
+
+**Regression check** — Disable extras and exercise every core acceptance path. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
+
+**Keywords:** `Planning, Quality and Delivery, scenario, optional, feature`
+
+**Follow-ups:**
+
+- What changes if the optional feature requires a shared schema change?
+- Which outcome would you revisit with the team a week later?

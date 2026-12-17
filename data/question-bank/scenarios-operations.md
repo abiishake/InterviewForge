@@ -410,6 +410,45 @@ app.MapGet("/prices/{sku}", async (string sku, IVariantFeatureManager features,
 -   How do you test a system that has many feature flags?
 -   What if the risky change is in the database and not in the code?
 
+
+## scn-deploy-incident-01 --- A canary fails while the fleet stays green
+
+**question_id:** `scn-deploy-incident-01`\
+**topic_id:** `scn-deploy`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A canary fails while the fleet stays green. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+promote = fleet_error_rate < .01
+```
+
+**Answer**
+
+A small bad cohort disappears in fleet averages. Compare the canary with a matched control after sufficient traffic and pause on significant regression.
+
+**Real-world example**
+
+```text
+promote = enough_samples and canary_rate <= control_rate + .002
+```
+
+**Regression check** — Inject five percent failures in a one percent canary. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+
+**Keywords:** `Deployments and Release Pipelines, scenario, stays, green`
+
+**Follow-ups:**
+
+- What changes if the canary has almost no traffic?
+- Which outcome would you revisit with the team a week later?
+
 # TOPIC --- Production Incidents and On-Call
 **topic_id:** `scn-incident`
 **priority:** `Core`
@@ -816,6 +855,45 @@ public sealed class InvoiceJob(IServiceScopeFactory scopes, TimeProvider clock, 
 -   What happens if the job runs on three instances at the same time?
 -   How do you detect a job that is running but stuck?
 -   When would you use Hangfire, Quartz.NET or a Kubernetes CronJob instead?
+
+
+## scn-incident-incident-01 --- An outage update promises an unverified recovery time
+
+**question_id:** `scn-incident-incident-01`\
+**topic_id:** `scn-incident`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An outage update promises an unverified recovery time. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+eta = now + 15
+```
+
+**Answer**
+
+The team has an investigation interval but no validated repair estimate. Communicate observed impact, mitigation owner and next update time while keeping recovery estimates conditional.
+
+**Real-world example**
+
+```text
+next_update = now + timedelta(minutes=15)
+```
+
+**Regression check** — Run a drill where mitigation fails before the promised update. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Google SRE on managing incidents](https://sre.google/sre-book/managing-incidents/)
+
+**Keywords:** `Production Incidents and On-Call, scenario, recovery, time`
+
+**Follow-ups:**
+
+- What changes if the root cause remains unknown after recovery?
+- Which outcome would you revisit with the team a week later?
 
 # TOPIC --- Server Load and Scaling
 **topic_id:** `scn-load`
@@ -1242,3 +1320,41 @@ public async Task SendDueAsync(CancellationToken ct)
 -   What happens to rows that stay in the "Sending" status after a crash?
 -   Why can a distributed lock expire at a bad moment?
 -   What do you tell the customers who received three emails?
+
+## scn-load-incident-01 --- A load test hides slow requests
+
+**question_id:** `scn-load-incident-01`\
+**topic_id:** `scn-load`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A load test hides slow requests. You own the decision. What would you do first, who needs to know, and how would you demonstrate the outcome?
+
+```text
+while ready: await send()
+```
+
+**Answer**
+
+A serial generator lowers arrival rate as responses slow. Schedule arrivals independently within a safe staging budget and measure missed starts.
+
+**Real-world example**
+
+```text
+start_at = origin + request_index / target_rps
+```
+
+**Regression check** — Double response time and compare scheduled versus actual arrivals. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+
+**Official documentation**
+
+- [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
+
+**Keywords:** `Server Load and Scaling, scenario, slow, requests`
+
+**Follow-ups:**
+
+- What changes if the load generator saturates first?
+- Which outcome would you revisit with the team a week later?

@@ -1022,6 +1022,45 @@ Inspect the finalized model and the migration SQL on the target provider. Then i
 - Which database constraint or column should the migration create?
 - How would you detect a regression involving value conversions after deployment?
 
+
+## lab-orm-model-incident-01 --- A required relationship deletes audit history
+
+**question_id:** `lab-orm-model-incident-01`\
+**topic_id:** `lab-orm-model`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A required relationship deletes audit history. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```text
+builder.HasOne(x=>x.User).WithMany().IsRequired();
+```
+
+**Answer**
+
+A required relationship may cascade dependent deletion by convention. Restrict deletion and implement the agreed retention workflow.
+
+**Real-world example**
+
+```text
+builder.HasOne(x=>x.User).WithMany().OnDelete(DeleteBehavior.Restrict);
+```
+
+**Regression check** — Attempt deleting a referenced user in a relational test database. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [EF Core — One to many](https://learn.microsoft.com/en-us/ef/core/modeling/relationships/one-to-many)
+
+**Keywords:** `EF Core model design, scenario, audit, history`
+
+**Follow-ups:**
+
+- What changes if the auditor requires anonymization?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- EF Core query behavior
 **topic_id:** `lab-orm-query`
 **priority:** `Strong`
@@ -1502,6 +1541,45 @@ Use the relational provider from production. Capture generated SQL or command lo
 - What result would change if another entity with the same key were already tracked?
 - How would you detect a regression involving efficient querying after deployment?
 
+
+## lab-orm-query-incident-01 --- A dashboard multiplies sibling collections
+
+**question_id:** `lab-orm-query-incident-01`\
+**topic_id:** `lab-orm-query`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A dashboard multiplies sibling collections. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```csharp
+db.Orders.Include(o=>o.Items).Include(o=>o.Payments)
+```
+
+**Answer**
+
+Sibling joins generate every item and payment pair. Consider split queries when extra round trips and consistency tradeoffs are acceptable.
+
+**Real-world example**
+
+```csharp
+db.Orders.Include(o=>o.Items).Include(o=>o.Payments).AsSplitQuery()
+```
+
+**Regression check** — Compare transferred rows for ten items and four payments. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [EF Core — Sql queries](https://learn.microsoft.com/en-us/ef/core/querying/sql-queries)
+
+**Keywords:** `EF Core query behavior, scenario, sibling, collections`
+
+**Follow-ups:**
+
+- What changes if a payment changes between reads?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- EF Core change tracking exercises
 **topic_id:** `lab-orm-state`
 **priority:** `Strong`
@@ -1778,6 +1856,45 @@ Inspect entry states before SaveChanges and issue a fresh query afterward. Run t
 - Which original and current values should appear in the change tracker?
 - How would you detect a regression involving related data after deployment?
 
+
+## lab-orm-state-incident-01 --- A patch erases omitted customer fields
+
+**question_id:** `lab-orm-state-incident-01`\
+**topic_id:** `lab-orm-state`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A patch erases omitted customer fields. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```text
+db.Update(partial);
+```
+
+**Answer**
+
+Marking the detached entity modified writes default values too. Load the authorized tracked entity and assign only allowed changed fields.
+
+**Real-world example**
+
+```text
+customer.Name=patch.Name; await db.SaveChangesAsync(ct);
+```
+
+**Regression check** — Leave phone absent and verify it survives. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [EF Core — Disconnected entities](https://learn.microsoft.com/en-us/ef/core/saving/disconnected-entities)
+
+**Keywords:** `EF Core change tracking exercises, scenario, customer, fields`
+
+**Follow-ups:**
+
+- What changes if the patch explicitly clears the phone number?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- EF Core delivery and diagnostics
 **topic_id:** `lab-orm-delivery`
 **priority:** `Strong`
@@ -1918,6 +2035,45 @@ Rehearse against a disposable copy at the expected schema version. Record the mi
 - Which check would distinguish a schema mismatch from a deployment configuration issue?
 - How would you detect a regression involving projects after deployment?
 
+
+## lab-orm-delivery-incident-01 --- A rolling schema upgrade breaks old replicas
+
+**question_id:** `lab-orm-delivery-incident-01`\
+**topic_id:** `lab-orm-delivery`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A rolling schema upgrade breaks old replicas. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```text
+ALTER TABLE Orders DROP COLUMN LegacyCode;
+```
+
+**Answer**
+
+Old binaries still read the removed column. Expand with a nullable replacement, dual-write, backfill and retire old readers before cleanup.
+
+**Real-world example**
+
+```text
+ALTER TABLE Orders ADD NewCode nvarchar(64) NULL;
+```
+
+**Regression check** — Run old and new clients against the expanded schema. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [EF Core — Applying](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
+
+**Keywords:** `EF Core delivery and diagnostics, scenario, breaks, replicas`
+
+**Follow-ups:**
+
+- What changes if the backfill runs alongside new writes?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- EF Core instrumentation
 **topic_id:** `lab-orm-tools`
 **priority:** `Strong`
@@ -2057,3 +2213,41 @@ Test with a local context and a controlled fixture. Inspect diagnostics without 
 
 - Which part of the configuration is shared between contexts?
 - How would you detect a regression involving choosing a testing strategy after deployment?
+
+## lab-orm-tools-incident-01 --- SQL logging exposes customer parameters
+
+**question_id:** `lab-orm-tools-incident-01`\
+**topic_id:** `lab-orm-tools`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+SQL logging exposes customer parameters. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```csharp
+options.EnableSensitiveDataLogging();
+```
+
+**Answer**
+
+Diagnostic values enter shared logs. Disable sensitive logging and correlate query shape using a constant tag.
+
+**Real-world example**
+
+```csharp
+db.Orders.TagWith("RecentOrders").Take(20)
+```
+
+**Regression check** — Capture test logs and assert a sentinel email is absent. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [EF Core — Simple logging](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/simple-logging)
+
+**Keywords:** `EF Core instrumentation, scenario, customer, parameters`
+
+**Follow-ups:**
+
+- What changes if the query tag contains a user ID?
+- How would you measure the cost on production-sized data?

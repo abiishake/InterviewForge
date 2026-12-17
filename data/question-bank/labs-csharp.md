@@ -1442,6 +1442,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `[0,0,3,5]`?
 - How would you test this operation on a much larger input without relying on display formatting?
 
+
+## lab-sequence-incident-01 --- A page changes after counting
+
+**question_id:** `lab-sequence-incident-01`\
+**topic_id:** `lab-sequence`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A page changes after counting. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+items.Count(); return items.Take(5);
+```
+
+**Answer**
+
+Deferred enumeration reads the source twice. Materialize one stable snapshot.
+
+**Real-world example**
+
+```csharp
+var snapshot = items.ToArray(); return snapshot.Take(5);
+```
+
+**Regression check** — Use a source that throws on second enumeration. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [LINQ on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable)
+
+**Keywords:** `LINQ exercises, scenario, after, counting`
+
+**Follow-ups:**
+
+- What changes if the source is an unbounded stream?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- LINQ exercises
 **topic_id:** `lab-labels`
 **priority:** `Strong`
@@ -1925,6 +1964,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `["north","NORTH","east"]`?
 - How would you test this operation on a much larger input without relying on display formatting?
+
+
+## lab-labels-incident-01 --- A label list shows duplicate regions
+
+**question_id:** `lab-labels-incident-01`\
+**topic_id:** `lab-labels`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A label list shows duplicate regions. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+labels.Distinct()
+```
+
+**Answer**
+
+Default comparison treats US and us as different. Apply the agreed case-insensitive contract.
+
+**Real-world example**
+
+```text
+labels.Distinct(StringComparer.OrdinalIgnoreCase)
+```
+
+**Regression check** — Mix US, us and UK. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [LINQ on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable)
+
+**Keywords:** `LINQ exercises, scenario, duplicate, regions`
+
+**Follow-ups:**
+
+- What changes if labels follow a locale-specific collation?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- String processing exercises
 **topic_id:** `lab-text`
@@ -2667,6 +2745,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"a--b-c"`?
 - What input would expose an incorrect assumption about string processing in this implementation?
 
+
+## lab-text-incident-01 --- A filename loses its extension twice
+
+**question_id:** `lab-text-incident-01`\
+**topic_id:** `lab-text`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A filename loses its extension twice. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+name.Replace(".csv","")
+```
+
+**Answer**
+
+Replacement removes embedded matches too. Strip only the terminal suffix.
+
+**Real-world example**
+
+```text
+name.EndsWith(".csv", StringComparison.Ordinal) ? name[..^4] : name
+```
+
+**Regression check** — Process a.csv.backup.csv. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [String processing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.string)
+
+**Keywords:** `String processing exercises, scenario, extension, twice`
+
+**Follow-ups:**
+
+- What changes if the suffix is uppercase?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Unicode text exercises
 **topic_id:** `lab-unicode`
 **priority:** `Strong`
@@ -2915,6 +3032,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"é"`?
 - What input would expose an incorrect assumption about unicode text in this implementation?
+
+
+## lab-unicode-incident-01 --- A preview splits an emoji
+
+**question_id:** `lab-unicode-incident-01`\
+**topic_id:** `lab-unicode`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A preview splits an emoji. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+text[..1]
+```
+
+**Answer**
+
+A UTF-16 unit can be half a surrogate pair. Read the first text element after checking length.
+
+**Real-world example**
+
+```text
+text.Length == 0 ? "" : StringInfo.GetNextTextElement(text)
+```
+
+**Regression check** — Start with a family emoji. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [StringInfo](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.stringinfo)
+
+**Keywords:** `Unicode text exercises, scenario, splits, emoji`
+
+**Follow-ups:**
+
+- What changes if the first character contains combining marks?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Regular expressions exercises
 **topic_id:** `lab-patterns`
@@ -3411,6 +3567,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"abc22x"`?
 - What input would expose an incorrect assumption about regular expressions in this implementation?
 
+
+## lab-patterns-incident-01 --- An account code accepts a trailing newline
+
+**question_id:** `lab-patterns-incident-01`\
+**topic_id:** `lab-patterns`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An account code accepts a trailing newline. Walk through a failing execution. Sketch a safer design and show how to exercise its failure path.
+
+```text
+Regex.IsMatch(code, @"^[A-Z]{3}$")
+```
+
+**Answer**
+
+Dollar can match before a final newline. Require the absolute end of input. A trailing line feed is part of the supplied value. Silently trimming it would change the validation contract and hide malformed records.
+
+**Real-world example**
+
+```text
+Regex.IsMatch(code, @"\A[A-Z]{3}\z")
+```
+
+**Regression check** — Compare ABC with ABC followed by LF. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+
+**Official documentation**
+
+- [Regular expressions on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex)
+
+**Keywords:** `Regular expressions exercises, scenario, trailing, newline`
+
+**Follow-ups:**
+
+- What changes if codes accept lowercase ASCII too?
+- What would the caller observe during partial failure?
+
 # TOPIC --- Calendar arithmetic exercises
 **topic_id:** `lab-calendar`
 **priority:** `Strong`
@@ -3897,6 +4092,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"2023-01-31"`?
 - What input would expose an incorrect assumption about calendar arithmetic in this implementation?
 
+
+## lab-calendar-incident-01 --- A billing date drifts after February
+
+**question_id:** `lab-calendar-incident-01`\
+**topic_id:** `lab-calendar`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A billing date drifts after February. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+jan31.AddMonths(1).AddMonths(1)
+```
+
+**Answer**
+
+February clips the day and the next calculation uses that clipped value. Compute each occurrence from the original anchor.
+
+**Real-world example**
+
+```text
+jan31.AddMonths(2)
+```
+
+**Regression check** — Expect March 31 in leap and ordinary years. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [DateOnly](https://learn.microsoft.com/en-us/dotnet/api/system.dateonly)
+
+**Keywords:** `Calendar arithmetic exercises, scenario, after, february`
+
+**Follow-ups:**
+
+- What changes if the contract requires the last business day?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Time conversion exercises
 **topic_id:** `lab-clock`
 **priority:** `Strong`
@@ -4135,6 +4369,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"1970-01-01T00:00:00Z"`?
 - What input would expose an incorrect assumption about time conversion in this implementation?
+
+
+## lab-clock-incident-01 --- A duration resets after 24 hours
+
+**question_id:** `lab-clock-incident-01`\
+**topic_id:** `lab-clock`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A duration resets after 24 hours. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+elapsed.Hours
+```
+
+**Answer**
+
+Hours returns only the component within a day. Use total elapsed hours. For an interval of one day, three hours and thirty minutes the component is 3, while the total includes 24 hours for the day and half an hour for the minutes.
+
+**Real-world example**
+
+```text
+elapsed.TotalHours
+```
+
+**Regression check** — Measure a 27.5 hour incident. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Time conversion on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.datetimeoffset)
+
+**Keywords:** `Time conversion exercises, scenario, after, hours`
+
+**Follow-ups:**
+
+- What changes if the duration crosses a daylight-saving transition?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Integer arithmetic exercises
 **topic_id:** `lab-numbers`
@@ -4650,6 +4923,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `1`?
 - What input would expose an incorrect assumption about integer arithmetic in this implementation?
 
+
+## lab-numbers-incident-01 --- A storage counter becomes negative
+
+**question_id:** `lab-numbers-incident-01`\
+**topic_id:** `lab-numbers`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A storage counter becomes negative. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+long bytes = count * size;
+```
+
+**Answer**
+
+Two int operands overflow before assignment. Widen before multiplication.
+
+**Real-world example**
+
+```text
+long bytes = (long)count * size;
+```
+
+**Regression check** — Multiply 50000 by 50000. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [C# bitwise operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators)
+
+**Keywords:** `Integer arithmetic exercises, scenario, becomes, negative`
+
+**Follow-ups:**
+
+- What changes if both factors are long values?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Bit operations exercises
 **topic_id:** `lab-bits`
 **priority:** `Strong`
@@ -5155,6 +5467,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `1`?
 - What input would expose an incorrect assumption about bit operations in this implementation?
 
+
+## lab-bits-incident-01 --- A permissions check accepts partial access
+
+**question_id:** `lab-bits-incident-01`\
+**topic_id:** `lab-bits`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A permissions check accepts partial access. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+(flags & required) != 0
+```
+
+**Answer**
+
+Any overlapping bit passes. Require every requested bit and reject an empty requirement.
+
+**Real-world example**
+
+```text
+required != 0 && (flags & required) == required
+```
+
+**Regression check** — Request read plus write with only read granted. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Bit operations on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.numerics.bitoperations)
+
+**Keywords:** `Bit operations exercises, scenario, partial, access`
+
+**Follow-ups:**
+
+- What changes if the flags include an unknown bit?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Binary data exercises
 **topic_id:** `lab-binary`
 **priority:** `Strong`
@@ -5400,6 +5751,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"FF00AA55"`?
 - What input would expose an incorrect assumption about binary data in this implementation?
+
+
+## lab-binary-incident-01 --- A network length of 256 becomes 1
+
+**question_id:** `lab-binary-incident-01`\
+**topic_id:** `lab-binary`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A network length of 256 becomes 1. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+BitConverter.ToUInt16(bytes,0)
+```
+
+**Answer**
+
+The host reads little endian while the protocol uses network order. Specify wire byte order.
+
+**Real-world example**
+
+```text
+BinaryPrimitives.ReadUInt16BigEndian(bytes)
+```
+
+**Regression check** — Decode bytes 01 00. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [BinaryPrimitives](https://learn.microsoft.com/en-us/dotnet/api/system.buffers.binary.binaryprimitives)
+
+**Keywords:** `Binary data exercises, scenario, length, becomes`
+
+**Follow-ups:**
+
+- What changes if only one byte arrives?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- Decimal arithmetic exercises
 **topic_id:** `lab-decimal`
@@ -5650,6 +6040,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"12.355"`?
 - What input would expose an incorrect assumption about decimal arithmetic in this implementation?
 
+
+## lab-decimal-incident-01 --- A receipt rounds 2.345 down
+
+**question_id:** `lab-decimal-incident-01`\
+**topic_id:** `lab-decimal`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A receipt rounds 2.345 down. The billing contract requires rounding midpoint values away from zero. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+Math.Round(2.345m,2)
+```
+
+**Answer**
+
+The default midpoint policy selects the even neighbor. Use the specified away-from-zero rule.
+
+**Real-world example**
+
+```text
+Math.Round(2.345m,2,MidpointRounding.AwayFromZero)
+```
+
+**Regression check** — Assert both positive and negative midpoints. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Decimal arithmetic on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.decimal)
+
+**Keywords:** `Decimal arithmetic exercises, scenario, rounds, down`
+
+**Follow-ups:**
+
+- What changes if tax is rounded per invoice instead of per line?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- JSON DOM exercises
 **topic_id:** `lab-json`
 **priority:** `Strong`
@@ -5899,6 +6328,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"{\"id\":null}"`?
 - What input would expose an incorrect assumption about json dom in this implementation?
 
+
+## lab-json-incident-01 --- A returned JSON element throws after parsing
+
+**question_id:** `lab-json-incident-01`\
+**topic_id:** `lab-json`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A returned JSON element throws after parsing. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```javascript
+using var doc = JsonDocument.Parse(json); return doc.RootElement;
+```
+
+**Answer**
+
+The element borrows storage from a disposed document. Detach the returned value.
+
+**Real-world example**
+
+```javascript
+using var doc = JsonDocument.Parse(json); return doc.RootElement.Clone();
+```
+
+**Regression check** — Access nested properties after the method returns. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [JsonSerializer](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializer)
+
+**Keywords:** `JSON DOM exercises, scenario, after, parsing`
+
+**Follow-ups:**
+
+- What changes if the element must outlive a pooled buffer?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- LINQ to XML exercises
 **topic_id:** `lab-xml`
 **priority:** `Strong`
@@ -6137,6 +6605,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"<r><group><item id='2'>C</item></group></r>"`?
 - What input would expose an incorrect assumption about linq to xml in this implementation?
+
+
+## lab-xml-incident-01 --- A valid invoice yields no lines
+
+**question_id:** `lab-xml-incident-01`\
+**topic_id:** `lab-xml`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A valid invoice yields no lines. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+doc.Descendants("Line")
+```
+
+**Answer**
+
+The default namespace contributes to the expanded element name. Query by namespace URI.
+
+**Real-world example**
+
+```text
+XNamespace ns = "urn:invoice"; return doc.Descendants(ns + "Line");
+```
+
+**Regression check** — Switch between prefixed and default namespaces. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [LINQ to XML on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.xml.linq.xelement)
+
+**Keywords:** `LINQ to XML exercises, scenario, yields, lines`
+
+**Follow-ups:**
+
+- What changes if the supplier changes only the namespace prefix?
+- What would a caller relying on the previous behavior need to change?
 
 # TOPIC --- URI handling exercises
 **topic_id:** `lab-links`
@@ -6612,6 +7119,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"http://localhost:8080/"`?
 - What input would expose an incorrect assumption about uri handling in this implementation?
 
+
+## lab-links-incident-01 --- A client silently drops the API prefix
+
+**question_id:** `lab-links-incident-01`\
+**topic_id:** `lab-links`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A client silently drops the API prefix. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```csharp
+new Uri(new Uri("https://example.org/v2"), "orders")
+```
+
+**Answer**
+
+Resolution replaces the last path segment. End a directory base with a slash.
+
+**Real-world example**
+
+```csharp
+new Uri(new Uri("https://example.org/v2/"), "orders")
+```
+
+**Regression check** — Assert the exact absolute path. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [URI handling on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.uri)
+
+**Keywords:** `URI handling exercises, scenario, drops, prefix`
+
+**Follow-ups:**
+
+- What changes if the relative path begins with a slash?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Path operations exercises
 **topic_id:** `lab-filesystem`
 **priority:** `Strong`
@@ -6866,6 +7412,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"README"`?
 - What input would expose an incorrect assumption about path operations in this implementation?
 
+
+## lab-filesystem-incident-01 --- A backup targets the drive root
+
+**question_id:** `lab-filesystem-incident-01`\
+**topic_id:** `lab-filesystem`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A backup targets the drive root. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+Path.Combine(root, "/logs")
+```
+
+**Answer**
+
+A rooted later argument discards the base path. Use a fixed relative child for this internal folder.
+
+**Real-world example**
+
+```text
+Path.Combine(root, "logs")
+```
+
+**Regression check** — Check the location under two different roots. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Path operations on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.io.path)
+
+**Keywords:** `Path operations exercises, scenario, drive, root`
+
+**Follow-ups:**
+
+- What changes if the directory name comes from an upload?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- IP address parsing exercises
 **topic_id:** `lab-net`
 **priority:** `Strong`
@@ -7066,6 +7651,45 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 - Which step determines the result for `"192.0.2.1"`?
 - What input would expose an incorrect assumption about ip address parsing in this implementation?
 
+
+## lab-net-incident-01 --- Loopback detection misses IPv6
+
+**question_id:** `lab-net-incident-01`\
+**topic_id:** `lab-net`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Loopback detection misses IPv6. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+ip.ToString() == "127.0.0.1"
+```
+
+**Answer**
+
+String comparison recognizes a single address. Use semantic loopback detection.
+
+**Real-world example**
+
+```text
+IPAddress.IsLoopback(ip)
+```
+
+**Regression check** — Include ::1 and a non-loopback address. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [IP address parsing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress)
+
+**Keywords:** `IP address parsing exercises, scenario, misses, ipv6`
+
+**Follow-ups:**
+
+- What changes if the address is an IPv4-mapped IPv6 value?
+- What would a caller relying on the previous behavior need to change?
+
 # TOPIC --- Memory streams exercises
 **topic_id:** `lab-streams`
 **priority:** `Strong`
@@ -7265,3 +7889,41 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 - Which step determines the result for `"é"`?
 - What input would expose an incorrect assumption about memory streams in this implementation?
+
+## lab-streams-incident-01 --- An upload sends zero bytes after serialization
+
+**question_id:** `lab-streams-incident-01`\
+**topic_id:** `lab-streams`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An upload sends zero bytes after serialization. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+await stream.CopyToAsync(target);
+```
+
+**Answer**
+
+The MemoryStream cursor sits at the end after writing. Rewind the seekable source before copying.
+
+**Real-world example**
+
+```text
+stream.Position = 0; await stream.CopyToAsync(target);
+```
+
+**Regression check** — Compare destination bytes to the serialized buffer. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [Memory streams on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream)
+
+**Keywords:** `Memory streams exercises, scenario, after, serialization`
+
+**Follow-ups:**
+
+- What changes if the source cannot seek?
+- What would a caller relying on the previous behavior need to change?

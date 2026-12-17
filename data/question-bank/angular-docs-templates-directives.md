@@ -477,3 +477,41 @@ Real-world example: an accessible progress bar and status chip.
 
 -   Why does `<input value="x">` and `[value]="x"` behave differently after the user types?
 -   Which wins: `[class]="expr"` or a static `class="a"`?
+
+## ng-templates-incident-01 --- A valid zero balance renders as missing
+
+**question_id:** `ng-templates-incident-01`\
+**topic_id:** `ng-templates`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A valid zero balance renders as missing. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+@if(balance){ {{balance}} }
+```
+
+**Answer**
+
+Zero fails the truthiness check. Check for missing values explicitly.
+
+**Real-world example**
+
+```typescript
+@if(balance != null){ {{balance}} }
+```
+
+**Regression check** — Render null and zero separately. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular templates](https://angular.dev/guide/templates)
+
+**Keywords:** `Angular Templates, Directives and Pipes, scenario, renders, missing`
+
+**Follow-ups:**
+
+- What changes if balance is an empty string?
+- How would you isolate this behavior from unrelated browser or network timing?

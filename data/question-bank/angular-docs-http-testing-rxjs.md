@@ -209,6 +209,45 @@ this.http.jsonp<Weather>("https://legacy.example.com/api/weather", "callback"); 
 -   Why can't you combine `Access-Control-Allow-Origin: *` with credentials?
 -   Why is JSONP considered unsafe?
 
+
+## ng-http-advanced-incident-01 --- An interceptor loses the correlation header
+
+**question_id:** `ng-http-advanced-incident-01`\
+**topic_id:** `ng-http-advanced`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An interceptor loses the correlation header. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+req.headers.set('X-Trace',trace); return next(req);
+```
+
+**Answer**
+
+HttpHeaders is immutable. Pass the cloned request forward.
+
+**Real-world example**
+
+```typescript
+return next(req.clone({setHeaders:{'X-Trace':trace}}));
+```
+
+**Regression check** — Inspect captured headers and the untouched original. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular HTTP client](https://angular.dev/guide/http)
+
+**Keywords:** `Angular HttpClient Deep Dive, scenario, correlation, header`
+
+**Follow-ups:**
+
+- What changes if a retry reuses the original request?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular Testing Deep Dive
 **topic_id:** `ng-testing-advanced`
 **priority:** `Strong`
@@ -490,6 +529,45 @@ it("shows loading then rows", async () => {
 -   Why is `NO_ERRORS_SCHEMA` considered risky?
 -   When do component harnesses help more than direct DOM queries?
 
+
+## ng-testing-advanced-incident-01 --- An HTTP test passes with a leaked request
+
+**question_id:** `ng-testing-advanced-incident-01`\
+**topic_id:** `ng-testing-advanced`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An HTTP test passes with a leaked request. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+http.expectOne('/a').flush(data);
+```
+
+**Answer**
+
+Matching one URL leaves unrelated calls unchecked. Verify outstanding requests after each test.
+
+**Real-world example**
+
+```typescript
+afterEach(()=>http.verify());
+```
+
+**Regression check** — Introduce an unexpected /b call and expect failure. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Testing HTTP requests](https://angular.dev/guide/http/testing)
+
+**Keywords:** `Angular Testing Deep Dive, scenario, leaked, request`
+
+**Follow-ups:**
+
+- What changes if a cancelled request remains outstanding?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Observables and RxJS Fundamentals in Angular
 **topic_id:** `ng-observables`
 **priority:** `Core`
@@ -681,3 +759,41 @@ export class NotificationBus {
 
 -   Why shouldn't services expose `EventEmitter`?
 -   How does `output()` differ from `EventEmitter`?
+
+## ng-observables-incident-01 --- Two async pipes trigger duplicate downloads
+
+**question_id:** `ng-observables-incident-01`\
+**topic_id:** `ng-observables`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two async pipes trigger duplicate downloads. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+data$=this.http.get('/report');
+```
+
+**Answer**
+
+Every subscription to the cold stream starts another request. Share the result within this component instance.
+
+**Real-world example**
+
+```typescript
+data$=this.http.get('/report').pipe(shareReplay({bufferSize:1,refCount:true}));
+```
+
+**Regression check** — Subscribe twice before flushing and count one request. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [RxJS operators](https://rxjs.dev/guide/operators)
+
+**Keywords:** `Observables and RxJS Fundamentals in Angular, scenario, duplicate, downloads`
+
+**Follow-ups:**
+
+- What changes if all subscribers leave before completion?
+- How would you isolate this behavior from unrelated browser or network timing?

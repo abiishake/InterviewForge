@@ -857,6 +857,45 @@ With all other sample rows unchanged, the same query returns `[["N","A,B,C"]]`. 
 - What happens if an additional row repeats a business key?
 - Which change to the sales data would expose an incorrect implementation of this rule?
 
+
+## lab-sales-incident-01 --- An average order value weights large baskets twice
+
+**question_id:** `lab-sales-incident-01`\
+**topic_id:** `lab-sales`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An average order value weights large baskets twice. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+SELECT AVG(o.total) FROM orders o JOIN lines l ON l.order_id=o.id
+```
+
+**Answer**
+
+The join repeats totals once per line. Aggregate at order grain.
+
+**Real-world example**
+
+```sql
+SELECT AVG(total) FROM orders
+```
+
+**Regression check** — Use totals 10 and 30 with one and three lines and expect 20. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — Aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+
+**Keywords:** `Order analytics, scenario, baskets, twice`
+
+**Follow-ups:**
+
+- What changes if orders with no lines must be excluded?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Ledger windows
 **topic_id:** `lab-ledger`
 **priority:** `Strong`
@@ -1738,6 +1777,45 @@ With all other sample rows unchanged, the same query returns `[["b",2]]`. Compar
 - Which ordering keys are needed if two events tie?
 - Which change to the ledger data would expose an incorrect implementation of this rule?
 
+
+## lab-ledger-incident-01 --- Tied ledger entries show the same running balance
+
+**question_id:** `lab-ledger-incident-01`\
+**topic_id:** `lab-ledger`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Tied ledger entries show the same running balance. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+SUM(delta) OVER(ORDER BY ts)
+```
+
+**Answer**
+
+Peer rows share the default range frame. Use a unique order and a physical row frame.
+
+**Real-world example**
+
+```sql
+SUM(delta) OVER(ORDER BY ts,id ROWS UNBOUNDED PRECEDING)
+```
+
+**Regression check** — Insert tied deltas 3 and 4 and expect 3 then 7. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
+
+**Keywords:** `Ledger windows, scenario, running, balance`
+
+**Follow-ups:**
+
+- What changes if the balance resets per account?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Hierarchy queries
 **topic_id:** `lab-directory`
 **priority:** `Strong`
@@ -2604,6 +2682,45 @@ With all other sample rows unchanged, the same query returns `[["Noa",0.2],["Mo"
 
 - Which ordering keys are needed if two events tie?
 - Which change to the staff data would expose an incorrect implementation of this rule?
+
+
+## lab-directory-incident-01 --- A recursive directory query loops on a cycle
+
+**question_id:** `lab-directory-incident-01`\
+**topic_id:** `lab-directory`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A recursive directory query loops on a cycle. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+WITH RECURSIVE tree(id) AS (SELECT 1 UNION ALL SELECT d.id FROM dirs d JOIN tree t ON d.parent=t.id)
+```
+
+**Answer**
+
+UNION ALL revisits reachable IDs indefinitely on cyclic data. Deduplicate the ID-only recursion in SQLite.
+
+**Real-world example**
+
+```sql
+WITH RECURSIVE tree(id) AS (SELECT 1 UNION SELECT d.id FROM dirs d JOIN tree t ON d.parent=t.id) SELECT * FROM tree
+```
+
+**Regression check** — Link 1 to 2 and back and expect two IDs. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — SELECT](https://www.sqlite.org/lang_select.html)
+
+**Keywords:** `Hierarchy queries, scenario, loops, cycle`
+
+**Follow-ups:**
+
+- What changes if the report must also display depth?
+- How would you measure the cost on production-sized data?
 
 # TOPIC --- Session reports
 **topic_id:** `lab-sessions`
@@ -3491,6 +3608,45 @@ With all other sample rows unchanged, the same query returns `[[1,2,2]]`. Compar
 - How could extra matching rows affect this result?
 - Which change to the visits data would expose an incorrect implementation of this rule?
 
+
+## lab-sessions-incident-01 --- Activity from another user joins the current session
+
+**question_id:** `lab-sessions-incident-01`\
+**topic_id:** `lab-sessions`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Activity from another user joins the current session. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+LAG(ts) OVER(ORDER BY ts,id)
+```
+
+**Answer**
+
+One global window mixes users. Partition the prior-event lookup by user.
+
+**Real-world example**
+
+```sql
+LAG(ts) OVER(PARTITION BY user_id ORDER BY ts,id)
+```
+
+**Regression check** — Interleave two users and expect null for each first event. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
+
+**Keywords:** `Session reports, scenario, current, session`
+
+**Follow-ups:**
+
+- What changes if two events occur exactly at the session timeout?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- SQLite JSON reporting
 **topic_id:** `lab-payloads`
 **priority:** `Strong`
@@ -4303,6 +4459,45 @@ With all other sample rows unchanged, the same query returns `[["missing",1],["n
 - How should this query handle a valid document with a different shape?
 - Which change to the events data would expose an incorrect implementation of this rule?
 
+
+## lab-payloads-incident-01 --- Missing JSON fields count as explicit nulls
+
+**question_id:** `lab-payloads-incident-01`\
+**topic_id:** `lab-payloads`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Missing JSON fields count as explicit nulls. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+json_extract(body,'$.note') IS NULL
+```
+
+**Answer**
+
+SQLite maps both cases to SQL null. Inspect the JSON type for explicit null.
+
+**Real-world example**
+
+```sql
+json_type(body,'$.note')='null'
+```
+
+**Regression check** — Compare an empty object and a null note. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — JSON functions](https://www.sqlite.org/json1.html)
+
+**Keywords:** `SQLite JSON reporting, scenario, explicit, nulls`
+
+**Follow-ups:**
+
+- What changes if the stored JSON is malformed?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- SQLite string functions
 **topic_id:** `lab-textsql`
 **priority:** `Strong`
@@ -4862,6 +5057,45 @@ With all other sample rows unchanged, the same query returns `[]`. Compare this 
 - What should happen if a compared value is null?
 - Which change to the files data would expose an incorrect implementation of this rule?
 
+
+## lab-textsql-incident-01 --- A file prefix includes its delimiter
+
+**question_id:** `lab-textsql-incident-01`\
+**topic_id:** `lab-textsql`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A file prefix includes its delimiter. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+substr(name,1,instr(name,'-'))
+```
+
+**Answer**
+
+The delimiter position is one-based and includes the separator. Subtract one and handle names without separators.
+
+**Real-world example**
+
+```sql
+CASE WHEN instr(name,'-')>0 THEN substr(name,1,instr(name,'-')-1) ELSE name END
+```
+
+**Regression check** — Compare abc-def and abc. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — Core functions](https://www.sqlite.org/lang_corefunc.html)
+
+**Keywords:** `SQLite string functions, scenario, includes, delimiter`
+
+**Follow-ups:**
+
+- What changes if a filename starts with the delimiter?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- SQLite date functions
 **topic_id:** `lab-datesql`
 **priority:** `Strong`
@@ -5412,6 +5646,45 @@ With all other sample rows unchanged, the same query returns `[[2,2],[3,1],[4,0]
 - Which ordering keys are needed if two events tie?
 - Which change to the runs data would expose an incorrect implementation of this rule?
 
+
+## lab-datesql-incident-01 --- A monthly SQLite report mixes years
+
+**question_id:** `lab-datesql-incident-01`\
+**topic_id:** `lab-datesql`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A monthly SQLite report mixes years. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+GROUP BY strftime('%m',created)
+```
+
+**Answer**
+
+Month numbers repeat every year. Group ISO timestamps by year and month.
+
+**Real-world example**
+
+```sql
+GROUP BY strftime('%Y-%m',created)
+```
+
+**Regression check** — Insert January rows a year apart. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — Date and time functions](https://www.sqlite.org/lang_datefunc.html)
+
+**Keywords:** `SQLite date functions, scenario, mixes, years`
+
+**Follow-ups:**
+
+- What changes if the business month follows local time?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Inventory reconciliation
 **topic_id:** `lab-inventory`
 **priority:** `Strong`
@@ -5693,3 +5966,41 @@ With all other sample rows unchanged, the same query returns `[["a",1],["c",0]]`
 
 - What happens if an additional row repeats a business key?
 - Which change to the stock data would expose an incorrect implementation of this rule?
+
+## lab-inventory-incident-01 --- A missing-stock query returns nothing
+
+**question_id:** `lab-inventory-incident-01`\
+**topic_id:** `lab-inventory`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A missing-stock query returns nothing. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+WHERE sku NOT IN (SELECT sku FROM stock)
+```
+
+**Answer**
+
+A null in the subquery turns unmatched comparisons into unknown. Use a correlated anti-join with non-null product identifiers.
+
+**Real-world example**
+
+```sql
+WHERE NOT EXISTS (SELECT 1 FROM stock s WHERE s.sku=p.sku)
+```
+
+**Regression check** — Add a null stock key and keep an unmatched product. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQLite — SELECT](https://www.sqlite.org/lang_select.html)
+
+**Keywords:** `Inventory reconciliation, scenario, returns, nothing`
+
+**Follow-ups:**
+
+- What changes if a product has several warehouses?
+- How would you measure the cost on production-sized data?

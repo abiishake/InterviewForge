@@ -402,6 +402,45 @@ print(round(estimate, 6), "percent")
 - What telemetry would you use to verify the estimate in percent?
 - Which simplification becomes risky under a bursty workload?
 
+
+## case-size-queueing-incident-01 --- A backlog grows despite extra workers
+
+**question_id:** `case-size-queueing-incident-01`\
+**topic_id:** `case-size-queueing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A backlog grows despite extra workers. 12,000 jobs are queued. Workers finish 200 per second while 160 more arrive each second. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+seconds = 12000 / 200
+```
+
+**Answer**
+
+200 jobs finish per second but 160 arrive each second. Use net capacity and reject nonpositive drain rates.
+
+**Real-world example**
+
+```python
+seconds = 12000 / (200 - 160)
+```
+
+**Regression check** — Expect 300 seconds and try arrivals of 200. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — queue based load leveling](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling)
+
+**Keywords:** `Queue sizing, scenario, extra, workers`
+
+**Follow-ups:**
+
+- What changes if arrivals exceed 200 per second?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Storage planning
 **topic_id:** `case-size-storage`
 **priority:** `Strong`
@@ -805,6 +844,45 @@ print(round(estimate, 6), "copies")
 
 - What telemetry would you use to verify the estimate in copies?
 - Which simplification becomes risky under a bursty workload?
+
+
+## case-size-storage-incident-01 --- A replicated archive exhausts its disks
+
+**question_id:** `case-size-storage-incident-01`\
+**topic_id:** `case-size-storage`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A replicated archive exhausts its disks. Retain 20 GB per day for 30 days with three full copies. Ignore compression and metadata. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+gb = 20 * 30
+```
+
+**Answer**
+
+20 GB per day retained for 30 days excludes two extra replicas. Account for three physical copies before overhead.
+
+**Real-world example**
+
+```python
+gb = 20 * 30 * 3
+```
+
+**Regression check** — Compare 1800 GB against 1500 GB available. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — sharding](https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding)
+
+**Keywords:** `Storage planning, scenario, exhausts, disks`
+
+**Follow-ups:**
+
+- What changes if the replicas use compression?
+- How would a skewed distribution change the estimate?
 
 # TOPIC --- Cache economics
 **topic_id:** `case-size-cache`
@@ -1210,6 +1288,45 @@ print(round(estimate, 6), "deliveries/s")
 - What telemetry would you use to verify the estimate in deliveries/s?
 - Which simplification becomes risky under a bursty workload?
 
+
+## case-size-cache-incident-01 --- An origin fails during cache warmup
+
+**question_id:** `case-size-cache-incident-01`\
+**topic_id:** `case-size-cache`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An origin fails during cache warmup. A cache receives 8,000 requests per second. Hit rate drops from 95% to 25% after restart. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+origin = 8000 * 0.05
+```
+
+**Answer**
+
+The steady hit rate is 95 percent but the cold hit rate is 25 percent. Plan for cold misses or throttle warmup.
+
+**Real-world example**
+
+```python
+origin = 8000 * (1 - .25)
+```
+
+**Regression check** — Check 6000 requests per second against a 1000 request limit. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — cache aside](https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside)
+
+**Keywords:** `Cache economics, scenario, cache, warmup`
+
+**Follow-ups:**
+
+- What changes if half the misses share one key?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Failure budgets
 **topic_id:** `case-size-retrying`
 **priority:** `Strong`
@@ -1613,6 +1730,45 @@ print(round(estimate, 6), "seconds")
 
 - What telemetry would you use to verify the estimate in seconds?
 - Which simplification becomes risky under a bursty workload?
+
+
+## case-size-retrying-incident-01 --- Nested retries overwhelm checkout
+
+**question_id:** `case-size-retrying-incident-01`\
+**topic_id:** `case-size-retrying`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Nested retries overwhelm checkout. The outer layer allows three attempts and the inner layer allows four per invocation. Every attempt fails. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+max_calls = 3 + 4
+```
+
+**Answer**
+
+Each of three outer attempts invokes up to four inner attempts. Multiply total attempts for a persistent fault and consolidate retry ownership.
+
+**Real-world example**
+
+```python
+max_calls = 3 * 4
+```
+
+**Regression check** — Inject continuous timeouts and count twelve calls before consolidation. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — retry](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+
+**Keywords:** `Failure budgets, scenario, overwhelm, checkout`
+
+**Follow-ups:**
+
+- What changes if the outer call has a strict deadline?
+- How would a skewed distribution change the estimate?
 
 # TOPIC --- Rate budgets
 **topic_id:** `case-size-limits`
@@ -2018,6 +2174,45 @@ print(round(estimate, 6), "units")
 - What telemetry would you use to verify the estimate in units?
 - Which simplification becomes risky under a bursty workload?
 
+
+## case-size-limits-incident-01 --- A per-process limiter exceeds a tenant budget
+
+**question_id:** `case-size-limits-incident-01`\
+**topic_id:** `case-size-limits`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A per-process limiter exceeds a tenant budget. Six independent replicas share a hard limit of 600 requests per tenant per minute. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+limit_per_node = 600
+```
+
+**Answer**
+
+Six independent replicas each admit 600 requests per minute. Split a fixed budget conservatively or use a shared atomic counter for uneven traffic.
+
+**Real-world example**
+
+```python
+limit_per_node = 600 // 6
+```
+
+**Regression check** — Saturate all six replicas and count 600 admissions. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — throttling](https://learn.microsoft.com/en-us/azure/architecture/patterns/throttling)
+
+**Keywords:** `Rate budgets, scenario, tenant, budget`
+
+**Follow-ups:**
+
+- What changes if two replicas receive all the traffic?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Worker isolation
 **topic_id:** `case-size-workers`
 **priority:** `Strong`
@@ -2421,6 +2616,46 @@ print(round(estimate, 6), "percent")
 
 - What telemetry would you use to verify the estimate in percent?
 - Which simplification becomes risky under a bursty workload?
+
+
+## case-size-workers-incident-01 --- A pool runs at saturation after launch
+
+**question_id:** `case-size-workers-incident-01`\
+**topic_id:** `case-size-workers`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A pool runs at saturation after launch. Traffic averages 120 requests per second at 250 ms each. Target 75% worker utilization. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+workers = 120 * .25
+```
+
+**Answer**
+
+120 requests per second at 250 ms occupy 30 slots on average, leaving no headroom. Target 75 percent utilization for this estimate.
+
+**Real-world example**
+
+```python
+import math
+workers = math.ceil(120 * .25 / .75)
+```
+
+**Regression check** — Check 40 slots at steady load before burst testing. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — bulkhead](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead)
+
+**Keywords:** `Worker isolation, scenario, after, launch`
+
+**Follow-ups:**
+
+- What changes if mean duration doubles?
+- How would a skewed distribution change the estimate?
 
 # TOPIC --- Gateway estimates
 **topic_id:** `case-size-routing`
@@ -2826,6 +3061,45 @@ print(round(estimate, 6), "Mbps")
 - What telemetry would you use to verify the estimate in Mbps?
 - Which simplification becomes risky under a bursty workload?
 
+
+## case-size-routing-incident-01 --- Failover saturates a healthy region
+
+**question_id:** `case-size-routing-incident-01`\
+**topic_id:** `case-size-routing`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Failover saturates a healthy region. Three regions normally share 9,000 requests per second. One goes offline. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+rps = 9000 / 3
+```
+
+**Answer**
+
+Three regions normally share traffic but one is unavailable. Size the two surviving regions for equal redistribution.
+
+**Real-world example**
+
+```python
+rps = 9000 / 2
+```
+
+**Regression check** — Remove one region and verify 4500 requests per second per survivor. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — gateway aggregation](https://learn.microsoft.com/en-us/azure/architecture/patterns/gateway-aggregation)
+
+**Keywords:** `Gateway estimates, scenario, healthy, region`
+
+**Follow-ups:**
+
+- What changes if traffic cannot cross a regional boundary?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Event sourcing costs
 **topic_id:** `case-size-events`
 **priority:** `Strong`
@@ -3229,6 +3503,45 @@ print(round(estimate, 6), "events")
 
 - What telemetry would you use to verify the estimate in events?
 - Which simplification becomes risky under a bursty workload?
+
+
+## case-size-events-incident-01 --- A fanout estimate misses subscriber traffic
+
+**question_id:** `case-size-events-incident-01`\
+**topic_id:** `case-size-events`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A fanout estimate misses subscriber traffic. Five independent subscriptions each receive all 2,400 events per second. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+deliveries = 2400
+```
+
+**Answer**
+
+Each event reaches five independent subscriptions. Multiply publications per second by subscribers before retries.
+
+**Real-world example**
+
+```python
+deliveries = 2400 * 5
+```
+
+**Regression check** — Count 12000 deliveries per second with five active subscriptions. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
+
+**Keywords:** `Event sourcing costs, scenario, subscriber, traffic`
+
+**Follow-ups:**
+
+- What changes if one subscription is paused?
+- How would a skewed distribution change the estimate?
 
 # TOPIC --- Pipeline throughput
 **topic_id:** `case-size-pipelines`
@@ -3634,6 +3947,45 @@ print(round(estimate, 6), "KiB")
 - What telemetry would you use to verify the estimate in KiB?
 - Which simplification becomes risky under a bursty workload?
 
+
+## case-size-pipelines-incident-01 --- A parallel pipeline misses its throughput goal
+
+**question_id:** `case-size-pipelines-incident-01`\
+**topic_id:** `case-size-pipelines`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A parallel pipeline misses its throughput goal. Each item crosses three stages sustaining 400, 180 and 300 items per second respectively. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+rate = 400 + 180 + 300
+```
+
+**Answer**
+
+Each item crosses all three stages and the slow stage fills its upstream buffer. Use the bottleneck service rate for sustained throughput.
+
+**Real-world example**
+
+```python
+rate = min(400,180,300)
+```
+
+**Regression check** — Feed 220 items per second and observe backlog growth of 40 per second. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — pipes and filters](https://learn.microsoft.com/en-us/azure/architecture/patterns/pipes-and-filters)
+
+**Keywords:** `Pipeline throughput, scenario, throughput, goal`
+
+**Follow-ups:**
+
+- What changes if the middle stage gains a second worker?
+- How would a skewed distribution change the estimate?
+
 # TOPIC --- Partition skew
 **topic_id:** `case-size-partition`
 **priority:** `Strong`
@@ -4037,3 +4389,41 @@ print(round(estimate, 6), "rows")
 
 - What telemetry would you use to verify the estimate in rows?
 - Which simplification becomes risky under a bursty workload?
+
+## case-size-partition-incident-01 --- A hot partition throttles a quiet cluster
+
+**question_id:** `case-size-partition-incident-01`\
+**topic_id:** `case-size-partition`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A hot partition throttles a quiet cluster. A single key receives 30% of 10,000 writes per second across 20 partitions. Estimate a lower bound for the busiest partition. State the units and compute the corrected estimate. Which workload assumption matters most?
+
+```python
+peak = 10000 / 20
+```
+
+**Answer**
+
+One tenant accounts for 30 percent of writes and uses a single key. Use its contribution as a lower bound on the busiest partition.
+
+**Real-world example**
+
+```python
+peak_lower_bound = 10000 * .30
+```
+
+**Regression check** — Compare 3000 writes per second to a 1000 partition limit. Check the units on both sides of the calculation. Treat the result as a planning estimate and compare it with a measured interval under the same workload before changing capacity.
+
+**Official documentation**
+
+- [Azure Architecture Center — sharding](https://learn.microsoft.com/en-us/azure/architecture/patterns/sharding)
+
+**Keywords:** `Partition skew, scenario, quiet, cluster`
+
+**Follow-ups:**
+
+- What changes if one key cannot be split?
+- How would a skewed distribution change the estimate?

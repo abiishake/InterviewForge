@@ -314,6 +314,45 @@ Real-world example: finding candidates who hold **all** required certificates, o
 -   How would you find everyone missing just one product?
 -   Which index supports each version?
 
+
+## sqlx-aggregate-incident-01 --- A sales percentage truncates to zero
+
+**question_id:** `sqlx-aggregate-incident-01`\
+**topic_id:** `sqlx-aggregate`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A sales percentage truncates to zero. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+SELECT SUM(won)/COUNT(*) FROM leads
+```
+
+**Answer**
+
+Integer division truncates ratios. Promote before division and handle empty groups.
+
+**Real-world example**
+
+```sql
+SELECT 1.0*SUM(won)/NULLIF(COUNT(*),0) FROM leads
+```
+
+**Regression check** — Expect 0.25 for one win in four. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
+
+**Keywords:** `Joins, Grouping and Aggregation, scenario, truncates, zero`
+
+**Follow-ups:**
+
+- What changes if some won flags are null?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Window Functions and Sequences
 **topic_id:** `sqlx-window`
 **priority:** `Core`
@@ -718,6 +757,45 @@ Real-world example: calculating how many hours a meeting room or machine was rea
 -   How would you find the maximum number of simultaneous bookings?
 -   How do you prevent two overlapping bookings from being saved at the same time?
 
+
+## sqlx-window-incident-01 --- A leaderboard skips rank two
+
+**question_id:** `sqlx-window-incident-01`\
+**topic_id:** `sqlx-window`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A leaderboard skips rank two. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+RANK() OVER(ORDER BY score DESC)
+```
+
+**Answer**
+
+Ties consume ordinal positions. Use dense ranking for consecutive distinct scores.
+
+**Real-world example**
+
+```sql
+DENSE_RANK() OVER(ORDER BY score DESC)
+```
+
+**Regression check** — Rank 9,9,7 as 1,1,2. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
+
+**Keywords:** `Window Functions and Sequences, scenario, skips, rank`
+
+**Follow-ups:**
+
+- What changes if the prizes require exactly three winners?
+- How would you measure the cost on production-sized data?
+
 # TOPIC --- Data Changes and Concurrency
 **topic_id:** `sqlx-modify`
 **priority:** `Strong`
@@ -987,6 +1065,45 @@ Real-world example: the last 30 units promised to two stores during a sale.
 -   How would you write this with EF Core?
 -   How would you make the request safe to retry after a timeout?
 -   When would you reserve stock instead of moving it immediately?
+
+
+## sqlx-modify-incident-01 --- Two checkouts oversell the last item
+
+**question_id:** `sqlx-modify-incident-01`\
+**topic_id:** `sqlx-modify`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Two checkouts oversell the last item. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+UPDATE Items SET Qty=Qty-1 WHERE Id=@id
+```
+
+**Answer**
+
+A previous availability read can become stale. Guard the decrement atomically and inspect affected rows.
+
+**Real-world example**
+
+```sql
+UPDATE Items SET Qty=Qty-1 WHERE Id=@id AND Qty>0
+```
+
+**Regression check** — Race two reservations against one unit. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+
+**Keywords:** `Data Changes and Concurrency, scenario, last, item`
+
+**Follow-ups:**
+
+- What changes if the checkout request is replayed?
+- How would you measure the cost on production-sized data?
 
 # TOPIC --- Query Tuning and Diagnosis
 **topic_id:** `sqlx-tuning`
@@ -1331,3 +1448,41 @@ Real-world example: an admin search with 12 optional filters, where one shared p
 -   What is the risk when there are very many filter combinations?
 -   How would you index a table with 12 optional filters?
 -   When would you move this search to Elasticsearch?
+
+## sqlx-tuning-incident-01 --- A daily filter scans timestamp values
+
+**question_id:** `sqlx-tuning-incident-01`\
+**topic_id:** `sqlx-tuning`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A daily filter scans timestamp values. Which data exposes the defect? Correct the operation and describe the exact result you would verify.
+
+```sql
+WHERE FORMAT(Created,'yyyyMMdd')=@day
+```
+
+**Answer**
+
+Per-row formatting obscures the indexed range. Use typed date bounds.
+
+**Real-world example**
+
+```sql
+WHERE Created>=@day AND Created<DATEADD(day,1,@day)
+```
+
+**Regression check** — Check midnight exclusion and actual logical reads. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
+
+**Official documentation**
+
+- [SQL index design](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
+
+**Keywords:** `Query Tuning and Diagnosis, scenario, timestamp, values`
+
+**Follow-ups:**
+
+- What changes if the reporting day has 23 hours?
+- How would you measure the cost on production-sized data?

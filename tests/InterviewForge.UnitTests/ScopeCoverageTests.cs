@@ -22,6 +22,18 @@ public class ScopeCoverageTests
 
         var bankOnly = await f.Db.Topics.Where(t => t.SourceKey!.StartsWith("bank:topic:")).Select(t => t.Name).ToListAsync();
         Assert.All(bankOnly, n => Assert.Contains(n, UnscopedBankTopics));
+
+        var cases = await f.Db.Questions.Where(q => q.ExternalId!.EndsWith("-incident-01"))
+            .Select(q => new { q.TopicId, q.Text, q.Answer!.Body, q.Answer.FollowUps }).ToListAsync();
+        Assert.Equal(339, cases.Count);
+        Assert.All(cases, item =>
+        {
+            Assert.Contains("```", item.Text);
+            Assert.Contains("```", item.Body);
+            Assert.True(item.FollowUps?.Split('\n').Length >= 2);
+        });
+        var topicIds = await f.Db.Topics.Where(t => t.Questions.Any()).Select(t => t.Id).ToListAsync();
+        Assert.Empty(topicIds.Except(cases.Select(c => c.TopicId)));
     }
 
     [Fact]

@@ -690,6 +690,45 @@ const rejected: Target = (s:string)=>s;
 - What is the smallest change to `(s:string)=>s` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
 
+
+## lab-ts-utility-types-incident-01 --- A patch type permits changing an invoice ID
+
+**question_id:** `lab-ts-utility-types-incident-01`\
+**topic_id:** `lab-ts-utility-types`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A patch type permits changing an invoice ID. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Patch=Partial<Invoice>;
+```
+
+**Answer**
+
+Partial makes every key optional including protected identifiers. Whitelist editable fields before optionalizing.
+
+**Real-world example**
+
+```typescript
+type Patch=Partial<Pick<Invoice,'memo'|'due'>>;
+```
+
+**Regression check** — Reject an object literal containing only id. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
+
+**Keywords:** `TypeScript utility types practice, scenario, changing, invoice`
+
+**Follow-ups:**
+
+- What changes if the object comes from an untyped client?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- Mapped types practice
 **topic_id:** `lab-ts-mapped-types`
 **priority:** `Strong`
@@ -1138,6 +1177,45 @@ const rejected: Target = {PUT:"PUT",POST:"POST"};
 - What is the smallest change to `{PUT:"PUT",POST:"POST"}` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
 
+
+## lab-ts-mapped-types-incident-01 --- A supposedly complete form still allows missing values
+
+**question_id:** `lab-ts-mapped-types-incident-01`\
+**topic_id:** `lab-ts-mapped-types`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A supposedly complete form still allows missing values. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Fields<T>={[K in keyof T]:string};
+```
+
+**Answer**
+
+Homomorphic mapping preserves optional modifiers. Remove optionality explicitly.
+
+**Real-world example**
+
+```typescript
+type Fields<T>={[K in keyof T]-?:string};
+```
+
+**Regression check** — Map an optional email and require it. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
+
+**Keywords:** `Mapped types practice, scenario, missing, values`
+
+**Follow-ups:**
+
+- What changes if a field explicitly includes undefined?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- Template literal types practice
 **topic_id:** `lab-ts-template-literal-types`
 **priority:** `Strong`
@@ -1573,6 +1651,45 @@ const rejected: Target = ":orderId";
 
 - What is the smallest change to `":orderId"` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
+
+
+## lab-ts-template-literal-types-incident-01 --- A subscriber accepts misspelled event names
+
+**question_id:** `lab-ts-template-literal-types-incident-01`\
+**topic_id:** `lab-ts-template-literal-types`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A subscriber accepts misspelled event names. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type EventName=string;
+```
+
+**Answer**
+
+A broad string permits invalid suffixes. Build names from string keys.
+
+**Real-world example**
+
+```typescript
+type EventName=`${keyof Model & string}Changed`;
+```
+
+**Regression check** — Reject nameChange and accept nameChanged. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
+
+**Keywords:** `Template literal types practice, scenario, event, names`
+
+**Follow-ups:**
+
+- What changes if some model keys are symbols?
+- How would you migrate callers that rely on the old contract?
 
 # TOPIC --- Indexed access practice
 **topic_id:** `lab-ts-indexed-access-types`
@@ -2018,6 +2135,45 @@ const rejected: Target = true;
 - What is the smallest change to `true` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
 
+
+## lab-ts-indexed-access-types-incident-01 --- A copied status union drifts from its model
+
+**question_id:** `lab-ts-indexed-access-types-incident-01`\
+**topic_id:** `lab-ts-indexed-access-types`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A copied status union drifts from its model. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Status='new'|'done';
+```
+
+**Answer**
+
+Duplicated literals miss the new paused state. Derive the property type directly.
+
+**Real-world example**
+
+```typescript
+type Status=Job['status'];
+```
+
+**Regression check** — Add paused to Job and assign it. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
+
+**Keywords:** `Indexed access practice, scenario, from, model`
+
+**Follow-ups:**
+
+- What changes if status itself is optional?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- Conditional types practice
 **topic_id:** `lab-ts-conditional-types`
 **priority:** `Strong`
@@ -2458,6 +2614,45 @@ const rejected: Target = "value";
 - What is the smallest change to `"value"` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
 
+
+## lab-ts-conditional-types-incident-01 --- A union unexpectedly produces two branch results
+
+**question_id:** `lab-ts-conditional-types-incident-01`\
+**topic_id:** `lab-ts-conditional-types`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A union unexpectedly produces two branch results. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Check<T>=T extends string?1:0;
+```
+
+**Answer**
+
+A naked parameter distributes over each union member. Wrap both operands to check the entire union.
+
+**Real-world example**
+
+```typescript
+type Check<T>=[T] extends [string]?1:0;
+```
+
+**Regression check** — Expect zero for string or number. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
+
+**Keywords:** `Conditional types practice, scenario, branch, results`
+
+**Follow-ups:**
+
+- What changes if the type argument is never?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- Function contracts practice
 **topic_id:** `lab-ts-functions`
 **priority:** `Strong`
@@ -2896,6 +3091,45 @@ const rejected: Target = ()=>1;
 - What is the smallest change to `()=>1` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
 
+
+## lab-ts-functions-incident-01 --- A callback assumes an index that may be absent
+
+**question_id:** `lab-ts-functions-incident-01`\
+**topic_id:** `lab-ts-functions`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A callback assumes an index that may be absent. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Visit=(item:string,index?:number)=>void;
+```
+
+**Answer**
+
+Optionality lets the caller omit the index. Require the argument when traversal always supplies it.
+
+**Real-world example**
+
+```typescript
+type Visit=(item:string,index:number)=>void;
+```
+
+**Regression check** — Compile a callback that calls index.toFixed(). Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
+
+**Keywords:** `Function contracts practice, scenario, that, absent`
+
+**Follow-ups:**
+
+- What changes if the callback ignores its index?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- Object and tuple contracts practice
 **topic_id:** `lab-ts-objects`
 **priority:** `Strong`
@@ -3246,6 +3480,45 @@ const rejected: Target = {code:42};
 - What is the smallest change to `{code:42}` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
 
+
+## lab-ts-objects-incident-01 --- Coordinates can grow a third element
+
+**question_id:** `lab-ts-objects-incident-01`\
+**topic_id:** `lab-ts-objects`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Coordinates can grow a third element. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+type Point=[number,number];
+```
+
+**Answer**
+
+A mutable tuple exposes array mutators. Present a readonly tuple to consumers.
+
+**Real-world example**
+
+```typescript
+type Point=readonly [number,number];
+```
+
+**Regression check** — Expect push to fail type checking. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Object and tuple contracts](https://www.typescriptlang.org/docs/handbook/2/objects.html)
+
+**Keywords:** `Object and tuple contracts practice, scenario, third, element`
+
+**Follow-ups:**
+
+- What changes if coordinates contain nested mutable values?
+- How would you migrate callers that rely on the old contract?
+
 # TOPIC --- Key constraints practice
 **topic_id:** `lab-ts-keyof-types`
 **priority:** `Strong`
@@ -3515,3 +3788,41 @@ const rejected: Target = "price";
 
 - What is the smallest change to `"price"` that satisfies the original type?
 - Which part of this contract would need an explicit runtime check for external JSON?
+
+## lab-ts-keyof-types-incident-01 --- A property picker returns unrelated value types
+
+**question_id:** `lab-ts-keyof-types-incident-01`\
+**topic_id:** `lab-ts-keyof-types`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A property picker returns unrelated value types. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+function get<T>(o:T,k:keyof T){return o[k]}
+```
+
+**Answer**
+
+The result covers every key on the object. Bind the selected key to a separate parameter.
+
+**Real-world example**
+
+```typescript
+function get<T,K extends keyof T>(o:T,k:K):T[K]{return o[k]}
+```
+
+**Regression check** — Infer a number for id in a mixed model. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript Handbook — Key constraints](https://www.typescriptlang.org/docs/handbook/2/keyof-types.html)
+
+**Keywords:** `Key constraints practice, scenario, value, types`
+
+**Follow-ups:**
+
+- What changes if the key is a union selected at runtime?
+- How would you migrate callers that rely on the old contract?

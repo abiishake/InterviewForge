@@ -614,6 +614,45 @@ Reproduce with a disposable object and inspect the operation response, revision 
 - What changes if another client writes during this operation?
 - How would you detect a regression involving storage redundancy after deployment?
 
+
+## lab-blob-incident-01 --- An interrupted import publishes a partial manifest
+
+**question_id:** `lab-blob-incident-01`\
+**topic_id:** `lab-blob`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An interrupted import publishes a partial manifest. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await manifest.UploadAsync(data,true);
+```
+
+**Answer**
+
+Readers can discover the manifest before every referenced blob exists. Write immutable versioned parts first and publish the manifest last.
+
+**Real-world example**
+
+```csharp
+await UploadParts(version,ct); await PublishManifest(version,ct);
+```
+
+**Regression check** — Fail the final part and check readers retain the old manifest. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure — Soft delete blob overview](https://learn.microsoft.com/en-us/azure/storage/blobs/soft-delete-blob-overview)
+
+**Keywords:** `Blob Storage operations, scenario, partial, manifest`
+
+**Follow-ups:**
+
+- What changes if the manifest update races another version?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Azure messaging incidents
 **topic_id:** `lab-bus`
 **priority:** `Strong`
@@ -1232,6 +1271,45 @@ Trace the message identifier, delivery count, acknowledgement and business effec
 - Which identifier should survive replay and which belongs to just one delivery?
 - How would you detect a regression involving event hubs capture overview after deployment?
 
+
+## lab-bus-incident-01 --- Poison messages consume every retry
+
+**question_id:** `lab-bus-incident-01`\
+**topic_id:** `lab-bus`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Poison messages consume every retry. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```csharp
+await receiver.AbandonMessageAsync(message);
+```
+
+**Answer**
+
+A permanently invalid schema cannot recover through retry. Dead-letter deterministic validation failures with a safe reason.
+
+**Real-world example**
+
+```csharp
+await receiver.DeadLetterMessageAsync(message,"InvalidSchema");
+```
+
+**Regression check** — Send malformed input and inspect one dead-letter entry. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure — Service bus dead letter queues](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-dead-letter-queues)
+
+**Keywords:** `Azure messaging incidents, scenario, every, retry`
+
+**Follow-ups:**
+
+- What changes if the schema is valid but temporarily unsupported?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Cosmos DB data modeling
 **topic_id:** `lab-cosmos`
 **priority:** `Strong`
@@ -1642,6 +1720,45 @@ Run a bounded fixture against an isolated container. Compare returned items, req
 
 - Which assumption depends on the logical partition boundary?
 - How would you detect a regression involving how to manage indexing policy after deployment?
+
+
+## lab-cosmos-incident-01 --- A transactional batch rejects sibling records
+
+**question_id:** `lab-cosmos-incident-01`\
+**topic_id:** `lab-cosmos`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A transactional batch rejects sibling records. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+container.CreateTransactionalBatch(new PartitionKey(orderId))
+```
+
+**Answer**
+
+Records use customerId as their partition key. Place all operations in one logical customer partition or redesign the workflow.
+
+**Real-world example**
+
+```text
+container.CreateTransactionalBatch(new PartitionKey(customerId))
+```
+
+**Regression check** — Fail a second operation and confirm the first rolls back. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure — Pagination](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/pagination)
+
+**Keywords:** `Cosmos DB data modeling, scenario, sibling, records`
+
+**Follow-ups:**
+
+- What changes if operations span two customers?
+- How would you detect configuration drift between two environments?
 
 # TOPIC --- Azure runtime diagnostics
 **topic_id:** `lab-azruntime`
@@ -2054,3 +2171,41 @@ Compare two independently addressable instances or revisions under a controlled 
 
 - Which observation would distinguish a routing issue from a startup failure?
 - How would you detect a regression involving traffic splitting after deployment?
+
+## lab-azruntime-incident-01 --- A cloud setting overrides the wrong property
+
+**question_id:** `lab-azruntime-incident-01`\
+**topic_id:** `lab-azruntime`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A cloud setting overrides the wrong property. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+Payments.Timeout=12
+```
+
+**Answer**
+
+The application reads hierarchical configuration through environment variables. Set the double-underscore mapped key and validate bound options.
+
+**Real-world example**
+
+```text
+Payments__Timeout=12
+```
+
+**Regression check** — Inspect the bound numeric value without logging secrets. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Azure — Deploy staging slots](https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots)
+
+**Keywords:** `Azure runtime diagnostics, scenario, wrong, property`
+
+**Follow-ups:**
+
+- What changes if a later configuration provider supplies the key?
+- How would you detect configuration drift between two environments?

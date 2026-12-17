@@ -612,3 +612,41 @@ Console.WriteLine($"{info.HeapSizeBytes} {GC.CollectionCount(2)}");
 
 -   Why is DATAS useful for services running in small containers?
 -   How do you turn DATAS off?
+
+## dn-runtime-incident-01 --- A plugin type is loaded from the wrong assembly
+
+**question_id:** `dn-runtime-incident-01`\
+**topic_id:** `dn-runtime`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A plugin type is loaded from the wrong assembly. Explain the failing case, correct the fragment and give a regression test with a specific assertion.
+
+```text
+Type.GetType(shortName)
+```
+
+**Answer**
+
+Unqualified lookup does not search every loaded plugin. Resolve the full type name against the selected trusted assembly.
+
+**Real-world example**
+
+```text
+assembly.GetType(fullName,throwOnError:true)
+```
+
+**Regression check** — Load two plugins exposing the same namespace and type. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+
+**Official documentation**
+
+- [AssemblyLoadContext](https://learn.microsoft.com/en-us/dotnet/core/dependency-loading/understanding-assemblyloadcontext)
+
+**Keywords:** `Runtime, Assemblies and Deployment, scenario, wrong, assembly`
+
+**Follow-ups:**
+
+- What changes if the plugin must be unloaded?
+- What would a caller relying on the previous behavior need to change?

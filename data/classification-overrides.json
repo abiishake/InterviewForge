@@ -5,6 +5,7 @@
   "csharp-oop": "backend-dotnet/csharp-depth",
   "sql": "databases-and-data/sql-server",
   "ef-lab": "databases-and-data/ef-core",
+  "backend-interview-cases": "interview-scenarios/backend-interview-cases",
   "behavioral": "interview-scenarios",
   "scenarios": "interview-scenarios",
   "azure": "cloud-microsoft-azure",

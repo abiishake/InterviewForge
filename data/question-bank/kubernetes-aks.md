@@ -191,6 +191,45 @@ spec:
 -   What do you alert on first?
 -   How do you upgrade AKS safely?
 
+
+## aks-ops-incident-01 --- A node drain stalls during maintenance
+
+**question_id:** `aks-ops-incident-01`\
+**topic_id:** `aks-ops`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A node drain stalls during maintenance. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+minAvailable: 3
+```
+
+**Answer**
+
+A three-replica workload permits no voluntary disruption. Verify spare capacity and allow one unavailable replica if the service tolerates two.
+
+**Real-world example**
+
+```text
+maxUnavailable: 1
+```
+
+**Regression check** — Drain a single node and observe replacement readiness. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [AKS best practices](https://learn.microsoft.com/en-us/azure/aks/best-practices)
+
+**Keywords:** `AKS Operations: Node Pools, Scaling, Identity, Ingress and ACR, scenario, during, maintenance`
+
+**Follow-ups:**
+
+- What changes if a pod is already unhealthy?
+- How would you detect configuration drift between two environments?
+
 # TOPIC --- Kubernetes Workload Objects: ReplicaSet, StatefulSet, ConfigMap and Job/CronJob
 **topic_id:** `k8s-objects`
 **priority:** `Core`
@@ -368,3 +407,41 @@ spec:
 -   How do you prevent overlapping runs?
 -   What happens after a node failure mid-job?
 -   CronJob versus a background service in the API?
+
+## k8s-objects-incident-01 --- A Service returns no endpoints
+
+**question_id:** `k8s-objects-incident-01`\
+**topic_id:** `k8s-objects`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A Service returns no endpoints. What evidence would you collect first? Explain the failure and propose a controlled change with a verification step.
+
+```text
+selector: {app: orders-v1}
+```
+
+**Answer**
+
+Pods carry app=orders and version=v1 separately. Match the intended pod labels.
+
+**Real-world example**
+
+```text
+selector: {app: orders, version: v1}
+```
+
+**Regression check** — Inspect EndpointSlices for ready v1 addresses only. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+
+**Official documentation**
+
+- [Kubernetes concepts](https://kubernetes.io/docs/concepts/)
+
+**Keywords:** `Kubernetes Workload Objects: ReplicaSet, StatefulSet, ConfigMap and Job/CronJob, scenario, returns, endpoints`
+
+**Follow-ups:**
+
+- What changes if one matching pod is unready?
+- How would you detect configuration drift between two environments?

@@ -450,3 +450,41 @@ function ClaimDetails({ claimPromise }: { claimPromise: Promise<Claim> }) {
 
 -   Why must the promise passed to `use` be stable between renders?
 -   How is `use(Context)` different from `useContext` in practice?
+
+## react-hooks-ref-incident-01 --- A save indicator never repaints
+
+**question_id:** `react-hooks-ref-incident-01`\
+**topic_id:** `react-hooks-ref`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A save indicator never repaints. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```tsx
+saving.current=true;
+```
+
+**Answer**
+
+Ref mutation does not schedule a render. Put visible state in a state hook.
+
+**Real-world example**
+
+```tsx
+const [saving,setSaving]=useState(false);
+```
+
+**Regression check** — Hold a save pending and assert the indicator appears after setSaving(true). Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [useState](https://react.dev/reference/react/useState)
+
+**Keywords:** `React Hooks Reference Deep Dive, scenario, never, repaints`
+
+**Follow-ups:**
+
+- What changes if the saving state spans sibling components?
+- How would you isolate this behavior from unrelated browser or network timing?

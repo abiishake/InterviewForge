@@ -434,3 +434,41 @@ Real-world example: a layered configuration for a Vite app.
 
 -   Why don't `paths` aliases work at runtime without extra configuration?
 -   What risk does `skipLibCheck` introduce?
+
+## ts-modern-incident-01 --- Palette validation loses literal keys
+
+**question_id:** `ts-modern-incident-01`\
+**topic_id:** `ts-modern`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Palette validation loses literal keys. Which values does the current type allow? Show a stricter contract and how you would check it.
+
+```typescript
+const palette:Record<string,string>={ok:'green'};
+```
+
+**Answer**
+
+An explicit index signature broadens the key space. Validate while preserving inferred keys.
+
+**Real-world example**
+
+```typescript
+const palette={ok:'green'} satisfies Record<string,string>;
+```
+
+**Regression check** — Reject a misspelled palette property. Keep one valid use in the compiler fixture alongside a counterexample. Use strict type checking and mark an expected diagnostic with @ts-expect-error so an accidental widening also fails CI. Runtime validation still belongs at untrusted boundaries.
+
+**Official documentation**
+
+- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+
+**Keywords:** `Modern TypeScript Features and Compiler Configuration, scenario, literal, keys`
+
+**Follow-ups:**
+
+- What changes if the palette must preserve literal values too?
+- How would you migrate callers that rely on the old contract?

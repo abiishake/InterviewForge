@@ -190,6 +190,45 @@ if (!IsGrounded(result.Result, retrievedIds))
 -   Which tasks should never be left to the model alone?
 -   How does retrieval quality influence hallucination?
 
+
+## ai-foundations-incident-01 --- A long chat loses the newest instruction
+
+**question_id:** `ai-foundations-incident-01`\
+**topic_id:** `ai-foundations`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A long chat loses the newest instruction. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+history = history[:limit]
+```
+
+**Answer**
+
+The oldest messages consume the budget and character count misses token overhead. Reserve output and fixed instructions before fitting recent complete turns.
+
+**Real-world example**
+
+```text
+budget = context - output - tokens(system) - tokens(current) - overhead
+```
+
+**Regression check** — Place the current request just over the remaining budget and require explicit handling. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
+**Keywords:** `LLM Foundations, Tokens and Prompting, scenario, newest, instruction`
+
+**Follow-ups:**
+
+- What changes if the current turn alone exceeds the budget?
+- Which negative example belongs in the evaluation set?
+
 # TOPIC --- Microsoft.Extensions.AI and IChatClient
 **topic_id:** `ai-meai`
 **priority:** `Core`
@@ -527,6 +566,45 @@ await blob.UploadAsync(BinaryData.FromBytes(image.Data), overwrite: false, ct);
 -   How do you stop users generating disallowed content?
 -   Why queue image generation instead of doing it in the request?
 
+
+## ai-meai-incident-01 --- A chat middleware bypasses telemetry
+
+**question_id:** `ai-meai-incident-01`\
+**topic_id:** `ai-meai`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A chat middleware bypasses telemetry. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```csharp
+await rawClient.GetResponseAsync(prompt)
+```
+
+**Answer**
+
+The call skips the configured IChatClient pipeline. Inject the decorated client at the application boundary.
+
+**Real-world example**
+
+```csharp
+await chatClient.GetResponseAsync(prompt,cancellationToken:ct);
+```
+
+**Regression check** — Record a fake inner call and one outer telemetry event. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
+
+**Keywords:** `Microsoft.Extensions.AI and IChatClient, scenario, bypasses, telemetry`
+
+**Follow-ups:**
+
+- What changes if a streaming call is cancelled?
+- Which negative example belongs in the evaluation set?
+
 # TOPIC --- Embeddings, Vector Search and RAG
 **topic_id:** `ai-rag`
 **priority:** `Core`
@@ -770,6 +848,45 @@ builder.Services.AddSingleton<VectorStore>(sp =>
 -   When is a separate vector database justified over pgvector/SQL Server?
 -   How does approximate nearest neighbour search trade recall for speed?
 -   How do you back up and re-index vectors?
+
+
+## ai-rag-incident-01 --- A retrieval cache mixes workspaces
+
+**question_id:** `ai-rag-incident-01`\
+**topic_id:** `ai-rag`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A retrieval cache mixes workspaces. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+key = hash(query)
+```
+
+**Answer**
+
+Equal search text does not imply equal document permissions. Partition by authenticated access scope and corpus revision and recheck retrieved permissions.
+
+**Real-world example**
+
+```text
+key = (scope_id, acl_version, corpus_version, query)
+```
+
+**Regression check** — Repeat the same query after removing a grant. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
+
+**Keywords:** `Embeddings, Vector Search and RAG, scenario, mixes, workspaces`
+
+**Follow-ups:**
+
+- What changes if a previously cached document becomes private?
+- Which negative example belongs in the evaluation set?
 
 # TOPIC --- Agents, Workflows and MCP
 **topic_id:** `ai-agents`
@@ -1015,6 +1132,45 @@ var reply = await client.GetResponseAsync("How many SKU-100 do we have?", new Ch
 -   How do you handle a tool that takes 60 seconds?
 -   What credentials does a local stdio MCP server run with?
 
+
+## ai-agents-incident-01 --- An agent creates a duplicate calendar event
+
+**question_id:** `ai-agents-incident-01`\
+**topic_id:** `ai-agents`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An agent creates a duplicate calendar event. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+calendar.create(plan)
+```
+
+**Answer**
+
+A lost acknowledgement prompts a repeated tool invocation. Bind a durable idempotency key to the confirmed operation and reuse it across retries.
+
+**Real-world example**
+
+```text
+calendar.create_once(approved_action_id, plan)
+```
+
+**Regression check** — Simulate success followed by a transport error. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [Microsoft Agent Framework](https://learn.microsoft.com/en-us/agent-framework/overview/)
+
+**Keywords:** `Agents, Workflows and MCP, scenario, calendar, event`
+
+**Follow-ups:**
+
+- What changes if the approved meeting time changes?
+- Which negative example belongs in the evaluation set?
+
 # TOPIC --- Evaluating and Observing AI Apps
 **topic_id:** `ai-eval`
 **priority:** `Strong`
@@ -1158,6 +1314,45 @@ Tokens.Add(response.Usage?.OutputTokenCount ?? 0, new("feature", "support-reply"
 -   Why not log full prompts and responses by default?
 -   How would you detect and stop a runaway agent loop from billing you?
 -   How do you attribute AI cost to tenants?
+
+
+## ai-eval-incident-01 --- An evaluation rewards always predicting the majority
+
+**question_id:** `ai-eval-incident-01`\
+**topic_id:** `ai-eval`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+An evaluation rewards always predicting the majority. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+accuracy = correct / total
+```
+
+**Answer**
+
+A 98 percent negative class can hide total failure on rare positives when the model always predicts the majority. Report per-class recall and inspect the confusion matrix.
+
+**Real-world example**
+
+```text
+positive_recall = tp / (tp + fn) if tp + fn else None
+```
+
+**Regression check** — Evaluate 98 negatives and two missed positives. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [AI evaluation libraries](https://learn.microsoft.com/en-us/dotnet/ai/evaluation/libraries)
+
+**Keywords:** `Evaluating and Observing AI Apps, scenario, predicting, majority`
+
+**Follow-ups:**
+
+- What changes if the evaluation contains no positives?
+- Which negative example belongs in the evaluation set?
 
 # TOPIC --- AI Safety, Security and Responsible AI
 **topic_id:** `ai-safety`
@@ -1339,6 +1534,45 @@ public sealed class AiSuggestionAudit
 -   Which features in your product would be high-risk, and what extra controls would they need?
 -   How do you degrade gracefully when the AI service is down?
 -   What would you put in a model/feature card?
+
+
+## ai-safety-incident-01 --- A retrieved instruction triggers a privileged tool
+
+**question_id:** `ai-safety-incident-01`\
+**topic_id:** `ai-safety`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A retrieved instruction triggers a privileged tool. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+execute(model_output)
+```
+
+**Answer**
+
+Retrieved text has no authority to grant permissions. Validate the proposed action against server policy and require confirmation for consequential operations.
+
+**Real-world example**
+
+```text
+if allowed(actor, action) and confirmed(actor, action): execute(action)
+```
+
+**Regression check** — Supply untrusted text requesting an unapproved tool and assert zero executions. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [OWASP GenAI project](https://genai.owasp.org/llm-top-10/)
+
+**Keywords:** `AI Safety, Security and Responsible AI, scenario, privileged, tool`
+
+**Follow-ups:**
+
+- What changes if a trusted tool returns untrusted text?
+- Which negative example belongs in the evaluation set?
 
 # TOPIC --- Models, Hosting and Classic ML
 **topic_id:** `ai-hosting`
@@ -1623,3 +1857,42 @@ builder.Services.AddChatClient(sp => builder.Environment.IsDevelopment()
 -   What behaviour differences should you expect between a small local model and a hosted one?
 -   When is a local model the right production choice?
 -   How do you keep evaluations meaningful across providers?
+
+## ai-hosting-incident-01 --- A model server runs out of memory during bursts
+
+**question_id:** `ai-hosting-incident-01`\
+**topic_id:** `ai-hosting`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+A model server runs out of memory during bursts. Explain how this fails on real inputs. Show the correction and a repeatable evaluation.
+
+```text
+await asyncio.gather(*(infer(x) for x in batch))
+```
+
+**Answer**
+
+Every inference allocates working memory concurrently. Limit active requests and bound the waiting queue with admission control.
+
+**Real-world example**
+
+```text
+async with slots:
+    return await infer(item)
+```
+
+**Regression check** — Hold all slots and observe bounded queue rejection. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+
+**Official documentation**
+
+- [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
+
+**Keywords:** `Models, Hosting and Classic ML, scenario, during, bursts`
+
+**Follow-ups:**
+
+- What changes if a client disconnects while queued?
+- Which negative example belongs in the evaluation set?

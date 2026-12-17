@@ -191,6 +191,45 @@ router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()
 -   Why does a single-page app need to manage focus on navigation?
 -   When is `role="alert"` appropriate versus `aria-live="polite"`?
 
+
+## ng-security-incident-01 --- Customer markup bypasses template protection
+
+**question_id:** `ng-security-incident-01`\
+**topic_id:** `ng-security`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Customer markup bypasses template protection. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```html
+this.html=sanitizer.bypassSecurityTrustHtml(comment);
+```
+
+**Answer**
+
+The bypass marks arbitrary user content trusted. Render plain comments through escaped interpolation.
+
+**Real-world example**
+
+```html
+<p>{{comment}}</p>
+```
+
+**Regression check** — Render literal angle brackets and check textContent. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular security](https://angular.dev/best-practices/security)
+
+**Keywords:** `Angular Security and Accessibility, scenario, template, protection`
+
+**Follow-ups:**
+
+- What changes if the comment must support limited formatting?
+- How would you isolate this behavior from unrelated browser or network timing?
+
 # TOPIC --- Angular i18n, Animations, Service Workers and Platform Features
 **topic_id:** `ng-platform`
 **priority:** `Useful`
@@ -484,3 +523,41 @@ export class XComponent {
 
 -   Why does an HTML table without a `tbody` cause a hydration mismatch?
 -   How do you make a value like the current time safe for SSR plus hydration?
+
+## ng-platform-incident-01 --- Server rendering fails when measuring the viewport
+
+**question_id:** `ng-platform-incident-01`\
+**topic_id:** `ng-platform`\
+**difficulty:** `Senior`\
+**question_type:** `Scenario / Practical`
+
+**Question**
+
+Server rendering fails when measuring the viewport. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
+
+```typescript
+width=window.innerWidth;
+```
+
+**Answer**
+
+The server lacks a browser window. Defer browser access until after rendering with a stable placeholder.
+
+**Real-world example**
+
+```typescript
+constructor(){afterNextRender(()=>this.width.set(window.innerWidth))}
+```
+
+**Regression check** — Render without window and hydrate. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+
+**Official documentation**
+
+- [Angular rendering](https://angular.dev/guide/ssr)
+
+**Keywords:** `Angular i18n, Animations, Service Workers and Platform Features, scenario, measuring, viewport`
+
+**Follow-ups:**
+
+- What changes if the viewport changes during hydration?
+- How would you isolate this behavior from unrelated browser or network timing?
