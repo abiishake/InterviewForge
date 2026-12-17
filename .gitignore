@@ -29,4 +29,9 @@ src/InterviewForge.Api/wwwroot/
 ## Runtime key material (never commit)
 src/InterviewForge.Api/data/
 /data/keys/
-InterviewForge-v4-changes.zip
+InterviewForge-*-changes.zip
+
+## Local scratch output
+/.cases.json
+/.checks*
+/.probe/
