@@ -2,6 +2,7 @@
   "_comment": "Optional manual corrections for the automatic classifier. Key = topic_id from the question bank. Value = section-slug or section-slug/topic-slug (slugs are shown in the import report: POST /api/admin/import). Remove an entry to fall back to automatic classification.",
   "rapid-fire": "backend-dotnet",
   "csharp": "backend-dotnet/csharp-depth",
+  "csharp-oop": "backend-dotnet/csharp-depth",
   "sql": "databases-and-data/sql-server",
   "ef-lab": "databases-and-data/ef-core",
   "behavioral": "interview-scenarios",
