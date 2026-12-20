@@ -57,6 +57,17 @@ import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
 
         <div class="split mt">
           <div class="stack">
+            <a class="lightning" routerLink="/interview" [queryParams]="{ mode: 'lightning' }">
+              <svg viewBox="0 0 112 100" aria-hidden="true">
+                <circle cx="56" cy="50" r="42" fill="#ffac3218" stroke="#ffbf4655" stroke-dasharray="2 5"/>
+                <circle cx="56" cy="50" r="33" fill="#ffac321a" stroke="#ffbf4677"/>
+                <path fill="#ff9136" d="M61 9 26 58h25L40 95l47-54H62L79 9Z"/>
+                <path fill="#ffe58a" d="M57 5 23 53h31L39 91l42-55H56L74 5Z"/>
+                <path fill="#fff7d1" d="m15 19 2 6 6 2-6 2-2 6-2-6-6-2 6-2zm78 41 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+              </svg>
+              <span><strong>Lightning round</strong>3 random questions · 3 minutes</span>
+              <b>Start round <app-icon name="arrow-right" [size]="16" /></b>
+            </a>
             <section class="panel" aria-labelledby="today-h">
               <div class="panel-head"><h2 id="today-h">Today's plan</h2><span class="spacer"></span>
                 @if (d.today; as t) { <span class="dim mono small">{{ t.day.completed }}/{{ t.day.total }}</span> }</div>
@@ -116,6 +127,20 @@ import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
       @else { <app-skeleton kind="stats" [count]="3" /> }
     </div>`,
   styles: [`
+    .lightning { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px 16px 12px;
+      border-radius: var(--radius); background: radial-gradient(circle at 10% 60%, #a541254d, transparent 40%), linear-gradient(115deg,#331e32,#211c37 65%,#34254e);
+      color: #e9dff9; font-size: 13px; }
+    .lightning:hover { text-decoration: none; }
+    .lightning svg { width: clamp(66px, 8vw, 104px); filter: drop-shadow(0 0 10px #ff983b66); }
+    .lightning span { flex: 1 1 190px; }
+    .lightning strong { display: block; color: white; font-size: 21px; letter-spacing: -.03em; }
+    .lightning b { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; background: #ffca59; color: #301c12; border-radius: 24px; }
+    .lightning:hover b { background: #ffe096; }
+    @media (prefers-reduced-motion: no-preference) {
+      .lightning svg { transition: transform .22s ease-out; }
+      .lightning:hover svg, .lightning:focus-visible svg { transform: rotate(8deg) scale(1.08); }
+    }
+    @media (max-width: 580px) { .lightning b { width: 100%; } .lightning span { flex-basis: 150px; } }
     .plan-line { margin: 4px 0 0; color: var(--text-muted); font-size: 13.5px; }
     .next { display: flex; align-items: center; gap: 18px; padding: clamp(18px, 3vw, 32px); margin-bottom: 16px;
       background: linear-gradient(115deg, var(--accent-soft), transparent), var(--bg-card);

@@ -1,3 +1,5 @@
+import { ChallengePanelComponent } from '../../shared/components/challenge-panel.component';
+import { RecallComponent } from '../../shared/components/recall.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Observable, map } from 'rxjs';
@@ -19,7 +21,7 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
 /** Focused self-test: answer hidden, reveal, then rate. Ratings feed the spaced-review scheduler. */
 @Component({
   selector: 'app-interview',
-  imports: [RouterLink, MarkdownComponent, DifficultyBadgeComponent, IconComponent, SkeletonComponent, MeterComponent, PageHeaderComponent, StatTileComponent],
+  imports: [ChallengePanelComponent, RecallComponent, RouterLink, MarkdownComponent, DifficultyBadgeComponent, IconComponent, SkeletonComponent, MeterComponent, PageHeaderComponent, StatTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -28,7 +30,9 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
         <app-page-header eyebrow="Practice" title="Interview mode" description="Answer out loud, reveal the model answer, then rate yourself. Ratings feed spaced review.">
           <div actions><a class="btn ghost" routerLink="/"><app-icon name="x" [size]="16" /> Exit</a></div>
         </app-page-header>
+        <app-challenge-panel />
         <div class="pools">
+          <button class="pool" (click)="start('lightning')"><b>Lightning round</b><span class="muted small">3 random questions. Aim for a minute each.</span></button>
           <button class="pool" (click)="start('mock')"><b>Mixed mock interview</b>
             <span class="muted small">12 random questions &middot; aim for 24 minutes. Explain your decision, give an example and discuss a trade-off before revealing each answer.</span>
           </button>
@@ -52,22 +56,28 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
             @else { <span class="fillbar"><span [style.width.%]="progressPct()"></span></span> }
           </div>
           <span class="dim small mono">{{ index() + 1 }}/{{ queue().length }}</span>
-          <span class="timer mono" [attr.aria-label]="'Elapsed ' + elapsed()"><app-icon name="clock" [size]="14" /> {{ elapsed() }}</span>
+          <span class="timer mono" [class.visible]="lightning()" [attr.aria-label]="'Elapsed ' + elapsed()"><app-icon name="clock" [size]="14" /> {{ elapsed() }}</span>
         </div>
-        @if (mock()) {
+        @if (lightning()) {
+          <p class="round" role="status"><app-icon name="bolt" [size]="17" /> Lightning round · {{ queue().length }}:00 target</p>
+          <p class="muted small">{{ overTarget() ? 'Target reached. Finish at your own pace.' : 'Answer out loud in a minute. Give one concrete example.' }}</p>
+        } @else if (mock()) {
           <p class="muted small" role="status">Mock interview &middot; {{ queue().length * 2 }} minute target &middot;
             {{ overTarget() ? 'Target reached. Finish at your own pace.' : 'Give a decision, example and trade-off.' }}</p>
         }
         <article class="panel qcard">
           <div class="panel-head"><span class="dim small crumb">{{ q.sectionName }} / {{ q.topicName }}</span><span class="spacer"></span><app-difficulty [value]="q.difficulty" /></div>
           <div class="qbody">
-            <app-markdown class="question" [source]="q.text" />
-            @if (revealed()) { <div class="sep"><span>Model answer</span></div><div class="answer"><app-markdown [source]="q.answerMarkdown" /></div> }
+            @for (card of [q]; track card.id) {
+              <app-recall [question]="card" [(revealed)]="revealed" [(flash)]="flash" [(writing)]="writing" (rated)="rate($event)">
+                @if (revealed()) { <div class="answer"><app-markdown [source]="card.answerMarkdown" /></div> }
+              </app-recall>
+            }
           </div>
         </article>
         <div class="controls">
           @if (!revealed()) {
-            <button class="btn primary show" (click)="revealed.set(true)">Show answer <kbd class="hint">space</kbd></button>
+            @if (!flash()) { <button class="btn primary show" (click)="revealed.set(true)">Show answer <kbd class="hint">space</kbd></button> }
             <div class="row"><a class="btn ghost" [routerLink]="['/questions', q.id]"><app-icon name="external" [size]="14" /> Open full question</a><span class="spacer"></span><button class="btn ghost" (click)="skip()">Skip</button></div>
           } @else {
             <div class="grid4" role="group" aria-label="How well did you know this?">
@@ -84,7 +94,11 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
         <section class="panel done">
           <div class="panel-body">
             <span class="pico new big-ico"><app-icon name="check" [size]="26" /></span>
-            <h2>Session complete</h2>
+            <h2>{{ lightning() ? 'Lightning round complete' : 'Session complete' }}</h2>
+            @if (lightning()) {
+              @if (rated() === queue().length && !overTarget()) { <p>All questions rated within the time target!</p> }
+              <button class="btn" (click)="start('lightning')" [disabled]="loading()"><app-icon name="bolt" [size]="16" /> Play again</button>
+            }
             <p class="muted">{{ rated() }} rated in {{ elapsed() }}.</p>
             <h3>Readiness self-check</h3>
             <p>{{ confident() }} of {{ queue().length }} marked Easy or Okay. {{ queue().length - rated() }} unrated.</p>
@@ -123,12 +137,11 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
     .sg { flex: 1; height: 6px; border-radius: 99px; background: var(--heat-0); transition: background var(--dur-2); }
     .sg.done { background: var(--ready); } .sg.cur { background: var(--accent); }
     .fillbar { flex: 1; height: 6px; border-radius: 99px; background: var(--heat-0); overflow: hidden; } .fillbar span { display: block; height: 100%; background: var(--accent); transition: width .3s var(--ease-out); }
+    .round { display: flex; align-items: center; gap: 6px; color: var(--accent-text); font-weight: 600; }
     .timer { display: inline-flex; gap: 4px; align-items: center; font-size: 12.5px; color: var(--text-muted); padding: 3px 8px; border: 1px solid var(--border); border-radius: 99px; }
     .crumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .qbody { padding: 20px 24px 24px; }
-    .question { display: block; font-size: 1.2rem; font-weight: 500; line-height: 1.55; }
-    .sep { display: flex; align-items: center; gap: 10px; margin: 22px 0 14px; font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); }
-    .sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    app-recall { --prompt-size: 1.2rem; }
     .answer { line-height: 1.75; animation: if-rise-in var(--dur-2) var(--ease-out); }
     .controls { position: sticky; bottom: 0; background: linear-gradient(to top, var(--bg) 70%, transparent); padding: 16px 0 calc(8px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 10px; }
     .show { min-height: 50px; justify-content: center; font-size: 15px; }
@@ -136,7 +149,7 @@ const LABELS: Record<RecallRating, string> = { Easy: 'Easy', Okay: 'Okay', Hard:
     .big { min-height: 52px; justify-content: center; font-size: 14.5px; }
     .hint { font-size: 10.5px; opacity: .8; background: transparent; color: inherit; border-color: currentColor; }
     @media (pointer: coarse) { .hint { display: none; } }
-    @media (max-width: 640px) { .grid4 { grid-template-columns: 1fr 1fr; } .qbody { padding: 16px; } .timer { display: none; } }
+    @media (max-width: 640px) { .grid4 { grid-template-columns: 1fr 1fr; } .qbody { padding: 16px; } .timer:not(.visible) { display: none; } }
     .done { text-align: center; } .done .panel-body { display: flex; flex-direction: column; align-items: center; padding: 28px 18px; }
     .done .tiles { width: 100%; margin-top: 8px; text-align: left; }
     .big-ico { width: 52px; height: 52px; border-radius: 14px; }
@@ -147,6 +160,8 @@ export class InterviewComponent {
   private toast = inject(ToastService);
   private shortcuts = inject(ShortcutService);
   private ref = inject(ReferenceDataService);
+  readonly mode = input<string>();
+  readonly lightning = signal(false);
   readonly topic = input<string>();
   readonly resumeId = input<string>();
   readonly bucket = input<ReviewBucket>();
@@ -154,6 +169,8 @@ export class InterviewComponent {
   readonly queue = signal<QuestionSummary[]>([]);
   readonly index = signal(0);
   readonly current = signal<QuestionDetail | null>(null);
+  readonly flash = signal(false);
+  readonly writing = signal(false);
   readonly revealed = signal(false);
   readonly loading = signal(false);
   readonly emptyPool = signal(false);
@@ -171,13 +188,13 @@ export class InterviewComponent {
   private readonly now = signal(Date.now());
   readonly elapsed = computed(() => {
     if (!this.startedAt) return '0:00';
-    const s = Math.max(0, Math.floor(((this.stoppedAt || this.now()) - this.startedAt) / 1000));
+    const s = Math.max(0, Math.floor((this.now() - this.startedAt) / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   });
   readonly confident = computed(() => this.counts().Easy + this.counts().Okay);
   readonly revisit = signal(new Map<string, { id: number; topicName: string; count: number }>());
   readonly mock = signal(false);
-  readonly overTarget = computed(() => this.now() - this.startedAt >= this.queue().length * 120000);
+  readonly overTarget = computed(() => this.now() - this.startedAt >= this.queue().length * (this.lightning() ? 60000 : 120000));
   readonly summary = computed(() => (Object.keys(LABELS) as RecallRating[]).map(k => ({ label: LABELS[k], count: this.counts()[k] })));
 
   constructor() {
@@ -185,7 +202,7 @@ export class InterviewComponent {
     const tick = setInterval(() => { if (this.startedAt && !this.stoppedAt) this.now.set(Date.now()); }, 1000);
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
     effect(() => {
-      const t = this.topic(), b = this.bucket(), resume = this.resumeId();
+      const t = this.topic(), b = this.bucket(), resume = this.resumeId(), mode = this.mode();
       untracked(() => {
         if (resume) this.load(this.api.resume(Number(resume)).pipe(map(r => {
           // Take turns across skills so one large topic cannot fill the round.
@@ -202,28 +219,32 @@ export class InterviewComponent {
         })));
         else if (t) this.load(this.api.topicQuestions(Number(t), 'All').pipe(map(p => p.items)));
         else if (b) this.load(this.api.reviewQueue(b).pipe(map(p => p.items)));
+        else if (mode === 'lightning') this.start('lightning');
       });
     });
   }
 
   /** F3: pools are built on the server (section filter, random order, limit), never by filtering one page client-side. */
-  start(kind: 'mock' | 'due' | 'notstarted' | 'section', sectionId?: number): void {
-    if (kind === 'mock') this.load(this.api.questions({ random: true, limit: 12 }).pipe(map(p => p.items)), true);
+  start(kind: 'lightning' | 'mock' | 'due' | 'notstarted' | 'section', sectionId?: number): void {
+    if (kind === 'lightning') this.load(this.api.questions({ random: true, limit: 3 }).pipe(map(p => p.items.slice(0, 3))), 'lightning');
+    else if (kind === 'mock') this.load(this.api.questions({ random: true, limit: 12 }).pipe(map(p => p.items)), 'mock');
     else if (kind === 'due') this.load(this.api.reviewQueue('Due', 1, 50).pipe(map(p => p.items)));
     else if (kind === 'notstarted') this.load(this.api.questions({ filter: 'NotStarted', random: true, limit: 30 }).pipe(map(p => p.items)));
     else this.load(this.api.questions({ sectionId, random: true, limit: 40 }).pipe(map(p => p.items)));
   }
 
-  private load(source: Observable<QuestionSummary[]>, mock = false): void {
-    this.mock.set(mock);
-    this.loading.set(true); this.emptyPool.set(false); this.rated.set(0);
-    this.cache.clear();
-    this.revisit.set(new Map());
-    this.counts.set({ Easy: 0, Okay: 0, Hard: 0, DidNotKnow: 0 });
+  private load(source: Observable<QuestionSummary[]>, mode?: 'mock' | 'lightning'): void {
+    this.mock.set(mode === 'mock');
+    this.lightning.set(mode === 'lightning');
+    this.loading.set(true); this.emptyPool.set(false);
     source.subscribe({ next: items => this.begin(items), error: () => this.loading.set(false) });
   }
 
   private begin(items: QuestionSummary[]): void {
+    this.rated.set(0);
+    this.cache.clear();
+    this.revisit.set(new Map());
+    this.counts.set({ Easy: 0, Okay: 0, Hard: 0, DidNotKnow: 0 });
     // Fisher-Yates: an unbiased shuffle (sorting with a random comparator favours some orders).
     const shuffled = [...items];
     for (let i = shuffled.length - 1; i > 0; i--) {

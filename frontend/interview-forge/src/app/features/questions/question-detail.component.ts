@@ -1,3 +1,4 @@
+import { RecallComponent } from '../../shared/components/recall.component';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, viewChild, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,7 +24,7 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
 
 @Component({
   selector: 'app-question-detail',
-  imports: [FeedbackFormComponent, RouterLink, MarkdownComponent, DifficultyBadgeComponent, StatusBadgeComponent, FormsModule, DatePipe,
+  imports: [RecallComponent, FeedbackFormComponent, RouterLink, MarkdownComponent, DifficultyBadgeComponent, StatusBadgeComponent, FormsModule, DatePipe,
     EmptyStateComponent, IconComponent, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -61,12 +62,15 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
               </div>
               <div class="qbody">
                 <h1 class="label">Question</h1>
-                <app-markdown class="question" [source]="q.text" />
-
-                <div class="label">Answer</div>
+                @for (card of [q]; track card.id) {
+                  <app-recall [question]="card" [(flash)]="flash" [(revealed)]="revealed" (rated)="rate($event)">
+                    @if (revealed()) {
+                      @if (longAnswer()) { <div class="reading" aria-hidden="true"></div> }
+                      <div #answer class="answer"><app-markdown [source]="card.answerMarkdown" /></div>
+                    }
+                  </app-recall>
+                }
                 @if (revealed()) {
-                  @if (longAnswer()) { <div class="reading" aria-hidden="true"></div> }
-                  <div #answer class="answer"><app-markdown [source]="q.answerMarkdown" /></div>
                   @if (q.followUpItems?.length) {
                     <details open>
                     <summary>Likely follow-ups ({{ q.followUpItems?.length }})</summary>
@@ -88,7 +92,7 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
                     <ul class="refs">@for (r of q.references; track r.url) { <li><a [href]="r.url" target="_blank" rel="noopener noreferrer">{{ r.title }} ↗</a></li> }</ul>
                     </details>
                   }
-                } @else {
+                } @else if (!flash()) {
                   <button class="reveal" (click)="revealed.set(true)"><app-icon name="lock" [size]="20" /><strong>Reveal answer</strong><span>Try answering aloud first.</span><kbd class="hint">space</kbd></button>
                 }
               </div>
@@ -202,7 +206,7 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
     .qbody { padding: 8px clamp(20px, 3vw, 40px) 30px; }
     .label { font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); margin: 20px 0 10px; display: flex; align-items: center; gap: 10px; }
     .label::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-    .question { display: block; margin-bottom: 30px; }
+    app-recall { margin-bottom: 18px; }
     .reveal { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 36px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: linear-gradient(var(--accent-soft), transparent); color: var(--text-muted); cursor: pointer; font: 14px var(--font); transition: border-color var(--dur-1), color var(--dur-1); }
     .reveal:hover { border-color: var(--accent); color: var(--text); }
     .refs { margin: 0; padding-left: 1.2em; }
@@ -250,7 +254,6 @@ type NoteState = 'idle' | 'dirty' | 'saving' | 'saved';
     }
     @media (max-width: 767px) and (max-height: 700px) {
       .qbody .reveal { padding-block: 12px; }
-      .question { margin-bottom: 16px; }
       .label { margin-top: 14px; }
     }
   `]
@@ -329,6 +332,7 @@ export class QuestionDetailComponent {
     if (this.fullscreen() && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
 
+  readonly flash = signal(false);
   readonly revealed = signal(false);
   readonly previewNote = signal(false);
   readonly noteState = signal<NoteState>('idle');
