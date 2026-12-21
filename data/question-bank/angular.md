@@ -53,8 +53,6 @@ export class RatingComponent {
 }
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -115,8 +113,6 @@ Contextual variables (`$index`, `$first`, `$last`, `$count`) are available. Use 
 })
 export class ClaimsTableComponent { vm = inject(ClaimsViewModel); }
 ```
-
-**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
 
 **Official documentation**
 
@@ -188,8 +184,6 @@ export class SearchBoxComponent {
 }
 ```
 
-**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
-
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -246,8 +240,6 @@ export class RevenueChartComponent {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -278,9 +270,11 @@ this.changed.emit(id);
 
 **Answer**
 
-**Cause.** The template listens for change while the component exposes changed.
+**What happens.** The child declares `changed = output<number>()` (or `@Output() changed`), but the parent template binds `(change)="..."`. Angular binds `(change)` as a native DOM event listener on the host element, which never fires for this component, so there is no compile error and the parent handler never runs.
 
-**Correction.** Bind the declared output name.
+**Fix.** Bind the exact output name: `<app-row (changed)="select($event)" />`. With strict templates enabled, a misspelled output on a component doesn't fail because DOM events are allowed, so the reliable protection is a test that exercises the binding.
+
+**Watch for.** Don't name outputs after native DOM events (`change`, `click`, `input`). A native `change` bubbling from an inner `<input>` would also fire a `(change)` binding, giving confusing double events. The check: in a host test component, trigger `rowComponent.changed.emit(7)` (or click the child's button) and assert `select` received `7`.
 
 **Real-world example** — corrected fragment
 
@@ -348,8 +342,6 @@ export class ClaimsSummaryComponent {
 // bootstrapApplication(AppComponent, { providers: [provideZonelessChangeDetection()] });
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular signals](https://angular.dev/guide/signals)
@@ -400,8 +392,6 @@ export class ClaimsFilterStore {
   nextPage() { this.page.update(p => p + 1); }
 }
 ```
-
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -463,8 +453,6 @@ export class ClaimSearchComponent {
 }
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [RxJS](https://rxjs.dev/guide/overview)
@@ -519,8 +507,6 @@ export class ClaimsStore {
 }
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular signals](https://angular.dev/guide/signals)
@@ -551,9 +537,11 @@ this.items().push(item);
 
 **Answer**
 
-**Cause.** Mutating an array bypasses signal notification.
+**What happens.** `this.items()` returns the array stored in the signal, and `push` mutates it in place. Signals notify only when `set` or `update` is called with a value that is not `Object.is`-equal to the current one. No notification is sent, so `computed(() => this.items().length)` keeps its cached count and the template doesn't refresh.
 
-**Correction.** Return a new array in update.
+**Fix.** Produce a new array: `this.items.update(xs => [...xs, item])`. Every write then goes through the signal API and dependents recompute. Removing works the same way: `update(xs => xs.filter(x => x.id !== id))`.
+
+**Watch for.** `mutate` was removed from the signals API for exactly this reason. Objects held in signals have the same problem: `user().name = x` doesn't notify. For large lists, copying is usually still cheap. Measure before reaching for mutable structures. The check: read the computed count, add an item through the service, and assert the count went from n to n+1.
 
 **Real-world example** — corrected fragment
 
@@ -623,8 +611,6 @@ export class ClaimEditorComponent {
 }
 ```
 
-**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
-
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -683,8 +669,6 @@ export class Logger {
   info(msg: string) { this.sinks.forEach(s => s.write("info", msg)); }
 }
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -747,8 +731,6 @@ export class ClaimsFacade {
 export class ClaimsPageComponent { facade = inject(ClaimsFacade); constructor() { this.facade.load(); } }
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -779,9 +761,11 @@ providers:[BasketService]
 
 **Answer**
 
-**Cause.** Each tab creates a private service instance.
+**What happens.** Each tab component lists `BasketService` in its own `providers` array. That creates a new instance in each component's element injector, so every tab has its own basket. Adding an item in one tab updates only that instance, and the totals diverge.
 
-**Correction.** Remove the local providers and share the root registration.
+**Fix.** Provide the service once at the scope you want shared. For app-wide state, use `@Injectable({ providedIn: 'root' })` and remove the component-level providers. If it should be shared only within one feature, provide it on the common parent component or the lazy route's `providers`.
+
+**Watch for.** Component-level providers are the right tool when you *want* per-instance state (for example one editor service per open document), so check the intent before removing them. Lazy-loaded routes with their own `providers` also create separate instances. The check: render two tab components in one TestBed host, add an item through one, and assert both show the same total.
 
 **Real-world example** — corrected fragment
 
@@ -843,8 +827,6 @@ save$ = this.changes$.pipe(concatMap(patch => this.api.patch(this.id, patch)));
 uploads$ = from(files).pipe(mergeMap(f => this.api.upload(f), 3));
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [RxJS operators](https://rxjs.dev/guide/operators)
@@ -894,8 +876,6 @@ export class LookupService {
 // countries$ = this.http.get<Country[]>("/api/lookups/countries");
 // <li *ngFor="let c of countries$ | async"> and <p>{{ (countries$ | async)?.length }}</p>
 ```
-
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -953,8 +933,6 @@ export class LiveClaimsComponent {
 // this.route.params.subscribe(p => this.api.get(p.id).subscribe(c => (this.claim = c)));
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [RxJS operators](https://rxjs.dev/guide/operators)
@@ -1007,8 +985,6 @@ search$ = this.term$.pipe(
 );
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [RxJS](https://rxjs.dev/guide/overview)
@@ -1040,9 +1016,11 @@ clicks.pipe(mergeMap(()=>submit()))
 
 **Answer**
 
-**Cause.** Concurrent inner subscriptions submit every click.
+**What happens.** `mergeMap` starts a new inner subscription for every click and runs them concurrently. A user double-clicking Submit (or a slow response prompting more clicks) sends two or more POSTs, and the server creates duplicate orders.
 
-**Correction.** Ignore additional clicks while the first is active and enforce server idempotency.
+**Fix.** Use `exhaustMap`. It ignores clicks while a submission is in flight, which is exactly "one submit at a time". Disable the button while pending for clear feedback. The real guarantee belongs on the server: send an idempotency key generated once per order form, and have the API return the existing order for a repeated key, since network retries and multiple tabs bypass any client guard.
+
+**Watch for.** `switchMap` is wrong here because it cancels the HTTP request client-side but the server may already have processed it. `concatMap` queues every click and still submits duplicates. The check: in a marble or `fakeAsync` test, emit three clicks before the first response and assert `submit` ran once.
 
 **Real-world example** — corrected fragment
 
@@ -1171,8 +1149,6 @@ export class ClaimDetailPage {
 }
 ```
 
-**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
-
 **Official documentation**
 
 - [Angular routing](https://angular.dev/guide/routing)
@@ -1230,8 +1206,6 @@ export class ClaimsPage {
 }
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [Angular routing](https://angular.dev/guide/routing)
@@ -1262,9 +1236,11 @@ A wildcard hides all settings pages. Reproduce the symptom, explain the behavior
 
 **Answer**
 
-**Cause.** First-match routing captures the URL immediately.
+**What happens.** The router evaluates routes in array order and takes the first match. `'**'` matches every URL, so placed first it captures `/settings` before the real route is considered, and every page shows the not-found component.
 
-**Correction.** Put the fallback last.
+**Fix.** Put the wildcard route last, after all specific routes, including lazy `loadChildren` entries. Inside child route arrays, the same rule applies to each level's own wildcard.
+
+**Watch for.** Routes added by different features (for example merged arrays or `provideRouter` in several places) can push the wildcard into the middle. Keep the fallback in the root route list only. `pathMatch: 'full'` matters for empty-path redirects, which are another common first-match surprise. The check: a router test that navigates to `/settings` and asserts the `Settings` component is rendered, plus one that navigates to `/nope` and asserts `Missing`.
 
 **Real-world example** — corrected fragment
 
@@ -1345,8 +1321,6 @@ export class ClaimFormComponent {
 }
 ```
 
-**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
-
 **Official documentation**
 
 - [Angular forms](https://angular.dev/guide/forms)
@@ -1400,8 +1374,6 @@ form = this.fb.group({
 
 // show error: form.hasError('dateRange') (group) vs form.controls.policyNumber.hasError('taken')
 ```
-
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -1464,8 +1436,6 @@ export class InvoiceFormComponent {
 // template: @for (line of lines.controls; track line; let i = $index) { <app-money-input [formControl]="line.controls.amount" /> }
 ```
 
-**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
-
 **Official documentation**
 
 - [Angular forms](https://angular.dev/guide/forms)
@@ -1496,9 +1466,11 @@ field.setValidators(Validators.required);
 
 **Answer**
 
-**Cause.** Replacing validators does not recompute current errors.
+**What happens.** `setValidators` replaces the validator list but doesn't re-run validation. The control keeps its previous `errors` and `valid` status until the value next changes, so the form shows as valid (and the submit button is enabled) even though the field is now required and empty.
 
-**Correction.** Revalidate immediately.
+**Fix.** Call `control.updateValueAndValidity()` after changing validators. It recomputes errors and propagates status to the parent group. Use `addValidators` and `removeValidators` when you only want to toggle one rule without discarding the others.
+
+**Watch for.** `setValidators` also removes validators you didn't list, so `setValidators(Validators.required)` drops an existing `maxLength`. Pass `{ emitEvent: false }` if you don't want `valueChanges` subscribers to fire. The check: set the value to `''`, add `required`, call the method and assert `control.hasError('required')` and `form.invalid` without typing anything.
 
 **Real-world example** — corrected fragment
 
@@ -1573,8 +1545,6 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -1636,8 +1606,6 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) =>
 // provideHttpClient(withXsrfConfiguration({ cookieName: "XSRF-TOKEN", headerName: "X-XSRF-TOKEN" }), withInterceptors([unauthorizedInterceptor]))
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -1694,8 +1662,6 @@ this.http.post("/api/payments", body, { headers: { "Idempotency-Key": crypto.ran
   .pipe(retry({ count: 2, delay: () => timer(500) }));
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -1726,9 +1692,11 @@ this.http.get('/invoice.pdf')
 
 **Answer**
 
-**Cause.** HttpClient defaults to JSON decoding.
+**What happens.** `HttpClient.get` defaults to `responseType: 'json'`, so it tries to parse the PDF bytes as JSON and the observable errors with `HttpErrorResponse` "Http failure during parsing", even though the server returned 200 and a valid file.
 
-**Correction.** Request a binary response.
+**Fix.** Ask for the right type: `this.http.get('/invoice.pdf', { responseType: 'blob' })`. To get the file name from `Content-Disposition` as well, add `observe: 'response'` and read the headers. Then create an object URL (`URL.createObjectURL(blob)`) for download and revoke it afterwards.
+
+**Watch for.** If the server returns an error as JSON with a blob response type, the error body is a `Blob`, so read it with `await err.error.text()` before parsing. Large files are held in memory, so for very large downloads use a direct link with a short-lived signed URL. The check: `expectOne('/invoice.pdf')`, assert `request.responseType === 'blob'`, flush a Blob and assert the handler receives it.
 
 **Real-world example** — corrected fragment
 
@@ -1874,8 +1842,6 @@ export const ClaimsStore = signalStore(
 );
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [NgRx Store](https://ngrx.io/guide/store)
@@ -1907,9 +1873,11 @@ state.rows.push(row); return state;
 
 **Answer**
 
-**Cause.** Both snapshots share the same array and identity.
+**What happens.** The reducer pushes onto `state.rows` and returns the same `state` object. The previous and next snapshots are the same object, so selectors that compare by reference (`createSelector` memoisation, OnPush, `distinctUntilChanged`) see "no change" and the UI doesn't update. Dev tools time travel also breaks because history was rewritten in place.
 
-**Correction.** Replace both changed levels.
+**Fix.** Return new objects for every level that changed: `return { ...state, rows: [...state.rows, row] }`. Untouched branches keep their references, which is what makes memoisation cheap.
+
+**Watch for.** Enable NgRx runtime checks (`strictStateImmutability`, `strictActionImmutability`). They freeze state in development and turn this mutation into an immediate error. For deeply nested updates, a helper like Immer or the entity adapter avoids hand-written spreads. The check: `const before = state; const after = reducer(before, add(row));` then assert `after !== before`, `after.rows !== before.rows` and `before.rows.length` is unchanged.
 
 **Real-world example** — corrected fragment
 
@@ -1989,8 +1957,6 @@ export class AuditLogComponent {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular performance](https://angular.dev/best-practices/performance)
@@ -2049,8 +2015,6 @@ export class ThemeService {
 
 // Never: per-user data in a root singleton on the server (shared across requests)
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -2111,8 +2075,6 @@ describe("ClaimBadgeComponent", () => {
   });
 });
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -2196,9 +2158,11 @@ Filtering a table recreates every row. Reproduce the symptom, explain the behavi
 
 **Answer**
 
-**Cause.** Refetching recreates objects even when IDs stay stable.
+**What happens.** `track row` tracks by object identity. Every filter or refresh creates new row objects (new HTTP response, `map` to view models), so Angular sees all-new items and destroys and re-creates every row's DOM. That is slow for large tables and loses DOM state such as focus, scroll position, expanded rows and text in row inputs.
 
-**Correction.** Track by unique persistent identity.
+**Fix.** Track by a stable, unique business key: `track row.id`. Angular then reuses the existing DOM for rows whose ID is still present and only adds, removes or moves what changed.
+
+**Watch for.** The key must be unique in the list. Duplicates produce an NG0955 warning and incorrect reuse. Don't track by `$index` for lists that are filtered or reordered, because the DOM then follows positions rather than records. The check: render rows, keep a reference to the DOM element for ID 3, filter so ID 3 remains, and assert it is the same element (and the console has no duplicate-key warning).
 
 **Real-world example** — corrected fragment
 

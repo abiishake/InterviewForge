@@ -680,9 +680,11 @@ entry.SlidingExpiration=TimeSpan.FromMinutes(5);
 
 **Answer**
 
-**Cause.** Frequent reads keep extending the idle timeout.
+**What happens.** A sliding expiration resets every time the entry is read. A popular entry read more than once every five minutes never expires, so it serves the value it loaded at startup indefinitely, even after the underlying data has changed. Only rarely used entries ever refresh.
 
-**Correction.** Add a maximum lifetime for cached data.
+**Fix.** Add an absolute limit on how long data may be served: `AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)` (or whatever staleness the business accepts). You can combine both: sliding expiry evicts idle entries to save memory, and absolute expiry bounds staleness. If the data changes on known events, remove the entry on write as well.
+
+**Watch for.** When a popular entry expires, many requests miss at once and hit the database together (cache stampede). `HybridCache` in .NET 9+ coalesces concurrent misses, or use a lock per key. Set a `Size` and `SizeLimit` so the cache can't grow without bound. The regression test: use a fake `TimeProvider` (or `ISystemClock`) and read the entry every minute for 61 minutes, then assert it was reloaded.
 
 **Real-world example** — corrected fragment
 
@@ -1693,9 +1695,11 @@ options.SaveTokens=true;
 
 **Answer**
 
-**Cause.** Remote tokens enlarge the authentication ticket stored in the cookie.
+**What happens.** With `SaveTokens = true`, the OpenID Connect handler stores the access, refresh and ID tokens inside the authentication ticket, and the ticket is serialized into the encrypted sign-in cookie. Tokens with many claims make the cookie several kilobytes. ASP.NET Core splits it into chunks (`.AspNetCore.Cookies`, `C1`, `C2`...), and the total request header size exceeds limits on proxies or gateways (often 8–16 KB), which return 400 or 431 errors.
 
-**Correction.** Disable token persistence if downstream access is unnecessary.
+**Fix.** If the app doesn't call downstream APIs with the user's token, set `SaveTokens = false`. If it does, keep tokens server-side: use `Microsoft.Identity.Web` with a distributed token cache, or set `CookieAuthenticationOptions.SessionStore` to an `ITicketStore` so the cookie holds only a session key.
+
+**Watch for.** Trim claims too (`MapInboundClaims`, `ClaimActions`), since group claims can be large. A server-side session store must be shared across instances. The regression test: sign in with a test identity provider and assert the total `Cookie` header size stays under the proxy limit.
 
 **Real-world example** — corrected fragment
 
@@ -1707,7 +1711,8 @@ options.SaveTokens=false;
 
 **Official documentation**
 
-- [CookieAuthenticationOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.cookies.cookieauthenticationoptions)
+- [RemoteAuthenticationOptions.SaveTokens](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.remoteauthenticationoptions.savetokens)
+- [CookieAuthenticationOptions.SessionStore](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.cookies.cookieauthenticationoptions.sessionstore)
 
 **Keywords:** `ASP.NET Core configuration - accounts, scenario, proxy, limits`
 
@@ -3273,9 +3278,11 @@ options.ShutdownTimeout=TimeSpan.FromSeconds(2);
 
 **Answer**
 
-**Cause.** A five-second cooperative drain exceeds the host budget.
+**What happens.** On shutdown, the host calls `StopAsync` on hosted services and waits at most `HostOptions.ShutdownTimeout`. The background flush needs about five seconds, but the timeout is two. After two seconds the host stops waiting, the process exits, and the pending telemetry or queued writes are lost.
 
-**Correction.** Allow drain time within the external termination grace period.
+**Fix.** Set `ShutdownTimeout` longer than the realistic drain time, for example 10 seconds. It must also fit inside the external termination grace period: Kubernetes sends SIGTERM and kills the process after `terminationGracePeriodSeconds` (default 30), and other platforms have their own limits. Make the drain respect the cancellation token it is given, so it stops cleanly if time runs out.
+
+**Watch for.** The default timeout is 30 seconds in .NET 6+. Stop accepting new work first (readiness probe fails, stop consuming queues), then drain. Log how long shutdown took, so you know if you are close to the limit. The regression test: a hosted service whose `StopAsync` takes 5 s, and an assertion that the host waits for it and the flushed items are recorded.
 
 **Real-world example** — corrected fragment
 
@@ -4506,9 +4513,11 @@ await response.WriteAsync(chunk,ct);
 
 **Answer**
 
-**Cause.** Application or proxy buffering can delay visible chunks.
+**What happens.** The endpoint writes progress chunks, but the client sees nothing until the end and then everything at once. Response writes go into buffers: the server's response buffer, compression middleware, and reverse proxies such as nginx or the Azure front door may buffer the whole response before forwarding it.
 
-**Correction.** Flush at meaningful boundaries and verify intermediary buffering separately.
+**Fix.** Flush after each meaningful chunk (`await response.Body.FlushAsync(ct)`), and use a streaming-friendly format such as Server-Sent Events (`text/event-stream`) or newline-delimited JSON. Disable buffering on the path: exclude the content type from response compression, and configure the proxy (for example `X-Accel-Buffering: no` for nginx). Check each hop separately.
+
+**Watch for.** `IHttpResponseBodyFeature.DisableBuffering()` turns off server-side buffering. Proxies and load balancers may also have idle timeouts that cut long streams, so send periodic heartbeats. For bidirectional progress, SignalR may be simpler. The regression test: read the response stream with `HttpCompletionOption.ResponseHeadersRead` and assert the first chunk arrives before the server sends the last one.
 
 **Real-world example** — corrected fragment
 
@@ -4520,7 +4529,8 @@ await response.Body.FlushAsync(ct);
 
 **Official documentation**
 
-- [HttpConnectionDispatcherOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.connections.httpconnectiondispatcheroptions)
+- [HttpResponse.Body (ASP.NET Core)](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpresponse.body)
+- [Server-sent events (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
 
 **Keywords:** `ASP.NET Core configuration - stream, scenario, arrives, burst`
 
@@ -5783,9 +5793,11 @@ options.JsonSerializerOptions.PropertyNamingPolicy=null;
 
 **Answer**
 
-**Cause.** The serializer preserves CLR member names.
+**What happens.** Setting `PropertyNamingPolicy = null` tells System.Text.Json to use the C# property names exactly, so `OrderId` stays `OrderId`. ASP.NET Core's web default is camelCase, and the JavaScript client reads `orderId`, gets `undefined`, and renders empty fields. There is no error, just missing data.
 
-**Correction.** Set the MVC JSON naming contract explicitly.
+**Fix.** Set the naming contract explicitly: `PropertyNamingPolicy = JsonNamingPolicy.CamelCase` (or simply don't override the web defaults). Configure it in the right place: MVC controllers use `AddControllers().AddJsonOptions(...)`, while minimal APIs use `ConfigureHttpJsonOptions(...)`, and they are separate options objects.
+
+**Watch for.** Changing naming on an existing public API is a breaking change for clients that adapted to PascalCase, so version the API or use `[JsonPropertyName]` for specific fields. Dictionary keys follow `DictionaryKeyPolicy`, not the property policy. The regression test: call the endpoint with `WebApplicationFactory` and assert the raw JSON contains `"orderId"` and not `"OrderId"`.
 
 **Real-world example** — corrected fragment
 
@@ -5797,7 +5809,8 @@ options.JsonSerializerOptions.PropertyNamingPolicy=JsonNamingPolicy.CamelCase;
 
 **Official documentation**
 
-- [JsonOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.jsonoptions)
+- [JsonSerializerOptions.PropertyNamingPolicy](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializeroptions.propertynamingpolicy)
+- [Configure JSON options in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/web-api/advanced/formatting)
 
 **Keywords:** `ASP.NET Core configuration - render, scenario, case, fields`
 
@@ -8154,9 +8167,11 @@ options.MultipartBodyLengthLimit=1024;
 
 **Answer**
 
-**Cause.** The form reader rejects a 2 MiB section before the action executes.
+**What happens.** `FormOptions.MultipartBodyLengthLimit` caps the size of each multipart section. At 1,024 bytes, a 2 MiB file section is rejected while the form is read, before model binding and before your action runs, with `InvalidDataException: Multipart body length limit 1024 exceeded`. The user sees a 400 or 500 for a perfectly valid upload.
 
-**Correction.** Set a bounded section limit consistent with server and proxy limits.
+**Fix.** Set the section limit to the largest file you accept plus some margin (here `3 * 1024 * 1024`), and keep every other limit consistent: Kestrel's `MaxRequestBodySize` (30 MB by default), IIS `maxAllowedContentLength`, and the reverse proxy's body limit (nginx `client_max_body_size`). The smallest one on the path wins. Per endpoint, use `[RequestFormLimits]` and `[RequestSizeLimit]`.
+
+**Watch for.** Don't raise limits globally just for one endpoint. Large uploads should stream (`MultipartReader`) or go directly to Blob Storage with a SAS URL rather than being buffered. Return a clear 413 for oversize uploads. The regression test: post a 2 MiB file through `WebApplicationFactory` and assert 200, then a 4 MiB file and assert 413.
 
 **Real-world example** — corrected fragment
 
@@ -8168,7 +8183,8 @@ options.MultipartBodyLengthLimit=3*1024*1024;
 
 **Official documentation**
 
-- [NamedPipeTransportOptions properties](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.server.kestrel.transport.namedpipes.namedpipetransportoptions)
+- [FormOptions.MultipartBodyLengthLimit](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.features.formoptions.multipartbodylengthlimit)
+- [Upload files in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads)
 
 **Keywords:** `ASP.NET Core configuration - request, scenario, model, binding`
 

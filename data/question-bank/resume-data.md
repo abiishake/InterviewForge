@@ -39,8 +39,6 @@ INSERT ... ; SELECT SCOPE_IDENTITY();          INSERT ... RETURNING Id INTO :id;
 -- Oracle treats '' as NULL, has no BIT type (use NUMBER(1)), and uses sequences or identity columns.
 ```
 
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
-
 **Official documentation**
 
 - [Oracle SQL language reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/)
@@ -216,8 +214,6 @@ EXEC DBMS_STATS.GATHER_TABLE_STATS('APP', 'ORDERS');  -- refresh optimizer stati
 CREATE INDEX ix_orders_status ON Orders (Status, CustomerId);
 ```
 
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
-
 **Official documentation**
 
 - [Oracle SQL language reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/)
@@ -248,9 +244,11 @@ SELECT * FROM sales WHERE ROWNUM<=5 ORDER BY amount DESC
 
 **Answer**
 
-**Cause.** ROWNUM restricts candidates before this sort.
+**What happens.** In Oracle, `ROWNUM` is assigned as rows are fetched, *before* `ORDER BY` is applied. `WHERE ROWNUM <= 5 ORDER BY amount DESC` takes any five rows and then sorts those five, so the largest sale is usually not among them. The report looks plausible and is wrong. Data that exposes it: a table where the largest amount isn't among the first rows physically read.
 
-**Correction.** Order in a subquery before limiting.
+**Fix.** Sort in a subquery, then limit: `SELECT * FROM (SELECT * FROM sales ORDER BY amount DESC, id) WHERE ROWNUM <= 5`. On Oracle 12c and later, use `ORDER BY amount DESC, id FETCH FIRST 5 ROWS ONLY`, which is clearer. The `id` tiebreaker makes ties deterministic.
+
+**Watch for.** `ROW_NUMBER() OVER (ORDER BY ...)` gives the same result and supports "top N per group" with `PARTITION BY`. Decide whether ties at fifth place should be included (`FETCH FIRST 5 ROWS WITH TIES`). The verification: insert a sale larger than all others and assert it is the first row returned.
 
 **Real-world example** — corrected fragment
 
@@ -262,7 +260,8 @@ SELECT * FROM (SELECT * FROM sales ORDER BY amount DESC,id) WHERE ROWNUM<=5
 
 **Official documentation**
 
-- [Oracle SQL language reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/)
+- [Oracle — ROWNUM pseudocolumn](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ROWNUM-Pseudocolumn.html)
+- [Oracle — SELECT row limiting clause](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/SELECT.html)
 
 **Keywords:** `Oracle Database and PL/SQL for .NET Developers, scenario, largest, sale`
 
@@ -542,9 +541,11 @@ AVERAGE(Regions[Rate])
 
 **Answer**
 
-**Cause.** Small and large regions receive equal weight.
+**What happens.** Each region already has a win rate, and the total row averages them. A region with 10 attempts and a 90 % rate counts the same as one with 10,000 attempts and a 20 % rate, so the overall rate is badly overstated. Data that exposes it: regions with very different volumes.
 
-**Correction.** Divide aggregate counts in the current filter context.
+**Fix.** Calculate the ratio from the underlying counts in the current filter context: `DIVIDE(SUM(Regions[Wins]), SUM(Regions[Attempts]))`. The same measure then gives correct values on each region row *and* on the total, because DAX re-evaluates it at each level. `DIVIDE` also returns blank instead of an error when attempts are 0.
+
+**Watch for.** Store counts rather than precomputed percentages in the model whenever possible, since percentages can't be re-aggregated. A simple average of rates is only correct if the business explicitly wants each region weighted equally, and the visual should then say so. The verification: regions (9/10) and (2,000/10,000) give a total of about 20.1 %, not 55 %.
 
 **Real-world example** — corrected fragment
 
@@ -556,7 +557,7 @@ DIVIDE(SUM(Regions[Wins]),SUM(Regions[Attempts]))
 
 **Official documentation**
 
-- [Power BI](https://learn.microsoft.com/en-us/power-bi/)
+- [DAX DIVIDE function](https://learn.microsoft.com/en-us/dax/divide-function-dax)
 
 **Keywords:** `Power BI: Modelling, DAX, Security and Embedding, scenario, regional, percentages`
 

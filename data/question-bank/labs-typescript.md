@@ -740,9 +740,11 @@ type Patch=Partial<Invoice>;
 
 **Answer**
 
-**Cause.** Partial makes every key optional including protected identifiers.
+**What happens.** `Partial<Invoice>` makes *every* property optional, including `id`, `customerId` and `total`. A patch object `{ id: 'other-invoice' }` type-checks, so client code can attempt to change fields that must never be edited, and the type gives a false sense of safety.
 
-**Correction.** Whitelist editable fields before optionalizing.
+**Fix.** List what is editable, then make it optional: `type Patch = Partial<Pick<Invoice, 'memo' | 'due'>>`. Now `{ id: 'x' }` is a compile error (excess property check on object literals), while `{ memo: 'paid' }` is allowed.
+
+**Watch for.** Types don't exist at runtime, so the server must validate and whitelist fields too. Excess property checks only apply to fresh object literals, not to variables of a wider type, which is another reason for runtime validation. `Omit<Invoice, 'id'>` is a blacklist and silently allows new fields added to `Invoice` later, while `Pick` is a whitelist. The check: a type test (`// @ts-expect-error` on `const p: Patch = { id: 'x' }`) that fails the build if the type becomes permissive again.
 
 **Real-world example** — corrected fragment
 
@@ -1249,9 +1251,11 @@ type Fields<T>={[K in keyof T]:string};
 
 **Answer**
 
-**Cause.** Homomorphic mapping preserves optional modifiers.
+**What happens.** A mapped type over `keyof T` is *homomorphic*: it keeps the `?` and `readonly` modifiers of the original properties. If `T` has `middleName?: string`, `Fields<T>` still has `middleName?: string`, so a "complete" form object can omit it and the compiler doesn't complain.
 
-**Correction.** Remove optionality explicitly.
+**Fix.** Remove optionality explicitly with the `-?` modifier: `type Fields<T> = { [K in keyof T]-?: string }`. Every key is now required. Use `-readonly` similarly to remove `readonly`, or `+?` to add optionality. The built-in `Required<T>` is `{ [K in keyof T]-?: T[K] }`.
+
+**Watch for.** With `exactOptionalPropertyTypes` off, `-?` also removes `undefined` from the property type that came from `?`. Check that's the intended behaviour. The check: a type test where `const f: Fields<{ a?: number }> = {}` is marked `// @ts-expect-error`.
 
 **Real-world example** — corrected fragment
 
@@ -1746,9 +1750,11 @@ type EventName=string;
 
 **Answer**
 
-**Cause.** A broad string permits invalid suffixes.
+**What happens.** `type EventName = string` accepts anything, so `subscribe('nameChagned', ...)` compiles and the handler never fires because no such event is ever emitted. Typos in event names are found only at runtime, if at all.
 
-**Correction.** Build names from string keys.
+**Fix.** Derive the valid names from the model with a template literal type: ``type EventName = `${keyof Model & string}Changed` ``. For a model with `name` and `email` this is exactly `'nameChanged' | 'emailChanged'`, and it updates automatically when the model changes. The `& string` excludes number and symbol keys.
+
+**Watch for.** You can map each event name to its payload type too, for example `{ [K in keyof Model & string as `${K}Changed`]: Model[K] }`, so handlers receive correctly typed values. Runtime strings coming from outside (config, messages) still need validation. The check: `// @ts-expect-error` on `subscribe('nameChagned')`, and `subscribe('nameChanged')` compiles.
 
 **Real-world example** — corrected fragment
 
@@ -2251,9 +2257,11 @@ type Status='new'|'done';
 
 **Answer**
 
-**Cause.** Duplicated literals miss the new paused state.
+**What happens.** `Status` is a hand-written copy of the values allowed in `Job['status']`. When someone adds `'paused'` to the job model, the copy isn't updated, so functions typed with `Status` reject or mishandle paused jobs, while both types still compile.
 
-**Correction.** Derive the property type directly.
+**Fix.** Derive the type from its single source of truth: `type Status = Job['status']`. Indexed access types always match the model. If the values are also needed at runtime, define them once as a `const` array (`const STATUSES = ['new', 'paused', 'done'] as const`) and derive the type with `typeof STATUSES[number]`.
+
+**Watch for.** Use exhaustive `switch` statements with a `never` check in the `default` branch, so adding a status produces compile errors everywhere a case is missing. The check: add `'paused'` to `Job` and confirm the switch without a paused case fails to compile.
 
 **Real-world example** — corrected fragment
 
@@ -2752,9 +2760,11 @@ type Check<T>=T extends string?1:0;
 
 **Answer**
 
-**Cause.** A naked parameter distributes over each union member.
+**What happens.** When a conditional type's checked type is a *naked* type parameter, it distributes over unions: `Check<string | number>` becomes `Check<string> | Check<number>`, which is `1 | 0`. The intent was "is the whole type a string?", which should give `0` for `string | number`.
 
-**Correction.** Wrap both operands to check the entire union.
+**Fix.** Wrap both sides in a tuple to turn off distribution: `type Check<T> = [T] extends [string] ? 1 : 0`. Now the union is checked as a whole: `Check<string>` is `1`, and `Check<string | number>` is `0`.
+
+**Watch for.** Distribution is often *wanted* (it's how `Exclude` and `Extract` work), so choose deliberately. `never` is an empty union, so a distributive conditional over `never` gives `never`, while the wrapped version gives the true branch. The check: type tests asserting `Check<string>` is `1`, `Check<string | number>` is `0`, and `Check<'a'>` is `1`.
 
 **Real-world example** — corrected fragment
 
@@ -3251,9 +3261,11 @@ type Visit=(item:string,index?:number)=>void;
 
 **Answer**
 
-**Cause.** Optionality lets the caller omit the index.
+**What happens.** The callback type says `index?: number`, so implementers must handle `index` being undefined, and callers are allowed to omit it. The traversal always passes an index, but a test double or a refactor that calls `visit(item)` compiles fine, and callbacks that use `index` then compute with `undefined` (giving `NaN`).
 
-**Correction.** Require the argument when traversal always supplies it.
+**Fix.** Make the parameter required when the caller always supplies it: `type Visit = (item: string, index: number) => void`. Implementations that don't need the index can still declare fewer parameters (`(item) => ...`), because TypeScript allows callbacks to ignore trailing parameters.
+
+**Watch for.** That rule is exactly why optional parameters in *callback* types are almost never needed. The TypeScript handbook recommends never writing them. The check: `// @ts-expect-error` on `visit('a')`, and `items.forEach((s, i) => visit(s, i))` compiles.
 
 **Real-world example** — corrected fragment
 
@@ -3658,9 +3670,11 @@ type Point=[number,number];
 
 **Answer**
 
-**Cause.** A mutable tuple exposes array mutators.
+**What happens.** A tuple type `[number, number]` is still an array at runtime and in the type system, so `point.push(3)` compiles and produces a three-element "point". Code that receives the point and assumes two elements then breaks, and shared points can be mutated by any consumer.
 
-**Correction.** Present a readonly tuple to consumers.
+**Fix.** Expose a readonly tuple: `type Point = readonly [number, number]`. `push`, `pop` and index assignment are then compile errors, while reading `point[0]` and destructuring still work. Create new points instead of changing existing ones.
+
+**Watch for.** `readonly` is compile-time only. Use `Object.freeze` if you need runtime protection. A `readonly` tuple isn't assignable to a mutable one, so functions that only read should accept `readonly` parameters. An object type `{ x: number; y: number }` is often clearer than a tuple. The check: `// @ts-expect-error` on `p.push(3)` and on `p[0] = 1`.
 
 **Real-world example** — corrected fragment
 
@@ -3980,9 +3994,11 @@ function get<T>(o:T,k:keyof T){return o[k]}
 
 **Answer**
 
-**Cause.** The result covers every key on the object.
+**What happens.** With `k: keyof T`, the return type of `o[k]` is `T[keyof T]`, the union of *all* property types. `get(user, 'age')` is typed `string | number | Date` rather than `number`, so callers have to cast, and wrong casts compile.
 
-**Correction.** Bind the selected key to a separate parameter.
+**Fix.** Capture the specific key in its own type parameter: `function get<T, K extends keyof T>(o: T, k: K): T[K]`. TypeScript infers `K` as the literal `'age'`, so the return type is `T['age']`, which is `number`.
+
+**Watch for.** If the key comes from a variable typed as `keyof T`, the result is still the union, which is correct. The same pattern applies to setters (`set<T, K extends keyof T>(o: T, k: K, v: T[K])`), which then reject values of the wrong type. The check: a type test asserting `get(user, 'age')` is `number`, and `// @ts-expect-error` on `get(user, 'nope')`.
 
 **Real-world example** — corrected fragment
 

@@ -427,7 +427,11 @@ s[left] == s[right]
 
 **Answer**
 
-The product contract ignores ASCII letter case. Normalize both compared characters consistently.
+**What happens.** The product rule is that letter case doesn't matter, but `s[left] == s[right]` compares UTF-16 code units exactly, so `'L' != 'l'` and `"Level"` is rejected. The two-pointer algorithm is correct; the comparison isn't.
+
+**Fix.** Normalise both characters the same way before comparing: `char.ToUpperInvariant(a) != char.ToUpperInvariant(b)`. Use the *invariant* culture so the result doesn't depend on the server's culture. Turkish `i` / `İ` casing is the classic example. The loop stays O(n) time and O(1) extra space, with no allocation of a lowered copy.
+
+**Watch for.** This is correct for the stated input (ASCII letters only). For general text you would also need to decide about spaces, punctuation and Unicode: combining characters and surrogate pairs mean "character" isn't the same as `char`, so you would compare text elements or normalised strings instead. The regression test: `"Level"` is a palindrome, `"Lever"` isn't, and the empty string and a single letter are.
 
 **Real-world example**
 
@@ -987,7 +991,11 @@ var start = n - k;
 
 **Answer**
 
-An offset greater than length makes the index negative. Normalize nonnegative rotations after handling empty input.
+**What happens.** `start = n - k` assumes `k <= n`. Rotating a 3-character string by 7 gives `start = -4`, and slicing with a negative index throws `ArgumentOutOfRangeException`. Rotation is periodic: rotating by 7 is the same as rotating by `7 % 3 = 1`.
+
+**Fix.** Reduce the offset first: `start = (n - k % n) % n`. The outer `% n` turns a rotation by a multiple of n into `start = 0` instead of `n`. Handle the empty string before the modulo, since `k % 0` throws `DivideByZeroException`, and reject negative `k` (or define it as a left rotation) explicitly.
+
+**Watch for.** For arrays rotated in place, the three-reversal trick (reverse all, reverse the first k, reverse the rest) gives O(n) time and O(1) extra space. The string version here allocates a new string, which is fine. The regression test: `"ABC"` rotated by 7 is `"CAB"`, by 3 is `"ABC"`, by 0 is `"ABC"`, and `""` by 7 is `""`.
 
 **Real-world example**
 
@@ -1275,7 +1283,11 @@ jobs.OrderBy(j => j.Start)
 
 **Answer**
 
-An early long job blocks multiple compatible short jobs. For maximum count sort by finish and accept starts at or after the previous end.
+**What happens.** Sorting by *start* time and greedily taking each job that fits picks `(0,9)` first because it starts earliest. It occupies the whole range, and the two short jobs `(1,3)` and `(3,5)` that could both have run are rejected. The answer is 1 instead of 2.
+
+**Fix.** Sort by *end* time and take each job whose start is at or after the end of the last accepted job. Finishing earliest leaves the most room for the remaining jobs, and an exchange argument proves it is optimal: any optimal schedule can swap its first job for the earliest-finishing one without losing a job. That is O(n log n) for the sort plus O(n) for the scan.
+
+**Watch for.** The boundary rule: here a job starting exactly when the previous one ends is allowed (`job.Start < end` rejects only overlaps). If intervals are closed, change it to `<=`. This greedy maximises the *count*. If jobs have weights or values, you need dynamic programming instead. The regression test: `[(0,9),(1,3),(3,5)]` gives 2, and `[(1,4),(2,5)]` gives 1.
 
 **Real-world example**
 
@@ -1499,7 +1511,11 @@ seen.Add(x); if(seen.Contains(target-x)) return true;
 
 **Answer**
 
-The current element matches itself when it is half the target. Probe before insertion.
+**What happens.** The code adds `x` to the set and *then* checks for `target - x`. When `x` is exactly half the target (5 with target 10), it finds itself and reports a pair even though there is only one 5. The question requires two different elements.
+
+**Fix.** Check before inserting: look for `target - x` among the values seen *so far*, then add `x`. A match must then come from an earlier index. This is still a single O(n) pass with O(n) extra memory. Using `long` for `target - x` avoids integer overflow when values are near `int.MinValue` or `int.MaxValue`.
+
+**Watch for.** If the question asks for indices rather than a boolean, store `value → index` in a `Dictionary`. If it asks for *all* pairs, duplicates and counting rules need a precise definition. The regression test: `[5]` with target 10 returns false, `[5,5]` returns true, and `[int.MaxValue, 1]` with target `int.MinValue` doesn't overflow.
 
 **Real-world example**
 
@@ -1660,7 +1676,11 @@ sum += a[i];
 
 **Answer**
 
-The previous left endpoint remains after the window advances. Subtract the outgoing element after initializing the first k items.
+**What happens.** A sliding window sum should add the element entering the window and subtract the one leaving. The buggy loop only adds, so after the window moves the first element is still counted. Each output after the first includes every earlier element, and the "rolling" sum is really a running total.
+
+**Fix.** Sum the first `k` items, emit that, then for each new index `i` do `sum += a[i] - a[i - k]` and emit. That is O(n) time and O(1) extra space instead of O(n·k) for re-summing each window. Validate `1 <= k <= a.Length` up front, and accumulate in `long` so large values don't overflow.
+
+**Watch for.** Off-by-one errors: the outgoing element for the window ending at `i` is `a[i - k]`. With floating-point values, repeated add/subtract accumulates rounding error, so recompute periodically or use decimal. The regression test: `[1,2,4]` with `k = 2` yields `[3, 6]`, with `k = 3` yields `[7]`, and `k = 0` or `k = 4` throws.
 
 **Real-world example**
 
@@ -1846,7 +1866,11 @@ for(int i=0;i<q.Count;i++) VisitAndEnqueue(q);
 
 **Answer**
 
-Queue size changes as children enter and parents leave. Freeze each level width.
+**What happens.** The loop condition `i < q.Count` is re-evaluated every iteration, but the queue changes inside the loop: parents are dequeued and children enqueued. The loop processes some nodes from the next level as part of the current one (or stops early), so a level-by-level report mixes depths.
+
+**Fix.** Freeze the level width before processing it: `int width = queue.Count;`, then dequeue exactly `width` nodes, enqueueing their children. After that loop, everything in the queue belongs to the next level. Each node is enqueued and dequeued once, so it's O(n) time and O(w) memory, where w is the widest level.
+
+**Watch for.** For a general graph rather than a tree, keep a `visited` set or cycles loop forever. An alternative is to enqueue `(node, depth)` pairs, which is useful when you need the depth of individual nodes. The regression test: a root with three leaf children gives level sizes `[1, 3]`, an empty tree gives `[]`, and a chain of three gives `[1, 1, 1]`.
 
 **Real-world example**
 
@@ -2014,7 +2038,11 @@ A midpoint wraps during binary search. Explain the failing case, correct the fra
 
 **Answer**
 
-Large positive indices overflow the sum. Halve the nonnegative gap first. For bounds 2,000,000,000 and 2,100,000,000 the sum exceeds Int32.MaxValue, but the difference is only 100,000,000 and the midpoint is 2,050,000,000.
+**What happens.** `(lo + hi) / 2` adds two large indices first. With `lo = 2,000,000,000` and `hi = 2,100,000,000`, the sum is 4.1 billion, above `int.MaxValue` (about 2.147 billion). In unchecked C# arithmetic it wraps to a negative number, so the midpoint is negative and the search indexes out of range or loops forever.
+
+**Fix.** Halve the gap instead: `lo + (hi - lo) / 2`. For `0 <= lo <= hi`, `hi - lo` can't overflow, and the result always lies between `lo` and `hi`. Here the gap is 100,000,000 and the midpoint is 2,050,000,000.
+
+**Watch for.** This rounds down, which matters for termination. With `lo = 4, hi = 5` the midpoint is 4, so the update rules (`lo = mid + 1` or `hi = mid`) must guarantee progress. Alternatives are `(int)(((uint)lo + (uint)hi) >> 1)` or doing the arithmetic in `long`. The regression test: the large bounds above give 2,050,000,000, and `(4, 5)` gives 4.
 
 **Real-world example**
 

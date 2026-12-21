@@ -96,8 +96,6 @@ app.MapGet("/reports/stock.csv", async (ClaimsPrincipal user, IVariantFeatureMan
 });
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Atlassian Team Playbook](https://www.atlassian.com/team-playbook/plays)
@@ -157,8 +155,6 @@ var v1 = app.MapGroup("/v1").AddEndpointFilter(async (ctx, next) =>
 v1.MapGet("/orders/{id:int}", async (int id, OrderService orders, CancellationToken ct) =>
     await orders.GetAsync(id, ct) is { } o ? Results.Ok(OrderV1.From(o)) : Results.NotFound());
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -229,8 +225,6 @@ public sealed class ApprovalRules(ITenantSettings settings)
     }
 }
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -361,8 +355,6 @@ public sealed class AuditInterceptor(ICurrentActor actor, TimeProvider clock) : 
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Postmortem culture](https://sre.google/sre-book/postmortem-culture/)
@@ -394,9 +386,11 @@ healthy = api_status == 200
 
 **Answer**
 
-**Cause.** Server status misses client rendering failures.
+**What happens.** A customer reports errors, but the dashboards show the API returning 200 for everything. "Healthy" is defined as the API status code, so failures that happen in the browser after a successful response (a JavaScript exception rendering the data, a blocked third-party script, a CDN serving an old bundle) are invisible to the team. Telling the customer "we see no errors" is wrong and damages trust.
 
-**Correction.** Reproduce with consent using sanitized browser evidence and correlate the exact release and request.
+**What to do first.** Take it seriously and get evidence: the time, account, browser, steps, and with their consent a screenshot, console output or HAR file with sensitive data removed. Correlate it with the exact release and request IDs. Don't sign in as the customer. Reproduce with the same browser and data shape instead.
+
+**Show the outcome.** Fix the bug, and fix the blind spot: add real-user monitoring or client-side error reporting, and measure success as the user sees it (`response_ok and receipt_visible`), for example a synthetic test that completes the flow and checks the confirmation is shown. Tell the customer what was found and fixed.
 
 **Real-world example** — corrected fragment
 
@@ -473,8 +467,6 @@ if (builder.Configuration.GetValue<bool>("UseFakeCreditCheck") && !builder.Envir
 else
     builder.Services.AddHttpClient<ICreditCheck, CreditCheckClient>();
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -597,8 +589,6 @@ builder.Services.AddScoped<ITaxEngine>(sp =>
 });
 // Last pull request: delete OldTaxEngine, the keys and the setting
 ```
-
-**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -812,9 +802,11 @@ publish(schema)
 
 **Answer**
 
-**Cause.** Producers release without consumer compatibility evidence.
+**What happens.** A team publishes a change to a shared schema (an event or API contract) that looked compatible to them, but three consuming teams break: one parses strictly, one relied on a field that was removed, one on an enum value that changed. The producer had no evidence about how consumers actually use the contract.
 
-**Correction.** Collect consumer fixtures, stage additive changes and assign migration owners.
+**What to do first.** Roll back or restore compatibility first so the consumers recover, and tell the affected teams what happened and the plan. Then collect real consumer expectations: each consumer contributes contract tests or sample fixtures (consumer-driven contracts, for example with Pact, or schema-registry compatibility rules).
+
+**Show the outcome.** Make compatibility a release gate: the producer can publish only when every required consumer's checks pass. Release breaking changes as additive steps instead: add the new field, let consumers migrate (each with a named owner and date), then remove the old field. Report the new process and the time to detect a breaking change, which should now be "in the producer's CI" rather than "in production".
 
 **Real-world example** — corrected fragment
 
@@ -876,8 +868,6 @@ dotnet list package --outdated
 # Which external systems does it talk to?
 grep -rnE "https?://|Server=|AddHttpClient" --include=*.cs --include=*.json --include=*.config . | head -50
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -946,8 +936,6 @@ public class OrderTests(ShopFactory factory) : IClassFixture<ShopFactory>
 }
 ```
 
-**Example walkthrough.** Send the request through the test host. Routing and middleware can reject it before the handler runs.
-
 **Official documentation**
 
 - [Testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
@@ -1009,8 +997,6 @@ internal sealed class CreateInvoiceWhenOrderPlaced(BillingDb db) : IEventHandler
     }
 }
 ```
-
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1131,8 +1117,6 @@ app.MapPost("/orders/{id:int}/confirm", (int id, IBackgroundJobClient jobs) =>
 });
 ```
 
-**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
-
 **Official documentation**
 
 - [DACI decision framework](https://www.atlassian.com/team-playbook/plays/daci)
@@ -1164,9 +1148,11 @@ can_restore = backup_exists
 
 **Answer**
 
-**Cause.** A backup file gives no evidence another operator can recover it.
+**What happens.** Backups exist, so the team assumes it can restore. But only one person has ever done a restore, the steps live in their head, and nobody has checked that the backups are actually restorable within the required time. When that person is on holiday during an incident, the team discovers how fragile this is.
 
-**Correction.** Pair on a documented isolated restore and rotate the operator.
+**What to do first.** Raise it as a risk with the team lead and product owner, then schedule a restore drill in an isolated environment. The experienced person *pairs* with someone else, who does the typing, while they write a runbook as they go: where backups are, credentials and permissions needed, commands, and how to verify.
+
+**Show the outcome.** Define "ready" measurably: the restored data passes a checksum or row-count check, the application passes smoke tests against it, and the restore finishes within the target recovery time. Then rotate: a different person performs the drill each quarter using only the runbook, and fixes the runbook where it was wrong. Report the measured restore time against the target.
 
 **Real-world example** — corrected fragment
 
@@ -1293,8 +1279,6 @@ app.MapPost("/orders/{id:int}/split", async (int id, SplitOrder input, IVariantF
 });
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Safe deployment](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments)
@@ -1355,8 +1339,6 @@ support.MapPost("/invoices/{id:int}/resend", async (int id, SupportAction action
 });
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Eliminating toil](https://sre.google/sre-book/eliminating-toil/)
@@ -1413,8 +1395,6 @@ public async Task<bool> RedeemOnceAsync(string code, int customerId, Cancellatio
         .Where(v => v.Code == code && v.RedeemedBy == null)
         .ExecuteUpdateAsync(s => s.SetProperty(v => v.RedeemedBy, customerId), ct) == 1;
 ```
-
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1515,9 +1495,11 @@ release = core_ready and extras_ready
 
 **Answer**
 
-**Cause.** Bundling optional work delays a complete core flow.
+**What happens.** The release is defined as "core flow *and* the optional extras". The core flow is ready, but the extras aren't, so the whole release, including the part customers urgently need, is about to slip past the deadline.
 
-**Correction.** Agree scope with stakeholders and isolate optional functionality behind a tested default-off flag.
+**What to do first.** Talk to the stakeholders early with facts: what is done, what isn't, and the options with their trade-offs. Usually the best option is to ship the complete, tested core on time and the extras later. Agree the scope change explicitly rather than quietly cutting it.
+
+**Show the outcome.** Separate the release from the feature: merge the extras behind a feature flag that is *off by default*, test that the core works with the flag off, and turn the extras on (perhaps for a pilot group first) when they're ready. Release on the date, then report the follow-up date for the extras and whether it was met. Mention removing the flag once it's fully rolled out, so flags don't pile up.
 
 **Real-world example** — corrected fragment
 

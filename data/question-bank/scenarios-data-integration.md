@@ -118,8 +118,6 @@ app.MapPut("/customers/{id:int}", async (int id, UpdateCustomer input, CrmDb db,
 });
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -181,8 +179,6 @@ public Task TransferAsync(int fromId, int toId, int quantity, CancellationToken 
     });
 }
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -254,8 +250,6 @@ public async Task PublishPendingAsync(CancellationToken ct)
 }
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -317,8 +311,6 @@ public async Task<CorrectionReport> RunAsync(bool apply, CancellationToken ct)
     return report;      // dry run: the same report, no changes
 }
 ```
-
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -407,9 +399,11 @@ done = processed == expected
 
 **Answer**
 
-**Cause.** Duplicate processing can mask omissions.
+**What happens.** The backfill compares the *number* of processed records with the expected number. If some accounts were processed twice (a retry after a timeout) and others were skipped, the counts can still match, and the job reports success while accounts are missing. Downstream reports then run on incomplete data.
 
-**Correction.** Pause dependent reports, reconcile distinct keys and replay gaps idempotently.
+**What to do first.** Pause the reports and jobs that depend on the backfilled data, and tell their owners (and anyone who may already have used the numbers) what is known and when the next update is. Then reconcile by *identity*, not count: `missing = expected_ids − processed_ids` and `duplicates = processed IDs seen more than once`.
+
+**Show the outcome.** Replay only the missing IDs with an idempotent operation (upsert or a processed marker), so a repeated run can't double-apply. Re-run the reconciliation until missing and duplicates are both zero, publish that evidence, and then unpause. Afterwards, change the job to record per-ID completion and check key sets automatically at the end of every backfill.
 
 **Real-world example** — corrected fragment
 
@@ -546,8 +540,6 @@ app.MapPost("/webhooks/payments", async (HttpRequest request, ShopDb db, IOption
 });
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
@@ -610,8 +602,6 @@ processor.ProcessErrorAsync += args =>
 };
 await processor.StartProcessingAsync(ct);
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -686,8 +676,6 @@ public async Task ImportAsync(Guid runId, IDataReader rows, CancellationToken ct
 }
 ```
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
@@ -754,8 +742,6 @@ public sealed class OrderSaga(ShopDb db, IOutbox outbox)
 }
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
@@ -817,8 +803,6 @@ private async Task<IReadOnlyList<ProductDto>> RecommendationsOrEmptyAsync(int id
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Azure messaging services](https://learn.microsoft.com/en-us/azure/service-bus-messaging/compare-messaging-services)
@@ -848,9 +832,11 @@ amount = payload["total"]
 
 **Answer**
 
-**Cause.** The adapter assumes one immutable external schema.
+**What happens.** The adapter reads `payload["total"]` as if the partner's schema could never change. The partner renamed or restructured the field (for example `total` became `amount.value`) without notice, so the adapter now throws, or worse, reads null and records zero amounts.
 
-**Correction.** Quarantine incompatible payloads, contact the partner and deploy explicit version adapters.
+**What to do first.** Stop bad data from spreading: quarantine incompatible messages in a dead-letter or holding queue instead of failing the whole feed or importing wrong values, and alert on it. Tell the business owners which transactions are affected. Contact the partner's technical contact to confirm the change and whether it is intended, and agree on a version identifier.
+
+**Show the outcome.** Deploy an explicit adapter per payload version (`adapters[version].amount(payload)`), with schema validation at the boundary, and replay the quarantined messages through it. Add a contract test with sample payloads from the partner, and agree a change-notification process in the integration agreement. Report how many messages were held and that all were reprocessed.
 
 **Real-world example** — corrected fragment
 

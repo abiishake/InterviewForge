@@ -326,9 +326,11 @@ ticket.close("sent to vendor")
 
 **Answer**
 
-**Cause.** A vendor escalation leaves customer impact unresolved.
+**What happens.** The ticket was closed with "sent to vendor", but the customer is still affected. Escalating to a vendor transfers the technical work, not the responsibility, so nobody is now tracking the impact or updating the customer, and the incident looks resolved in every report.
 
-**Correction.** Keep an internal incident owner, publish update times and verify recovery before closure.
+**What to do first.** Reopen it and name one internal incident owner (you, until handed over explicitly). Tell the customer and support what is known, what the workaround is and when the next update will come, then keep to that schedule. Track the vendor ticket number, chase the vendor on a set cadence, and escalate through the account manager if it stalls.
+
+**Show the outcome.** Close only when the customer confirms it works and monitoring shows the service healthy. Then run a short review: why the ticket could be closed with impact remaining, and change the process, for example a required "customer verified" field or a rule that vendor escalations stay open. A good answer gives a concrete timeline and who was told at each step.
 
 **Real-world example** — corrected fragment
 
@@ -677,9 +679,11 @@ choose(fastest_demo)
 
 **Answer**
 
-**Cause.** A single demo hides invalidation cost and stale responses.
+**What happens.** Two engineers disagree, and the decision is about to be made on whoever has the fastest demo. A demo on warm data hides the hard parts of caching: invalidation, stale reads after writes, memory use and behaviour on a cold start or failover. The losing engineer feels overruled rather than convinced.
 
-**Correction.** Agree on correctness and latency thresholds together and run comparable traces.
+**What to do first.** Turn the opinion into criteria both agree on *before* testing: for example p95 latency under 200 ms, zero stale reads after a write in the consistency test, memory under budget and an acceptable rollback path. Then run both options against the same recorded production traffic and the same failure scenarios.
+
+**Show the outcome.** Share the results with both engineers and the people who own the service, decide against the agreed criteria, and record the decision and its reasoning in an ADR. Give the other engineer real credit for the risks they raised. If the data is close, choose the simpler option. In an interview, describe how you kept the relationship intact as well as which option won.
 
 **Real-world example** — corrected fragment
 
@@ -1042,9 +1046,11 @@ assign(all_changes,lead)
 
 **Answer**
 
-**Cause.** One reviewer creates a bottleneck and limits learning.
+**What happens.** All changes are assigned to the lead, so the lead is a bottleneck. The junior developer waits days, loses context, batches up bigger PRs (which are even slower to review) and learns only from written comments long after the fact. The lead also becomes the only person who understands the codebase.
 
-**Correction.** Pair on high-risk changes, rotate routine reviews and review outcomes together.
+**What to do first.** Talk to the junior developer about what is blocking them, then change the system. Rotate routine reviews across the team, agree a review turnaround target (for example within one working day), and keep PRs small. Pair live on high-risk or unfamiliar changes, which teaches far more than comments.
+
+**Show the outcome.** Track review wait time and PR size before and after, and check in after a few weeks with the junior developer and the team. A strong answer mentions growing other reviewers so the lead isn't needed for everything, and keeping the lead on only the risky areas (security, data migrations) without becoming the default.
 
 **Real-world example** — corrected fragment
 
@@ -1429,9 +1435,11 @@ gain = old_max - new_avg
 
 **Answer**
 
-**Cause.** Different statistics make the claimed improvement unreliable.
+**What happens.** The story claims "we made it 80 % faster", but the number compares the old *maximum* with the new *average*. Those are different statistics, so the improvement is inflated, and an interviewer or promotion panel who asks "measured how?" will find it. It also says "we" without saying what *you* did.
 
-**Correction.** Describe your own intervention, credit collaborators and compare matched percentiles under equivalent load.
+**What to do first.** Recompute like for like: the same percentile (p50 and p95) under comparable load, before and after, from the same monitoring source and time window. State the baseline, the change and the result, for example "p95 checkout latency went from 1.8 s to 0.9 s at 400 rps". If you can't recover the data, say the claim is approximate rather than inventing precision.
+
+**Show the outcome.** Separate your contribution ("I profiled it, found the N+1 query and designed the batching") from the team's, and name collaborators. Add the business effect if you have evidence (conversion, support tickets, cost). A credible, smaller number beats an impressive one that falls apart under one follow-up question.
 
 **Real-world example** — corrected fragment
 

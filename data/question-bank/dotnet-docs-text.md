@@ -98,8 +98,6 @@ app.Run();
 string json = JsonSerializer.Serialize(new Todo(1, "x", true), AppJsonContext.Default.Todo);
 ```
 
-**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
-
 **Official documentation**
 
 - [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
@@ -153,8 +151,6 @@ public void Token_expires_after_lifetime()
     Assert.True(sut.IsExpired(token));
 }
 ```
-
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -309,8 +305,6 @@ app.MapGet("/greeting", (IStringLocalizer<Shared> L) => Results.Ok(new
 
 bool same = string.Equals(a, b, StringComparison.OrdinalIgnoreCase);   // never culture-sensitive for identifiers
 ```
-
-**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
 
 **Official documentation**
 
@@ -805,9 +799,11 @@ key.ToUpper()==expected
 
 **Answer**
 
-**Cause.** Culture-dependent casing changes the comparison.
+**What happens.** `ToUpper()` uses the current culture. Under Turkish (`tr-TR`), lowercase `i` becomes `İ` (dotted capital I), not `I`. A machine identifier such as `"config-id"` becomes `"CONFİG-ID"`, which doesn't equal `"CONFIG-ID"`, so lookups and comparisons fail only on servers or users with that culture.
 
-**Correction.** Use ordinal case-insensitive comparison for this protocol.
+**Fix.** For identifiers, protocol keys, file extensions and anything not shown to humans, compare ordinally: `string.Equals(key, expected, StringComparison.OrdinalIgnoreCase)` or `StringComparer.OrdinalIgnoreCase` for dictionaries. It's also faster because it doesn't allocate uppercase copies. Use culture-aware comparison only for sorting or matching user-visible text.
+
+**Watch for.** Analyzer rules CA1304, CA1309 and CA1862 flag culture-sensitive calls. `ToUpperInvariant` works for comparisons too but still allocates. Turkish is the classic case, and other cultures have their own rules. The regression test: set `CultureInfo.CurrentCulture = new CultureInfo("tr-TR")` and assert `"config-id"` matches `"CONFIG-ID"`.
 
 **Real-world example** — corrected fragment
 
@@ -819,7 +815,7 @@ StringComparer.OrdinalIgnoreCase.Equals(key,expected)
 
 **Official documentation**
 
-- [StringBuilder](https://learn.microsoft.com/en-us/dotnet/standard/base-types/stringbuilder)
+- [Best practices for comparing strings](https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-strings)
 
 **Keywords:** `Text, Serialization and Time, scenario, turkish, culture`
 

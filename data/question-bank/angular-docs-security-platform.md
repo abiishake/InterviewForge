@@ -46,8 +46,6 @@ export class ArticleComponent {
 // Anti-pattern: this.sanitizer.bypassSecurityTrustHtml(userComment)   -> stored XSS
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular security](https://angular.dev/best-practices/security)
@@ -145,8 +143,6 @@ export const crossOriginXsrf: HttpInterceptorFn = (req, next) => {
 };
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular security](https://angular.dev/best-practices/security)
@@ -199,8 +195,6 @@ router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed()
   .subscribe(() => document.querySelector<HTMLElement>("h1")?.focus());   // h1 needs tabindex="-1"
 ```
 
-**Example walkthrough.** The subscription ends with its owning Angular context. Reopening the view should create one new listener without retaining the old one.
-
 **Official documentation**
 
 - [Angular security](https://angular.dev/best-practices/security)
@@ -231,9 +225,11 @@ this.html=sanitizer.bypassSecurityTrustHtml(comment);
 
 **Answer**
 
-**Cause.** The bypass marks arbitrary user content trusted.
+**What happens.** Angular sanitizes values bound to `[innerHTML]`, but `bypassSecurityTrustHtml` tells it to skip that step. Passing a customer's comment through it means any `<img onerror=...>` or `<script>`-equivalent payload runs in other users' sessions. That is stored XSS, with access to their tokens and any action they can perform.
 
-**Correction.** Render plain comments through escaped interpolation.
+**Fix.** Comments are text, so render them as text: `{{ comment }}` interpolation escapes everything. If you genuinely need formatting, accept a restricted format (Markdown), convert it on the server, and sanitize with an allow-list (or let Angular's sanitizer handle `[innerHTML]` without a bypass). Keep a Content Security Policy as defence in depth.
+
+**Watch for.** Use the `bypassSecurityTrust*` APIs only for values your own code controls, never for user, CMS or third-party data, and review every use. The check: render a comment containing `<img src=x onerror="window.pwned=1">` and assert the text appears literally and `window.pwned` is undefined.
 
 **Real-world example** — corrected fragment
 
@@ -352,8 +348,6 @@ export class NotificationsComponent { items = input.required<{ id: string; text:
 // app.component.html: <div [@routeFade]="outlet.isActivated ? outlet.activatedRouteData['animation'] : ''"><router-outlet #outlet="outlet" /></div>
 ```
 
-**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
-
 **Official documentation**
 
 - [Angular rendering](https://angular.dev/guide/ssr)
@@ -411,8 +405,6 @@ export class UpdateService {
   }]
 }
 ```
-
-**Example walkthrough.** The subscription ends with its owning Angular context. Reopening the view should create one new listener without retaining the old one.
 
 **Official documentation**
 
@@ -591,9 +583,11 @@ width=window.innerWidth;
 
 **Answer**
 
-**Cause.** The server lacks a browser window.
+**What happens.** During server-side rendering the component runs in Node, which has no `window`, so `window.innerWidth` throws `ReferenceError: window is not defined` and the page fails to render. Code that runs in a constructor or field initializer runs on both server and browser.
 
-**Correction.** Defer browser access until after rendering with a stable placeholder.
+**Fix.** Defer browser-only work to `afterNextRender` (or `afterRenderEffect`). It runs only in the browser, after the first render. Render a stable placeholder width on the server (for example a CSS breakpoint default) so the server HTML and the first client render match. Prefer CSS media queries when the width is only used for layout.
+
+**Watch for.** Checking `isPlatformBrowser` in the constructor and rendering different markup on each side causes hydration mismatches (NG0500) and layout shift. Listen for `resize` too if the value must stay current. The check: render the component with the server platform (or an SSR build) and assert it produces HTML without throwing.
 
 **Real-world example** — corrected fragment
 

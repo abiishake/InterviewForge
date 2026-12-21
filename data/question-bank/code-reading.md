@@ -239,8 +239,6 @@ await transaction.CommitAsync(ct);                                           // 
 
 **Real-world example** — a method that returned a pooled buffer in `try` and gave it back to the pool in `finally`. The caller received a buffer that was already being used by another request.
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
@@ -602,9 +600,11 @@ var q=xs.Where(x=>x>limit); limit=10;
 
 **Answer**
 
-**Cause.** The predicate reads the captured variable during enumeration.
+**What happens.** LINQ queries are deferred: `Where` builds a pipeline but runs nothing until you enumerate it. The lambda `x => x > limit` captures the *variable* `limit`, not its current value. When the query is enumerated after `limit = 10`, it uses 10, so the output reflects the later threshold.
 
-**Correction.** Capture the original value in a separate unchanged local.
+**Fix.** Either capture a value that never changes (`var initial = limit;` and use `initial` in the lambda), or materialise the query immediately with `.ToList()` / `.ToArray()` if you want a snapshot of the results at that point.
+
+**Watch for.** Each enumeration of a deferred query runs it again, so enumerating twice can give different results if the source or captured variables change, and it repeats expensive work (or database round-trips with `IQueryable`). The regression test: build the query with `limit = 5`, change `limit` to 10, enumerate, and assert the results still use the threshold of 5.
 
 **Real-world example** — corrected fragment
 
@@ -616,7 +616,8 @@ var initial=limit; var q=xs.Where(x=>x>initial);
 
 **Official documentation**
 
-- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+- [Deferred execution and lazy evaluation (LINQ)](https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation)
+- [Lambda expressions: capture of outer variables](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions#capture-of-outer-variables-and-variable-scope-in-lambda-expressions)
 
 **Keywords:** `What Does It Print?, scenario, later, threshold`
 
@@ -757,8 +758,6 @@ private Task SendConfirmationAsync(Order order, CancellationToken ct) => _email.
 
 **Real-world example** — an API that restarted several times a day whenever the email provider had a short outage.
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
@@ -815,8 +814,6 @@ public async Task<string> ReadReportAsync(string path, CancellationToken ct)
 **The same bug in a `try`:** `try { return DoAsync(); } catch { ... }` never catches asynchronous errors, because the method has already left the `try` block.
 
 **Real-world example** — returning an EF Core query task from a method that creates its own `DbContext` with `using`. It fails with "Cannot access a disposed context instance", but only when the database is slow.
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -951,8 +948,6 @@ var failedCount = all.Length - found.Count;
 
 **Real-world example** — a nightly export that contained 9,998 of 10,000 invoices on some nights, with no error in the log.
 
-**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
-
 **Official documentation**
 
 - [Async programming](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/)
@@ -983,9 +978,11 @@ await Task.Factory.StartNew(async ()=>await Download());
 
 **Answer**
 
-**Cause.** Awaiting the outer task yields an inner task that the statement ignores.
+**What happens.** `Task.Factory.StartNew` doesn't understand async lambdas. Given `async () => await Download()`, it returns a `Task<Task>`: the outer task completes as soon as the lambda reaches its first `await`, and the inner task represents the download. `await` on the outer task gets the inner task back and drops it, so the code continues before the file arrives, and any download exception is never observed.
 
-**Correction.** Await asynchronous I/O directly.
+**Fix.** Await the asynchronous I/O directly: `await Download();`. I/O-bound work doesn't need a thread pool thread at all. If you really need to offload CPU-bound work, use `Task.Run`, which unwraps async lambdas correctly, or call `.Unwrap()` on the `StartNew` result.
+
+**Watch for.** `StartNew` also uses `TaskScheduler.Current` by default, which can surprise you inside UI or custom schedulers. Test without sleeps: make `Download` return a `TaskCompletionSource` task, start the method, assert it has not completed, then complete the source and assert the method finished with the file.
 
 **Real-world example** — corrected fragment
 
@@ -1054,8 +1051,6 @@ SQL Server now calculates the sum and sends only three columns. A projection nee
 **How to prevent it:** switch off lazy loading, log SQL during development, and add an integration test that counts the commands with a `DbCommandInterceptor`.
 
 **Real-world example** — a page that took 80 ms with test data and 14 seconds in production. Every query was fast on its own, so the database monitoring showed nothing unusual.
-
-**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
 
 **Official documentation**
 
@@ -1126,8 +1121,6 @@ public class PriceService(IDbContextFactory<ShopContext> factory)
 
 **Real-world example** — a service changed to a singleton "for performance". Load tests with one user passed, and the first busy hour did not.
 
-**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
-
 **Official documentation**
 
 - [DbContext lifetime](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/)
@@ -1194,8 +1187,6 @@ EF Core adds `AND RowVersion = @original` to the `UPDATE`. If no row matches, it
 **The common mistake:** loading the entity and comparing it with the version you **just loaded** protects only the few milliseconds between load and save. You must use the version the user had on their screen, which is why it travels with the form or in an `If-Match` header.
 
 **Real-world example** — price corrections that "undid themselves" every few weeks. The support team blamed a nightly job, but the cause was two people with the same page open.
-
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1284,8 +1275,6 @@ In a real project use `Microsoft.Extensions.Http.Resilience` instead of your own
 
 **Real-world example** — duplicate charges found by customers rather than monitoring, because both charges were successful requests.
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
@@ -1356,8 +1345,6 @@ Returning `IQueryable<Order>` is a one-word fix and works. The disadvantage is t
 
 **Real-world example** — a generic repository with `IEnumerable<T> Find(Func<T, bool> predicate)`. It was used in 60 places, and every one of them read a complete table.
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 
 - [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
@@ -1388,9 +1375,11 @@ var amount=row.Price.Value;
 
 **Answer**
 
-**Cause.** A nullable value can be absent.
+**What happens.** `row.Price` is `decimal?` because the price is optional. `.Value` on a null nullable throws `InvalidOperationException: Nullable object must have a value`. One product without a price stops the entire mapping, for example a whole catalogue export.
 
-**Correction.** Preserve null when an unknown price differs from free.
+**Fix.** Keep the nullability through the mapping (`decimal? amount = row.Price;`) when "unknown price" is a meaningful state different from "free". Only use `row.Price ?? 0m` if the business really defines a missing price as zero. Make the decision explicit in the target model rather than hiding it in the mapping.
+
+**Watch for.** Use `GetValueOrDefault()` or `??` deliberately, not to silence the exception. Enable nullable reference types so similar issues with reference types are flagged at compile time. Downstream code (totals, sorting) has to handle null too, so `Sum` skips nulls, which may or may not be what you want. The regression test: map a row with `Price = null` and assert the result has `Amount == null` and no exception.
 
 **Real-world example** — corrected fragment
 
@@ -1402,7 +1391,7 @@ decimal? amount=row.Price;
 
 **Official documentation**
 
-- [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/)
+- [Nullable value types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/nullable-value-types)
 
 **Keywords:** `Find the Bug: Data Access, DI and APIs, scenario, during, mapping`
 
@@ -1494,8 +1483,6 @@ public record CancelOrderRequest([Required, StringLength(500)] string Reason);
 
 **Real-world example** — an insurance portal where changing the number in the address bar showed other people's documents. The code looked tidy, and every test used the owner's account.
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
@@ -1575,8 +1562,6 @@ public class DashboardService(ShopContext db, HybridCache cache)
 - Is there a test with **two tenants**? That test would have found the worst bug.
 
 **Real-world example** — a cached response without the tenant in the key is a well-known way for SaaS products to show one customer's data to another.
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1669,8 +1654,6 @@ public class DocumentWorker(IDocumentQueue queue, IServiceScopeFactory scopes, I
 
 **Real-world example** — a worker that stopped after one corrupt PDF on a Friday evening. The health check stayed green, and customers found the problem on Monday.
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
@@ -1700,9 +1683,11 @@ catch(Exception){return Defaults; }
 
 **Answer**
 
-**Cause.** Malformed input and permission errors take the optional-file path.
+**What happens.** The intent is "if the optional config file doesn't exist, use defaults". But `catch (Exception)` also catches malformed JSON, access denied, a locked file and bugs in the parsing code. A typo in production config silently falls back to defaults, the service starts with the wrong settings, and nobody is told.
 
-**Correction.** Catch only the documented missing-file condition.
+**Fix.** Catch only the expected condition, `FileNotFoundException` (and maybe `DirectoryNotFoundException`), or check `File.Exists` first. Let parse errors and permission errors fail loudly at startup, ideally with options validation (`ValidateOnStart`) so a bad configuration stops the deployment instead of running with defaults.
+
+**Watch for.** `File.Exists` followed by reading is a race in theory, which is why catching the specific exception is often cleaner. Log which source the configuration came from. The regression test: three cases. A missing file returns defaults, a malformed file throws (`JsonException`), and an unreadable file throws `UnauthorizedAccessException`.
 
 **Real-world example** — corrected fragment
 
@@ -1714,7 +1699,7 @@ catch(FileNotFoundException){return Defaults;}
 
 **Official documentation**
 
-- [C# operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+- [Best practices for exceptions](https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions)
 
 **Keywords:** `Review This Pull Request, scenario, invalid, configuration`
 

@@ -201,8 +201,6 @@ function Quantity({ line }: { line: CartLine }) {
 }
 ```
 
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
-
 **Official documentation**
 
 - [React server APIs](https://react.dev/reference/react-dom/server)
@@ -285,9 +283,11 @@ renderToStaticMarkup(<App/>)
 
 **Answer**
 
-**Cause.** Static markup lacks the React hydration contract.
+**What happens.** `renderToStaticMarkup` produces plain HTML without the markers React needs to attach to existing markup. When the client calls `hydrateRoot` on it, React can't reuse the DOM (or isn't even loaded), so buttons and forms never respond. The page looks right but nothing is interactive.
 
-**Correction.** Render hydratable HTML and use matching client props.
+**Fix.** For pages that should become interactive, render hydratable HTML (`renderToString`, or better, the streaming `renderToPipeableStream` / `renderToReadableStream`), send the same props or data to the client, and call `hydrateRoot(container, <App {...sameProps} />)`. Use `renderToStaticMarkup` only for output that is never hydrated, such as emails.
+
+**Watch for.** The client's first render must match the server HTML: different data, `Date.now()` or browser-only checks during render cause hydration mismatch errors. Frameworks like Next.js handle this wiring for you. The check: in an end-to-end test, load the page, click a button and assert its handler runs.
 
 **Real-world example** — corrected fragment
 

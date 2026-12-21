@@ -215,8 +215,6 @@ Tabs.Panel = function Panel({ id, children }: { id: string; children: ReactNode 
 // <Tabs defaultTab="details"><Tabs.Tab id="details">Details</Tabs.Tab><Tabs.Panel id="details">...</Tabs.Panel></Tabs>
 ```
 
-**Example walkthrough.** A parent render can reuse the cached calculation when dependencies are unchanged. A newly created object dependency defeats that reuse.
-
 **Official documentation**
 
 - [React components](https://react.dev/reference/react/components)
@@ -247,9 +245,11 @@ rows.map((r,i)=><Row key={i} row={r}/>)
 
 **Answer**
 
-**Cause.** Position keys attach component state to a slot.
+**What happens.** Using the array index as `key` ties each component's state to its *position*, not its row. When the list is sorted, the row data moves but React keeps component instances in place by index, so local state (an open editor, input text, focus) stays with the slot and now belongs to a different row.
 
-**Correction.** Use persistent entity keys.
+**Fix.** Use a stable, unique ID from the data: `key={r.id}`. React then moves the component instance (and its DOM and state) together with the row when the order changes.
+
+**Watch for.** Keys must be unique among siblings and stable across renders. Generating them during render (`Math.random()`, `crypto.randomUUID()`) remounts every row on every render. Index keys are only acceptable for static lists that never reorder or filter. The check: type into row B's input, sort so B moves to the top, and assert the typed text is still in B's row.
 
 **Real-world example** — corrected fragment
 
@@ -318,8 +318,6 @@ export function ClaimWizard() {
 }
 ```
 
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
-
 **Official documentation**
 
 - [useState](https://react.dev/reference/react/useState)
@@ -380,8 +378,6 @@ function ClaimDetails({ claimId }: { claimId: string }) {
 }
 ```
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [useEffect](https://react.dev/reference/react/useEffect)
@@ -439,8 +435,6 @@ function Editor({ claimId }: { claimId: string }) {
 }
 ```
 
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
-
 **Official documentation**
 
 - [React Hooks](https://react.dev/reference/react/hooks)
@@ -496,8 +490,6 @@ export function ClaimsTable({ claims }: { claims: Claim[] }) {
   );
 }
 ```
-
-**Example walkthrough.** A parent render can reuse the cached calculation when dependencies are unchanged. A newly created object dependency defeats that reuse.
 
 **Official documentation**
 
@@ -560,8 +552,6 @@ function ClaimSearch() {
 }
 ```
 
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
-
 **Official documentation**
 
 - [React Hooks](https://react.dev/reference/react/hooks)
@@ -592,9 +582,11 @@ useEffect(()=>{setInterval(()=>setN(n+1),1000)},[]);
 
 **Answer**
 
-**Cause.** The callback retains the initial count and the timer leaks.
+**What happens.** The effect runs once (empty dependency array), so its interval callback closes over the `n` from the first render, which is 0. Every tick calls `setN(0 + 1)`, so the counter goes to 1 and stays there. The interval is also never cleared, so it keeps running after unmount, and in development Strict Mode the effect runs twice and creates two intervals.
 
-**Correction.** Use a functional update and clean up the interval.
+**Fix.** Use a functional update, which receives the latest state, and return a cleanup: `const t = setInterval(() => setN(x => x + 1), 1000); return () => clearInterval(t);`.
+
+**Watch for.** Adding `n` to the dependencies also works but recreates the interval every second. If the callback needs other changing values, read them from a ref or `useEffectEvent`. The `react-hooks/exhaustive-deps` lint rule warns about stale closures like this. The check: with fake timers, advance 3 seconds and assert the count is 3, then unmount and assert no timers remain.
 
 **Real-world example** — corrected fragment
 
@@ -660,8 +652,6 @@ export const useSelection = create<{ ids: Set<string>; toggle: (id: string) => v
 }));
 const isSelected = useSelection(s => s.ids.has(claim.id));     // re-renders only when this value changes
 ```
-
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -729,8 +719,6 @@ export const useAuth = () => {
 };
 export const useAuthActions = () => useContext(AuthActionsContext)!;     // components that only log out do not re-render on user changes
 ```
-
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -885,9 +873,11 @@ setScore(score+1); setScore(score+1);
 
 **Answer**
 
-**Cause.** Both updates replace the score from the same render snapshot.
+**What happens.** State updates don't change the variable in the current render. Both calls read the same `score` from this render's snapshot (say 5), so both ask React to set it to 6. The second update replaces the first, and the score goes up by one instead of two.
 
-**Correction.** Compose updater functions.
+**Fix.** Use updater functions when the new value depends on the previous one: `setScore(s => s + 1)`. React queues them and applies each to the result of the previous one, so two calls give +2.
+
+**Watch for.** The same issue appears with updates in async callbacks or event handlers that run after other updates, so updater functions are the safe default for counters and toggles. Reading `score` right after `setScore` still gives the old value in that render. The check: render, fire the handler once, and assert the displayed score increased by 2.
 
 **Real-world example** — corrected fragment
 
@@ -955,8 +945,6 @@ function Shell({ children }: { children: ReactNode }) {
 // <Shell><HeavyChart data={bigData} /></Shell>
 ```
 
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
-
 **Official documentation**
 
 - [Render and commit](https://react.dev/learn/render-and-commit)
@@ -1012,8 +1000,6 @@ function ClaimsExplorer({ claims }: { claims: Claim[] }) {
 }
 const LazyChart = lazy(() => import("./RevenueChart"));
 ```
-
-**Example walkthrough.** A parent render can reuse the cached calculation when dependencies are unchanged. A newly created object dependency defeats that reuse.
 
 **Official documentation**
 
@@ -1136,8 +1122,6 @@ export function Modal({ open, onClose, children }: { open: boolean; onClose: () 
 }
 ```
 
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
-
 **Official documentation**
 
 - [Render and commit](https://react.dev/learn/render-and-commit)
@@ -1168,9 +1152,11 @@ useMemo(()=>format(total,currency),[total])
 
 **Answer**
 
-**Cause.** The cached value ignores currency changes.
+**What happens.** `useMemo` recomputes only when a value in its dependency array changes. The formatter uses `currency`, but only `total` is listed, so switching from USD to EUR keeps returning the cached string, and the page shows the wrong currency until the total changes.
 
-**Correction.** Include every reactive input.
+**Fix.** List every reactive value the calculation reads: `[total, currency]`. Enable the `react-hooks/exhaustive-deps` lint rule so missing dependencies are reported automatically. With the React Compiler, manual memoization like this is usually unnecessary.
+
+**Watch for.** `useMemo` is a performance optimisation, not a semantic guarantee. If formatting is cheap, just compute it during render without memoizing. Objects or functions created during render as dependencies change every render and defeat the memo. The check: render with total 10 and USD, switch to EUR, and assert the text shows the euro format.
 
 **Real-world example** — corrected fragment
 
@@ -1242,8 +1228,6 @@ function ClaimsList() {
 }
 ```
 
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
-
 **Official documentation**
 
 - [useEffect](https://react.dev/reference/react/useEffect)
@@ -1299,8 +1283,6 @@ export function useToggleFlag() {
 // React 19 alternative for form actions
 // const [optimisticLikes, addOptimistic] = useOptimistic(likes, (state, delta: number) => state + delta);
 ```
-
-**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
 
 **Official documentation**
 
@@ -1368,8 +1350,6 @@ export function ClaimForm({ onCreated }: { onCreated: (c: Claim) => void }) {
 }
 ```
 
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
-
 **Official documentation**
 
 - [Using effects](https://react.dev/learn/synchronizing-with-effects)
@@ -1429,8 +1409,6 @@ export function SubscribeForm() {
 }
 ```
 
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
-
 **Official documentation**
 
 - [Using effects](https://react.dev/learn/synchronizing-with-effects)
@@ -1461,9 +1439,11 @@ useEffect(()=>{load(id).then(setUser)},[id]);
 
 **Answer**
 
-**Cause.** The previous request still owns a state setter after navigation.
+**What happens.** Navigating from profile 1 to profile 2 starts a new request, but the request for profile 1 is still in flight. If it finishes *after* profile 2's request, its `then` calls `setUser` with profile 1, so the wrong profile flashes or even stays on screen. This is a race condition between overlapping effects.
 
-**Correction.** Invalidate stale effects during cleanup.
+**Fix.** Ignore stale results in the effect cleanup: set a `live` flag (or use an `AbortController` and pass its signal to `fetch`) and only call `setUser` if the effect is still current. Cleanup runs before the next effect, so the old request's result is discarded. Also reset or show loading state when `id` changes.
+
+**Watch for.** Data libraries (TanStack Query, SWR) and framework loaders handle this, including caching, so prefer them for real apps. Aborting also saves bandwidth. The check: make request 1 resolve after request 2 in the test, and assert the screen shows profile 2.
 
 **Real-world example** — corrected fragment
 
@@ -1710,8 +1690,6 @@ function ThemeToggle() {
 function Field() { const id = useId(); return (<><label htmlFor={id}>Name</label><input id={id} /></>); }   // stable ids across server/client
 ```
 
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
-
 **Official documentation**
 
 - [Next.js App Router](https://nextjs.org/docs/app)
@@ -1742,9 +1720,11 @@ const mode=localStorage.getItem("mode");
 
 **Answer**
 
-**Cause.** Browser storage is unavailable during server rendering.
+**What happens.** Components are rendered on the server first (including client components in the Next.js App Router), and Node has no `localStorage`. Reading it during render throws `ReferenceError: localStorage is not defined`, and the page fails to render. Even with a `typeof window` guard, the server and client would render different output and cause a hydration mismatch.
 
-**Correction.** Read storage after mounting a client component with a stable initial mode.
+**Fix.** Render with a stable default first (`useState('light')`) and read storage after mounting: `useEffect(() => setMode(localStorage.getItem('mode') ?? 'light'), [])`. The server and the first client render agree, and the stored value is applied right after.
+
+**Watch for.** That approach can flash the default theme. For theme specifically, store the preference in a cookie the server can read, or set a class with a small inline script before React loads. `useSyncExternalStore` with a server snapshot is another option. The check: render the page through the server (or an SSR test) without errors, then assert the client shows the stored mode after mount.
 
 **Real-world example** — corrected fragment
 
@@ -1818,8 +1798,6 @@ test("shows validation errors", async () => {
 });
 ```
 
-**Example walkthrough.** A matching element can appear before its final label. The assertion retries the text check as the page updates.
-
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -1885,8 +1863,6 @@ test("useDebouncedValue waits for the delay", async () => {
 });
 ```
 
-**Example walkthrough.** A matching element can appear before its final label. The assertion retries the text check as the page updates.
-
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -1951,8 +1927,6 @@ test("Disclosure has no obvious accessibility violations and works by keyboard",
 });
 ```
 
-**Example walkthrough.** Give two controls the same role in different regions. Scope the locator to the intended region when their accessible names also match.
-
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -2013,8 +1987,6 @@ test("customer submits a claim", async ({ page, seededPolicy }) => {
 // playwright.config.ts: use: { storageState: "auth.json", trace: "retain-on-failure" }, retries: process.env.CI ? 1 : 0
 ```
 
-**Example walkthrough.** Give two controls the same role in different regions. Scope the locator to the intended region when their accessible names also match.
-
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -2044,9 +2016,11 @@ screen.getByText("Saved")
 
 **Answer**
 
-**Cause.** Synchronous lookup runs before the async update.
+**What happens.** `getByText('Saved')` looks for the text once, synchronously. The save is asynchronous, so the message appears after the response, and the query throws "Unable to find an element" when run on a fast mock, or passes by luck on a slow one. That makes the test either flaky or wrong.
 
-**Correction.** Await the observable UI result.
+**Fix.** Wait for the UI result: `await screen.findByText('Saved')`. `findBy*` queries retry until the element appears or the timeout (1 s by default) passes. Use `waitFor` for other assertions that need to retry, and `queryBy*` when asserting that something is *absent*.
+
+**Watch for.** Use `userEvent` (awaited) for interactions instead of `fireEvent`. "Not wrapped in act(...)" warnings mean state changed after the test stopped waiting, which is usually this same bug. Mock the network at the boundary (MSW) so the timing resembles reality. The check: delay the mock response by 100 ms and assert the test still passes.
 
 **Real-world example** — corrected fragment
 

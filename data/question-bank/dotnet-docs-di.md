@@ -28,8 +28,6 @@ await app.Services.GetRequiredService<Catalog>().LoadAsync();
 await app.RunAsync();
 ```
 
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
-
 **Official documentation**
 
 - [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
@@ -193,8 +191,6 @@ services.AddScoped<IDraftWriter>(p => p.GetRequiredService<DraftStore>());
 services.AddScoped<IDraftReader>(p => p.GetRequiredService<DraftStore>());
 ```
 
-**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
-
 **Official documentation**
 
 - [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
@@ -234,8 +230,6 @@ static void StageAudit(AppDb db, Order order) =>
     db.AuditEntries.Add(new AuditEntry { Order = order });
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
@@ -264,9 +258,11 @@ services.AddSingleton<ReportBuilder>();
 
 **Answer**
 
-**Cause.** A scoped dependency outlives its request when retained by a singleton.
+**What happens.** `ReportBuilder` is a singleton but depends on scoped services (a `DbContext`, the current user, `IHttpContextAccessor` data captured at construction). The first request creates the singleton with *that request's* scoped instances, and every later request reuses them: wrong user, a disposed `DbContext`, or a context shared across threads. This is a captive dependency.
 
-**Correction.** Align the builder with its scoped dependencies and enable scope validation.
+**Fix.** Give the service a lifetime no longer than its dependencies, here `AddScoped<ReportBuilder>()`. If it really must be a singleton (for example it holds an expensive cache), inject `IServiceScopeFactory` and create a scope per operation, or split it into a singleton part and a scoped part.
+
+**Watch for.** Turn on scope validation: `ValidateScopes = true` and `ValidateOnBuild = true` (on by default in Development) make the container throw at startup for this mistake. The regression test: build the provider with validation enabled and assert it throws for the singleton registration, or resolve in two scopes and assert the builder sees the second scope's user.
 
 **Real-world example** — corrected fragment
 

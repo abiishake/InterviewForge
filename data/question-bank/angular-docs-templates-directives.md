@@ -154,8 +154,6 @@ export class HasRoleDirective {
 // <ng-template [appHasRole]="'admin'"><button>Delete</button></ng-template>
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular templates](https://angular.dev/guide/templates)
@@ -209,8 +207,6 @@ export class ClickOutsideDirective {
 }
 // <div appHighlight="lightgreen" (appClickOutside)="close()">...</div>
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -421,8 +417,6 @@ export class DashboardComponent {
 // ref.setInput("message", "Saved"); ref.onDestroy(() => ...);
 ```
 
-**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
-
 **Official documentation**
 
 - [Angular templates](https://angular.dev/guide/templates)
@@ -547,9 +541,11 @@ A valid zero balance renders as missing. Reproduce the symptom, explain the beha
 
 **Answer**
 
-**Cause.** Zero fails the truthiness check.
+**What happens.** `@if (balance)` uses JavaScript truthiness, and `0` is falsy. A customer with a zero balance sees the "missing" branch, as if the data had not loaded, which is wrong for a valid financial value. The same applies to `''` and `NaN`.
 
-**Correction.** Check for missing values explicitly.
+**Fix.** Test for absence explicitly: `@if (balance != null)`, where `!= null` matches both `null` and `undefined` and nothing else. For display with a default, use `balance ?? '—'`, not `balance || '—'`.
+
+**Watch for.** Model "not loaded", "no account" and "zero" as different states when they mean different things. A loading flag or a discriminated state type is clearer than overloading `null`. The check: render with `0`, `null` and `150` and assert the text `0`, the missing placeholder and `150` respectively.
 
 **Real-world example** — corrected fragment
 

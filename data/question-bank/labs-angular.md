@@ -1224,9 +1224,11 @@ new FormControl('guest')
 
 **Answer**
 
-**Cause.** Nullable controls reset to null by default.
+**What happens.** A plain `new FormControl('guest')` is *nullable*: its type is `FormControl<string | null>`, and `reset()` sets the value to `null`, not back to `'guest'`. Code and templates that expect a string then fail (`.trim()` on null) or display empty, and the server receives `null`.
 
-**Correction.** Choose a non-nullable control with an initial default.
+**Fix.** Create the control with `{ nonNullable: true }`. Its type becomes `FormControl<string>` and `reset()` restores the initial value `'guest'`. For whole forms, `inject(NonNullableFormBuilder)` (or `fb.nonNullable.group(...)`) applies this to every control.
+
+**Watch for.** `reset(value)` with an explicit argument sets that value instead. Typed forms make the nullability visible at compile time, so fix types rather than casting. The check: set the value to `'admin'`, call `reset()` and assert the value is `'guest'`, and that `control.value` is typed as `string`.
 
 **Real-world example** — corrected fragment
 
@@ -1812,9 +1814,11 @@ this.http.post('/save',dto);
 
 **Answer**
 
-**Cause.** Creating a cold Observable performs no work.
+**What happens.** `HttpClient.post` returns a *cold* observable. Nothing is sent until something subscribes. The handler creates the observable and throws it away, so no network request appears and no error is reported: the save button simply does nothing.
 
-**Correction.** Subscribe once and surface errors.
+**Fix.** Subscribe once, and handle both outcomes: `this.http.post('/save', dto).subscribe({ next: done, error: showError })`. Alternatively return the observable to a caller that subscribes, use `firstValueFrom` in an async method, or connect it to the template with the async pipe.
+
+**Watch for.** Each subscription sends a separate request, so subscribing twice posts twice. An HTTP observable completes after one response, so manual unsubscription isn't needed for leaks, but cancel it with `takeUntilDestroyed` if the component may be destroyed mid-request and the callback must not run. The check: call the save method and assert `httpTesting.expectOne({ method: 'POST', url: '/save' })` finds exactly one request.
 
 **Real-world example** — corrected fragment
 
@@ -1826,7 +1830,7 @@ this.http.post('/save',dto).subscribe({next:done,error:showError});
 
 **Official documentation**
 
-- [Angular — HttpParams](https://angular.dev/api/common/http/HttpParams)
+- [Angular — making HTTP requests](https://angular.dev/guide/http/making-requests)
 
 **Keywords:** `Angular http diagnostics, scenario, network, call`
 
@@ -2203,9 +2207,11 @@ total=computed(()=>this.count()*this.factor);
 
 **Answer**
 
-**Cause.** Reading an ordinary mutable property adds no reactive dependency.
+**What happens.** A `computed` signal tracks only the *signals* read while it runs. `this.factor` is a plain property, so changing it doesn't notify anything. `total` keeps its cached value until `count` changes, and the UI shows the old total.
 
-**Correction.** Store the multiplier in a signal too.
+**Fix.** Make every input to the computation reactive: `factor = signal(2)` and `total = computed(() => this.count() * this.factor())`. Update it with `this.factor.set(3)`. If the value comes from a component input, use `input()` (which is a signal) instead of a plain `@Input()` property.
+
+**Watch for.** Reading a signal inside `untracked()` or after an early `return` in the computed function means that dependency isn't tracked for that run. Don't mutate objects inside signals, since that doesn't notify either. The check: set `count` to 5 and `factor` to 3, and assert `total()` is 15 without touching `count` again.
 
 **Real-world example** — corrected fragment
 
@@ -2217,7 +2223,7 @@ factor=signal(2); total=computed(()=>this.count()*this.factor());
 
 **Official documentation**
 
-- [Angular — WritableSignal](https://angular.dev/api/core/signal)
+- [Angular — signals](https://angular.dev/guide/signals)
 
 **Keywords:** `Angular signals diagnostics, scenario, changed, multiplier`
 
@@ -2410,9 +2416,11 @@ A redirect loops on nested paths. Reproduce the symptom, explain the behavior an
 
 **Answer**
 
-**Cause.** Empty prefix matches even nonempty paths.
+**What happens.** The default `pathMatch` is `'prefix'`, and the empty path `''` is a prefix of *every* URL. The redirect `{ path: '', redirectTo: 'home' }` therefore matches nested paths too, so the router keeps redirecting and reports an infinite redirect error or never reaches the child route.
 
-**Correction.** Limit the redirect to a full empty match.
+**Fix.** Use `pathMatch: 'full'` on empty-path redirects: `{ path: '', pathMatch: 'full', redirectTo: 'home' }`. It then applies only when the whole remaining URL is empty.
+
+**Watch for.** Angular requires `pathMatch: 'full'` for empty-path redirects in most configurations, and the compiler warns otherwise. Order also matters, so put specific routes before the wildcard. The check: in a router test, navigate to `''` and assert the URL becomes `/home`, then navigate to `/reports/2024` and assert it stays there.
 
 **Real-world example** — corrected fragment
 
@@ -2424,7 +2432,8 @@ A redirect loops on nested paths. Reproduce the symptom, explain the behavior an
 
 **Official documentation**
 
-- [Angular — DefaultUrlSerializer](https://angular.dev/api/router/DefaultUrlSerializer)
+- [Angular — redirecting routes](https://angular.dev/guide/routing/redirecting-routes)
+- [Angular — Route.pathMatch](https://angular.dev/api/router/Route#pathMatch)
 
 **Keywords:** `Angular routing diagnostics, scenario, nested, paths`
 
@@ -2741,9 +2750,11 @@ A child receives the literal word selectedId. Reproduce the symptom, explain the
 
 **Answer**
 
-**Cause.** Static attributes supply text.
+**What happens.** `id="selectedId"` is a static attribute. Angular passes the *literal string* `"selectedId"` to the `id` input, not the value of the `selectedId` property. The child receives the word itself, and in this case it also sets the HTML `id` attribute on the host element.
 
-**Correction.** Bind the component expression.
+**Fix.** Use property binding to evaluate the expression: `<app-card [id]="selectedId" />`. Use plain attributes only for constant strings, and interpolation (`id="{{selectedId}}"`) only when you deliberately want a string.
+
+**Watch for.** Naming an input `id` collides with the native DOM `id` attribute, so a more specific name such as `cardId` avoids confusion. With strict templates, a numeric input bound to a static string produces a type error, which catches this at build time. The check: render the host with `selectedId = 42` and assert the child's input is `42`, not `'selectedId'`.
 
 **Real-world example** — corrected fragment
 
@@ -2755,7 +2766,7 @@ A child receives the literal word selectedId. Reproduce the symptom, explain the
 
 **Official documentation**
 
-- [Angular — DecimalPipe](https://angular.dev/api/common/DecimalPipe)
+- [Angular — binding to properties](https://angular.dev/guide/templates/binding#binding-dynamic-properties-and-attributes)
 
 **Keywords:** `Angular templates diagnostics, scenario, word, selected`
 

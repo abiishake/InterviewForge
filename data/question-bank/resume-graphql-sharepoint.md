@@ -80,8 +80,6 @@ internal static async Task<IReadOnlyDictionary<int, Customer>> GetCustomerByIdAs
 }
 ```
 
-**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
-
 **Official documentation**
 
 - [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
@@ -248,9 +246,11 @@ descriptor.BindFieldsImplicitly();
 
 **Answer**
 
-**Cause.** Adding a public CLR property expands the exposed schema.
+**What happens.** With implicit binding, Hot Chocolate exposes every public property of the CLR type as a GraphQL field. When a developer later adds a public property for internal use (`PasswordHash`, `InternalNotes`, `CostPrice`), it automatically appears in the schema and any client can query it. The API surface changes without anyone deciding it should.
 
-**Correction.** Explicitly allow the fields intended for clients.
+**Fix.** Bind fields explicitly: `descriptor.BindFieldsExplicitly();` and then declare each field clients may see (`descriptor.Field(x => x.Name);`). Alternatively expose dedicated GraphQL types or DTOs rather than domain or EF entities, and use `[GraphQLIgnore]` only as a last resort.
+
+**Watch for.** Field-level authorization (`[Authorize]` on fields) is still needed for sensitive fields that some users may see. Snapshot-test the schema (export the SDL and compare it in CI), so any schema change is visible in code review. The regression test: assert the exported schema for `User` contains `name` and doesn't contain `passwordHash`.
 
 **Real-world example** — corrected fragment
 
@@ -262,7 +262,7 @@ descriptor.BindFieldsExplicitly(); descriptor.Field(x=>x.Name);
 
 **Official documentation**
 
-- [Hot Chocolate](https://chillicream.com/docs/hotchocolate/v15/)
+- [Hot Chocolate — object types (binding behavior)](https://chillicream.com/docs/hotchocolate/v13/defining-a-schema/object-types)
 
 **Keywords:** `GraphQL on .NET with Hot Chocolate, scenario, internal, property`
 
@@ -555,9 +555,11 @@ window.addEventListener("resize",this.resize.bind(this));
 
 **Answer**
 
-**Cause.** Binding inline creates an identity that disposal cannot reproduce.
+**What happens.** `this.resize.bind(this)` creates a *new* function each time it's called. The listener added in `onInit` is one function object, and `removeEventListener` in `onDispose` passes a different one, so nothing is removed. After the web part is removed (or the page navigates in SharePoint's single-page app), the old handler keeps running and keeps the disposed web part in memory.
 
-**Correction.** Store a stable bound function for registration and removal.
+**Fix.** Create the bound handler once and reuse it: store it in a field (`private readonly handler = this.resize.bind(this)` or an arrow-function property), add that reference in `onInit` and remove the same reference in `onDispose`.
+
+**Watch for.** An `AbortController` and `addEventListener(..., { signal })` lets you remove many listeners with one `abort()` call. React-based web parts should also unmount their root in `onDispose`. The check: add and dispose the web part, then dispatch a `resize` event and assert the handler wasn't called.
 
 **Real-world example** — corrected fragment
 
@@ -569,7 +571,8 @@ private readonly handler=this.resize.bind(this); protected onDispose(){window.re
 
 **Official documentation**
 
-- [SharePoint Framework](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/sharepoint-framework-overview)
+- [SharePoint Framework — BaseClientSideWebPart.onDispose](https://learn.microsoft.com/en-us/javascript/api/sp-webpart-base/baseclientsidewebpart)
+- [EventTarget.removeEventListener (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/removeEventListener)
 
 **Keywords:** `SharePoint Online, SPFx and Microsoft 365 Integration, scenario, after, removal`
 

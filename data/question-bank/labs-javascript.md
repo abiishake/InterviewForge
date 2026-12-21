@@ -785,9 +785,11 @@ prices.sort()
 
 **Answer**
 
-**Cause.** Default sorting compares string representations.
+**What happens.** Without a comparator, `Array.prototype.sort` converts elements to strings and compares them in UTF-16 order. `[10, 9, 2]` sorts as `["10", "2", "9"]`, because `"1"` comes before `"2"`. Prices come out in "alphabetical" order.
 
-**Correction.** Supply a numeric comparator. The comparator returns a negative value when the first number belongs before the second. In contrast, comparing the strings puts 10 before 2 because the first digit is smaller.
+**Fix.** Pass a numeric comparator: `prices.sort((a, b) => a - b)`. It returns a negative number when `a` should come first, zero when equal, and a positive number otherwise. Use `b - a` for descending, and `toSorted` if the original array must not change.
+
+**Watch for.** `a - b` breaks with `NaN` or non-numeric values, so clean the data first. For prices as strings or decimals, compare numerically after parsing. For locale-aware text, use `localeCompare` or `Intl.Collator`. The check: `[10, 9, 2, 100]` sorts to `[2, 9, 10, 100]`.
 
 **Real-world example** — corrected fragment
 
@@ -1085,9 +1087,11 @@ new Set(attendees)
 
 **Answer**
 
-**Cause.** Object uniqueness uses identity.
+**What happens.** A `Set` compares values with SameValueZero, which for objects means *identity*. Two attendee objects loaded separately, with the same `id`, are different objects, so the Set keeps both and the duplicates survive.
 
-**Correction.** Deduplicate stable IDs.
+**Fix.** Deduplicate on a stable key. `new Set(attendees.map(a => a.id))` gives the unique IDs. To keep the objects, use a `Map` keyed by ID: `[...new Map(attendees.map(a => [a.id, a])).values()]` (the last object for each ID wins).
+
+**Watch for.** Choose which duplicate to keep (first or last) deliberately. If the key is composite, build a string key carefully, or use nested maps. Normalise keys first, such as trimming or lowercasing emails, if that's the rule. The check: two objects with `id: 1` and one with `id: 2` give two attendees.
 
 **Real-world example** — corrected fragment
 
@@ -1640,9 +1644,11 @@ dict.hasOwnProperty(key)
 
 **Answer**
 
-**Cause.** The object lacks inherited methods.
+**What happens.** A dictionary created with `Object.create(null)` has no prototype, so it has no `hasOwnProperty` method, and `dict.hasOwnProperty(key)` throws `TypeError: dict.hasOwnProperty is not a function`. With a normal object, a key named `hasOwnProperty` in the data would shadow the method too.
 
-**Correction.** Call the static own-property check.
+**Fix.** Use the static check, which doesn't depend on the object's prototype: `Object.hasOwn(dict, key)` (ES2022), or `Object.prototype.hasOwnProperty.call(dict, key)` for older environments.
+
+**Watch for.** Null-prototype objects are used deliberately to avoid prototype pollution and key collisions such as `__proto__` and `constructor`. A `Map` is usually cleaner for arbitrary keys: `map.has(key)`. The check: `Object.hasOwn(Object.create(null), 'x')` returns false without throwing, and true after setting `x`.
 
 **Real-world example** — corrected fragment
 
@@ -1940,9 +1946,11 @@ if(!cache.get(id)) load(id);
 
 **Answer**
 
-**Cause.** A falsy value is treated as a miss.
+**What happens.** `!cache.get(id)` is true both when the key is missing *and* when the cached value is falsy: `0`, `''`, `false` or `null`. A computation whose valid result is 0 is treated as a cache miss every time, so the expensive load runs again on each call.
 
-**Correction.** Check key presence.
+**Fix.** Check presence, not truthiness: `if (!cache.has(id)) cache.set(id, load(id));` then read `cache.get(id)`. If you cache "not found" results, store an explicit sentinel or `null` and rely on `has`.
+
+**Watch for.** For async loads, cache the *promise* so concurrent callers share one request, and remove it if it rejects. Bound the cache size or add expiry so it doesn't grow forever. The check: a loader spy returning 0, called twice for the same ID, is invoked once.
 
 **Real-world example** — corrected fragment
 
@@ -2780,9 +2788,11 @@ text.replace(token,"***")
 
 **Answer**
 
-**Cause.** A literal replace changes only the first occurrence.
+**What happens.** `String.prototype.replace` with a string pattern replaces only the *first* occurrence. A token that appears three times in the text is redacted once, and the other two copies (for example an API key or email address) remain visible in logs or exports.
 
-**Correction.** Replace every nonempty literal occurrence.
+**Fix.** Use `replaceAll(token, '***')`, which replaces every literal occurrence. Check the token isn't empty first: `'abc'.replaceAll('', '*')` inserts `*` between every character.
+
+**Watch for.** With a regex, `replaceAll` requires the `g` flag, and building a regex from user input needs escaping. Redaction is safer as allow-listing (only log known safe fields) than as hunting for secrets after the fact. The check: `'k1 x k1 y k1'.replaceAll('k1', '***')` contains no `k1`, and an empty token is rejected.
 
 **Real-world example** — corrected fragment
 
@@ -3385,9 +3395,11 @@ parseInt(raw,10)
 
 **Answer**
 
-**Cause.** Parsing stops at the first invalid digit.
+**What happens.** `parseInt` reads digits from the start and stops at the first character that isn't one, returning what it has so far. `parseInt('12kg', 10)` returns `12`, `parseInt('1e3', 10)` returns `1`, and `parseInt(' 12')` ignores the space. Invalid input is accepted as a valid quantity.
 
-**Correction.** Validate the entire decimal input before conversion and enforce safe bounds.
+**Fix.** Validate the *entire* input first, then convert: `/^[0-9]+$/.test(raw) ? Number(raw) : NaN`, and check the result with `Number.isSafeInteger` plus your business bounds (for example 1–999). Return a clear validation error to the user instead of guessing.
+
+**Watch for.** `Number('')` is `0` and `Number(' 12 ')` is `12`, so `Number` alone isn't strict either. Very long digit strings exceed `Number.MAX_SAFE_INTEGER` and lose precision. Use an `<input type="number">` or `inputmode="numeric"` for the UI, but always validate again on the server. The check: `'12'` gives 12, while `'12kg'`, `''`, `'-1'` and `'1e3'` are rejected.
 
 **Real-world example** — corrected fragment
 
@@ -3830,9 +3842,11 @@ date.getDate()
 
 **Answer**
 
-**Cause.** The local getter applies the browser time zone.
+**What happens.** `Date` stores an instant in UTC, but `getDate()` returns the day of the month in the *browser's local time zone*. A report generated for `2026-03-01T00:30:00Z` shows 28 February for users west of UTC (in the Americas), so the same report shows different dates to different users.
 
-**Correction.** Read the UTC day consistently.
+**Fix.** If the report is defined in UTC, read UTC fields consistently: `getUTCDate()`, `getUTCMonth()`, `getUTCFullYear()`. For display, format with an explicit zone: `new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC' }).format(date)`.
+
+**Watch for.** Decide which time zone a "day" belongs to in the business rules (UTC, the store's zone, or the user's) and use it everywhere, including server-side grouping. Parsing `'2026-03-01'` as a date-only string gives UTC midnight, while `'2026-03-01T00:00'` gives local midnight. The check: run the test with `TZ=America/New_York` and assert the reported day is 1.
 
 **Real-world example** — corrected fragment
 
@@ -4307,9 +4321,11 @@ Math.floor(total/size)
 
 **Answer**
 
-**Cause.** Rounding down loses any remainder.
+**What happens.** `Math.floor(total / size)` drops the remainder. With 101 items and 10 per page it returns 10, so the eleventh page holding the last item is never offered and that item can't be reached.
 
-**Correction.** Round up for positive page size.
+**Fix.** Round up: `Math.ceil(total / size)` gives 11. Validate `size > 0` first, since dividing by zero gives `Infinity`. Decide what zero items means (0 pages, or one empty page) and implement it explicitly.
+
+**Watch for.** Clamp the requested page number to `1..pageCount` so a stale link doesn't request a page past the end. With integer-only arithmetic elsewhere, `Math.floor((total + size - 1) / size)` is the equivalent formula. The check: `(101, 10)` gives 11, `(100, 10)` gives 10, `(0, 10)` gives 0, and size 0 throws.
 
 **Real-world example** — corrected fragment
 
@@ -4652,9 +4668,11 @@ JSON.stringify({memo:undefined})
 
 **Answer**
 
-**Cause.** Undefined object properties disappear during serialization.
+**What happens.** `JSON.stringify` omits object properties whose value is `undefined`. `{ memo: undefined }` serializes as `{}`, so the PATCH request says nothing about `memo`, and the server (correctly, under merge-patch rules) leaves the old memo in place. The user cleared the field but it comes back.
 
-**Correction.** Send explicit null under a nullable merge contract.
+**Fix.** Represent "clear this field" explicitly as `null`: `{ memo: null }`. Under JSON Merge Patch (RFC 7396), `null` means remove or clear, and a missing property means leave unchanged. Make sure the server's patch model distinguishes those two cases.
+
+**Watch for.** On the server, a plain DTO can't tell "missing" from `null`. Use JSON Merge Patch handling, `JsonElement`, or an `Optional<T>` wrapper. Inside arrays, `undefined` becomes `null` instead of being omitted. The check: assert `JSON.stringify({ memo: null })` is `{"memo":null}`, and that saving clears the memo on the server.
 
 **Real-world example** — corrected fragment
 
@@ -5003,9 +5021,11 @@ BigInt(Number(raw))
 
 **Answer**
 
-**Cause.** Conversion through Number rounds large integers.
+**What happens.** `Number(raw)` converts the ID to a double first. Integers above `Number.MAX_SAFE_INTEGER` (2^53 − 1, about 9 × 10^15) can't all be represented, so `9007199254740993` becomes `9007199254740992`. `BigInt` then faithfully converts the already-wrong value, and the imported record gets a different external ID.
 
-**Correction.** Parse the original decimal string directly.
+**Fix.** Parse the original decimal string directly: `BigInt(raw)`, after validating it with `/^[0-9]+$/` (`BigInt` throws `SyntaxError` on invalid input). Better still, treat external IDs as opaque *strings*, since you never do arithmetic on them.
+
+**Watch for.** `JSON.parse` has the same problem for large numeric IDs in JSON, so ask APIs to send them as strings (as many do, such as `id_str`), or use a reviver with the source text. `BigInt` values can't be serialized with `JSON.stringify` without a custom replacer. The check: `'9007199254740993'` round-trips unchanged.
 
 **Real-world example** — corrected fragment
 
@@ -5348,9 +5368,11 @@ await Promise.race(mirrors)
 
 **Answer**
 
-**Cause.** The first settlement may be a rejection.
+**What happens.** `Promise.race` settles with whichever promise settles *first*, fulfilled or rejected. If the nearest mirror fails quickly (DNS error, 404), the race rejects immediately even though the other mirrors would have succeeded a moment later. The download fails because of the fastest failure.
 
-**Correction.** Accept the first fulfillment and handle aggregate failure.
+**Fix.** Use `Promise.any`. It resolves with the first *successful* mirror and rejects only if all of them fail, with an `AggregateError` whose `errors` array lists each failure. Handle that case by showing a clear message.
+
+**Watch for.** The losing requests keep running and consume bandwidth, so pass an `AbortController` signal to each fetch and abort the others once one succeeds. Also check `response.ok`, because `fetch` fulfils on HTTP errors like 404 and only rejects on network failures. The check: one mirror rejects after 10 ms and another resolves after 50 ms, and the result is the second mirror's data.
 
 **Real-world example** — corrected fragment
 
@@ -5692,9 +5714,11 @@ bytes.subarray(0,8)
 
 **Answer**
 
-**Cause.** The view shares the backing ArrayBuffer.
+**What happens.** `subarray` returns a new `Uint8Array` *view* over the same `ArrayBuffer`. The archived "packet" is just a window onto the receive buffer. When the buffer is refilled with the next packet, the archived bytes change too.
 
-**Correction.** Copy the Uint8Array range.
+**Fix.** Copy the range when it must outlive the buffer: `bytes.slice(0, 8)` allocates a new buffer containing a copy of those bytes. Keep `subarray` for short-lived processing where avoiding a copy is the point.
+
+**Watch for.** The same view semantics apply to `new Uint8Array(buffer, offset, length)` and `DataView`, and in Node, `Buffer.slice` is a view too (use `Buffer.from(buf.subarray(...))` or `subarray` + copy). Transferring the underlying buffer to a worker detaches every view on it. The check: archive a packet, overwrite the source buffer, and assert the archived bytes are unchanged.
 
 **Real-world example** — corrected fragment
 

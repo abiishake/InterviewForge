@@ -240,8 +240,6 @@ const logAny: Handler<unknown> = (v) => console.log(v);
 const logString: Handler<string> = logAny;   // OK
 ```
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
@@ -272,9 +270,11 @@ const first:number=items[0];
 
 **Answer**
 
-**Cause.** Unchecked index access assumes a value exists.
+**What happens.** By default TypeScript assumes array index access always succeeds: `items[0]` on a `number[]` is typed `number`, even when the array is empty and the value is really `undefined`. The compiler accepts `const first: number = items[0]`, and `first.toFixed()` crashes at runtime for an empty list.
 
-**Correction.** Enable noUncheckedIndexedAccess and handle absence.
+**Fix.** Enable `noUncheckedIndexedAccess` in `tsconfig.json`. Index access then returns `number | undefined`, so the compiler forces you to handle absence: `const first = items[0]; if (first === undefined) throw new Error('empty');` (or provide a default). The same applies to index signatures like `Record<string, T>`.
+
+**Watch for.** The flag adds checks in loops where you know the index is valid, so use `for...of`, destructuring or `.at()` there. Turning it on in an existing codebase produces many errors, so fix module by module. The check: with the flag on, `const n: number = [][0]` fails to compile.
 
 **Real-world example** — corrected fragment
 
@@ -286,7 +286,7 @@ const first=items[0]; if(first===undefined) throw Error('empty');
 
 **Official documentation**
 
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+- [TSConfig — noUncheckedIndexedAccess](https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess)
 
 **Keywords:** `TypeScript Type System Fundamentals, scenario, compile, time`
 
@@ -337,8 +337,6 @@ function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
 const amounts = pluck([{ id: "c1", amount: 50 }], "amount");   // number[]
 // pluck(items, "amout")  -> compile error
 ```
-
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -394,8 +392,6 @@ function patchClaim(id: string, changes: UpdateClaimRequest) {
   return fetch(`/api/claims/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
 }
 ```
-
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -505,8 +501,6 @@ bus.emit("user:signedOut");
 // bus.emit("claim:submitted", { claimId: 1 });   // compile error
 ```
 
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
-
 **Official documentation**
 
 - [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
@@ -537,9 +531,11 @@ function first(xs:any[]):any{return xs[0]}
 
 **Answer**
 
-**Cause.** Any removes the relation between input and output.
+**What happens.** `any` switches off type checking for both input and output. `first(users)` returns `any`, so `first(users).nmae` compiles and is `undefined` at runtime, and `any` spreads into every variable it touches. The function also hides the fact that an empty array returns `undefined`.
 
-**Correction.** Capture the element type and model absence.
+**Fix.** Use a type parameter to connect input and output, and model absence: `function first<T>(xs: readonly T[]): T | undefined { return xs[0]; }`. `first(users)` is now `User | undefined`, so property typos are compile errors and callers must handle the empty case. `readonly T[]` accepts both mutable and readonly arrays.
+
+**Watch for.** Use `unknown` rather than `any` when a type truly isn't known, since it forces checks before use. Lint with `@typescript-eslint/no-explicit-any`. The check: `first([] as number[])` has type `number | undefined`, and `// @ts-expect-error` on `first(users).nmae`.
 
 **Real-world example** — corrected fragment
 
@@ -551,7 +547,7 @@ function first<T>(xs:readonly T[]):T|undefined{return xs[0]}
 
 **Official documentation**
 
-- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+- [TypeScript Handbook — generics](https://www.typescriptlang.org/docs/handbook/2/generics.html)
 
 **Keywords:** `TypeScript Generics and Utility Types, scenario, input, type`
 
@@ -603,8 +599,6 @@ type NonFunctionKeys<T> = { [K in keyof T]: T[K] extends Function ? never : K }[
 interface Claim { id: string; amount: number }
 ```
 
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
-
 **Official documentation**
 
 - [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
@@ -655,8 +649,6 @@ function buildUrl<S extends string>(route: S, params: Record<RouteParams<S>, str
 }
 buildUrl("/policies/:policyId/claims/:claimId", { policyId: "p1", claimId: "c9" });
 ```
-
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -765,8 +757,6 @@ function area(s: Shape): number {
 function assertNever(x: never): never { throw new Error(`Unhandled: ${JSON.stringify(x)}`); }
 ```
 
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
-
 **Official documentation**
 
 - [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
@@ -797,9 +787,11 @@ type Job={done:boolean;result?:string};
 
 **Answer**
 
-**Cause.** Independent properties allow success without data.
+**What happens.** `{ done: boolean; result?: string }` allows four combinations, including `{ done: true }` with no result and `{ done: false, result: 'x' }`. The type permits states that make no sense, so every consumer must check both fields, and some forget, displaying "undefined" as a result.
 
-**Correction.** Encode the invariant as a discriminated union.
+**Fix.** Encode the rule in the type with a discriminated union: `type Job = { done: false } | { done: true; result: string }`. Invalid states can't be constructed, and after `if (job.done)` TypeScript narrows to the second member, so `job.result` is known to be a `string`.
+
+**Watch for.** Add more members as states grow, such as `{ status: 'failed'; error: string }`, and use a string `status` discriminator rather than a boolean once there are more than two states. Pair with exhaustive `switch` checks. The check: `// @ts-expect-error` on `const j: Job = { done: true }`.
 
 **Real-world example** — corrected fragment
 
@@ -811,7 +803,7 @@ type Job={done:false}|{done:true;result:string};
 
 **Official documentation**
 
-- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+- [TypeScript Handbook — discriminated unions](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions)
 
 **Keywords:** `TypeScript Advanced Types, scenario, invalid, state`
 
@@ -976,8 +968,6 @@ enum Priority { Low, Medium, High }
 console.log(Priority[0]);          // "Low" (numeric enums have a reverse mapping)
 ```
 
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
-
 **Official documentation**
 
 - [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
@@ -1064,9 +1054,11 @@ const user=JSON.parse(raw) as User;
 
 **Answer**
 
-**Cause.** A type assertion performs no runtime validation.
+**What happens.** `JSON.parse(raw) as User` tells the compiler "trust me, this is a User", but nothing checks it at runtime. If the server sends `{ "name": null }` or the field is renamed, the UI receives an object that *claims* to be a `User` and crashes later, far from the cause (for example `user.name.toUpperCase()` in a render).
 
-**Correction.** Parse to unknown and check the complete schema.
+**Fix.** Treat external data as `unknown` and validate it at the boundary: `const value: unknown = JSON.parse(raw); const user = UserSchema.parse(value);` with a schema library (zod, valibot, io-ts) or a hand-written type guard. The schema throws (or returns an error) with a precise message, and the TypeScript type can be derived from the schema so the two can't drift (`type User = z.infer<typeof UserSchema>`).
+
+**Watch for.** Decide how to handle invalid data: show an error state, log it with the schema error, and don't crash the whole page. Validate everything that crosses a trust boundary, including `localStorage` and `postMessage`. The check: parse a payload with `name: null` and assert a validation error, not a later crash.
 
 **Real-world example** — corrected fragment
 
@@ -1078,7 +1070,8 @@ const value:unknown=JSON.parse(raw); const user=UserSchema.parse(value);
 
 **Official documentation**
 
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+- [TypeScript Handbook — narrowing and type predicates](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates)
+- [Zod documentation](https://zod.dev/)
 
 **Keywords:** `TypeScript in Real Projects, scenario, parse, crashes`
 

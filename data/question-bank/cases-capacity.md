@@ -420,9 +420,11 @@ seconds = 12000 / 200
 
 **Answer**
 
-**Cause.** 200 jobs finish per second but 160 arrive each second.
+**What happens.** `12000 / 200 = 60 s` assumes the queue only drains. But 160 new jobs arrive every second, so workers effectively remove only `200 − 160 = 40` jobs per second from the backlog. Adding workers helps only by raising that *net* rate.
 
-**Correction.** Use net capacity and reject nonpositive drain rates.
+**Corrected estimate.** `12000 / (200 − 160) = 300 seconds` (5 minutes), five times the naive figure. If arrivals reach or exceed 200 per second, the backlog never drains, so the calculation must reject a net rate ≤ 0 rather than return a negative or infinite time.
+
+**Assumption that matters most.** Constant rates. Arrivals are usually bursty, and at 80 % utilisation (160 / 200) queueing delay is very sensitive to bursts: a 10 % spike to 176 per second more than halves the net drain rate. Alert on backlog *age* and on the trend of the net rate, not just on queue length.
 
 **Real-world example** — corrected fragment
 
@@ -865,9 +867,11 @@ gb = 20 * 30
 
 **Answer**
 
-**Cause.** 20 GB per day retained for 30 days excludes two extra replicas.
+**What happens.** `20 × 30 = 600 GB` is the *logical* data retained. With three full copies, every byte is stored three times, so the physical disk usage is three times larger. Sizing disks for 600 GB fills them a third of the way through the month.
 
-**Correction.** Account for three physical copies before overhead.
+**Corrected estimate.** `20 GB/day × 30 days × 3 copies = 1,800 GB` of physical storage, before metadata, compaction space and free-space headroom.
+
+**Assumption that matters most.** Daily volume and replication. Data volume usually grows, so plan for the growth rate. Many storage systems need 20–30 % free space to operate (compaction, rebalancing), and retention is often enforced in daily batches, so you briefly hold 31 days. A cloud storage tier that already replicates (LRS keeps three copies) bills you for logical size, so check whether the "three copies" are yours or the provider's.
 
 **Real-world example** — corrected fragment
 
@@ -1310,9 +1314,11 @@ origin = 8000 * 0.05
 
 **Answer**
 
-**Cause.** The steady hit rate is 95 percent but the cold hit rate is 25 percent.
+**What happens.** The origin was sized for steady state: with a 95 % hit rate only 5 % of 8,000 rps, 400 rps, reach it. After a cache restart the hit rate is 25 %, so 75 % of requests miss and go to the origin, which fails under nearly 15 times its usual load.
 
-**Correction.** Plan for cold misses or throttle warmup.
+**Corrected estimate.** `8000 × (1 − 0.25) = 6,000 requests per second` to the origin during warm-up, compared with 400 at steady state.
+
+**Assumption that matters most.** The cold hit rate and how long warm-up lasts. Plan for the cold case: warm the cache before taking traffic, restart cache nodes one at a time, use request coalescing (single-flight) so concurrent misses for the same key cause one origin call, and protect the origin with a concurrency limit so excess requests are shed rather than taking it down.
 
 **Real-world example** — corrected fragment
 
@@ -1755,9 +1761,11 @@ max_calls = 3 + 4
 
 **Answer**
 
-**Cause.** Each of three outer attempts invokes up to four inner attempts.
+**What happens.** Retries nest: each of the 3 outer attempts calls the inner layer, which itself tries up to 4 times. Adding (3 + 4 = 7) undercounts. When the dependency is down, every user request produces many calls, and the retries multiply load at exactly the moment the service is struggling.
 
-**Correction.** Multiply total attempts for a persistent fault and consolidate retry ownership.
+**Corrected estimate.** `3 × 4 = 12 calls` per user request for a persistent fault. With another retrying layer of 3 (for example a client SDK), it becomes 36.
+
+**Assumption that matters most.** That the fault is persistent and every attempt fails. Fix the design rather than the arithmetic. Retry at one layer only (usually the outermost one that knows the operation is idempotent), use exponential backoff with jitter, cap total time with a deadline, and add a circuit breaker so a known-down dependency gets no calls.
 
 **Real-world example** — corrected fragment
 
@@ -2200,9 +2208,11 @@ limit_per_node = 600
 
 **Answer**
 
-**Cause.** Six independent replicas each admit 600 requests per minute.
+**What happens.** Each of the six replicas runs its own in-memory limiter configured for 600 requests per minute. A tenant whose traffic is spread across replicas can therefore get up to `6 × 600 = 3,600` requests per minute through, six times the contracted limit.
 
-**Correction.** Split a fixed budget conservatively or use a shared atomic counter for uneven traffic.
+**Corrected estimate.** With a static split, each replica allows `600 / 6 = 100` requests per tenant per minute, which keeps the total at or below 600.
+
+**Assumption that matters most.** That the load balancer spreads each tenant evenly. With sticky routing, a tenant may hit one replica and be limited to 100. If the limit is a hard contract, use a shared atomic counter (for example Redis `INCR` with expiry) or a gateway that enforces it centrally. Scaling to eight replicas changes the per-node share, so derive it from the current replica count.
 
 **Real-world example** — corrected fragment
 
@@ -2645,9 +2655,11 @@ workers = 120 * .25
 
 **Answer**
 
-**Cause.** 120 requests per second at 250 ms occupy 30 slots on average, leaving no headroom.
+**What happens.** By Little's law, `120 rps × 0.25 s = 30` requests are in flight on average, so 30 workers would be 100 % busy on average. With any variation in traffic, requests queue and latency climbs steeply. That is the saturation seen after launch.
 
-**Correction.** Target 75 percent utilization for this estimate.
+**Corrected estimate.** `ceil(120 × 0.25 / 0.75) = 40 workers` to stay at 75 % average utilisation.
+
+**Assumption that matters most.** Average rate and average service time. Size for the *peak* rate, not the daily average, and for the slow tail of service time (p95), since a dependency slowdown from 250 ms to 500 ms doubles concurrency. Keep a bounded queue and timeouts so overload degrades predictably instead of growing latency without limit.
 
 **Real-world example** — corrected fragment
 
@@ -3091,9 +3103,11 @@ rps = 9000 / 3
 
 **Answer**
 
-**Cause.** Three regions normally share traffic but one is unavailable.
+**What happens.** Capacity was planned for normal operation, where each of three regions takes `9000 / 3 = 3,000 rps`. When one region fails, its traffic moves to the other two, which each receive 4,500 rps, 50 % more than planned. The healthy regions then fail too, turning a single-region outage into a global one.
 
-**Correction.** Size the two surviving regions for equal redistribution.
+**Corrected estimate.** For N+1 resilience each surviving region must handle `9000 / 2 = 4,500 requests per second`.
+
+**Assumption that matters most.** Equal redistribution. Traffic managers often send failed-over traffic to the *nearest* region, so one region may take most of it. Plan for the realistic split, keep autoscaling headroom (scale-out takes minutes), and test failover under load. The rule for N regions surviving one failure is that each needs `total / (N − 1)` capacity.
 
 **Real-world example** — corrected fragment
 
@@ -3536,9 +3550,11 @@ deliveries = 2400
 
 **Answer**
 
-**Cause.** Each event reaches five independent subscriptions.
+**What happens.** Publishing 2,400 events per second doesn't mean the broker delivers 2,400. Each of the five subscriptions receives its own copy of every event, so outbound delivery throughput, egress and consumer capacity are five times the publish rate. Sizing for 2,400 throttles the subscriptions.
 
-**Correction.** Multiply publications per second by subscribers before retries.
+**Corrected estimate.** `2400 × 5 = 12,000 deliveries per second`, before retries and redeliveries.
+
+**Assumption that matters most.** That every subscription receives every event and that deliveries succeed the first time. Subscription filters reduce the count, while a slow subscriber that fails and retries increases it. Check the broker's limits on egress and deliveries rather than on ingress alone (Service Bus, Event Grid and Event Hubs consumer groups each bill and throttle differently).
 
 **Real-world example** — corrected fragment
 
@@ -3981,9 +3997,11 @@ rate = 400 + 180 + 300
 
 **Answer**
 
-**Cause.** Each item crosses all three stages and the slow stage fills its upstream buffer.
+**What happens.** Adding stage rates (400 + 180 + 300 = 880) treats stages as parallel alternatives. But every item passes through all three in sequence, so the pipeline can't go faster than its slowest stage. The fast first stage just fills the buffer in front of stage 2 until it is full.
 
-**Correction.** Use the bottleneck service rate for sustained throughput.
+**Corrected estimate.** `min(400, 180, 300) = 180 items per second` sustained throughput.
+
+**Assumption that matters most.** That each stage's rate is fixed. To go faster, scale the bottleneck (more parallel instances of stage 2), then re-measure, because the bottleneck then moves to stage 3 at 300. Use bounded buffers between stages so backpressure slows stage 1 instead of exhausting memory, and monitor queue depth between stages to spot the bottleneck.
 
 **Real-world example** — corrected fragment
 
@@ -4425,9 +4443,11 @@ peak = 10000 / 20
 
 **Answer**
 
-**Cause.** One tenant accounts for 30 percent of writes and uses a single key.
+**What happens.** `10000 / 20 = 500` writes per partition assumes keys are spread evenly. But one key receives 30 % of all writes, and a single key always maps to one partition. That partition is throttled while the other 19 are nearly idle, so the cluster fails at a fraction of its total capacity.
 
-**Correction.** Use its contribution as a lower bound on the busiest partition.
+**Corrected estimate.** The busiest partition receives at least `10000 × 0.30 = 3,000 writes per second` from that key alone, six times the even-split figure. Other keys hashed to the same partition add to it.
+
+**Assumption that matters most.** Key distribution, not total volume. Fix the key: add a suffix to spread a hot key across several partitions (writing to `key#0..key#9` and aggregating on read), or use a hierarchical key. Monitor per-partition throughput, because the cluster average will look healthy during the incident.
 
 **Real-world example** — corrected fragment
 

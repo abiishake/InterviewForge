@@ -97,8 +97,6 @@ dotnet-dump analyze app.dmp
 > gcroot 00007f8a1c0045a8
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [.NET CLI](https://learn.microsoft.com/en-us/dotnet/core/tools/)
@@ -256,8 +254,6 @@ public class PricingTests
 // reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:HtmlInline_AzurePipelines
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [.NET CLI](https://learn.microsoft.com/en-us/dotnet/core/tools/)
@@ -288,9 +284,11 @@ dotnet build
 
 **Answer**
 
-**Cause.** SDK resolution varies with installed versions.
+**What happens.** Without a `global.json`, `dotnet` uses the newest SDK installed on the machine. The CI agent has a different set of SDKs from developers' workstations, so builds use a different compiler, analyzers and default behaviour. A build passes locally and fails in CI (or the reverse) for reasons unrelated to the code. First evidence: `dotnet --info` output in both environments.
 
-**Correction.** Pin the approved feature band with global.json and provision it on agents.
+**Fix.** Pin the SDK in `global.json` at the repository root, for example `"version": "8.0.400"` with `"rollForward": "latestPatch"` so patch updates in the same feature band are accepted but major or feature-band changes aren't. Install that version on the CI agents explicitly (`actions/setup-dotnet` reading `global.json`, or `UseDotNet@2` in Azure Pipelines).
+
+**Watch for.** Too strict a roll-forward policy breaks every time a patch ships, and too loose defeats the purpose. Update the pin deliberately in its own PR. The verification: CI prints `dotnet --version` and fails if it doesn't match the pinned band.
 
 **Real-world example** — corrected fragment
 
@@ -302,7 +300,7 @@ dotnet build
 
 **Official documentation**
 
-- [.NET CLI](https://learn.microsoft.com/en-us/dotnet/core/tools/)
+- [global.json overview](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json)
 
 **Keywords:** `SDK, Tooling and Diagnostics, scenario, from, workstation`
 
@@ -398,8 +396,6 @@ AnsiConsole.Write(table);
 
 // run: dotnet run largest.cs -- C:\\data
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -533,9 +529,11 @@ public required string Name {get;init;}
 
 **Answer**
 
-**Cause.** Required enforces initialization but has no content validation.
+**What happens.** The `required` modifier only forces callers to *set* `Name` in an object initializer at compile time. It says nothing about the value: `new Customer { Name = "   " }` and even `Name = null!` compile fine. The domain rule "a customer has a real name" isn't enforced.
 
-**Correction.** Validate the domain invariant at construction.
+**Fix.** Validate the invariant where the value enters the object: in a constructor, or in an `init` accessor that calls `ArgumentException.ThrowIfNullOrWhiteSpace(value)` before storing it (C# 14 `field` keyword makes this concise). Trim the input if whitespace around the name isn't meaningful. For API input, validate at the boundary too (data annotations or FluentValidation) so the client gets a 400 rather than a 500.
+
+**Watch for.** Deserializers like System.Text.Json honour `required` (missing property fails) but bypass constructor validation in some configurations, so test that path. The regression test: assert that creating a customer with `"   "` throws `ArgumentException`, and that `"Ada"` succeeds.
 
 **Real-world example** — corrected fragment
 

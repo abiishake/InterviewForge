@@ -48,8 +48,6 @@ export class Orders {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [NG0200](https://angular.dev/errors/NG0200)
@@ -98,8 +96,6 @@ beforeEach(() => TestBed.configureTestingModule({
   providers: [provideHttpClient(), provideHttpClientTesting()],                            // supply what the component tree injects
 }));
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -152,8 +148,6 @@ export class HealthService {
   runAll() { return Promise.all(this.checks.map(async c => [c.name, await c.run()] as const)); }
 }
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -350,8 +344,6 @@ export class LiveComponent {
 }
 ```
 
-**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
-
 **Official documentation**
 
 - [NG0506](https://angular.dev/errors/NG0506)
@@ -410,8 +402,6 @@ export class XComponent {
 }
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [NG0602](https://angular.dev/errors/NG0602)
@@ -461,8 +451,6 @@ Also keep `src` as a trusted **resource URL** produced from validated input, app
 ```ts
 url = computed(() => this.sanitizer.bypassSecurityTrustResourceUrl(this.validatedEmbedUrl()));   // validated against an allow list first
 ```
-
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -517,8 +505,6 @@ export class EditorComponent {
   ngOnInit() { console.log(this.doc()); }                              // inputs are available from ngOnInit
 }
 ```
-
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -591,9 +577,11 @@ A template throws while profile data loads. Reproduce the symptom, explain the b
 
 **Answer**
 
-**Cause.** The async profile starts undefined.
+**What happens.** `profile` comes from an HTTP call and is `undefined` until the response arrives. The first change detection evaluates `profile.name` and throws `TypeError: Cannot read properties of undefined`. The error is logged, and depending on where it happens the rest of the view may not render.
 
-**Correction.** Render a loading fallback while data is absent.
+**Fix.** Model the loading state explicitly. The quick fix is safe navigation with a fallback (`profile?.name ?? 'Loading'`). The cleaner fix is a control-flow block: `@if (profile(); as p) { {{p.name}} } @else { <spinner/> }`, or a resource or signal with loading, error and value states, so the template shows a proper placeholder and an error state instead of half-rendered data.
+
+**Watch for.** `?.` everywhere hides real nulls in data that should never be missing. Use it only where "not loaded yet" is a valid state. Also handle the error case, because a failed request otherwise shows "Loading" forever. The check: render with the HTTP call pending, assert the fallback, flush the response, and assert the name.
 
 **Real-world example** — corrected fragment
 

@@ -454,8 +454,6 @@ File-based apps gain publish support and Native AOT, project references and bett
 Console.WriteLine("file-based app");
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [What's new in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
@@ -497,8 +495,6 @@ public class Worker : BackgroundService
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [What's new in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
@@ -533,8 +529,6 @@ ReadOnlySpan<int> a = new[] { 1, 2 };   // overload resolution may now pick a Re
 await foreach (var x in source.ToAsyncEnumerable()) { }   // System.Linq.AsyncEnumerable is now in the BCL
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [What's new in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
@@ -563,9 +557,11 @@ categories.Join(items,c=>c.Id,i=>i.CategoryId,(c,i)=>c.Name)
 
 **Answer**
 
-**Cause.** An inner join emits no row for missing items.
+**What happens.** `Enumerable.Join` is an *inner* join: it emits a row only when both sides match. Categories with no items produce nothing, so the modernised report silently drops empty categories that the old SQL `LEFT JOIN` report showed.
 
-**Correction.** Use the .NET 10 LINQ left join and handle a missing right element.
+**Fix.** Use a left join. .NET 10 adds `LeftJoin` to LINQ: `categories.LeftJoin(items, c => c.Id, i => i.CategoryId, (c, i) => new { c.Name, Item = i?.Name })`. The result selector receives `null` for the right side when there's no match, so handle it. On earlier versions, the equivalent is `GroupJoin` plus `SelectMany(... .DefaultIfEmpty())`.
+
+**Watch for.** EF Core 10 translates `LeftJoin` to SQL `LEFT JOIN`. For object graphs, a navigation property with `Include` or a projection like `c.Items.Select(...)` is often clearer than an explicit join. Decide whether a category with no items should appear once with a null item (left join) or be counted as zero (group and count). The regression test: categories A (two items) and B (none) give three rows, one of which is `B` with a null item.
 
 **Real-world example** — corrected fragment
 
@@ -577,7 +573,8 @@ categories.LeftJoin(items,c=>c.Id,i=>i.CategoryId,(c,i)=>new {c.Name, Item=i?.Na
 
 **Official documentation**
 
-- [What's new in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
+- [What's new in .NET 10 libraries (LINQ LeftJoin)](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/libraries)
+- [EF Core 10 — LeftJoin and RightJoin](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew)
 
 **Keywords:** `What's New in .NET 10, scenario, during, modernization`
 

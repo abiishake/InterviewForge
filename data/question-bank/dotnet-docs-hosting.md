@@ -51,8 +51,6 @@ builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSe
 await builder.Build().RunAsync();
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [.NET Generic Host](https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host)
@@ -209,8 +207,6 @@ public sealed class ProductService(HybridCache cache, IProductRepository repo)
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [HybridCache](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/hybrid)
@@ -318,8 +314,6 @@ public sealed class Worker(IMessageWriter writer) : BackgroundService
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Dependency injection in .NET](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
@@ -354,8 +348,6 @@ services.AddTransient<IGuidMaker, GuidMaker>();   // new instance per resolve
 services.AddScoped<AppDbContext>();               // one per request/scope, not thread-safe
 services.AddSingleton<IClock, SystemClock>();     // one per container: must be thread-safe
 ```
-
-**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -395,8 +387,6 @@ services.AddSingleton<Report>();               // Report(AppDbContext db): capti
 
 builder.Host.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
 ```
-
-**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -454,8 +444,6 @@ public sealed class CleanupService(IServiceScopeFactory scopes, TimeProvider clo
 }
 // Test: var fake = new FakeTimeProvider(); start the service; fake.Advance(TimeSpan.FromMinutes(5)); assert a second run.
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -537,8 +525,6 @@ services.TryAddSingleton<IClock, SystemClock>();           // no-op if IClock al
 services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator, EmailValidator>()); // skips exact duplicates
 ```
 
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
-
 **Official documentation**
 
 - [Dependency injection in .NET](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/overview)
@@ -616,8 +602,6 @@ var builder = WebApplication.CreateBuilder(args);
 string? cs = builder.Configuration["ConnectionStrings:Db"];   // env var: ConnectionStrings__Db
 // dotnet run --ConnectionStrings:Db="..."   overrides everything above
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -780,8 +764,6 @@ public static IServiceCollection AddMyLib(this IServiceCollection s, Action<MyLi
     return s;
 }
 ```
-
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -1084,9 +1066,11 @@ public async Task StartAsync(CancellationToken ct)=>await Loop(ct);
 
 **Answer**
 
-**Cause.** StartAsync never returns while the loop is active.
+**What happens.** `IHostedService.StartAsync` is meant to start work and return. The host starts hosted services in order and awaits each `StartAsync` before continuing. This implementation awaits the endless loop, so `StartAsync` never returns, the host never finishes starting, and in ASP.NET Core Kestrel may never begin accepting requests.
 
-**Correction.** Move the lifetime loop into BackgroundService and honor shutdown.
+**Fix.** Derive from `BackgroundService` and put the loop in `ExecuteAsync(CancellationToken stoppingToken)`. The base class starts it without blocking startup, and signals the token on shutdown. Make the loop honour the token and catch exceptions inside the loop, since an unhandled exception stops the host by default (`BackgroundServiceExceptionBehavior.StopHost`).
+
+**Watch for.** Code in `ExecuteAsync` before its first `await` still runs synchronously during startup, so a slow synchronous start blocks too (.NET 10 runs `ExecuteAsync` on a separate task to avoid this). The regression test: start the host with the service and assert `StartAsync` completes within a short timeout while the loop is still running, then stop it and assert the loop exits.
 
 **Real-world example** — corrected fragment
 

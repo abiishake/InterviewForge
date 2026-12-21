@@ -181,8 +181,6 @@ public class OrdersController : Controller
 }
 ```
 
-**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
-
 **Official documentation**
 
 - [ASP.NET MVC](https://learn.microsoft.com/en-us/aspnet/mvc/)
@@ -230,8 +228,6 @@ config.MapHttpAttributeRoutes();
 config.MessageHandlers.Add(new ApiKeyHandler());
 // ASP.NET Core: the same idea is middleware (app.Use) or endpoint filters; controllers return IActionResult.
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -324,8 +320,6 @@ if (!res.ok) { showError(await res.text()); return; }   // the postback model hi
 document.getElementById("status").textContent = (await res.json()).status;
 ```
 
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
-
 **Official documentation**
 
 - [ASP.NET Web Forms](https://learn.microsoft.com/en-us/aspnet/web-forms/)
@@ -394,9 +388,11 @@ var data=LoadAsync().Result;
 
 **Answer**
 
-**Cause.** The blocked request thread holds the context needed by a continuation.
+**What happens.** In classic ASP.NET (System.Web), requests run with an `AspNetSynchronizationContext` that allows only one thread in the request context at a time. `.Result` blocks that thread waiting for `LoadAsync`. When `LoadAsync`'s `await` completes, its continuation tries to resume on the request context, which is held by the blocked thread. Each waits for the other, and the request hangs until it times out.
 
-**Correction.** Propagate asynchronous execution to the controller action.
+**Fix.** Go async all the way: make the controller action `async Task<ActionResult>` and `await LoadAsync()`. In library code, `ConfigureAwait(false)` avoids capturing the context and makes it more robust, but it doesn't fix callers that block.
+
+**Watch for.** ASP.NET Core has no synchronization context, so this exact deadlock doesn't happen there, but blocking still causes thread pool starvation. `Task.Run(() => LoadAsync()).Result` "works" but wastes threads. The regression test: run the action in a test with a single-threaded synchronization context and a timeout, and assert it completes.
 
 **Real-world example** — corrected fragment
 
@@ -408,7 +404,8 @@ var data=await LoadAsync();
 
 **Official documentation**
 
-- [ADO.NET](https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/)
+- [Async/await best practices (don't block on async code)](https://learn.microsoft.com/en-us/archive/msdn-magazine/2013/march/async-await-best-practices-in-asynchronous-programming)
+- [ConfigureAwait FAQ](https://devblogs.microsoft.com/dotnet/configureawait-faq/)
 
 **Keywords:** `Legacy .NET Data Access and Web Stack: ADO.NET, MVC 5, Web API 2, EF6, Silverlight and AngularJS, scenario, deadlocks, task`
 
@@ -694,9 +691,11 @@ coverage = migrated_rows / source_rows
 
 **Answer**
 
-**Cause.** Row counts can agree while values differ.
+**What happens.** You claim "we migrated 4 million rows with 100 % accuracy", and the panel asks how you know. If the only evidence is equal row counts, the claim doesn't hold: counts can match while values are truncated, encodings are corrupted, dates shift by a time zone, or a duplicate hides a missing row.
 
-**Correction.** Explain your reconciliation role and show anonymous before-and-after evidence with exception handling.
+**What to do first.** Explain your actual reconciliation method and your role in it. For example: compare row counts per table *and* key sets (rows missing on either side), compare checksums or hashes of normalised column values per key, run business-level checks (balances, totals per customer), and sample records manually. Show how exceptions were handled: logged, investigated, fixed and re-run.
+
+**Show the outcome.** Give anonymised, specific numbers ("38 mismatches found in the dry run, all from a date-format issue, fixed before cutover, zero in production"). Be precise about what you did and what the team did. Admitting a limit ("we didn't compare audit columns") is more credible than claiming perfection.
 
 **Real-world example** — corrected fragment
 

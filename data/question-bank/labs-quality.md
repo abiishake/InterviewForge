@@ -684,9 +684,11 @@ expect(await page.getByRole('alert').isVisible()).toBe(true);
 
 **Answer**
 
-**Cause.** Immediate visibility samples once.
+**What happens.** `locator.isVisible()` checks the page once, right now, and returns a boolean. If the alert renders 200 ms later (after an API response or animation), the check returns `false` and the test fails, but only sometimes, depending on machine speed. Wrapping a one-time check in `expect(...).toBe(true)` gives no retrying at all.
 
-**Correction.** Use a retrying web assertion.
+**Fix.** Use a web-first assertion: `await expect(page.getByRole('alert')).toBeVisible()`. It retries until the condition holds or the timeout (5 s by default) expires, so it waits exactly as long as needed and fails with a clear message otherwise.
+
+**Watch for.** Never "fix" flakiness with `waitForTimeout`, which is slower and still flaky. Prefer role-based locators, which also check accessibility semantics. Assert the content too (`toHaveText`), not just visibility, so the test checks the right alert. The check: slow the API response in the test with `page.route` and assert the test still passes.
 
 **Real-world example** — corrected fragment
 
@@ -698,7 +700,7 @@ await expect(page.getByRole('alert')).toBeVisible();
 
 **Official documentation**
 
-- [Playwright locators](https://playwright.dev/docs/locators)
+- [Playwright — assertions (auto-retrying)](https://playwright.dev/docs/test-assertions)
 
 **Keywords:** `Playwright UI tests, scenario, slow, rendering`
 
@@ -1214,9 +1216,11 @@ const email='test@example.org';
 
 **Answer**
 
-**Cause.** Isolated contexts still share backend data.
+**What happens.** Playwright gives each test its own browser context (separate cookies and storage), but all tests talk to the same backend. With parallel workers, two tests sign in as `test@example.org` and change the same account's data at the same time, so assertions see each other's changes and fail at random.
 
-**Correction.** Allocate a unique fixture per test and clean it up.
+**Fix.** Give each test its own data: create a unique account (`crypto.randomUUID() + '@example.org'`) through the API in a fixture before the test, and delete it afterwards. Playwright fixtures (`test.extend`) make this reusable, and `testInfo.workerIndex` helps when you need a stable per-worker account.
+
+**Watch for.** Creating data through the UI is slow, so seed through an API or database helper. Clean up even when a test fails (fixture teardown runs anyway). If a test truly needs shared state, mark that file `test.describe.configure({ mode: 'serial' })` rather than making the whole suite serial. The check: run the suite with `--repeat-each=5 --workers=4` and confirm it's stable.
 
 **Real-world example** — corrected fragment
 
@@ -1228,7 +1232,8 @@ const email=crypto.randomUUID()+'@example.org';
 
 **Official documentation**
 
-- [Playwright browser contexts](https://playwright.dev/docs/browser-contexts)
+- [Playwright — test fixtures](https://playwright.dev/docs/test-fixtures)
+- [Playwright — parallelism](https://playwright.dev/docs/test-parallel)
 
 **Keywords:** `Browser test isolation, scenario, overwrite, account`
 
@@ -1547,9 +1552,11 @@ retries:3
 
 **Answer**
 
-**Cause.** A green retry obscures the initial trace.
+**What happens.** With `retries: 3`, a test that fails on its first attempt and passes on a retry counts as passed, and CI is green. The intermittent checkout failure, which may be a real race condition that customers hit, is hidden, and without traces there's no evidence of what happened on the failed attempt.
 
-**Correction.** Retain diagnostic evidence and report flaky outcomes.
+**Fix.** Keep retries if you need them, but record evidence and report flakiness. Set `use: { trace: 'retain-on-failure' }` (or `'on-first-retry'`), along with screenshots and video on failure, and upload the report as a CI artifact. Playwright's report marks tests that needed a retry as *flaky*, so track that count and treat a flaky checkout test as a bug to investigate.
+
+**Watch for.** Some teams fail the build on flaky tests in critical areas, or set `retries: 0` locally. The trace viewer shows actions, network calls and DOM snapshots for the failed attempt, which is usually enough to find the race. The check: force a first-attempt failure and assert the CI artifact contains a trace and the report lists the test as flaky.
 
 **Real-world example** — corrected fragment
 
@@ -1561,7 +1568,8 @@ use:{trace:'retain-on-failure'}
 
 **Official documentation**
 
-- [Playwright trace viewer](https://playwright.dev/docs/trace-viewer)
+- [Playwright — trace viewer](https://playwright.dev/docs/trace-viewer)
+- [Playwright — retries](https://playwright.dev/docs/test-retries)
 
 **Keywords:** `Test runner configuration, scenario, checkout, failure`
 
@@ -1880,9 +1888,11 @@ dotnet test --filter Category=Smoke
 
 **Answer**
 
-**Cause.** The xUnit trait is named Suite in this project.
+**What happens.** The CI step filters on `Category=Smoke`, but this project's xUnit tests are marked with `[Trait("Suite", "Smoke")]`. The filter matches nothing, `dotnet test` runs zero tests, and the step still succeeds. Regression tests stop running and nobody notices.
 
-**Correction.** Match the actual trait and assert a nonzero discovered count in CI.
+**Fix.** Filter on the trait the tests actually use: `dotnet test --filter Suite=Smoke`. Then make "zero tests" a failure: check the TRX or console summary for the total count and fail the step if it is 0 (or below an expected minimum).
+
+**Watch for.** Trait names are case-sensitive in some adapters, and other frameworks use different names (`TestCategory` in MSTest, `Category` in NUnit). Keep the filter in one shared script. In newer `dotnet test` versions on Microsoft.Testing.Platform, `--minimum-expected-tests` does the count check for you. The verification: run the CI command and assert the discovered count matches the number of smoke tests in the code.
 
 **Real-world example** — corrected fragment
 
@@ -1894,7 +1904,7 @@ dotnet test --filter Suite=Smoke
 
 **Official documentation**
 
-- [Microsoft Learn — Selective unit tests](https://learn.microsoft.com/en-us/dotnet/core/testing/selective-unit-tests)
+- [Run selected unit tests (dotnet test --filter)](https://learn.microsoft.com/en-us/dotnet/core/testing/selective-unit-tests)
 
 **Keywords:** `.NET test execution, scenario, regression, tests`
 
@@ -2032,9 +2042,11 @@ var client=factory.CreateClient();
 
 **Answer**
 
-**Cause.** Automatic redirect following hides the initial challenge.
+**What happens.** The test calls a protected page without signing in and expects a 401 or a redirect. But `WebApplicationFactory.CreateClient()` follows redirects by default: the cookie handler redirects to `/Account/Login`, the client follows it, the login page returns 200, and the test sees "success" even though the user was rejected.
 
-**Correction.** Disable redirects and inspect the first response for a redirecting web route.
+**Fix.** Create the client with `AllowAutoRedirect = false` and assert the first response: `302` with a `Location` that points to the login page for browser routes, or `401` for API routes (which should not redirect at all). For tests of the authenticated path, add a test authentication handler rather than relying on real sign-in.
+
+**Watch for.** API endpoints that redirect to a login page instead of returning 401 are a common bug in themselves, so configure `OnRedirectToLogin` to return 401 for `/api` paths. The regression test: an anonymous request to `/admin` returns 302 to `/Account/Login`, and to `/api/admin` returns 401.
 
 **Real-world example** — corrected fragment
 

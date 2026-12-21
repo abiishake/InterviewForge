@@ -136,8 +136,6 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [.NET deployment](https://learn.microsoft.com/en-us/dotnet/core/deploying/)
@@ -179,8 +177,6 @@ foreach (var t in handlerTypes)
 [LoggerMessage(Level = LogLevel.Information, Message = "Order {OrderId} shipped")]
 static partial void LogShipped(ILogger logger, Guid orderId);
 ```
-
-**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -514,8 +510,6 @@ A self-contained app bundles the runtime, so version selection happens at publis
 Console.WriteLine(Environment.Version);
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Version selection](https://learn.microsoft.com/en-us/dotnet/core/versions/selection)
@@ -702,9 +696,11 @@ Type.GetType(shortName)
 
 **Answer**
 
-**Cause.** Unqualified lookup does not search every loaded plugin.
+**What happens.** `Type.GetType("Orders.Exporter")` with a name that isn't assembly-qualified searches only the calling assembly and CoreLib. With plugins loaded into their own `AssemblyLoadContext`, it either returns `null` or resolves a same-named type from a different assembly, so the wrong implementation runs or plugin activation fails intermittently.
 
-**Correction.** Resolve the full type name against the selected trusted assembly.
+**Fix.** Resolve against the specific assembly you loaded and trust: `pluginAssembly.GetType(fullName, throwOnError: true)`, then check that the type implements the expected plugin interface (from a shared contract assembly loaded in the default context) before creating it.
+
+**Watch for.** If the contract interface is loaded twice (once per load context), the cast fails even though the names match, because type identity includes the assembly. Load plugin assemblies only from a trusted directory, and use the assembly-qualified name if you must store type names. The regression test: two plugins with the same short type name, and an assertion that each resolves its own type.
 
 **Real-world example** — corrected fragment
 

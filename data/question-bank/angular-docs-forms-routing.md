@@ -172,8 +172,6 @@ submit() {
 }
 ```
 
-**Example walkthrough.** The subscription ends with its owning Angular context. Reopening the view should create one new listener without retaining the old one.
-
 **Official documentation**
 
 - [Angular forms](https://angular.dev/guide/forms)
@@ -204,9 +202,11 @@ const dto=form.value;
 
 **Answer**
 
-**Cause.** An enabled group omits disabled children in its value.
+**What happens.** In Angular reactive forms, `FormGroup.value` leaves out disabled controls. The account number field is disabled so the user can't edit it, so `form.value` has no `accountNumber` and the saved or exported DTO is missing it. The server may then null the column or reject the request.
 
-**Correction.** Read the complete form for display exports while preserving server ownership checks.
+**Fix.** Use `form.getRawValue()` when you need every control's value, including disabled ones, for display, export or building a full DTO. For an update API, though, it is usually better not to send server-owned or read-only fields at all. The server loads the account from the route ID and the authenticated user, and ignores any client-sent ownership fields.
+
+**Watch for.** Don't "fix" this by making the field `readonly` in HTML while it stays enabled, because then it is still part of `value` and still editable through dev tools. Server ownership checks still apply. The check: disable the control, call the submit handler, and assert the DTO contains the account number.
 
 **Real-world example** — corrected fragment
 
@@ -373,8 +373,6 @@ export class NavigationState {
 // this.router.navigate([{ outlets: { help: ["tips"] } }]);   // URL: /claims(help:tips)
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular routing](https://angular.dev/guide/routing)
@@ -460,9 +458,11 @@ this.route.snapshot.paramMap.get('id')
 
 **Answer**
 
-**Cause.** Reusing a component does not rerun initialization.
+**What happens.** Navigating from `/profile/1` to `/profile/2` matches the same route, so the router *reuses* the component instance. `ngOnInit` doesn't run again, and code that read `route.snapshot.paramMap` once keeps ID 1. The URL says 2 while the page shows 1.
 
-**Correction.** Observe parameter changes and switch requests.
+**Fix.** Subscribe to the parameter stream and switch to the new request: `route.paramMap.pipe(map(p => p.get('id')!), switchMap(id => load(id)))`. `switchMap` cancels the previous in-flight request so a slow response for 1 can't overwrite 2. Alternatively enable `withComponentInputBinding()` and take `id` as an input, then react to the input change.
+
+**Watch for.** Using `snapshot` is fine when the component is never reused for a different parameter, but that is easy to break later. Unsubscribe with `takeUntilDestroyed()` or the async pipe. The check: in a router test, navigate to 1 and then 2 and assert the loader was called with `2` and the view shows profile 2.
 
 **Real-world example** — corrected fragment
 

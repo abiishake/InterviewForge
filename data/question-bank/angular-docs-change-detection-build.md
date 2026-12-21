@@ -94,8 +94,6 @@ export class MapComponent {
 }
 ```
 
-**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
-
 **Official documentation**
 
 - [Angular performance](https://angular.dev/best-practices/performance)
@@ -143,8 +141,6 @@ scores = computed(() => new Map(this.claims().map(c => [c.id, heavyModel(c)])));
 export class RiskPipe implements PipeTransform { transform(c: Claim) { return heavyModel(c); } }
 // <li>{{ c | risk }}</li>
 ```
-
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -198,8 +194,6 @@ export class TickerComponent implements OnInit, OnDestroy {
 // this.cdr.markForCheck();
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular performance](https://angular.dev/best-practices/performance)
@@ -230,9 +224,11 @@ this.user.name=name;
 
 **Answer**
 
-**Cause.** The input reference stays unchanged when the parent mutates the object.
+**What happens.** With `ChangeDetectionStrategy.OnPush`, Angular re-checks the child only when an `@Input` reference changes, an event fires inside it, or a signal or async pipe it reads notifies. The parent mutates `this.user.name`, so the object reference passed to the child is the same, and the child is skipped and keeps showing the old name.
 
-**Correction.** Replace the input value during the parent update.
+**Fix.** Treat inputs as immutable: create a new object (`this.user = {...this.user, name}`) so the reference changes and OnPush sees it. Even better, make the state a signal (`user = signal(...)`, `user.update(u => ({...u, name}))`) and have the child read it, so change detection is driven by notification rather than reference checks.
+
+**Watch for.** `markForCheck()` in the child "fixes" it but hides the mutation, and other OnPush consumers or memoised selectors still see stale data. Nested mutations (`user.address.city`) need the changed levels copied too. The check: change the name in the parent, run `fixture.detectChanges()`, and assert the child's DOM shows the new name.
 
 **Real-world example** — corrected fragment
 
@@ -569,9 +565,11 @@ A release accepts a doubled initial bundle. Reproduce the symptom, explain the b
 
 **Answer**
 
-**Cause.** CI has no size threshold.
+**What happens.** `angular.json` has no budgets, so nothing fails when a change doubles the initial bundle, for example a whole charting or date library imported eagerly or a lazy route made eager. The build succeeds, CI is green, and users on slow networks see a much slower first load.
 
-**Correction.** Set a production initial bundle budget and run that configuration in CI.
+**Fix.** Add `budgets` to the production configuration, with a `maximumWarning` a bit above today's size and a `maximumError` at the limit the team agrees on. Add an `anyComponentStyle` budget too. Make CI run `ng build --configuration production`, because budgets apply only to the configuration they are declared in, and a dev build in CI would never trip them.
+
+**Watch for.** Set the threshold from measured size plus headroom, and lower it as you optimise. Otherwise it is either noise or never triggers. When it trips, use `ng build --stats-json` with a bundle analyser to find the module that grew. The check: add a large eager import on a branch and confirm the CI build fails.
 
 **Real-world example** — corrected fragment
 

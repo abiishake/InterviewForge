@@ -46,8 +46,6 @@ public sealed class InventoryClient(HttpClient http)
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [HttpClient](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines)
@@ -94,8 +92,6 @@ public sealed class ImageWorker(WorkQueue queue, IImageProcessor processor) : Ba
             async (job, token) => await processor.ProcessAsync(job, token));
 }
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -147,8 +143,6 @@ using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 cts.CancelAfter(TimeSpan.FromSeconds(10));
 ```
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 
 - [File and stream I/O](https://learn.microsoft.com/en-us/dotnet/standard/io/)
@@ -196,8 +190,6 @@ await Parallel.ForEachAsync(urls, new ParallelOptions { MaxDegreeOfParallelism =
         await File.WriteAllBytesAsync(Path.Combine(dir, Path.GetFileName(url)), bytes, token);
     });
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -301,8 +293,6 @@ app.UseRateLimiter();
 app.MapGet("/search", () => "ok").RequireRateLimiting("per-user");
 ```
 
-**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
-
 **Official documentation**
 
 - [Rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit)
@@ -385,8 +375,6 @@ services.AddHttpClient("search").AddAsKeyed();                   // keyed: [From
 var named = factory.CreateClient("github");
 ```
 
-**Example walkthrough.** Send the request through the test host. Routing and middleware can reject it before the handler runs.
-
 **Official documentation**
 
 - [HTTP clients](https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines)
@@ -422,8 +410,6 @@ services.AddSingleton<Typed>();   // captured typed client keeps one handler for
 // don't dispose the client you got from CreateClient per request manually in a loop of 'new HttpClient'
 // don't register a typed client in a scope and capture it in a singleton
 ```
-
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -764,8 +750,6 @@ public class Poller(IServiceScopeFactory f, ILogger<Poller> log) : BackgroundSer
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Scoped services in background jobs](https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service)
@@ -852,9 +836,11 @@ await client.GetByteArrayAsync(uri,ct);
 
 **Answer**
 
-**Cause.** The entire file must fit in managed memory.
+**What happens.** `GetByteArrayAsync` reads the entire response into one `byte[]` before returning. A 2 GB export needs 2 GB of managed memory in the Large Object Heap, possibly more while it grows, and responses over about 2 GB can't fit in an array at all. Concurrent exports exhaust memory or trigger long GC pauses.
 
-**Correction.** Stream into the destination and dispose the source.
+**Fix.** Stream it: `await using var input = await client.GetStreamAsync(uri, ct); await input.CopyToAsync(output, ct);`. Memory use stays at the copy buffer size regardless of file size. For more control (status codes, headers, length), use `GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct)` and then `ReadAsStreamAsync`.
+
+**Watch for.** Without `ResponseHeadersRead`, `GetAsync` buffers the whole body too. Check `EnsureSuccessStatusCode()` before copying, and dispose the response. Set a sensible `Timeout` for big downloads (default 100 s), or use a cancellation token instead. The regression test: a fake handler that serves a large stream, and an assertion that the copy completes while allocated bytes stay far below the file size.
 
 **Real-world example** — corrected fragment
 

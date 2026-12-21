@@ -256,9 +256,11 @@ ng build
 
 **Answer**
 
-**Cause.** The default configuration selects production replacements in this workspace.
+**What happens.** In this workspace `defaultConfiguration` for `build` is `production`, so a plain `ng build` applies the production `fileReplacements` (`environment.ts` → `environment.prod.ts`). The staging pipeline ran the default and shipped a bundle that points at production APIs. Nothing failed, because the build was valid, just for the wrong environment.
 
-**Correction.** Name the configured staging target explicitly.
+**Fix.** Define a `staging` configuration with its own replacements and always name it: `ng build --configuration staging`. Better still, build one artifact and load environment-specific settings at runtime (for example `/config.json` fetched in an app initializer), so the same tested bundle is promoted from staging to production.
+
+**Watch for.** Configurations merge: `--configuration staging,production` applies both, and the later one wins on conflicts. The check: in CI, grep the built `main-*.js` for the expected API host, or have the app expose its config on a health page and assert it after deployment.
 
 **Real-world example** — corrected fragment
 
@@ -321,8 +323,6 @@ export class PagerSignalComponent {
 }
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Angular API](https://angular.dev/api)
@@ -382,8 +382,6 @@ export class GlobalErrorHandler implements ErrorHandler {
 export const appConfig: ApplicationConfig = { providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }] };
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular API](https://angular.dev/api)
@@ -438,8 +436,6 @@ export const appConfig: ApplicationConfig = {
   ],
 };
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -496,8 +492,6 @@ export class ClaimDetailComponent {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular API](https://angular.dev/api)
@@ -550,8 +544,6 @@ export class OverlayService {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular API](https://angular.dev/api)
@@ -581,9 +573,11 @@ constructor(){this.load(this.id())}
 
 **Answer**
 
-**Cause.** Required inputs are unavailable at construction.
+**What happens.** Signal inputs (`id = input.required<string>()`) are set by Angular *after* the constructor runs. Reading `this.id()` in the constructor throws NG0950 ("input is required but no value is available yet"). With a non-required input you would silently get the default value and load the wrong record.
 
-**Correction.** Read the initial value after Angular initializes inputs.
+**Fix.** Read inputs once they are bound: in `ngOnInit` for a one-time load. Because the same component instance can receive a new `id` later (for example a router-bound input), the more robust version is reactive. Derive the request from the signal with `effect`, `computed` or `toObservable(this.id).pipe(switchMap(...))`, so a changed ID cancels the old request and loads the new one.
+
+**Watch for.** Effects run asynchronously, so tests need `fixture.detectChanges()` or `TestBed.flushEffects()`. The check: create the component with `componentRef.setInput('id', '7')`, detect changes and assert the service was called with `7`. Then set `8` and assert it is called again.
 
 **Real-world example** — corrected fragment
 

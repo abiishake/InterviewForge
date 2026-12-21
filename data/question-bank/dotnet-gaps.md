@@ -100,9 +100,11 @@ var copy=source with {}; copy.Tags.Add(tag);
 
 **Answer**
 
-**Cause.** Record copying is shallow for referenced lists.
+**What happens.** A `with` expression copies a record *shallowly*: it copies each property's value, and for a `List<string>` that value is a reference. `copy.Tags` and `source.Tags` are the same list, so adding a tag to the copy also changes the original. Records look immutable, but only their own properties are; the objects they reference are not.
 
-**Correction.** Create a new list when adding tags.
+**Fix.** Give the copy its own list: `source with { Tags = [..source.Tags, tag] }`. Even better, type the property as an immutable collection (`ImmutableArray<string>` or `IReadOnlyList<string>` backed by a new array) so it can't be mutated in place at all.
+
+**Watch for.** Record equality is shallow as well: two records with different `List` instances holding the same tags are *not* equal, because `List<T>` uses reference equality. If value equality matters, use a collection type with structural equality or override `Equals`. The regression test: copy, add a tag to the copy, and assert the original's tag count is unchanged.
 
 **Real-world example** — corrected fragment
 
@@ -158,8 +160,6 @@ public sealed class PlaceOrderHandler(IOrderRepository orders, IClock clock)
 // Adapter (Infrastructure)
 public sealed class EfOrderRepository(ShopDb db) : IOrderRepository { /* EF Core implementation */ }
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -249,8 +249,6 @@ try { db.ProcessedMessages.Add(new(msg.MessageId)); await db.SaveChangesAsync(ct
 catch (DbUpdateException) { /* already processed */ }
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -281,9 +279,11 @@ await bus.PublishAsync(evt); await db.SaveChangesAsync(ct);
 
 **Answer**
 
-**Cause.** Subscribers can observe an operation that later rolls back.
+**What happens.** The handler publishes the event to the bus and then saves to the database. If `SaveChangesAsync` fails (validation, concurrency conflict, database down), subscribers have already reacted to an order that doesn't exist: emails sent, stock reserved. Reversing the order doesn't help either: if the save succeeds and the publish fails, the event is lost.
 
-**Correction.** Persist the event in the same transaction and dispatch committed entries separately.
+**Fix.** Use the transactional outbox pattern. Write the event to an outbox table in the *same* database transaction as the business change (`db.PendingEvents.Add(evt); await db.SaveChangesAsync(ct);`). A separate dispatcher reads committed outbox rows, publishes them and marks them sent. Either both the change and the event are stored, or neither is.
+
+**Watch for.** The dispatcher can publish an event more than once (crash after publish, before marking sent), so consumers must be idempotent, deduplicating by event ID. Order matters for some consumers, so dispatch in sequence per aggregate. Libraries such as MassTransit, NServiceBus and Wolverine implement this. The regression test: make `SaveChangesAsync` throw and assert nothing was published, then succeed and assert the outbox contains the event.
 
 **Real-world example** — corrected fragment
 
@@ -295,7 +295,7 @@ db.PendingEvents.Add(evt); await db.SaveChangesAsync(ct);
 
 **Official documentation**
 
-- [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
+- [Azure Architecture Center — transactional outbox](https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-outbox-cosmos)
 
 **Keywords:** `Architecture Patterns: Hexagonal, Modular Monolith, Gateway and Outbox, scenario, before, commit`
 
@@ -385,8 +385,6 @@ public async Task<Customer?> GetAsync(int id, CancellationToken ct)
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
@@ -417,9 +415,11 @@ File.ReadAllText(path,Encoding.UTF8)
 
 **Answer**
 
-**Cause.** The supplier contract uses Windows-1252 bytes.
+**What happens.** The supplier's file is encoded in Windows-1252, where `é` is the single byte `0xE9`. Decoding it as UTF-8 treats that byte as an invalid sequence and replaces it with `U+FFFD` (�). Names and addresses are silently corrupted and then saved that way, and the corruption is hard to undo later.
 
-**Correction.** Register code pages where required and decode using the declared source encoding.
+**Fix.** Decode with the encoding the supplier actually uses. On .NET Core and later, legacy code pages aren't available by default, so register them once at startup: `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)`, then read with `Encoding.GetEncoding(1252)`. Write it into the integration contract, and ask the supplier to move to UTF-8 if possible.
+
+**Watch for.** `File.ReadAllText` honours a byte order mark if present, which is useful if the supplier later switches to UTF-8 with BOM. For robustness, decode UTF-8 with `throwOnInvalidBytes: true` so wrong encodings fail loudly rather than corrupting data. The regression test: a fixture file with the bytes `43 61 66 E9` and an assertion that it reads as `Café`.
 
 **Real-world example** — corrected fragment
 
@@ -431,7 +431,8 @@ Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); var data=File.Rea
 
 **Official documentation**
 
-- [Modernizing .NET apps](https://learn.microsoft.com/en-us/dotnet/architecture/modernize-with-azure-containers/)
+- [CodePagesEncodingProvider](https://learn.microsoft.com/en-us/dotnet/api/system.text.codepagesencodingprovider)
+- [Character encoding in .NET](https://learn.microsoft.com/en-us/dotnet/standard/base-types/character-encoding-introduction)
 
 **Keywords:** `Legacy .NET Expertise: Web Forms, MVC, ADO.NET, WCF and Stored Procedures, scenario, accented, characters`
 
@@ -471,8 +472,6 @@ WITH Tree AS (
 SELECT * FROM Tree ORDER BY Depth;
 ```
 Use temp tables when you need to reuse a large intermediate result with indexes or statistics.
-
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -517,8 +516,6 @@ RESTORE DATABASE ShopRestore FROM DISK = 'D:\bak\shop_diff.bak' WITH NORECOVERY;
 RESTORE LOG ShopRestore FROM DISK = 'D:\bak\shop_log1.trn' WITH STOPAT = '2026-11-10T08:15:00', RECOVERY;
 ```
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
@@ -549,9 +546,11 @@ SELECT TOP(1) * FROM Events ORDER BY Created DESC
 
 **Answer**
 
-**Cause.** Timestamps tie and the order is incomplete.
+**What happens.** Several events share the same `Created` timestamp (batch inserts, timestamps rounded to the second). `ORDER BY Created DESC` doesn't define which of the tied rows comes first, so `TOP(1)` can return a different row each time depending on the plan, parallelism or page order. Data that exposes it: two rows with identical `Created` values at the latest time.
 
-**Correction.** Use a unique tiebreaker matching the business rule.
+**Fix.** Add a unique tiebreaker so the order is total: `ORDER BY Created DESC, Id DESC`. Pick the tiebreaker that matches the business meaning of "latest". An identity `Id` reflects insert order, which is usually what's wanted. A supporting index on `(Created DESC, Id DESC)` keeps it efficient.
+
+**Watch for.** The same rule applies to pagination with `OFFSET/FETCH`: without a unique order, rows can repeat or be skipped between pages. `WITH TIES` returns all tied rows if that's what the business wants. The verification: insert two events with the same `Created`, run the query repeatedly, and assert it always returns the one with the higher `Id`.
 
 **Real-world example** — corrected fragment
 
@@ -563,7 +562,7 @@ SELECT TOP(1) * FROM Events ORDER BY Created DESC, Id DESC
 
 **Official documentation**
 
-- [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
+- [ORDER BY clause (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-order-by-clause-transact-sql)
 
 **Keywords:** `Advanced SQL: CTEs, Window Functions and Backup/Restore, scenario, across, executions`
 
@@ -637,9 +636,11 @@ accounts.FindByEmail(email)
 
 **Answer**
 
-**Cause.** Emails can change or collide across issuers.
+**What happens.** Accounts are matched by email address. Two identity providers (say Google and the corporate Entra ID) can both assert the same email, an email can be reassigned to a different person, and some providers allow unverified emails. Matching on email lets someone sign in with a different provider and take over an existing account.
 
-**Correction.** Link by validated issuer and subject with explicit verified account linking.
+**Fix.** Identify external users by the immutable pair `(issuer, subject)`, the `iss` and `sub` claims (or `tid` + `oid` for Entra ID). Store that link in a separate external-logins table. Link a new provider to an existing account only through an explicit, authenticated step: the user is already signed in, or proves control of the account, never automatically because the email matches.
+
+**Watch for.** Email can still be used for display and contact, but only treat it as verified if the provider says so (`email_verified`). Don't trust a user ID from the request body. The regression test: two tokens from different issuers with the same email and different subjects, and an assertion that they resolve to two different accounts (or the second is refused until linked).
 
 **Real-world example** — corrected fragment
 
@@ -651,7 +652,8 @@ accounts.FindByExternalIdentity(issuer,subject)
 
 **Official documentation**
 
-- [Microsoft identity platform](https://learn.microsoft.com/en-us/entra/identity-platform/)
+- [Secure applications using claims (Microsoft identity platform)](https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation)
+- [OpenID Connect Core: ID token claims](https://openid.net/specs/openid-connect-core-1_0.html#IDToken)
 
 **Keywords:** `Identity Federation: SAML, WS-Federation and SSO, scenario, local, account`
 
@@ -697,8 +699,6 @@ jobs:
         with: { image-ref: shop-api:${{ github.sha }}, severity: 'CRITICAL,HIGH', exit-code: '1' }
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
@@ -729,9 +729,11 @@ scan --report results.json | cat
 
 **Answer**
 
-**Cause.** The pipeline observes the final command status.
+**What happens.** The scan finds vulnerable dependencies and exits non-zero, but its output is piped to `cat`. A shell pipeline's exit status is that of the *last* command, so `cat` returns 0 and the CI step passes. The report shows failures nobody reads, and the release ships with them. First evidence: the step log has findings but a green status.
 
-**Correction.** Use the scanner's documented blocking mode and propagate failures under an explicit severity policy.
+**Fix.** Make failures fail the step. Don't pipe away the exit code (or use `set -o pipefail` in bash), use the scanner's documented blocking mode, and define an explicit policy, for example "fail on critical and high with a fix available", with time-boxed, recorded exceptions. Keep the report as a build artifact for triage.
+
+**Watch for.** Without an exception process, teams disable the check entirely. Track exceptions with an owner and expiry date. Also block on secrets and licence issues if those are in policy. The verification: add a known-vulnerable package version on a branch and assert the pipeline fails, then add a recorded exception and assert it passes.
 
 **Real-world example** — corrected fragment
 
@@ -786,8 +788,6 @@ var query = (await gen.GenerateAsync(["How do I rotate a certificate?"]))[0];
 var top = chunks.Zip(docs).OrderByDescending(p => TensorPrimitives.CosineSimilarity(query.Vector.Span, p.Second.Vector.Span)).Take(4);
 ```
 
-**Example walkthrough.** Try two paraphrases and an unrelated sentence. Compare their relative positions under the same model and distance measure.
-
 **Official documentation**
 
 - [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
@@ -830,8 +830,6 @@ Risks: plausible but wrong code, security flaws, secret or data leakage, licence
 # Permissions: agent token = read repo + open PR only; no deploy or production credentials.
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Retrieval augmented generation](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
@@ -861,9 +859,11 @@ score = cosine(new_query, old_vector)
 
 **Answer**
 
-**Cause.** Equal vector lengths do not establish compatible embedding spaces.
+**What happens.** After upgrading the embedding model, new queries are embedded with the new model but compared with document vectors from the old one. Even if the dimension is the same, the two models map text into unrelated vector spaces, so cosine similarity between them is close to meaningless and search results become near random.
 
-**Correction.** Build a separate index using one model revision for both documents and queries.
+**Fix.** Treat the model revision as part of the index. Build a new index by re-embedding all documents with the new model, query it only with the same model, and switch traffic to it once it is complete (blue/green). Store the model name and version with every vector so a mismatch can be detected and refused.
+
+**Watch for.** Re-embedding a large corpus takes time and money, so plan it as a migration and keep the old index serving until the switch. Normalisation and distance metric must match the model's recommendation. The evaluation: a labelled query set with expected documents, run against old and new indexes, comparing recall@k before switching.
 
 **Real-world example** — corrected fragment
 

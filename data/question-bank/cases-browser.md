@@ -702,9 +702,11 @@ editor.onkeyup = refresh;
 
 **Answer**
 
-**Cause.** Keyboard events miss paste and speech input.
+**What happens.** `keyup` fires only for physical key presses. Pasting with the mouse or context menu, drag-and-drop of text, autocorrect, IME composition and speech input all change the text without a `keyup`, so the counter shows the old length and the user can exceed the limit.
 
-**Correction.** Observe actual edits and refresh explicitly for programmatic changes.
+**Fix.** Listen to the `input` event. It fires after *every* user-initiated change to the value, whatever the source. Code that sets `editor.value` programmatically doesn't fire `input`, so call `refresh()` explicitly after those writes.
+
+**Watch for.** Count what the server counts. `value.length` counts UTF-16 code units, so an emoji counts as 2. Use `[...value].length` or `Intl.Segmenter` if the limit is in characters, and enforce the limit on the server too. During IME composition you may want to wait for `compositionend` before showing errors. The check: dispatch `new InputEvent('input')` after setting a pasted value and assert the counter updates.
 
 **Real-world example** — corrected fragment
 
@@ -867,9 +869,11 @@ button.onclick = save;
 
 **Answer**
 
-**Cause.** A click handler covers only one submission path.
+**What happens.** The save logic is attached to the button's `click`. Pressing Enter in a text field performs *implicit submission* of the form: the browser fires `submit` on the form (and may synthesize a click only in some cases), so the form posts or reloads the page without running your validation and save code. The result is a full-page navigation and lost state.
 
-**Correction.** Handle form submission and prevent default navigation synchronously.
+**Fix.** Handle the form's `submit` event and call `e.preventDefault()` synchronously, before any `await`, so the browser doesn't navigate. That covers the button, Enter, and assistive technology submissions in one place. Make the button `type="submit"`, and give other buttons in the form `type="button"`.
+
+**Watch for.** `preventDefault()` after an `await` is too late. Use `form.requestSubmit()` from code so constraint validation and the submit handler still run (`form.submit()` skips both). Guard against double submission while saving. The check: focus an input, dispatch Enter (or call `requestSubmit()`), and assert `save` ran once and no navigation happened.
 
 **Real-world example** — corrected fragment
 
@@ -1392,9 +1396,11 @@ menu.onmouseout=closeMenu;
 
 **Answer**
 
-**Cause.** Mouseout bubbles during transitions between descendants.
+**What happens.** `mouseout` bubbles and fires whenever the pointer leaves *any* element, including when it moves from the menu container into one of its own child items. The handler sees a `mouseout` on the menu (bubbled from the child transition) and closes the menu just as the user reaches the item.
 
-**Correction.** Use a boundary crossing event for the whole menu.
+**Fix.** Use `mouseleave` (or `pointerleave`). It doesn't bubble and fires only when the pointer leaves the element *and all its descendants*. If you must use `mouseout`, ignore events where `menu.contains(e.relatedTarget)`.
+
+**Watch for.** Submenus rendered in a portal (outside the menu's DOM subtree) still trigger `mouseleave`, so treat them as part of the menu explicitly. Add a short close delay so diagonal movement to a submenu doesn't close it. Hover-only menus also fail on touch and keyboard, so provide click and focus handling. The check: dispatch pointer movement from the menu to a child and assert it stays open, then out of the menu and assert it closes.
 
 **Real-world example** — corrected fragment
 
@@ -1837,9 +1843,11 @@ slider.onpointerdown=start;
 
 **Answer**
 
-**Cause.** Subsequent pointer events can target another element.
+**What happens.** After `pointerdown` on the thumb, `pointermove` and `pointerup` events go to whatever element is under the pointer. When the user drags fast or leaves the slider, the moves go elsewhere, the slider stops updating, and if the release happens outside, `pointerup` never reaches it, so the slider stays stuck in "dragging".
 
-**Correction.** Capture the active pointer and handle cancellation and lost capture.
+**Fix.** Call `slider.setPointerCapture(e.pointerId)` in `pointerdown`. All subsequent events for that pointer are routed to the slider until release. End the drag on `pointerup` *and* on `pointercancel` and `lostpointercapture`, which fire when the browser takes over (scrolling, a system gesture) or capture is lost.
+
+**Watch for.** Add `touch-action: none` on the slider so touch drags aren't hijacked for scrolling. Track the pointer ID so a second finger doesn't move the thumb, and support keyboard arrows for accessibility. The check: dispatch `pointerdown`, then `pointermove` with coordinates outside the slider, and assert the value changed. Then dispatch `pointercancel` and assert dragging ended.
 
 **Real-world example** — corrected fragment
 
@@ -2162,9 +2170,11 @@ zone.ondrop=receive;
 
 **Answer**
 
-**Cause.** The default dragover action keeps the target ineligible.
+**What happens.** By default an element is *not* a valid drop target. The browser cancels the operation unless the `dragover` (and `dragenter`) handler calls `preventDefault()`, so `drop` never fires. And when files are dropped anywhere that doesn't cancel the default, the browser navigates to or opens the file, replacing the page.
 
-**Correction.** Cancel dragover for acceptable items and prevent native drop navigation.
+**Fix.** In `dragover`, check that the drag carries files (`e.dataTransfer.types.includes('Files')`), call `e.preventDefault()` and set `e.dataTransfer.dropEffect = 'copy'`. In `drop`, call `preventDefault()` and read `e.dataTransfer.files`. Consider also cancelling `dragover` and `drop` on `window` so a missed drop doesn't navigate away.
+
+**Watch for.** `dragleave` fires when moving over children, so a highlight state needs a counter or a `contains` check. Validate file type and size again on the server. Provide a normal `<input type="file">` for keyboard and screen reader users. The check: dispatch a `dragover` with a mock DataTransfer and assert `defaultPrevented`, then a `drop` and assert `receive` got the files.
 
 **Real-world example** — corrected fragment
 
@@ -3087,9 +3097,11 @@ player.play(); showPlaying();
 
 **Answer**
 
-**Cause.** Playback permission can reject the returned promise.
+**What happens.** `media.play()` returns a promise. Autoplay policies reject it with `NotAllowedError` when there has been no user gesture (or sound is on), and it rejects with `AbortError` if a `pause()` or source change interrupts it. The code ignores the promise and calls `showPlaying()` immediately, so the UI shows a pause button for a video that is not playing.
 
-**Correction.** Await actual playback and offer a user gesture on refusal.
+**Fix.** `await player.play()` and only then show the playing state. On rejection, show a play button so the user's click provides the gesture. Better still, drive the UI from the element's own `playing`, `pause` and `waiting` events, so the state reflects reality even when buffering or another tab's controls intervene.
+
+**Watch for.** Muted autoplay (`muted` + `playsinline`) is usually allowed. Don't treat `AbortError` from an intentional pause as an error. The check: stub `play` to reject with `NotAllowedError` and assert the play button appears and the "playing" state is not shown.
 
 **Real-world example** — corrected fragment
 
@@ -3252,9 +3264,11 @@ toast.onanimationend=dismiss;
 
 **Answer**
 
-**Cause.** Animation completion bubbles from descendants.
+**What happens.** `animationend` bubbles. When a child inside the toast (a spinner, an icon pulse, a progress bar) finishes its own animation, the event reaches the toast's handler and `dismiss()` runs, so the toast disappears long before its own exit animation.
 
-**Correction.** Filter by originating element and animation name.
+**Fix.** Act only on the event you mean: check `e.target === toast` and `e.animationName === 'exit'`. With multiple animations on the toast itself, the name check is what distinguishes the entry animation from the exit one.
+
+**Watch for.** `animationend` doesn't fire if the animation is cancelled (element removed, `display: none`, animation changed), and with `prefers-reduced-motion` you may disable the animation entirely, so keep a fallback timeout or call `dismiss()` directly when there's no animation. `element.getAnimations()` with `finished` promises is a cleaner alternative. The check: dispatch an `animationend` from a child and assert the toast remains, then one from the toast with name `exit` and assert it is removed.
 
 **Real-world example** — corrected fragment
 
@@ -3457,9 +3471,11 @@ panel.ontransitionend=cleanup;
 
 **Answer**
 
-**Cause.** Each transitioned property emits an event.
+**What happens.** A CSS transition on several properties (`transition: opacity .2s, transform .2s, height .2s`) fires one `transitionend` per property, and it bubbles from transitioning children too. `cleanup()` runs three or more times, and for example removes the panel before the other transitions finish or toggles classes back.
 
-**Correction.** Choose the authoritative property and handle cancellation separately.
+**Fix.** Choose one authoritative property and target: `if (e.target === panel && e.propertyName === 'opacity') cleanup()`. Make `cleanup` idempotent so a stray extra call is harmless.
+
+**Watch for.** If the transition is interrupted (the value changes back mid-flight, or the element is hidden), `transitionend` never fires and `transitioncancel` fires instead, so handle both or the panel stays half-open. If the computed value didn't actually change, no transition runs at all, so call `cleanup` directly in that case. The check: dispatch `transitionend` for `transform` and assert nothing happened, then for `opacity` and assert `cleanup` ran exactly once.
 
 **Real-world example** — corrected fragment
 
@@ -4102,9 +4118,11 @@ window.onload=refresh;
 
 **Answer**
 
-**Cause.** A page restored from the back-forward cache may skip load.
+**What happens.** Browsers keep recently visited pages in the back-forward cache (bfcache), a frozen snapshot of the page including the JavaScript heap. When the user presses Back, the page is restored as it was: `load` and `DOMContentLoaded` don't fire again, so `refresh()` never runs and the user sees account details from before they changed them, or after they logged out.
 
-**Correction.** Refresh sensitive state on persisted restoration and revalidate server access.
+**Fix.** Listen to `pageshow` and refresh when `e.persisted` is true, which means the page came from the bfcache. For sensitive pages, also re-check the session with the server, because a restored page may show data the user should no longer see.
+
+**Watch for.** `Cache-Control: no-store` on the HTML currently stops many browsers from using the bfcache for that page, which is an alternative for highly sensitive views but costs performance. Use `pagehide` instead of `unload` (which blocks bfcache). The check: in an end-to-end test, change data, navigate away, go back, and assert the new value is shown.
 
 **Real-world example** — corrected fragment
 
@@ -4267,9 +4285,11 @@ window.onblur=stop;
 
 **Answer**
 
-**Cause.** Focus and page visibility represent different states.
+**What happens.** `blur` means the window lost keyboard focus, not that the page is hidden. Clicking into DevTools or another window side by side blurs a page that is still visible, and switching tabs on mobile or minimizing may not fire `blur` reliably. Polling keeps running in background tabs, wasting battery and server capacity, while visible-but-unfocused dashboards stop updating.
 
-**Correction.** Synchronize polling with visibility changes using idempotent start and stop.
+**Fix.** Use the Page Visibility API: on `visibilitychange`, stop when `document.hidden` and start when visible. Make `start` and `stop` idempotent (ignore start when already running) and refresh immediately when the page becomes visible, so the user doesn't see stale data until the next tick.
+
+**Watch for.** Browsers throttle timers in background tabs anyway, but not to zero. A dashboard that must update while visible-but-unfocused should not depend on focus at all. Consider server push (SSE or WebSocket) instead of polling. The check: mock `document.hidden`, dispatch `visibilitychange`, and assert the timer was cleared, then restarted exactly once.
 
 **Real-world example** — corrected fragment
 
@@ -4472,9 +4492,11 @@ recorder.stop(); upload(chunks);
 
 **Answer**
 
-**Cause.** The final dataavailable event arrives asynchronously before stop fires.
+**What happens.** `MediaRecorder.stop()` is asynchronous. It schedules a final `dataavailable` event carrying the last buffered data, followed by the `stop` event. Calling `upload(chunks)` right after `stop()` runs *before* that last chunk is added, so the end of the recording is missing.
 
-**Correction.** Upload from the stop handler after collecting chunks.
+**Fix.** Collect chunks in `ondataavailable` (skip empty ones), and do the upload in `onstop`, which fires after the final `dataavailable`. Register the handlers before calling `stop()`. Build the file with `new Blob(chunks, { type: recorder.mimeType })`.
+
+**Watch for.** Handle `onerror`, and stop the `MediaStream` tracks afterwards so the camera or microphone indicator turns off. Use `start(timeslice)` for long recordings so data arrives incrementally and a crash doesn't lose everything. The check: with a fake recorder that emits a final chunk asynchronously, assert the uploaded blob contains every chunk, including the last.
 
 **Real-world example** — corrected fragment
 
@@ -4637,9 +4659,11 @@ request.onsuccess=showSaved;
 
 **Answer**
 
-**Cause.** One successful request does not guarantee transaction commit.
+**What happens.** In IndexedDB, a request's `success` means that one operation executed inside the transaction. The transaction can still abort afterwards: a later request in the same transaction fails (constraint error), quota is exceeded at commit, or the code calls `abort()`. Everything is then rolled back, but the user was already told "Saved".
 
-**Correction.** Show success on transaction completion and handle abort.
+**Fix.** Report the outcome on the *transaction*: `tx.oncomplete` for success, and `tx.onabort` / `tx.onerror` for failure (`tx.error` has the reason). With a promise wrapper, resolve on `complete`, not on the last request's `success`.
+
+**Watch for.** Transactions auto-commit when there are no pending requests and control returns to the event loop, so awaiting an unrelated promise (like `fetch`) in the middle closes the transaction and later requests fail with `TransactionInactiveError`. Durability defaults vary by browser; pass `{ durability: 'strict' }` if needed. The check: add a second put that violates a unique index and assert the UI shows failure and the first record was not persisted.
 
 **Real-world example** — corrected fragment
 
@@ -4802,9 +4826,11 @@ xhr.onprogress=update;
 
 **Answer**
 
-**Cause.** The main request target reports incoming response bytes.
+**What happens.** On `XMLHttpRequest`, `xhr.onprogress` reports *download* progress (response bytes arriving). During a large upload it doesn't fire until the server starts responding, so the bar sits at zero and then jumps to 100 %. Upload progress is reported on a separate object, `xhr.upload`.
 
-**Correction.** Listen on the upload object before sending and handle unknown totals.
+**Fix.** Attach `xhr.upload.onprogress` *before* calling `send()`, because listeners added after `send` may not trigger the progress events. Use `e.loaded / e.total` when `e.lengthComputable`, otherwise show an indeterminate indicator. Handle `upload.onload`, `onerror`, `onabort` and `ontimeout` too.
+
+**Watch for.** Attaching an upload listener makes a cross-origin request non-simple, so CORS preflight is required. `fetch()` has no upload progress events in most browsers, which is why XHR is still used here. 100 % uploaded is not "saved": wait for the server's response before showing success. The check: with a fake XHR, emit upload progress events and assert the bar values.
 
 **Real-world example** — corrected fragment
 
@@ -4816,7 +4842,8 @@ xhr.upload.onprogress=e=>e.lengthComputable?percent(e.loaded/e.total):busy();
 
 **Official documentation**
 
-- [IndexedDB requests specification](https://w3c.github.io/IndexedDB/)
+- [XMLHttpRequest: upload property](https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest/upload)
+- [ProgressEvent](https://developer.mozilla.org/en-US/docs/Web/API/ProgressEvent)
 
 **Keywords:** `IndexedDB requests, scenario, tracks, response`
 
@@ -4967,9 +4994,11 @@ worker.postMessage(buffer,[buffer]);
 
 **Answer**
 
-**Cause.** Transfer detaches the sender's ArrayBuffer.
+**What happens.** The second argument to `postMessage` is the *transfer list*. Transferring an `ArrayBuffer` moves ownership to the worker without copying, and the sender's buffer is *detached*: its `byteLength` becomes 0 and any view over it is empty. Code that keeps using `buffer` after sending sees nothing.
 
-**Correction.** Use structured cloning when both sides need independent bytes.
+**Fix.** Decide who owns the bytes. If both sides need them, omit the transfer list so the data is structured-cloned (a copy). If only the worker needs it, transfer it for speed and stop using it in the sender. Alternatively transfer a copy (`buffer.slice(0)`) and keep the original.
+
+**Watch for.** Copying large buffers costs time and memory, so transfer for big payloads and hand the result back by transferring again. `SharedArrayBuffer` shares memory without copying but needs cross-origin isolation and `Atomics` for correct synchronisation. The check: after `postMessage(buffer)` without a transfer list, assert `buffer.byteLength` is unchanged, and with transfer assert it is 0.
 
 **Real-world example** — corrected fragment
 
@@ -5172,9 +5201,11 @@ socket.send("hello");
 
 **Answer**
 
-**Cause.** A newly constructed socket can still be connecting.
+**What happens.** `new WebSocket(url)` returns immediately in the `CONNECTING` state. Calling `send()` before the handshake completes throws `InvalidStateError`. On a fast local network the handshake often completes before your code runs, so the bug shows up only on slow or mobile connections.
 
-**Correction.** Send after the open event and handle early close separately.
+**Fix.** Send after the `open` event: `socket.addEventListener('open', () => socket.send('hello'), { once: true })`. For an app that sends at any time, wrap the socket with a small outbox: queue messages while connecting and flush them on `open`.
+
+**Watch for.** Handle `close` before `open` (server rejected the connection) and reconnect with exponential backoff and jitter. On reconnect, re-send the greeting or authentication, because it applies per connection. Check `bufferedAmount` if you send a lot, to avoid unbounded buffering. The check: with a fake socket that opens after a delay, assert nothing is sent before `open` and the greeting is sent exactly once after.
 
 **Real-world example** — corrected fragment
 
@@ -5457,9 +5488,11 @@ reader.readAsText(file); preview(reader.result);
 
 **Answer**
 
-**Cause.** FileReader completes asynchronously.
+**What happens.** `FileReader.readAsText` starts an asynchronous read and returns immediately. `reader.result` is `null` until the `load` event fires, so `preview(reader.result)` runs too early and shows nothing.
 
-**Correction.** Register success and error handlers before starting the read.
+**Fix.** Register `onload` (and `onerror`) before starting the read, and use `reader.result` inside the handler. In modern code the simplest option is the promise API on `Blob`/`File`: `const text = await file.text();` (or `arrayBuffer()`), wrapped in `try/catch` for the error case.
+
+**Watch for.** Reading a large file into memory can freeze or crash the tab, so check `file.size` first and use `file.stream()` or `slice()` for big files. `readAsText` assumes UTF-8 unless told otherwise. The file type from the browser is only a hint, so validate content on the server. The check: call the preview function with a `new File(['hello'], 'a.txt')` and assert the preview shows `hello` after awaiting.
 
 **Real-world example** — corrected fragment
 
@@ -5541,9 +5574,11 @@ fetch(url,{signal:previous.signal});
 
 **Answer**
 
-**Cause.** An aborted signal remains aborted for its lifetime.
+**What happens.** An `AbortSignal` is one-way: once its controller has called `abort()`, the signal stays aborted forever. The code aborts the previous search and then reuses the same signal for the next `fetch`, which rejects immediately with `AbortError`, so every search after the first fails.
 
-**Correction.** Create a fresh controller per search and cancel the prior one.
+**Fix.** Use one controller per request. Abort the previous controller, create a new `AbortController`, and pass its signal to the new fetch. Catch `AbortError` and ignore it, because it is an expected outcome, not a failure to show the user.
+
+**Watch for.** Even with abort, check that the response belongs to the latest query before rendering, because a response can complete just before `abort()` runs. `AbortSignal.timeout(ms)` and `AbortSignal.any([...])` combine a timeout with user cancellation. The check: start search A, start search B, resolve A late, and assert only B's results are rendered and no error is shown.
 
 **Real-world example** — corrected fragment
 

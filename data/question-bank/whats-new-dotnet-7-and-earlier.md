@@ -297,8 +297,6 @@ A rewritten `FileStream` (never blocks when opened for async I/O on Windows, but
 await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [.NET 6](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-6)
@@ -526,8 +524,6 @@ What did .NET Core 3.0 add for deployment and the runtime?
 Console.WriteLine("hello");
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [.NET Core 3](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-core-3-0)
@@ -595,9 +591,11 @@ await Task.WhenAll(ids.Select(Fetch));
 
 **Answer**
 
-**Cause.** Eager task creation launches unbounded concurrent requests.
+**What happens.** `ids.Select(Fetch)` calls `Fetch` for every ID immediately, and `Task.WhenAll` then waits for all of them. With 10,000 IDs, that starts 10,000 HTTP requests at once: thousands of pending tasks and buffers in memory, socket and connection-pool exhaustion, and the downstream service is flooded, often triggering throttling (429) and failures.
 
-**Correction.** Bound independent I/O with Parallel.ForEachAsync and propagate its token.
+**Fix.** Bound the concurrency. `Parallel.ForEachAsync` (.NET 6+) processes the sequence with at most `MaxDegreeOfParallelism` operations in flight and passes a cancellation token to each: `await Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct }, async (id, t) => await Fetch(id, t));`. Choose the limit from what the downstream service can handle.
+
+**Watch for.** `Parallel.ForEachAsync` doesn't return results, so collect them in a `ConcurrentBag` or write them as you go. The first exception cancels the remaining work. A `SemaphoreSlim` with `WhenAll` is the alternative when you need results in order. The regression test: a fake `Fetch` that tracks the current number in flight, and an assertion that the maximum never exceeds 8.
 
 **Real-world example** — corrected fragment
 
@@ -609,7 +607,7 @@ await Parallel.ForEachAsync(ids,new ParallelOptions{MaxDegreeOfParallelism=8,Can
 
 **Official documentation**
 
-- [.NET 7](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-7)
+- [Parallel.ForEachAsync](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.parallel.foreachasync)
 
 **Keywords:** `What's New in .NET 7, 6, 5 and .NET Core 3.x, scenario, pending, tasks`
 

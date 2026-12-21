@@ -648,9 +648,11 @@ maxUnavailable: 1
 
 **Answer**
 
-**Cause.** The controller may remove the old pod before its replacement is ready.
+**What happens.** With one replica, `maxUnavailable: 1` lets the Deployment controller take the old pod down before the new one is ready. During every rollout the service has zero ready pods, so requests fail for as long as the new pod takes to start and pass readiness. First evidence: `kubectl rollout status` and Service endpoint events show a window with no ready endpoints.
 
-**Correction.** Allow a surge and require readiness before reducing old capacity.
+**Fix.** Set `maxUnavailable: 0` and `maxSurge: 1`. The controller starts the new pod first, waits until its readiness probe passes, and only then terminates the old one. Make sure the readiness probe reflects real readiness (dependencies reachable, warm-up done), not just "process started".
+
+**Watch for.** Surge needs spare capacity for one extra pod, or the new pod stays Pending and the rollout stalls. Add a `preStop` delay or graceful shutdown so in-flight requests finish when the old pod stops. One replica is still a single point of failure for node maintenance, so run two if the service matters. The verification: run a continuous request loop during `kubectl rollout restart` and assert zero failed requests.
 
 **Real-world example** — corrected fragment
 
@@ -1316,9 +1318,11 @@ requests: {cpu: "4"}
 
 **Answer**
 
-**Cause.** No eligible node has four allocatable cores free.
+**What happens.** The scheduler places a pod only on a node whose *allocatable* resources minus the *requests* of pods already there can fit the new pod's requests. Requesting 4 CPUs means no node can take it (for example on 4-core nodes where system reservations leave about 3.8 allocatable), so it stays Pending forever, even if actual usage on the nodes is low. First evidence: `kubectl describe pod` shows `FailedScheduling: 0/3 nodes are available: 3 Insufficient cpu`.
 
-**Correction.** Confirm scheduler events and right-size from measured demand or add larger nodes.
+**Fix.** Right-size the request from measured usage (`kubectl top`, Prometheus, or VPA recommendations): requests should reflect what the workload normally needs, not its peak. If it truly needs 4 cores, add a node pool with bigger nodes, and the cluster autoscaler can then scale it.
+
+**Watch for.** Taints, node selectors, affinity rules and PVC zone constraints also cause Pending, and the event message says which. Setting requests too low causes CPU throttling and evictions under memory pressure. The verification: after the change, the pod schedules and the events show `Scheduled` on a node.
 
 **Real-world example** — corrected fragment
 
@@ -1330,7 +1334,8 @@ kubectl describe pod reports
 
 **Official documentation**
 
-- [Kubernetes — Node pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
+- [Kubernetes — resource management for pods and containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+- [Kubernetes — debug pods (Pending)](https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/)
 
 **Keywords:** `Scheduling and capacity, scenario, stays, pending`
 
@@ -2192,9 +2197,11 @@ ports: [{port: 80,targetPort: 80}]
 
 **Answer**
 
-**Cause.** The container listens on 8080.
+**What happens.** A Service's `port` is what clients connect to, and `targetPort` is where traffic is forwarded on the pod. The container listens on 8080, but `targetPort: 80` sends traffic to port 80 where nothing listens, so connections are refused. The Service has endpoints and the pods are Ready, which makes it confusing. First evidence: `kubectl get endpointslices` shows the pod IPs with port 80, and `kubectl exec` + `curl localhost:8080` in the pod works.
 
-**Correction.** Keep the public service port and correct the target.
+**Fix.** Keep the public port and correct the target: `port: 80, targetPort: 8080`. Better, name the container port (`ports: [{name: http, containerPort: 8080}]`) and use `targetPort: http`, so changing the container port later only needs one edit.
+
+**Watch for.** The readiness probe should hit the same port the Service targets. Otherwise pods can be Ready while serving nothing on the target port. .NET 8+ container images listen on 8080 by default, which is a common source of this mismatch after an upgrade. The verification: from another pod, `curl http://<service>:80/health` returns 200.
 
 **Real-world example** — corrected fragment
 

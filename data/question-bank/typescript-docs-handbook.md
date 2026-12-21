@@ -337,8 +337,6 @@ console.log(typeof later);                 // ReferenceError if `later` is decla
 let later = 1;
 ```
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
@@ -485,9 +483,11 @@ default: return 0;
 
 **Answer**
 
-**Cause.** The fallback silently accepts new discriminated union members.
+**What happens.** `Payment` is a discriminated union (`card | bank`), and a `switch` on `payment.kind` has a `default: return 0`. When `refund` is added to the union, the switch still compiles, and refunds silently fall into `default` and are treated as zero. The compiler had the information to warn but the `default` swallowed it.
 
-**Correction.** Require exhaustive narrowing.
+**Fix.** Make the switch exhaustive: in the `default` branch assign the value to `never`: `const missing: never = payment;`. TypeScript has narrowed `payment` to the cases not handled, so when a new member is added, it's no longer `never` and the assignment is a compile error that points straight at the switch. Throw at runtime too, for values from untyped sources.
+
+**Watch for.** This works only with `strict` (or `strictNullChecks`). An `assertNever(x: never): never` helper makes the pattern reusable. The ESLint rule `@typescript-eslint/switch-exhaustiveness-check` enforces it without a default branch. The check: add `{ kind: 'refund' }` to the union and confirm the build fails until the case is handled.
 
 **Real-world example** — corrected fragment
 
@@ -499,7 +499,7 @@ default: { const missing: never = payment; return missing; }
 
 **Official documentation**
 
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
+- [TypeScript Handbook — exhaustiveness checking](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#exhaustiveness-checking)
 
 **Keywords:** `TypeScript Handbook Deep Dive, scenario, forgets, refunds`
 

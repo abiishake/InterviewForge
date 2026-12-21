@@ -302,9 +302,11 @@ sorted(messages,key=lambda x:x.client_time)
 
 **Answer**
 
-**Cause.** Client clocks disagree.
+**What happens.** Each phone stamps messages with its own clock, and the clocks disagree, often by seconds or minutes. Alice's phone is 90 seconds fast, so her reply sorts before the question it answers, and different devices show different orders depending on whose timestamps they trust.
 
-**Correction.** Assign a monotonically ordered conversation sequence at durable append.
+**Safer design.** The server assigns order. When a message is durably appended to the room's log, it gets the next sequence number for that room (a per-room counter or log offset), and every client sorts by that sequence. The client sends a `client_id` (a UUID) so a retried send is deduplicated (`append_once`) rather than added twice. Show the client timestamp for display only, and show unsent messages as "pending" until the server acknowledges them.
+
+**Failure path to test.** Send A from a client with a fast clock and B from one with a slow clock, B after A, and assert every client shows A then B. Then retry A's send after a lost acknowledgement and assert it appears once.
 
 **Real-world example** — corrected fragment
 
@@ -617,9 +619,11 @@ for user in followers: push(user,post)
 
 **Answer**
 
-**Cause.** Synchronous fanout scales with follower count.
+**What happens.** Publishing a post loops over all followers and pushes it into each inbox synchronously. For a normal user that is a few hundred writes. For an account with 20 million followers the request runs for minutes, times out, blocks other publishes and may write some inboxes but not others.
 
-**Correction.** Queue ordinary fanout and merge high-fanout authors at read time.
+**Safer design.** A hybrid push/pull model. Publishing writes the post once and enqueues fanout work, which workers process in batches. For high-fanout authors (above a follower threshold), skip fanout entirely: store their posts in a per-author list and merge them into the reader's feed at read time (`merge_by_time(inbox, hot_author_posts)`), with caching. Most feeds stay precomputed while celebrity posts cost one read per viewer instead of millions of writes.
+
+**Failure path to test.** Publish from an author above the threshold and assert the publish call returns quickly with no per-follower writes, while a follower's feed still contains the post. Kill a fanout worker mid-batch and assert retries don't duplicate posts in inboxes.
 
 **Real-world example** — corrected fragment
 
@@ -932,9 +936,11 @@ save(doc_id,text)
 
 **Answer**
 
-**Cause.** The client submits a stale full snapshot.
+**What happens.** A user edits offline from revision 5. Meanwhile a colleague saves revision 6 with a new paragraph. When the offline client reconnects it sends its whole document, and `save(doc_id, text)` overwrites revision 6, so the colleague's paragraph disappears without anyone being told.
 
-**Correction.** Compare the base revision atomically and surface conflicts for merging.
+**Safer design.** Every save carries the base revision it was edited from, and the server replaces the document only if the stored revision still equals that base, in one atomic compare-and-set. If not, it rejects the save, and the client fetches the latest version and merges: automatically for non-overlapping changes, or by asking the user. For real-time collaborative editing, send operations rather than snapshots, using OT or CRDTs, so concurrent edits merge by design.
+
+**Failure path to test.** Load revision 5 in two clients, save from client A, then save from client B with base 5, and assert B is rejected with a conflict and A's text is still there.
 
 **Real-world example** — corrected fragment
 
@@ -1247,9 +1253,11 @@ debit(a,n); credit(b,n)
 
 **Answer**
 
-**Cause.** Separate commits leave money missing after a crash.
+**What happens.** The transfer runs `debit(a)` and `credit(b)` as two separate commits. If the process crashes, times out or deploys between them, money has left A but never arrived at B. Retrying the whole transfer then debits A a second time.
 
-**Correction.** Persist balanced entries and a unique transfer reference in one atomic transaction.
+**Safer design.** Model the transfer as one ledger posting: a single database transaction writes balanced entries (−n for A, +n for B, summing to zero) together with a unique transfer reference. Either everything commits or nothing does. The unique reference makes retries idempotent: a repeated request finds the existing posting and returns it. Balances are derived from (or updated in the same transaction as) the entries. If the accounts live in different systems, use a saga with a pending state and compensating entries, never a silent half-transfer.
+
+**Failure path to test.** Inject a failure after the debit write and assert neither entry is visible. Submit the same transfer reference twice and assert one posting, and that the sum of all entries is zero.
 
 **Real-world example** — corrected fragment
 
@@ -1562,9 +1570,11 @@ for url in subscribers: deliver(url,event)
 
 **Answer**
 
-**Cause.** Serial delivery couples every destination to the slowest endpoint.
+**What happens.** Events are delivered by looping over subscribers in order. One subscriber's endpoint hangs for 30 seconds or keeps failing, so every subscriber after it waits, and retries for the broken one delay everyone. One customer's outage becomes everyone's delay.
 
-**Correction.** Queue independently with destination-specific backoff and delivery IDs.
+**Safer design.** Persist the event once, then enqueue a separate delivery job per `(subscriber, event)` pair with a unique delivery ID. Each subscriber has its own retry schedule (exponential backoff with jitter), a short timeout, a maximum number of attempts, and a dead-letter state. A per-subscriber circuit breaker or concurrency limit stops one failing endpoint from consuming all workers. Include the delivery ID and a signature in each request so subscribers can deduplicate and verify.
+
+**Failure path to test.** Configure three subscribers where the second times out. Assert the first and third receive the event promptly, the second is retried with backoff and eventually dead-lettered, and redelivery uses the same delivery ID.
 
 **Real-world example** — corrected fragment
 
@@ -1877,9 +1887,11 @@ if due(job): run(job)
 
 **Answer**
 
-**Cause.** The due check and claim are separate.
+**What happens.** Two scheduler instances (for high availability, or after a scale-out) both check `due(job)` at the same moment, both see it as due, and both run it. The nightly report is generated and emailed twice. The check and the claim are separate steps, so there's a race between them.
 
-**Correction.** Acquire a durable unique run slot with recovery for abandoned claims.
+**Safer design.** Make claiming atomic and durable. Insert a row keyed by `(job_id, scheduled_at)` with a unique constraint, or do a conditional update on a lease column. The instance whose insert succeeds runs the job, and the other gets a key violation and skips it. Give the claim a lease with an expiry and heartbeat, so if the claiming instance crashes the run can be reclaimed. Make the job itself idempotent for the time slot, since a reclaimed run may repeat partial work.
+
+**Failure path to test.** Run two schedulers against the same database at the same tick and assert exactly one run record. Kill the claimer mid-run and assert another instance takes over after the lease expires.
 
 **Real-world example** — corrected fragment
 
@@ -2192,9 +2204,11 @@ del contacts[id]
 
 **Answer**
 
-**Cause.** Physical deletion removes evidence needed by stale clients.
+**What happens.** The server deletes the contact row. A phone that was offline still has the contact and its sync asks "what changed since revision 40?". A physical delete leaves no record, so the server reports nothing. On the next upload the phone sends the contact as if it were new or modified, and it is recreated.
 
-**Correction.** Retain versioned tombstones through the supported offline window.
+**Safer design.** Record deletions as tombstones: a change entry `(id, revision, "deleted")` in the same versioned change feed as updates. Clients apply tombstones during sync and stop re-uploading the item. Keep tombstones at least as long as the longest supported offline period. A client that has been offline longer must do a full resync rather than an incremental one. Purge old tombstones in a background job once that window has passed.
+
+**Failure path to test.** Sync a client, take it offline, delete the contact on the server, bring the client back with its local copy, and assert the contact is deleted on the client and not recreated on the server.
 
 **Real-world example** — corrected fragment
 
@@ -2206,7 +2220,7 @@ changes.append((id,revision,"deleted"))
 
 **Official documentation**
 
-- [Azure Architecture Center — valet key](https://learn.microsoft.com/en-us/azure/architecture/patterns/valet-key)
+- [Azure Architecture Center — event sourcing](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
 
 **Keywords:** `File synchronization, scenario, offline, sync`
 
@@ -2507,9 +2521,11 @@ publish(playlist); encode(video)
 
 **Answer**
 
-**Cause.** Clients discover segment URLs before durable upload.
+**What happens.** The pipeline publishes the HLS/DASH playlist before (or while) the segments are encoded and uploaded. Players fetch the playlist, request segment URLs that don't exist yet, get 404s and stall or skip. CDN caching can make it worse by caching the 404.
 
-**Correction.** Publish immutable segments first and switch the playlist only after validation.
+**Safer design.** Order the steps. Encode and upload segments first, under immutable, content-addressed or versioned names. Verify that every segment the playlist references exists (and its size or checksum matches), then publish or atomically switch the playlist to the new version. For live streams, append a segment to the playlist only after its upload is confirmed. Since segments are immutable they can be cached for a long time, and the playlist gets a short TTL.
+
+**Failure path to test.** Make one segment upload fail and assert the playlist is not published (or still points to the previous version). Then retry the upload and assert the playlist appears with every referenced segment returning 200.
 
 **Real-world example** — corrected fragment
 
@@ -2822,9 +2838,11 @@ cache[prefix]
 
 **Answer**
 
-**Cause.** The same prefix maps to different dictionaries.
+**What happens.** Suggestions are cached by prefix only. After the user switches from English to German, typing "ba" returns the cached English results. The same prefix maps to different dictionaries, and the cache key doesn't distinguish them. A dictionary update has the same problem: old suggestions persist until the cache expires.
 
-**Correction.** Include locale and dictionary revision in the cache key.
+**Safer design.** Include everything that changes the answer in the key: `(locale, dictionary_revision, prefix)`, plus tenant or personalisation scope if results differ per user. Bump the revision when the dictionary is rebuilt, so old entries are simply no longer read and can expire naturally. On the client, cancel or ignore responses for an outdated locale or prefix so a slow old response can't overwrite a new one.
+
+**Failure path to test.** Query "ba" in `en`, switch to `de`, query "ba" again, and assert German results and a cache miss on the first `de` query. Then bump the revision and assert a new lookup happens.
 
 **Real-world example** — corrected fragment
 
@@ -3137,9 +3155,11 @@ bucket = timestamp // 60
 
 **Answer**
 
-**Cause.** Adjacent windows allow back-to-back bursts at their boundary.
+**What happens.** A fixed window counts requests per calendar minute (`timestamp // 60`). A client can send the full limit at 12:00:59 and the full limit again at 12:01:00, which is twice the limit within two seconds, because the counter resets at the boundary.
 
-**Correction.** For a strict rolling quota count recent accepted events atomically with admission.
+**Safer design.** For a strict rolling quota, use a sliding-window log: store accepted request timestamps per key and admit a request only if fewer than `limit` fall in `(now − 60 s, now]`, checking and inserting atomically (for example a Redis sorted set in a Lua script). That is exact but stores one entry per request. A sliding-window counter (weighted previous and current window) or a token bucket is cheaper and close enough for most APIs, and the token bucket also allows a controlled burst.
+
+**Failure path to test.** With a limit of 100 per minute, send 100 requests at 00:59 and 100 at 01:00, and assert the second batch is rejected under the sliding window. Run concurrent requests at the limit and assert none get through above it.
 
 **Real-world example** — corrected fragment
 
@@ -3452,9 +3472,11 @@ ride.driver = driver
 
 **Answer**
 
-**Cause.** Both read the pending state before either saves.
+**What happens.** Two drivers tap Accept within milliseconds. Both requests read the ride as `pending`, both set `ride.driver`, and both saves succeed. The last write wins in the database, but both drivers were told they got the ride and both start driving.
 
-**Correction.** Condition assignment on pending status in one write.
+**Safer design.** Make the assignment a single conditional write: `UPDATE rides SET driver = @d, status = 'assigned' WHERE id = @id AND status = 'pending'`, and check the affected-row count. Exactly one request changes the row, and the other gets 0 rows and is told the ride was taken. The same idea works with an ETag or version check, or a compare-and-swap in a key-value store. Send the confirmation to the driver only after the write succeeds.
+
+**Failure path to test.** Fire two accept requests concurrently (with a barrier so they really overlap) and assert one success, one "already assigned" response, and exactly one driver stored.
 
 **Real-world example** — corrected fragment
 
@@ -3766,9 +3788,11 @@ mean(node_p99)
 
 **Answer**
 
-**Cause.** Percentiles cannot be averaged into a population percentile.
+**What happens.** The dashboard averages each node's p99 to get a "fleet p99". Percentiles don't combine that way. A node handling 10 requests with a p99 of 5 s weighs the same as one handling a million requests, and the true fleet p99 depends on the full distribution, so the result can be far from reality in either direction.
 
-**Correction.** Merge compatible histogram counts before estimating the quantile.
+**Safer design.** Have each node export histograms with the same bucket boundaries (Prometheus histograms, OpenTelemetry explicit or exponential buckets) or mergeable sketches such as t-digest or DDSketch. Sum the bucket counts across nodes and estimate the quantile from the merged histogram. Show request counts alongside, and keep per-node p99 as its own view for finding a bad node.
+
+**Failure path to test.** Two nodes: one with 1,000 fast requests and one with 10 slow ones. Assert the merged p99 reflects the request-weighted distribution and differs from the mean of the two node p99s.
 
 **Real-world example** — corrected fragment
 

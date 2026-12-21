@@ -227,9 +227,11 @@ minAvailable: 3
 
 **Answer**
 
-**Cause.** A three-replica workload permits no voluntary disruption.
+**What happens.** The PodDisruptionBudget says `minAvailable: 3` for a deployment that has exactly 3 replicas. Draining a node is a *voluntary* disruption, and evicting any pod would drop below 3, so the eviction API refuses and `kubectl drain` (or an AKS node image upgrade) retries forever. First evidence: `kubectl get pdb` shows `ALLOWED DISRUPTIONS 0`, and the drain log repeats "Cannot evict pod as it would violate the pod's disruption budget".
 
-**Correction.** Verify spare capacity and allow one unavailable replica if the service tolerates two.
+**Fix.** Allow at least one disruption: `maxUnavailable: 1`, or `minAvailable: 2` with 3 replicas, provided the service really works with two replicas under expected load. Make sure the cluster has spare capacity so the evicted pod can be rescheduled before the next one goes, and spread replicas across nodes and zones with topology spread constraints.
+
+**Watch for.** AKS upgrades use surge nodes (`max-surge`) and honour PDBs, and a blocking PDB fails the upgrade after a timeout. The verification: drain a node in a test cluster and confirm it completes with the service staying available.
 
 **Real-world example** — corrected fragment
 
@@ -465,9 +467,11 @@ selector: {app: orders-v1}
 
 **Answer**
 
-**Cause.** Pods carry app=orders and version=v1 separately.
+**What happens.** A Service sends traffic to pods whose labels match *all* the key/value pairs in its selector. The pods are labelled `app: orders` and `version: v1`, but the selector asks for `app: orders-v1`, a label value no pod has. The Service has no endpoints, so connections are refused or time out, and nothing in the deployment reports an error. First evidence: `kubectl get endpointslices -l kubernetes.io/service-name=orders` (or `kubectl describe svc`) shows no endpoints, and `kubectl get pods --show-labels` shows the real labels.
 
-**Correction.** Match the intended pod labels.
+**Fix.** Make the selector match the labels the pods actually carry: `selector: {app: orders, version: v1}`, or just `app: orders` if the Service should span versions. Keep labels and selectors defined in one place (Helm values, Kustomize) so they can't drift apart.
+
+**Watch for.** Pods that exist but aren't Ready are also excluded from endpoints, so check readiness probes when labels are correct. A Deployment's own `spec.selector` is immutable after creation. The verification: after the change, endpoints list the pod IPs and an in-cluster `curl` to the Service succeeds.
 
 **Real-world example** — corrected fragment
 

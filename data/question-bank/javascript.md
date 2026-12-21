@@ -221,7 +221,11 @@ const discount = input || 10;
 
 **Answer**
 
-Zero is falsy. Default only nullish values. Null and undefined select the fallback. An explicit zero passes through unchanged, so a customer with no discount pays full price.
+**What happens.** `||` returns the right side whenever the left side is *falsy*, and `0` is falsy (as are `''`, `NaN` and `false`). A customer with an explicit discount of 0 gets the default of 10 % instead. The bug only shows up for the edge value, so normal tests pass.
+
+**Fix.** Use the nullish coalescing operator: `input ?? 10` falls back only when `input` is `null` or `undefined`. An explicit `0` passes through, so the customer with no discount pays full price as intended.
+
+**Watch for.** Decide what an empty string from a form field means. `'' ?? 10` is `''`, so parse and validate the input (`Number(input)`, check `Number.isFinite`) before applying a default. The same mistake appears in default parameters with `||` and in templates. The check: assert `discount(0) === 0`, `discount(undefined) === 10`, `discount(null) === 10` and `discount(5) === 5`.
 
 **Real-world example** — corrected fragment
 
@@ -385,8 +389,6 @@ const warnBilling = logger("warn")("billing");
 warnBilling("card declined");
 ```
 
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
-
 **Official documentation**
 
 - [JavaScript guide](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide)
@@ -476,9 +478,11 @@ for(var i=0;i<3;i++) buttons[i].onclick=()=>openRow(i);
 
 **Answer**
 
-**Cause.** Closures share one function-scoped binding.
+**What happens.** `var` is function-scoped, so there is one `i` shared by the whole loop. Each arrow function closes over that same variable, not its value at the time. By the time anyone clicks, the loop has finished and `i` is 3, so every button opens row 3, which may not even exist.
 
-**Correction.** Create a per-iteration binding.
+**Fix.** Use `let` in the loop header. `let` creates a fresh binding for each iteration, so each handler captures its own `i` (0, 1 and 2). Alternatives are `buttons.forEach((b, i) => b.onclick = () => openRow(i))`, or storing the row ID on the element (`data-row-id`) and reading it in one delegated handler.
+
+**Watch for.** The same issue occurs with `setTimeout` in a loop and with any callback created in a `var` loop. Event delegation (one listener on the container) is often better anyway for long or dynamic lists. The check: click the first and third buttons and assert `openRow` was called with 0 and 2.
 
 **Real-world example** — corrected fragment
 
@@ -715,9 +719,11 @@ const draft = {...person};
 
 **Answer**
 
-**Cause.** Shallow copies share nested objects.
+**What happens.** `{...person}` copies only the top-level properties. `person.address` is an object, so the draft holds a reference to the *same* address object. Editing `draft.address.city` changes the saved person's address too, and "Cancel" can't undo it.
 
-**Correction.** Copy the changed branch too.
+**Fix.** Copy every level you are going to change: `{...person, address: {...person.address}}`. For a fully independent deep copy, use `structuredClone(person)`, which handles nested objects, arrays, dates and maps (but not functions or class prototypes).
+
+**Watch for.** Deep copying everything on each keystroke can be expensive for large objects. Copying only the changed branch (as immutable update patterns do) is cheaper and keeps reference equality for unchanged parts, which helps change detection. The check: edit `draft.address.city` and assert `person.address.city` is unchanged and `draft.address !== person.address`.
 
 **Real-world example** — corrected fragment
 
@@ -973,9 +979,11 @@ await rows.forEach(async r => save(r));
 
 **Answer**
 
-**Cause.** forEach discards returned promises.
+**What happens.** `forEach` ignores the return value of its callback, so the promises returned by the async callbacks are thrown away. `forEach` itself returns `undefined`, and `await undefined` continues immediately. The receipt is shown while the saves are still running, and if one fails, the rejection is unhandled.
 
-**Correction.** Await the independent saves together.
+**Fix.** Collect the promises and wait for them: `await Promise.all(rows.map(r => save(r)))`. This runs the saves concurrently and rejects if any fails. Use a `for...of` loop with `await` inside if the saves must run one after another.
+
+**Watch for.** `Promise.all` rejects on the first failure while the other saves keep running, so use `Promise.allSettled` if you need to report which rows failed. For many rows, limit concurrency (batches or a small pool) so you don't flood the API. The check: make `save` return promises you control, assert the receipt isn't shown until all resolve, and reject one to assert an error is shown.
 
 **Real-world example** — corrected fragment
 
@@ -1208,9 +1216,11 @@ An optional property read still throws. Reproduce the symptom, explain the behav
 
 **Answer**
 
-**Cause.** Parentheses end the guarded chain.
+**What happens.** Optional chaining short-circuits only within one chain. `user?.address` evaluates to `undefined` when `user` is null, but the parentheses end that chain, and `.city` is then evaluated on `undefined`, throwing `TypeError: Cannot read properties of undefined`.
 
-**Correction.** Guard both nullable links.
+**Fix.** Guard every link that can be null in a single chain: `user?.address?.city`. Without parentheses, if `user` is nullish the whole expression short-circuits to `undefined`. Add a default if needed: `user?.address?.city ?? 'Unknown'`.
+
+**Watch for.** Only use `?.` where null is a valid state. Sprinkling it everywhere hides real data problems. With TypeScript's strict null checks, the compiler flags `(user?.address).city` as possibly undefined. The check: evaluate with `user = null`, `user = {}` and a full user, and assert `undefined`, `undefined` and the city name, with no exception.
 
 **Real-world example** — corrected fragment
 
@@ -1318,8 +1328,6 @@ const res = await fetch("https://api.example.com/claims", {
 // Per-tab UI state only: never tokens
 sessionStorage.setItem("claimsFilter", JSON.stringify({ status: "open" }));
 ```
-
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -1456,9 +1464,11 @@ await validate(); event.preventDefault();
 
 **Answer**
 
-**Cause.** The dispatch finishes before asynchronous validation resumes.
+**What happens.** `preventDefault()` only works while the event is being dispatched. The handler hits `await validate()`, which returns control to the browser, and the dispatch finishes. The browser then performs the default action, submitting the form and reloading the page, before validation completes. The later `preventDefault()` call does nothing.
 
-**Correction.** Cancel synchronously and submit deliberately on success.
+**Fix.** Call `event.preventDefault()` synchronously, as the first statement. Then run the async validation, and if it passes, submit deliberately: `fetch` the data, or call `form.submit()` (which skips the submit event, so there is no loop).
+
+**Watch for.** Disable the submit button while validating so double submissions don't start parallel validations. Show validation errors accessibly. Keep server-side validation, since client checks can be bypassed. The check: dispatch a submit event, assert `event.defaultPrevented` is true immediately after dispatch, then resolve validation and assert `send` was called once.
 
 **Real-world example** — corrected fragment
 
@@ -1702,9 +1712,11 @@ for(const r of rows) r.style.width=box.offsetWidth+'px';
 
 **Answer**
 
-**Cause.** Each style write can invalidate the next layout read.
+**What happens.** Reading `offsetWidth` forces the browser to calculate layout so the value is current. Each loop iteration writes a style (invalidating layout) and then reads `offsetWidth` again, which forces another synchronous layout. With 1,000 rows that is 1,000 layouts in one frame. This is layout thrashing, and the page freezes.
 
-**Correction.** Read the stable width once before mutating rows.
+**Fix.** Batch reads before writes: read `box.offsetWidth` once, then apply it to every row. When reads and writes have to be interleaved, group all reads, then all writes, or schedule the writes in `requestAnimationFrame`.
+
+**Watch for.** Many properties force layout: `offsetTop`, `getBoundingClientRect()`, `scrollTop`, `getComputedStyle()`. Better still, let CSS do it (a shared width via grid, a CSS variable or `width: 100%`) so no JavaScript is needed, and use `ResizeObserver` to react to size changes. The check: in DevTools Performance, the loop shows one layout instead of N, or spy on the getter and assert it was read once.
 
 **Real-world example** — corrected fragment
 

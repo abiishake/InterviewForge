@@ -48,8 +48,6 @@ export class ClaimsApi {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -163,8 +161,6 @@ export class UploadService {
 // component: progress = toSignal(this.uploads.upload(file), { initialValue: { state: "pending", percent: 0 } });
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -251,9 +247,11 @@ req.headers.set('X-Trace',trace); return next(req);
 
 **Answer**
 
-**Cause.** HttpHeaders is immutable.
+**What happens.** `HttpRequest` and `HttpHeaders` are immutable. `req.headers.set(...)` returns a *new* headers object, which this code throws away, and then forwards the original request. No error is raised, so backend logs simply have no correlation ID and traces can't be joined.
 
-**Correction.** Pass the cloned request forward.
+**Fix.** Clone the request with the change and forward the clone: `next(req.clone({ setHeaders: { 'X-Trace': trace } }))`. Each interceptor in the chain must pass on the request it received or its clone, never a fresh request that drops earlier interceptors' changes.
+
+**Watch for.** Only attach the header to your own API origins. Sending trace or auth headers to third-party URLs leaks data and can trigger CORS preflight failures. If the backend uses W3C Trace Context, send `traceparent` rather than a custom header. The check: with `HttpTestingController`, make a request, `expectOne` it, and assert `req.request.headers.get('X-Trace')` equals the expected value.
 
 **Real-world example** — corrected fragment
 
@@ -448,8 +446,6 @@ describe("ClaimsApi", () => {
 });
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Testing HTTP requests](https://angular.dev/guide/http/testing)
@@ -571,8 +567,6 @@ it("shows loading then rows", async () => {
 });
 ```
 
-**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
-
 **Official documentation**
 
 - [Angular testing](https://angular.dev/guide/testing)
@@ -603,9 +597,11 @@ http.expectOne('/a').flush(data);
 
 **Answer**
 
-**Cause.** Matching one URL leaves unrelated calls unchecked.
+**What happens.** `expectOne('/a')` checks only that one request to `/a` happened. If the code also fires an unexpected request (a duplicate call, a request to `/b`, a retry), the test still passes because nothing asserts that *no other* requests exist. Real bugs like double fetching or calls after destroy go unnoticed.
 
-**Correction.** Verify outstanding requests after each test.
+**Fix.** Call `httpTesting.verify()` in `afterEach`. It fails the test if any request was made but not handled with `expectOne`, `match` or `expectNone`. Assert method and body as well as the URL (`expectOne(r => r.method === 'POST' && r.url === '/a')`) when it matters.
+
+**Watch for.** `verify()` only catches requests already issued. If a request is triggered later (debounce, timer), drive the clock with `fakeAsync` and `tick` first. Use `expectNone` for "must not call" rules, such as no request when the form is invalid. The check: add a stray `http.get('/b')` to the component and confirm the suite now fails.
 
 **Real-world example** — corrected fragment
 
@@ -720,8 +716,6 @@ forkJoin({ countries: this.api.countries(), currencies: this.api.currencies() })
   .subscribe({ next: ({ countries, currencies }) => this.init(countries, currencies), error: () => this.fail() });
 ```
 
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
-
 **Official documentation**
 
 - [RxJS operators](https://rxjs.dev/guide/operators)
@@ -778,8 +772,6 @@ export class ClaimPageComponent {
   );
 }
 ```
-
-**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -859,9 +851,11 @@ data$=this.http.get('/report');
 
 **Answer**
 
-**Cause.** Every subscription to the cold stream starts another request.
+**What happens.** `HttpClient.get` returns a *cold* observable, and each subscription sends its own request. The template uses `data$ | async` in two places, so there are two subscriptions and two downloads of the same report. A heavy report doubles server load and the two parts of the page can even show different data.
 
-**Correction.** Share the result within this component instance.
+**Fix.** Share one execution: `shareReplay({ bufferSize: 1, refCount: true })` multicasts the single request to every subscriber and replays the last value to late subscribers. `refCount: true` drops the source when the component is destroyed. Alternatively subscribe once (`@if (data$ | async; as data)`) or convert to a signal with `toSignal` and read it in both places.
+
+**Watch for.** `shareReplay` without `refCount` keeps the subscription alive after destroy. Errors are not replayed, so a failed request is retried by the next subscriber. The check: in a test with two async pipes, `httpTesting.match('/report')` should return exactly one request.
 
 **Real-world example** — corrected fragment
 

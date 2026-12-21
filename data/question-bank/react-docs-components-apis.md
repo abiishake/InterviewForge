@@ -150,8 +150,6 @@ function Tab({ id, children }: { id: string; children: React.ReactNode }) {
 }
 ```
 
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
-
 **Official documentation**
 
 - [React components](https://react.dev/reference/react/components)
@@ -254,8 +252,6 @@ function Impure() {
 // index.tsx
 // createRoot(el).render(<StrictMode><App /></StrictMode>);
 ```
-
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -463,8 +459,6 @@ it("shows the toast and hides it after 3 seconds", async () => {
 });
 ```
 
-**Example walkthrough.** A matching element can appear before its final label. The assertion retries the text check as the page updates.
-
 **Official documentation**
 
 - [React components](https://react.dev/reference/react/components)
@@ -598,9 +592,11 @@ A custom button submits its surrounding form. Reproduce the symptom, explain the
 
 **Answer**
 
-**Cause.** The native button defaults to submission inside forms.
+**What happens.** A `<button>` inside a `<form>` has `type="submit"` by default. Clicking "Preview" runs `open`, and then the browser also submits the form: the page reloads or the form's `onSubmit` fires, saving a half-finished form.
 
-**Correction.** Specify a non-submit button.
+**Fix.** Give non-submitting buttons an explicit type: `<button type="button" onClick={open}>Preview</button>`. A reusable `Button` component should default `type` to `"button"` and require callers to opt into `"submit"`.
+
+**Watch for.** Calling `e.preventDefault()` in the click handler also stops it, but it's easy to forget and hides the intent. Pressing Enter in a text field submits through the first submit button, so make sure that is the button you expect. The check: render the form with an `onSubmit` spy, click Preview with Testing Library, and assert the spy was not called while `open` was.
 
 **Real-world example** — corrected fragment
 
@@ -612,7 +608,8 @@ A custom button submits its surrounding form. Reproduce the symptom, explain the
 
 **Official documentation**
 
-- [useMemo](https://react.dev/reference/react/useMemo)
+- [React — <button> / common components](https://react.dev/reference/react-dom/components/common)
+- [HTML button: type attribute (MDN)](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button#type)
 
 **Keywords:** `React Components, Built-in Components and Legacy APIs, scenario, surrounding, form`
 

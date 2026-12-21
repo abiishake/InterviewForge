@@ -199,8 +199,6 @@ export const Status = { Draft: "Draft", Approved: "Approved" } as const;
 export type Status = (typeof Status)[keyof typeof Status];
 ```
 
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
-
 **Official documentation**
 
 - [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
@@ -486,9 +484,11 @@ const palette:Record<string,string>={ok:'green'};
 
 **Answer**
 
-**Cause.** An explicit index signature broadens the key space.
+**What happens.** Annotating `const palette: Record<string, string>` makes the variable's type exactly that annotation. TypeScript forgets that the keys are `ok` (and whatever else), so `palette.okk` compiles (returning `string`, actually `undefined` at runtime) and `keyof typeof palette` is just `string`.
 
-**Correction.** Validate while preserving inferred keys.
+**Fix.** Validate without widening: `const palette = { ok: 'green' } satisfies Record<string, string>;`. `satisfies` checks that the object matches the type (every value must be a string) but keeps the *inferred* type, so `palette.ok` is known and `palette.okk` is a compile error. Add `as const` before `satisfies` if you want literal value types too.
+
+**Watch for.** `satisfies` needs TypeScript 4.9 or later. Use `Record<'ok' | 'warn' | 'error', string>` with `satisfies` when every key in a fixed set must be present. The check: `// @ts-expect-error` on `palette.okk`, and a type test that `keyof typeof palette` is `'ok'`.
 
 **Real-world example** — corrected fragment
 
@@ -500,7 +500,7 @@ const palette={ok:'green'} satisfies Record<string,string>;
 
 **Official documentation**
 
-- [TypeScript configuration](https://www.typescriptlang.org/tsconfig/)
+- [TypeScript 4.9 — the satisfies operator](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator)
 
 **Keywords:** `Modern TypeScript Features and Compiler Configuration, scenario, literal, keys`
 

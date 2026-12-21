@@ -624,8 +624,6 @@ await Validator.ValidateObjectAsync(model, new ValidationContext(model), validat
 var cmp = EqualityComparer<User>.Create(u => u.Id);
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
@@ -660,8 +658,6 @@ What notable SDK and tooling changes ship with .NET 11?
 // app.cs:  #:include helpers.cs     (file-based app split across files)
 Console.WriteLine("hello from a file-based app");
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -728,9 +724,11 @@ dotnet run -f net11.0
 
 **Answer**
 
-**Cause.** A single debug run conflates build configuration, startup and steady-state costs.
+**What happens.** Someone runs the app once with `dotnet run -f net11.0` and compares it with a number from production on .NET 10. `dotnet run` defaults to the Debug configuration (no JIT optimisations from the compiler side, extra checks), one run mixes startup, JIT and tiered compilation with steady-state work, and the two measurements came from different machines and builds. The comparison measures noise, not the runtime upgrade. First evidence: build configuration, host and number of runs for each figure.
 
-**Correction.** Compare identical multi-targeted workloads in Release on the same host and separate warmup from measurement.
+**Fix.** Compare like with like: multi-target the same project (`<TargetFrameworks>net10.0;net11.0</TargetFrameworks>`), build in Release, run on the same host, and separate warm-up from measurement. For micro-level code, use BenchmarkDotNet, which runs both runtimes with warm-up, many iterations and statistics (`--runtimes net10.0 net11.0`). For whole-application throughput, use a load test of each build against the same environment.
+
+**Watch for.** Check that configuration (GC mode, tiered PGO, server GC) is the same for both. Report percentiles and variance, not a single number. The verification: repeat the run; results should be stable within the measured error.
 
 **Real-world example** — corrected fragment
 
@@ -743,6 +741,7 @@ dotnet run -c Release -f net11.0
 
 **Official documentation**
 
+- [BenchmarkDotNet — comparing runtimes](https://benchmarkdotnet.org/articles/configs/toolchains.html)
 - [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
 
 **Keywords:** `What's New in .NET 11, scenario, different, builds`

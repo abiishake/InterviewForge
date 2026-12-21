@@ -560,9 +560,11 @@ A product route accepts extra segments. Explain the failing case, correct the fr
 
 **Answer**
 
-**Cause.** An unanchored pattern accepts substrings.
+**What happens.** `RegExp.test` succeeds if the pattern matches *anywhere* in the string. Without anchors, `/\/p\/[0-9]+/` matches `/p/12/delete`, `/admin/p/12` and `/p/12abc`, so routes or authorization checks built on it accept paths they shouldn't.
 
-**Correction.** Require the entire path to match.
+**Fix.** Anchor the whole path: `/^\/p\/[0-9]+$/`. `^` and `$` force the pattern to cover the entire string. If a trailing slash is allowed, make it explicit (`\/?$`). Better still, use the framework's router or a URL pattern matcher (`URLPattern`) instead of hand-written regexes.
+
+**Watch for.** With the `m` flag, `$` matches at line ends, so a value containing a newline could still slip through. Normalise and decode the path consistently before matching, because `%2F` and `//` can otherwise bypass the check. The regression test: assert `/p/12` matches and `/p/12/delete`, `/x/p/12` and `/p/` don't.
 
 **Real-world example** — corrected fragment
 
@@ -1145,9 +1147,11 @@ A decimal validator accepts 12x34. Explain the failing case, correct the fragmen
 
 **Answer**
 
-**Cause.** The wildcard matches any separator.
+**What happens.** In a regex, an unescaped `.` matches *any* character except line breaks. `/^[0-9]+.[0-9]{2}$/` therefore accepts `12x34`, `12,34` and `12 34` as valid amounts, and later parsing turns them into the wrong number or throws.
 
-**Correction.** Escape the literal decimal point for this fixed format.
+**Fix.** Escape the dot so it means a literal decimal point: `/^[0-9]+\.[0-9]{2}$/`. Inside a character class (`[.]`) it is also literal.
+
+**Watch for.** This format rejects `12`, `.5` and `1,234.50` and allows leading zeros. Decide whether that's right for the partner format. For user input in different locales, don't validate with a regex at all: parse with a locale-aware parser and store amounts as integer minor units or `decimal`, never floating point. The regression test: `12.34` matches, and `12x34`, `12.3` and `12.345` don't.
 
 **Real-world example** — corrected fragment
 
@@ -1730,9 +1734,11 @@ A release filter admits v2beta. Explain the failing case, correct the fragment a
 
 **Answer**
 
-**Cause.** Only the major prefix is checked.
+**What happens.** `/^v[0-9]+/` checks only that the tag starts with `v` and a number. It is anchored at the start but not the end, so `v2beta`, `v2.0-rc1` and `v2-hotfix-test` all pass, and pre-release builds get treated as releases.
 
-**Correction.** Enforce the three-number internal tag convention.
+**Fix.** Match the whole convention: `/^v[0-9]+(?:\.[0-9]+){2}$/` requires exactly `vMAJOR.MINOR.PATCH` and nothing after it. If pre-release or build metadata is allowed, model it explicitly, or use the official SemVer regex or a library (`semver.valid`) and check `prerelease` separately.
+
+**Watch for.** Decide whether leading zeros (`v01.2.3`) are allowed, because SemVer forbids them. Compare versions numerically with a parser, not as strings, since `v1.10.0` sorts before `v1.9.0` alphabetically. The regression test: `v2.1.0` passes, and `v2beta`, `v2.1`, `v2.1.0-rc1` and `xv2.1.0` fail.
 
 **Real-world example** — corrected fragment
 
@@ -2315,9 +2321,11 @@ An ASCII order code accepts other digit scripts. Explain the failing case, corre
 
 **Answer**
 
-**Cause.** The Unicode decimal property includes Unicode decimal digits.
+**What happens.** `\p{Nd}` with the `u` flag matches any Unicode decimal digit: Arabic-Indic `٣`, Devanagari `३`, full-width `３` and many more. An order code like `١٢٣٤٥٦` passes validation, and then the partner system, which only accepts ASCII digits, rejects it or misreads it.
 
-**Correction.** Use the explicit ASCII range for the partner protocol.
+**Fix.** When the protocol means ASCII, say so: `/^[0-9]{6}$/`. Without the `u` flag, `\d` in JavaScript is also ASCII-only, but in .NET `\d` matches Unicode digits unless you use `RegexOptions.ECMAScript` or write `[0-9]`, so the explicit range is clearer across languages.
+
+**Watch for.** If users type on devices with other numeral systems, decide whether to *normalize* (convert full-width or Arabic-Indic digits to ASCII) before validation, rather than just rejecting. The regression test: `123456` passes, while `١٢٣٤٥٦`, `１２３４５６` and `12345` fail.
 
 **Real-world example** — corrected fragment
 
@@ -2899,9 +2907,11 @@ A log parser combines two bracketed fields. Explain the failing case, correct th
 
 **Answer**
 
-**Cause.** Greedy matching runs to the last closing bracket.
+**What happens.** `.*` is greedy: it matches as much as possible and then backtracks. For `[INFO] user [42] logged in`, `\[(.*)\]` captures `INFO] user [42` because it runs to the *last* `]`. Fields merge and the parser reports nonsense.
 
-**Correction.** Stop at the first closing delimiter on the same line.
+**Fix.** Stop at the first closing bracket with a negated class: `\[([^\]\r\n]*)\]`. It can't cross a `]` or a line break and doesn't need backtracking. A lazy quantifier (`\[(.*?)\]`) also works but can still cross line boundaries and backtracks more.
+
+**Watch for.** If fields can contain escaped brackets, a regex is the wrong tool, so write a small tokenizer. Use the global flag (`matchAll`) to get every bracketed field rather than just the first. For structured logs, prefer emitting JSON so nothing needs to be parsed. The regression test: the sample line yields `INFO` as the first match, and `matchAll` yields `INFO` and `42`.
 
 **Real-world example** — corrected fragment
 

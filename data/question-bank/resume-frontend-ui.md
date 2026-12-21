@@ -295,9 +295,11 @@ data-toggle="modal" data-target="#help"
 
 **Answer**
 
-**Cause.** The Bootstrap 5 data API expects namespaced attributes.
+**What happens.** Bootstrap 5 renamed its data attributes with a `bs` namespace: `data-toggle` and `data-target` became `data-bs-toggle` and `data-bs-target`. After the upgrade, Bootstrap's JavaScript no longer recognises the old attributes, so clicking the button does nothing. There is no console error. Bootstrap 5 also dropped jQuery, so `$('#help').modal()` calls break too.
 
-**Correction.** Update the trigger and load the matching JavaScript bundle.
+**Fix.** Update every trigger to `data-bs-toggle="modal" data-bs-target="#help"`, and load Bootstrap 5's JavaScript bundle (`bootstrap.bundle.min.js` includes Popper for dropdowns and tooltips). Replace jQuery calls with the new API: `bootstrap.Modal.getOrCreateInstance('#help').show()`.
+
+**Watch for.** Other renamed attributes include `data-bs-dismiss` and `data-bs-parent`, and some class names changed (`ml-*` → `ms-*`), so grep the templates for all `data-` and utility classes during the migration. The check: an end-to-end test that clicks the launch button and asserts the modal becomes visible.
 
 **Real-world example** — corrected fragment
 
@@ -309,7 +311,8 @@ data-bs-toggle="modal" data-bs-target="#help"
 
 **Official documentation**
 
-- [Bootstrap JavaScript](https://getbootstrap.com/docs/5.3/getting-started/javascript/)
+- [Bootstrap 5 — migrating to v5](https://getbootstrap.com/docs/5.3/migration/)
+- [Bootstrap 5 — modal](https://getbootstrap.com/docs/5.3/components/modal/)
 
 **Keywords:** `Bootstrap Upgrades, Sass and CSS Architecture, scenario, after, migration`
 
@@ -562,9 +565,11 @@ return {data:page,total:page.length};
 
 **Answer**
 
-**Cause.** The grid interprets total as the full filtered count.
+**What happens.** With remote (server-side) paging, the grid uses `total` to work out how many pages exist. The API returns `total: page.length`, the number of rows *on this page*, so the grid thinks the data fits on one page and hides the pager. The remaining records are unreachable.
 
-**Correction.** Count before slicing.
+**Fix.** Count the full filtered set *before* slicing and return that: `{ data: page, total: filteredCount }`. Apply filtering and sorting first, then count, then skip/take for the page. With a database, run the count and the page query with the same filters.
+
+**Watch for.** Counting a huge filtered set can be expensive, so make sure the count query uses indexes, or cache it. The total must use the same filters as the data, otherwise the last page is empty or missing. The check: 25 matching rows with a page size of 10 return 10 rows and `total: 25`, and the grid shows three pages.
 
 **Real-world example** — corrected fragment
 
@@ -576,7 +581,7 @@ return {data:page,total:filteredCount};
 
 **Official documentation**
 
-- [Kendo UI for Angular](https://www.telerik.com/kendo-angular-ui/components/)
+- [Kendo UI for Angular — Grid data binding and paging](https://www.telerik.com/kendo-angular-ui/components/grid/data-binding/)
 
 **Keywords:** `Kendo UI, Grids and JSReport, scenario, only, page`
 

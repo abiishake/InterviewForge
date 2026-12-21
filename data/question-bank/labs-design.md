@@ -632,9 +632,11 @@ except TimeoutError: return []
 
 **Answer**
 
-**Cause.** Clients confuse unavailable data with an empty result.
+**What happens.** The gateway aggregates product, price and reviews. When the reviews service times out, it returns `[]`, so clients show "no reviews yet", which is false. Worse, if a *required* dependency (price) is handled this way, the client shows a product without a price as if that were normal. Failures are hidden from users and from monitoring.
 
-**Correction.** Expose an explicit unavailable state for optional data and fail required dependencies.
+**Safer design.** Classify each dependency. For optional data, return an explicit state, for example `{"reviews": null, "status": "unavailable"}`, so clients can show "reviews are temporarily unavailable" and still render the page. For required data, fail the whole response with a clear error (503 with problem details) rather than returning something misleading. Use timeouts per dependency, a circuit breaker, and log or emit a metric for every degraded response.
+
+**Failure path to test.** Make the reviews service time out and assert the response has `status: "unavailable"` and not an empty list. Make the price service fail and assert a 503. Check that the degraded-response metric increments.
 
 **Real-world example** — corrected fragment
 
@@ -1085,9 +1087,11 @@ view.save(event.snapshot)
 
 **Answer**
 
-**Cause.** An old full snapshot arrives after a newer version.
+**What happens.** Events carry full snapshots, and the projection saves whatever arrives. Delivery is at-least-once and not strictly ordered, so version 5 is applied, then a redelivered version 4 arrives and overwrites it. The read model moves backwards and shows outdated data.
 
-**Correction.** Apply snapshots only when the stored revision is lower using an atomic condition.
+**Safer design.** Store the version with the projection and apply an update only if it is newer, in one atomic conditional write: `UPDATE view SET data = @snapshot, version = @v WHERE id = @id AND version < @v` (or the equivalent upsert). Older or duplicate events become no-ops. If events are deltas rather than snapshots, require `version = current + 1` and park out-of-order events until the gap is filled.
+
+**Failure path to test.** Apply versions 3, 5, then 4, and assert the stored version is 5 with version 5's data. Apply version 5 twice and assert nothing changes the second time.
 
 **Real-world example** — corrected fragment
 
@@ -1739,9 +1743,11 @@ for step in reversed(steps): undo(step)
 
 **Answer**
 
-**Cause.** Restarting the loop loses completed compensation progress.
+**What happens.** A saga failed and runs compensations in reverse. The refund succeeds, then a later compensation (for example releasing inventory) fails, and the whole loop is retried from the beginning. Because nothing recorded that the refund was already done, the customer is refunded twice.
 
-**Correction.** Record durable per-step outcomes and use stable operation keys.
+**Safer design.** Persist the outcome of every step and every compensation durably, keyed by `(workflow_id, step_id)`. On retry, skip compensations already recorded as completed. Also make each compensating call idempotent at the external system, by sending the same operation key (for example a refund idempotency key derived from the workflow and step), so even a crash between "refund succeeded" and "recorded" doesn't refund twice.
+
+**Failure path to test.** Make the second compensation fail after the refund succeeds, retry the workflow, and assert the payment provider received exactly one refund request (or one effective refund with a repeated idempotency key).
 
 **Real-world example** — corrected fragment
 
@@ -1753,7 +1759,8 @@ undo_once(workflow.id,step.id)
 
 **Official documentation**
 
-- [Azure Architecture Center — Sequential convoy](https://learn.microsoft.com/en-us/azure/architecture/patterns/sequential-convoy)
+- [Azure Architecture Center — compensating transaction](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)
+- [Azure Architecture Center — saga](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
 
 **Keywords:** `Workflow failure decisions, scenario, successful, refund`
 

@@ -31,8 +31,6 @@ const sum = computed(() => props.items.reduce((s, i) => s + i.total, 0))
 </script>
 ```
 
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
-
 **Official documentation**
 
 - [Composition API](https://vuejs.org/guide/extras/composition-api-faq.html)
@@ -115,8 +113,6 @@ watch(qty, (now, before) => console.log(before, '->', now))  // explicit source,
 
 watchEffect(() => console.log('total is', total.value))      // runs now, tracks what it reads
 ```
-
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -248,8 +244,6 @@ export const useCartStore = defineStore('cart', () => {
   return { lines, total, load }
 })
 ```
-
-**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -675,9 +669,11 @@ const {count}=reactive({count:0});
 
 **Answer**
 
-**Cause.** Destructuring copies the current primitive.
+**What happens.** `reactive()` tracks access *through the proxy*. Destructuring `const { count } = reactive({ count: 0 })` reads `count` once and copies the primitive value (0) into a plain local variable. Later changes to the store don't affect it, so templates or computed values using `count` never update.
 
-**Correction.** Keep a linked ref to the store property.
+**Fix.** Keep the link to the reactive property: `const { count } = toRefs(store)` turns each property into a ref connected to the source, used as `count.value` in script and `count` in templates. Or access it through the object (`store.count`), or use `toRef(store, 'count')` for a single property. Pinia stores use `storeToRefs(store)` for the same purpose.
+
+**Watch for.** Destructuring props in `setup` has the same problem in older Vue versions (Vue 3.5 added reactive props destructure in `<script setup>`). Passing `store.count` to a function also passes a plain value, so pass the ref instead. The check: change `store.count` and assert the rendered count updates.
 
 **Real-world example** — corrected fragment
 
@@ -689,7 +685,8 @@ const {count}=toRefs(store);
 
 **Official documentation**
 
-- [Composition API](https://vuejs.org/guide/extras/composition-api-faq.html)
+- [Vue — reactivity fundamentals (limitations of reactive)](https://vuejs.org/guide/essentials/reactivity-fundamentals.html#limitations-of-reactive)
+- [Vue — toRefs](https://vuejs.org/api/reactivity-utilities.html#torefs)
 
 **Keywords:** `Vue.js 3: Reactivity, Components, Pinia, Router and VeeValidate, scenario, stops, updating`
 

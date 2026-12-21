@@ -162,9 +162,11 @@ Assert.Throws<InvalidOperationException>(()=>{_ = RunAsync();});
 
 **Answer**
 
-**Cause.** The delegate returns before the task faults.
+**What happens.** The lambda starts `RunAsync()`, discards the returned task, and returns. An async method doesn't throw from its call site: the exception is stored in the task. So `Assert.Throws` sees a delegate that completed normally and fails with "no exception was thrown", or, if the method throws synchronously before its first `await`, it passes for the wrong reason. Either way the async failure itself is never asserted.
 
-**Correction.** Await the asynchronous assertion.
+**Fix.** Await the assertion and give it the task: `await Assert.ThrowsAsync<InvalidOperationException>(() => RunAsync());` (xUnit; NUnit has `Assert.ThrowsAsync` and MSTest `Assert.ThrowsExceptionAsync`). The test method must be `async Task`, never `async void`.
+
+**Watch for.** `ThrowsAsync` checks the exact exception type, so use `ThrowsAnyAsync` for derived types. Also assert the message or a property so the right failure is being tested. For time-dependent code, control time with a fake `TimeProvider` rather than sleeping. The test without sleeps: make `RunAsync` await a `TaskCompletionSource`, set an exception on it, and assert `ThrowsAsync` catches it.
 
 **Real-world example** — corrected fragment
 
@@ -176,7 +178,8 @@ await Assert.ThrowsAsync<InvalidOperationException>(()=>RunAsync());
 
 **Official documentation**
 
-- [Unit testing in .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/)
+- [xUnit — Assert.ThrowsAsync](https://xunit.net/docs/comparisons#asserts)
+- [Async/await best practices: avoid async void](https://learn.microsoft.com/en-us/archive/msdn-magazine/2013/march/async-await-best-practices-in-asynchronous-programming)
 
 **Keywords:** `Unit Testing: xUnit, NUnit, Mocking and Test Design, scenario, asynchronous, failure`
 
@@ -342,9 +345,11 @@ using var setup=new SqliteConnection("Data Source=:memory:");
 
 **Answer**
 
-**Cause.** A separate private in-memory connection creates a fresh database.
+**What happens.** An in-memory SQLite database exists only as long as the connection that created it stays open, and each new connection to `:memory:` gets its *own* empty database. The fixture creates the schema on one connection and disposes it (`using`), so the database is gone. EF Core then opens a new connection for each context and finds no tables ("no such table: Orders").
 
-**Correction.** Keep one open connection for the fixture and reuse it in sequential contexts.
+**Fix.** Create one `SqliteConnection`, open it, keep it open for the fixture's lifetime, and pass that same connection to every context: `options.UseSqlite(connection)`. Create the schema once (`EnsureCreated` or migrations) on that connection, and dispose the connection when the fixture is disposed.
+
+**Watch for.** Contexts sharing one connection must be used sequentially, not in parallel. A named shared-cache database (`Data Source=test;Mode=Memory;Cache=Shared`) also works across connections as long as one stays open. SQLite isn't SQL Server, so test provider-specific behaviour against the real database (for example with Testcontainers). The test: create the schema in the fixture, then insert and read through two separate contexts.
 
 **Real-world example** — corrected fragment
 
@@ -356,7 +361,8 @@ await connection.OpenAsync(); options.UseSqlite(connection);
 
 **Official documentation**
 
-- [EF Core](https://learn.microsoft.com/en-us/ef/core/)
+- [EF Core — testing with SQLite in-memory](https://learn.microsoft.com/en-us/ef/core/testing/testing-without-the-database#sqlite-in-memory)
+- [SQLite — in-memory databases](https://www.sqlite.org/inmemorydb.html)
 
 **Keywords:** `Integration and End-to-End Testing: Testcontainers, Brokers, Selenium and Playwright, scenario, loses, tables`
 

@@ -480,9 +480,11 @@ score = 4 / 5
 
 **Answer**
 
-**Cause.** Four relevant passages among five hits measures precision while ten are relevant overall.
+**What happens.** `4 / 5 = 0.8` is *precision@5*: of the five results returned, four are relevant. The team asked for *recall*: of everything relevant (ten passages), how much was found. The system missed six of ten relevant passages, but the dashboard shows 80 %.
 
-**Correction.** Measure recall against all labeled relevant passages.
+**Corrected estimate.** Recall@5 = `4 / 10 = 0.4` (40 %). Precision@5 is still 0.8. Both are correct, but they answer different questions.
+
+**Assumption that matters most.** That all ten relevant passages are labelled. Recall is only as good as the relevance labels, and unlabelled relevant passages make recall look worse or better than it is. Note that recall@5 can never exceed 5 / 10 here, so compare against that ceiling or report recall at a larger k. For RAG, also track whether the specific passage needed for the answer was retrieved.
 
 **Real-world example** — corrected fragment
 
@@ -494,7 +496,7 @@ recall = 4 / 10
 
 **Official documentation**
 
-- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+- [Precision and recall (scikit-learn)](https://scikit-learn.org/stable/modules/model_evaluation.html#precision-recall-and-f-measures)
 
 **Keywords:** `RAG evaluation in SQLite, scenario, incomplete, results`
 
@@ -985,9 +987,11 @@ latency = .3
 
 **Answer**
 
-**Cause.** The first token takes 300 ms and another 100 tokens stream at 20 per second.
+**What happens.** The dashboard reports time to first token (300 ms) as "latency". For a streamed response that measures only when output *starts*. The user waits for the whole answer: 100 more tokens at 20 tokens per second takes another 5 seconds.
 
-**Correction.** Include the remaining generation time.
+**Corrected estimate.** End-to-end latency = `0.3 + 100 / 20 = 5.3 seconds`.
+
+**Assumption that matters most.** Output length. Total time is dominated by the number of generated tokens, which varies by request, so track TTFT, tokens per second (or time per output token) and total duration separately, as distributions (p50/p95). TTFT matters for perceived responsiveness in chat, and total time matters for tool calls and non-streamed APIs, where nothing is usable until the end.
 
 **Real-world example** — corrected fragment
 
@@ -999,7 +1003,7 @@ latency = .3 + 100 / 20
 
 **Official documentation**
 
-- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+- [OpenTelemetry semantic conventions for generative AI metrics](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-metrics/)
 
 **Keywords:** `Inference billing in SQLite, scenario, slow, response`
 
@@ -1490,9 +1494,11 @@ success = 98 / 100
 
 **Answer**
 
-**Cause.** 98 completed tasks include 18 rescued by retries.
+**What happens.** 98 % is *eventual* success: it counts tasks that failed first and succeeded on retry. Retries hide the real failure rate, and each retry costs latency, tokens and money. A tool that fails 18 % of the time on the first attempt has a problem that the success metric is hiding.
 
-**Correction.** Separate first-attempt success from eventual success.
+**Corrected estimate.** First-attempt success = `(98 − 18) / 100 = 0.80` (80 %). Eventual success remains 98 %, and 2 % fail completely.
+
+**Assumption that matters most.** That each of the 18 needed exactly one retry and that the failures are independent. Report first-attempt success, eventual success and the attempt-count distribution together, and break failures down by type (timeout, validation error, tool error), because a retry that always succeeds suggests a transient issue, while repeated retries suggest a bad tool definition or prompt.
 
 **Real-world example** — corrected fragment
 
@@ -1504,7 +1510,7 @@ first_pass = (98 - 18) / 100
 
 **Official documentation**
 
-- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+- [Azure Architecture Center — retry](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
 
 **Keywords:** `Agent tool traces in SQLite, scenario, success, rates`
 
@@ -1994,9 +2000,11 @@ elapsed = end - start
 
 **Answer**
 
-**Cause.** The timer starts at dequeue and misses 12 seconds of waiting before 2 seconds of processing.
+**What happens.** The timer starts when a worker *dequeues* the job, so it measures only processing time (2 s). The user started waiting when the job was *enqueued*, and it sat in the queue for 12 seconds first. The dashboard says 2 seconds while users experience 14, and it gets worse exactly when the system is overloaded and queues grow.
 
-**Correction.** Track from enqueue using comparable clocks.
+**Corrected estimate.** User-visible latency = `12 + 2 = 14 seconds`. Processing time stays 2 s and is still a useful number, but a separate one.
+
+**Assumption that matters most.** That enqueue and completion timestamps are comparable. If different machines record them, clock skew distorts the result, so stamp the enqueue time in the message and compute on one clock where possible (or use the broker's enqueued time). Report queue wait, processing time and total time as separate metrics, and alert on wait time or oldest-message age.
 
 **Real-world example** — corrected fragment
 
@@ -2008,7 +2016,7 @@ elapsed = end - enqueued
 
 **Official documentation**
 
-- [SQLite aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+- [Azure Architecture Center — queue based load leveling](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling)
 
 **Keywords:** `Message backlog in SQLite, scenario, user, latency`
 

@@ -42,8 +42,6 @@ type Row = Claim["owner"]["email"];                                     // neste
 type RowUnion = Claim["id" | "status"];                                 // string | ClaimStatus
 ```
 
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
-
 **Official documentation**
 
 - [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
@@ -90,8 +88,6 @@ type C = IsNever<never>;                           // true  (without the tuple w
 type NonNullableProps<T> = { [K in keyof T]-?: Exclude<T[K], null | undefined> };
 type Unwrap<T> = T extends Promise<infer U> ? Unwrap<U> : T;     // recursive; Awaited<T> is the built-in version
 ```
-
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -152,8 +148,6 @@ const email = get({} as Claim, "owner.email");           // string
 type DeepReadonly<T> = T extends Function ? T : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
 ```
 
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
-
 **Official documentation**
 
 - [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
@@ -202,8 +196,6 @@ type Loaded = Awaited<ReturnType<typeof load>>;                      // { id: st
 type HandlerName<E extends string> = `on${Capitalize<E>}`;
 type ClickName = HandlerName<"click">;                               // "onClick"
 ```
-
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -257,8 +249,6 @@ const t = defineTuple(["a", 1, true]);               // readonly ["a", 1, true] 
 function createStore<const S extends Record<string, readonly string[]>>(shape: S) { return shape; }
 const store = createStore({ statuses: ["Draft", "Approved"] });   // statuses: readonly ["Draft", "Approved"]
 ```
-
-**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -381,9 +371,11 @@ type Data=ReturnType<typeof fetchData>;
 
 **Answer**
 
-**Cause.** The return type describes the promise before awaiting.
+**What happens.** `fetchData` is `async`, so `ReturnType<typeof fetchData>` is `Promise<User[]>`, not `User[]`. Code typed with `Data` then expects a promise where it has data (or the reverse), leading to `await` on non-promises, `.then` on arrays, or confusing errors like "property length does not exist on Promise".
 
-**Correction.** Extract the resolved type.
+**Fix.** Unwrap the promise: `type Data = Awaited<ReturnType<typeof fetchData>>`. `Awaited` recursively unwraps nested promises and thenables, the same way `await` does at runtime.
+
+**Watch for.** Deriving types from implementation functions couples the type to the implementation. For public API types, it's often clearer to declare `User[]` explicitly and let the function's return type reference it. `Parameters<typeof fn>` is the counterpart for arguments. The check: a type test asserting `Data` equals `User[]`.
 
 **Real-world example** — corrected fragment
 
@@ -395,7 +387,7 @@ type Data=Awaited<ReturnType<typeof fetchData>>;
 
 **Official documentation**
 
-- [Creating types from types](https://www.typescriptlang.org/docs/handbook/2/types-from-types.html)
+- [TypeScript — Awaited<Type>](https://www.typescriptlang.org/docs/handbook/utility-types.html#awaitedtype)
 
 **Keywords:** `TypeScript Type Manipulation Deep Dive, scenario, promise, type`
 

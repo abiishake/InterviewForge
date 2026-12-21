@@ -262,8 +262,6 @@ app.MapPost("/pay", ([FromKeyedServices("stripe")] IPayment p) => p.ChargeAsync(
 var pp = provider.GetRequiredKeyedService<IPayment>("paypal");
 ```
 
-**Example walkthrough.** Check the persisted state after a repeated submission. Two identical request bodies do not automatically identify one operation.
-
 **Official documentation**
 
 - [What's new in .NET 8](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-8/overview)
@@ -308,8 +306,6 @@ public class Warmup : IHostedLifecycleService
 }
 [OptionsValidator] public partial class MailValidator : IValidateOptions<MailOptions>;
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -465,8 +461,6 @@ In exchange you get fast start-up, small size and lower memory. Source generator
 if (!RuntimeFeature.IsDynamicCodeSupported) Console.WriteLine("Running under Native AOT: no JIT, no Reflection.Emit");
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [What's new in .NET 8](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-8/overview)
@@ -505,8 +499,6 @@ Notably `dotnet publish` and `dotnet pack` now default to the Release configurat
 Console.WriteLine("hello");
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [What's new in .NET 8](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-8/overview)
@@ -535,9 +527,11 @@ await Task.Delay(TimeSpan.FromMinutes(1),ct);
 
 **Answer**
 
-**Cause.** Real timers couple test duration to policy.
+**What happens.** The retry policy waits one minute between attempts, using `Task.Delay` on the real clock. Testing it means a test that really waits a minute (or several), so the suite is slow and people skip or delete the test, or shorten the delay just for tests and stop testing the real policy.
 
-**Correction.** Use the .NET 8 TimeProvider overload and advance a fake provider.
+**Fix.** Inject `TimeProvider` (.NET 8+) and use the overload `Task.Delay(TimeSpan.FromMinutes(1), timeProvider, ct)`. Production code uses `TimeProvider.System`. Tests use `FakeTimeProvider` (from `Microsoft.Extensions.TimeProvider.Testing`) and call `clock.Advance(TimeSpan.FromMinutes(1))` to complete the delay instantly and deterministically.
+
+**Watch for.** Every time source in the code under test must come from the same provider: `GetUtcNow()`, timers (`CreateTimer`) and `CancellationTokenSource` timeouts. A stray `DateTime.UtcNow` breaks determinism. Polly v8 and `Microsoft.Extensions.Resilience` accept a `TimeProvider`. The regression test: start the retry, assert one attempt, advance the fake clock by one minute, and assert the second attempt ran, all in milliseconds.
 
 **Real-world example** — corrected fragment
 
@@ -550,6 +544,7 @@ await Task.Delay(TimeSpan.FromMinutes(1),clock,ct);
 **Official documentation**
 
 - [TimeProvider](https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview)
+- [FakeTimeProvider](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.time.testing.faketimeprovider)
 
 **Keywords:** `What's New in .NET 8, scenario, sleeps, minute`
 

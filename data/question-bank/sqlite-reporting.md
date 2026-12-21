@@ -34,8 +34,6 @@ GROUP BY learner ORDER BY learner;
 
 **Expected rows** `[[1,2],[3,1]]`
 
-**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
-
 **Official documentation**
 
 - [SQLite — Aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
@@ -82,8 +80,6 @@ HAVING count(*) > 1 AND min(points-prev) > 0 ORDER BY user_id;
 
 **Expected rows** `[[1]]`
 
-**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
-
 **Official documentation**
 
 - [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
@@ -127,8 +123,6 @@ GROUP BY t ORDER BY t;
 ```
 
 **Expected rows** `[[1,0],[4,2],[5,2],[7,1]]`
-
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -176,8 +170,6 @@ WHERE rn IN ((n+1)/2,(n+2)/2) GROUP BY topic ORDER BY topic;
 
 **Expected rows** `[["a",21.0],["b",7.0]]`
 
-**Example walkthrough.** Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
-
 **Official documentation**
 
 - [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
@@ -222,8 +214,6 @@ ORDER BY topic;
 
 **Expected rows** `[["Angular"],["SQL"]]`
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [SQLite — SELECT](https://www.sqlite.org/lang_select.html)
@@ -267,8 +257,6 @@ SELECT id, points - avg(points) OVER (
 ```
 
 **Expected rows** `[[1,-6.0],[2,0.0],[3,6.0],[4,null]]`
-
-**Example walkthrough.** BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Official documentation**
 
@@ -315,8 +303,6 @@ SELECT x FROM deps WHERE x<>'A' ORDER BY x;
 
 **Expected rows** `[["B"],["C"],["D"]]`
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [SQLite — WITH clause](https://www.sqlite.org/lang_with.html)
@@ -361,8 +347,6 @@ SELECT topic FROM totals WHERE (running-n)*5 < total*4 ORDER BY n DESC,topic;
 ```
 
 **Expected rows** `[["A"],["B"],["C"]]`
-
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -409,8 +393,6 @@ FROM days LEFT JOIN firsts ON first_day=day GROUP BY day ORDER BY day;
 
 **Expected rows** `[[1,1],[2,2],[3,2],[4,3]]`
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
@@ -452,8 +434,6 @@ ORDER BY abs(minute-30),minute,id LIMIT 1;
 ```
 
 **Expected rows** `[[2,28]]`
-
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -499,8 +479,6 @@ SELECT n,max(v) OVER (PARTITION BY grp) AS filled FROM blocks ORDER BY n;
 
 **Expected rows** `[[1,null],[2,8],[3,8],[4,3],[5,3]]`
 
-**Example walkthrough.** BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
-
 **Official documentation**
 
 - [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
@@ -543,8 +521,6 @@ FROM orders ORDER BY id;
 ```
 
 **Expected rows** `[[1,null],[2,80],[3,80]]`
-
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -636,8 +612,6 @@ SELECT team,base + CASE WHEN row_number() OVER (ORDER BY rem DESC,team)
 
 **Expected rows** `[["A",4],["B",3],["C",3]]`
 
-**Example walkthrough.** Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
-
 **Official documentation**
 
 - [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
@@ -681,8 +655,6 @@ GROUP BY j.value HAVING count(DISTINCT i.id)>=2 ORDER BY j.value;
 
 **Expected rows** `[["api",2]]`
 
-**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
-
 **Official documentation**
 
 - [SQLite — JSON functions](https://www.sqlite.org/json1.html)
@@ -725,8 +697,6 @@ FROM payloads ORDER BY id;
 ```
 
 **Expected rows** `[[1,"absent"],[2,"cleared"],[3,"supplied"]]`
-
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -816,8 +786,6 @@ SELECT person,id FROM candidates WHERE rn=1 ORDER BY person;
 
 **Expected rows** `[["A",2],["B",4]]`
 
-**Example walkthrough.** Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
-
 **Official documentation**
 
 - [SQLite — Window functions](https://www.sqlite.org/windowfunctions.html)
@@ -859,8 +827,6 @@ FROM daily GROUP BY day ORDER BY day;
 ```
 
 **Expected rows** `[[1,4],[2,9],[6,8],[7,9]]`
-
-**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Official documentation**
 
@@ -905,8 +871,6 @@ GROUP BY label HAVING count(*)>1 ORDER BY label;
 
 **Expected rows** `[["sql",3]]`
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [SQLite — Core functions](https://www.sqlite.org/lang_corefunc.html)
@@ -935,9 +899,11 @@ INSERT INTO Progress(AccountId,QuestionId,Seen) VALUES(?,?,1)
 
 **Answer**
 
-**Cause.** Concurrent callers both assume the row is absent.
+**What happens.** The first time a user sees a question, two requests (two tabs, a double-click, or the app's own parallel calls) both check for a progress row, both find none, and both `INSERT`. The second insert violates the unique key `(AccountId, QuestionId)` and fails with a constraint error, so the user sees an error the first time they use a feature. Data that exposes it: no existing row and two concurrent first writes.
 
-**Correction.** Serialize personal writes and increment atomically under the composite unique key using the authenticated account.
+**Fix.** Make the write a single atomic upsert: `INSERT ... ON CONFLICT(AccountId, QuestionId) DO UPDATE SET Seen = Seen + 1`. The database handles "insert or update" in one statement, so there is no gap between check and write. SQLite has a single writer, so also serialise personal-state writes in the app (as this project does) to avoid `SQLITE_BUSY` under load. The `AccountId` must come from the authenticated user, not the request.
+
+**Watch for.** `INSERT OR REPLACE` deletes and re-inserts the row, which resets other columns and fires delete triggers, so prefer `ON CONFLICT DO UPDATE`. The verification: fire two concurrent first writes and assert one row exists with `Seen = 2` and no error.
 
 **Real-world example** — corrected fragment
 
@@ -949,7 +915,7 @@ INSERT INTO Progress(AccountId,QuestionId,Seen) VALUES(?,?,1) ON CONFLICT(Accoun
 
 **Official documentation**
 
-- [SQLite — Aggregate functions](https://www.sqlite.org/lang_aggfunc.html)
+- [SQLite — UPSERT](https://www.sqlite.org/lang_upsert.html)
 
 **Keywords:** `SQLite Reporting Exercises, scenario, unique, conflict`
 

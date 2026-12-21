@@ -519,9 +519,11 @@ return Results.File(bytes,"application/pdf");
 
 **Answer**
 
-**Cause.** The response has no representation validator.
+**What happens.** The report is returned without an `ETag` or `Last-Modified`. The browser has no validator to send back (`If-None-Match`), so every visit downloads the whole PDF again even though it hasn't changed. That is wasted bandwidth and slower page loads, especially on mobile.
 
-**Correction.** Supply a stable quoted ETag derived from the authorized representation.
+**Fix.** Compute a stable, strong ETag from the representation (for example a hash of the bytes, or the report's version number) and pass it: `Results.File(bytes, "application/pdf", entityTag: new EntityTagHeaderValue("\"v42\""))`. ASP.NET Core then answers a matching `If-None-Match` with `304 Not Modified` and no body. Add `Cache-Control: private, no-cache` so the browser revalidates every time for user-specific reports.
+
+**Watch for.** The ETag must change whenever the content changes and stay the same otherwise, and it must be quoted. For per-user content, don't let the same ETag reveal information across users, and never mark it `public`. The regression test: request once and read the ETag, then request with `If-None-Match` and assert 304 with an empty body.
 
 **Real-world example** — corrected fragment
 
@@ -533,7 +535,8 @@ return Results.File(bytes,"application/pdf",entityTag:etag);
 
 **Official documentation**
 
-- [RFC 9110 section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1)
+- [RFC 9110 section 8.8.3 — ETag](https://www.rfc-editor.org/rfc/rfc9110#section-8.8.3)
+- [Results.File (ASP.NET Core)](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.results.file)
 
 **Keywords:** `HTTP conditional requests, scenario, unchanged, report`
 
@@ -1301,9 +1304,11 @@ await response.json()
 
 **Answer**
 
-**Cause.** HTTP 204 carries no content.
+**What happens.** A successful DELETE returns `204 No Content`, which by definition has no body. The client calls `response.json()` on every successful response, and parsing an empty body throws `SyntaxError: Unexpected end of JSON input`, so a delete that worked is reported to the user as a failure.
 
-**Correction.** Branch on status before decoding a successful response.
+**Fix.** Branch on status before decoding: `if (response.status === 204) return;` More generally, decode JSON only when there is a body and the `Content-Type` is JSON. Keep checking `response.ok` first, since `fetch` doesn't reject on HTTP errors.
+
+**Watch for.** `205 Reset Content` and `304 Not Modified` also have no body, and a `200` may have an empty body from some APIs, so a small response helper that handles all of these avoids repeating the logic. Agree in the API contract whether DELETE returns 204 or 200 with the deleted resource. The regression test: mock a 204 response and assert the client resolves without error, and mock a 404 and assert it rejects.
 
 **Real-world example** — corrected fragment
 
@@ -1315,7 +1320,8 @@ if(response.status===204) return;
 
 **Official documentation**
 
-- [RFC 9110 section 15.4.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.4.4)
+- [RFC 9110 section 15.3.5 — 204 No Content](https://www.rfc-editor.org/rfc/rfc9110#section-15.3.5)
+- [Response.json() (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Response/json)
 
 **Keywords:** `HTTP response semantics, scenario, empty, response`
 
@@ -1756,9 +1762,11 @@ Cache-Control: public, max-age=300
 
 **Answer**
 
-**Cause.** A public response can be stored by intermediaries.
+**What happens.** `Cache-Control: public, max-age=300` allows *shared* caches (CDNs, corporate proxies) to store the response and serve it to anyone who requests the same URL for five minutes. A personal bank statement cached by a CDN is then returned to the next user who opens that URL. That is a data breach.
 
-**Correction.** Disallow storage of sensitive statements and purge previously cached copies.
+**Fix.** Mark sensitive, per-user responses as not storable: `Cache-Control: no-store` (with `private` for older intermediaries). Then purge any copies already in the CDN, and check CDN rules that might override origin headers or ignore the `Authorization` header or cookies when building the cache key.
+
+**Watch for.** `private` alone still allows the browser to cache, which may be fine for some data but not on shared computers. `no-cache` means "revalidate", not "don't store". Responses with `Authorization` aren't cached by shared caches by default unless `public` is set, which is exactly what this header did. The regression test: request the statement endpoint and assert the header contains `no-store` and doesn't contain `public`.
 
 **Real-world example** — corrected fragment
 
@@ -1770,7 +1778,8 @@ Cache-Control: private, no-store
 
 **Official documentation**
 
-- [RFC 9111 section 5.2.2.4](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.4)
+- [RFC 9111 section 5.2.2.5 — no-store](https://www.rfc-editor.org/rfc/rfc9111#section-5.2.2.5)
+- [Cache-Control (MDN)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control)
 
 **Keywords:** `HTTP caching cases, scenario, personal, statement`
 
@@ -2214,9 +2223,11 @@ if(keys.length!==3) throw Error();
 
 **Answer**
 
-**Cause.** Field counts reject compatible additive changes.
+**What happens.** The client validates the response by counting its keys. The API team adds a new optional field, which is a backwards-compatible change under normal API rules, and every client fails with an exception. The contract was never "exactly three fields", but the client made it so.
 
-**Correction.** Validate required fields by name and tolerate agreed extensions.
+**Fix.** Validate what you depend on, by name and type: `typeof body.id === 'string'`, and the same for the other required fields. Ignore unknown fields. This is the *tolerant reader* principle: be strict about what you need and lenient about the rest. A schema validator (JSON Schema, zod) with `additionalProperties` allowed expresses this clearly.
+
+**Watch for.** Clients must also handle unknown enum values gracefully. On the server side, additive changes are safe only if clients follow this rule, so state it in the API guidelines and cover it with consumer-driven contract tests. The regression test: feed the client a response with an extra field and assert it parses successfully, and one missing `id` and assert a clear error.
 
 **Real-world example** — corrected fragment
 
@@ -2228,7 +2239,8 @@ if(typeof body.id!=="string") throw Error("missing id");
 
 **Official documentation**
 
-- [RFC 5789 section 3.1](https://www.rfc-editor.org/rfc/rfc5789.html#section-3.1)
+- [Microsoft REST API guidelines — breaking changes](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md)
+- [Martin Fowler — Tolerant reader](https://martinfowler.com/bliki/TolerantReader.html)
 
 **Keywords:** `HTTP representation contracts, scenario, strict, consumers`
 

@@ -1520,9 +1520,11 @@ items.Count(); return items.Take(5);
 
 **Answer**
 
-**Cause.** Deferred enumeration reads the source twice.
+**What happens.** `items` is a deferred sequence (a LINQ query, an `IQueryable`, or an iterator). `Count()` enumerates it once and `Take(5)` enumerates it again later. If the source changes in between (new rows, a live collection, a random or time-based generator), the count and the page come from different data, so the "page 1 of N" header doesn't match the rows. With a database, it is also two queries.
 
-**Correction.** Materialize one stable snapshot.
+**Fix.** Materialise one snapshot and use it for both: `var snapshot = items.ToArray();` then `snapshot.Length` and `snapshot.Take(5)`. For large database results, don't load everything just to count: run the count and the page in one transaction with a consistent isolation level, or use keyset pagination and drop the exact total.
+
+**Watch for.** Analyzers flag multiple enumeration (CA1851). `TryGetNonEnumeratedCount` avoids enumeration when the source is already a collection. The regression test: an iterator that yields different values per enumeration, and an assertion that the count and the returned page come from the same enumeration.
 
 **Real-world example** — corrected fragment
 
@@ -1536,7 +1538,8 @@ var snapshot = items.ToArray(); return snapshot.Take(5);
 
 **Official documentation**
 
-- [LINQ on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable)
+- [Deferred execution and lazy evaluation (LINQ)](https://learn.microsoft.com/en-us/dotnet/standard/linq/deferred-execution-lazy-evaluation)
+- [CA1851: possible multiple enumerations](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1851)
 
 **Keywords:** `LINQ exercises, scenario, after, counting`
 
@@ -2067,9 +2070,11 @@ labels.Distinct()
 
 **Answer**
 
-**Cause.** Default comparison treats US and us as different.
+**What happens.** `Distinct()` uses the default equality comparer, which for strings is ordinal and case-sensitive. `"US"` and `"us"` are different strings, so both appear in the label list, even though the business treats region codes as case-insensitive.
 
-**Correction.** Apply the agreed case-insensitive contract.
+**Fix.** Pass the comparer that matches the contract: `labels.Distinct(StringComparer.OrdinalIgnoreCase)`. Ordinal is right for codes and identifiers, and it avoids culture-specific casing rules. Which spelling survives is the first one encountered, so normalise for display (`ToUpperInvariant()`) if a canonical form is needed.
+
+**Watch for.** Use the same comparer for every collection that holds these keys: `HashSet`, `Dictionary`, `GroupBy` and joins. Otherwise data deduplicated here splits again elsewhere. Better still, normalise codes when they enter the system. The regression test: `["US", "us", "GB"]` yields two distinct labels.
 
 **Real-world example** — corrected fragment
 
@@ -2081,7 +2086,8 @@ labels.Distinct(StringComparer.OrdinalIgnoreCase)
 
 **Official documentation**
 
-- [LINQ on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable)
+- [Enumerable.Distinct](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.distinct)
+- [Best practices for comparing strings](https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-strings)
 
 **Keywords:** `LINQ exercises, scenario, duplicate, regions`
 
@@ -2879,9 +2885,11 @@ name.Replace(".csv","")
 
 **Answer**
 
-**Cause.** Replacement removes embedded matches too.
+**What happens.** `string.Replace` removes *every* occurrence, wherever it is. `report.csv.backup.csv` becomes `report.backup`, and `sales.csvx.csv` becomes `salesx`. Only the final extension was supposed to be removed.
 
-**Correction.** Strip only the terminal suffix.
+**Fix.** Remove the suffix only at the end: `name.EndsWith(".csv", StringComparison.Ordinal) ? name[..^4] : name`. For file names in general, `Path.GetFileNameWithoutExtension(name)` removes exactly the last extension, and `Path.ChangeExtension` replaces it.
+
+**Watch for.** Decide on case sensitivity: Windows file systems treat `.CSV` and `.csv` as the same, so `OrdinalIgnoreCase` may be correct there. `Path` methods also strip directory parts, which may or may not be wanted. The regression test: `report.csv.backup.csv` becomes `report.csv.backup`, `data.txt` is unchanged, and `.csv` alone becomes an empty string (or is rejected, depending on the contract).
 
 **Real-world example** — corrected fragment
 
@@ -2893,7 +2901,7 @@ name.EndsWith(".csv", StringComparison.Ordinal) ? name[..^4] : name
 
 **Official documentation**
 
-- [String processing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.string)
+- [Path.GetFileNameWithoutExtension](https://learn.microsoft.com/en-us/dotnet/api/system.io.path.getfilenamewithoutextension)
 
 **Keywords:** `String processing exercises, scenario, extension, twice`
 
@@ -3179,9 +3187,11 @@ text[..1]
 
 **Answer**
 
-**Cause.** A UTF-16 unit can be half a surrogate pair.
+**What happens.** .NET strings are UTF-16. An emoji such as 😀 (U+1F600) is two `char`s, a surrogate pair. `text[..1]` takes only the high surrogate, which isn't a valid character on its own, so the preview shows `�` or breaks when encoded to UTF-8. Combined emoji (family, flags, skin tones) are even longer sequences of code points.
 
-**Correction.** Read the first text element after checking length.
+**Fix.** Cut on user-perceived characters (text elements, or grapheme clusters): `StringInfo.GetNextTextElement(text)` returns the first full one, and `StringInfo.ParseCombiningCharacters` or `TextElementEnumerator` let you take the first N. Check for an empty string first.
+
+**Watch for.** .NET 5+ follows the Unicode grapheme cluster rules, so newer emoji sequences are handled correctly. Length limits in a database are often in bytes or UTF-16 units, so enforce limits the same way storage counts them. The regression test: the first text element of `"😀abc"` is `"😀"`, of `"👨‍👩‍👧x"` is the whole family emoji, and of `""` is `""`.
 
 **Real-world example** — corrected fragment
 
@@ -3737,9 +3747,11 @@ Regex.IsMatch(code, @"^[A-Z]{3}$")
 
 **Answer**
 
-**Cause.** Dollar can match before a final newline.
+**What happens.** In .NET regular expressions, `$` matches at the very end of the input *or just before a final `\n`*. `"ABC\n"` therefore passes `^[A-Z]{3}$`. The account code is stored with a trailing newline, and later exact comparisons, lookups or CSV exports break.
 
-**Correction.** Require the absolute end of input. A trailing line feed is part of the supplied value. Silently trimming it would change the validation contract and hide malformed records.
+**Fix.** Anchor to the absolute start and end of the input: `\A[A-Z]{3}\z`. `\z` matches only at the true end, never before a trailing newline. Don't silently trim the input to make it pass: a trailing line feed means the record is malformed, and the caller should know.
+
+**Watch for.** `\Z` (capital) behaves like `$` and allows a final newline. With `RegexOptions.Multiline`, `^` and `$` match at every line, which is worse for validation. Use a timeout or `RegexOptions.NonBacktracking` for untrusted input. The regression test: `"ABC"` passes, while `"ABC\n"`, `"AB"` and `"abc"` fail.
 
 **Real-world example** — corrected fragment
 
@@ -3753,7 +3765,7 @@ Regex.IsMatch(code, @"\A[A-Z]{3}\z")
 
 **Official documentation**
 
-- [Regular expressions on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.text.regularexpressions.regex)
+- [Anchors in regular expressions](https://learn.microsoft.com/en-us/dotnet/standard/base-types/anchors-in-regular-expressions)
 
 **Keywords:** `Regular expressions exercises, scenario, trailing, newline`
 
@@ -4286,9 +4298,11 @@ jan31.AddMonths(1).AddMonths(1)
 
 **Answer**
 
-**Cause.** February clips the day and the next calculation uses that clipped value.
+**What happens.** `AddMonths` clamps to the last valid day: 31 January plus one month is 28 (or 29) February. Adding another month to *that* result gives 28 March, not 31 March. Each chained step can lose days, so a billing date anchored to the 31st drifts earlier for the rest of the year.
 
-**Correction.** Compute each occurrence from the original anchor.
+**Fix.** Compute each occurrence from the original anchor: occurrence n is `anchor.AddMonths(n)`. Then 31 January gives 28/29 February, 31 March, 30 April and so on, which is the usual "last valid day up to the anchor day" rule.
+
+**Watch for.** Agree the billing rule explicitly (some contracts say "last day of month" or "1st of next month" instead). Use `DateOnly` for dates without times so time zones and DST can't shift the date. The regression test: from 31 January 2026, occurrences 1–3 are 28 February, 31 March and 30 April 2026, and from 31 January 2028 the first is 29 February.
 
 **Real-world example** — corrected fragment
 
@@ -4576,9 +4590,11 @@ elapsed.Hours
 
 **Answer**
 
-**Cause.** Hours returns only the component within a day.
+**What happens.** `TimeSpan.Hours` is only the hours *component* (0–23) after whole days are taken out. A job that ran for 1 day, 3 hours and 30 minutes reports `Hours == 3`. Dashboards and billing based on it reset every 24 hours.
 
-**Correction.** Use total elapsed hours. For an interval of one day, three hours and thirty minutes the component is 3, while the total includes 24 hours for the day and half an hour for the minutes.
+**Fix.** Use `TotalHours`, the whole duration expressed in hours as a `double`: 27.5 for that interval. Round explicitly for display or billing (`Math.Ceiling(elapsed.TotalHours)` for "per started hour"), and say which rounding the contract uses.
+
+**Watch for.** The same applies to `Minutes` vs `TotalMinutes` and `Seconds` vs `TotalSeconds`. Measure elapsed time with `Stopwatch` or `TimeProvider.GetElapsedTime`, not `DateTime.Now` differences, which jump with clock changes. Format long durations with a custom format such as `@"d\.hh\:mm"`. The regression test: `new TimeSpan(1, 3, 30, 0)` gives `TotalHours == 27.5`.
 
 **Real-world example** — corrected fragment
 
@@ -4592,7 +4608,7 @@ elapsed.TotalHours
 
 **Official documentation**
 
-- [Time conversion on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.datetimeoffset)
+- [TimeSpan.TotalHours](https://learn.microsoft.com/en-us/dotnet/api/system.timespan.totalhours)
 
 **Keywords:** `Time conversion exercises, scenario, after, hours`
 
@@ -5153,9 +5169,11 @@ long bytes = count * size;
 
 **Answer**
 
-**Cause.** Two int operands overflow before assignment.
+**What happens.** `count * size` is evaluated as `int * int` and *then* converted to `long` for the assignment. When the product exceeds `int.MaxValue` (about 2.1 billion, so roughly 2 GB of bytes), it wraps around in unchecked arithmetic and becomes negative, and that negative number is what gets stored.
 
-**Correction.** Widen before multiplication.
+**Fix.** Widen *before* multiplying: `long bytes = (long)count * size;`. Casting one operand makes the multiplication happen in 64-bit arithmetic. Use `checked(...)` if an overflow should throw rather than wrap.
+
+**Watch for.** `(long)(count * size)` is the same bug, since the cast comes after the overflow. The same problem affects `int` sums in LINQ (`Sum` on ints throws `OverflowException`, which at least fails loudly). The regression test: `count = 50_000`, `size = 100_000` gives `5_000_000_000`, not a negative number.
 
 **Real-world example** — corrected fragment
 
@@ -5167,7 +5185,7 @@ long bytes = (long)count * size;
 
 **Official documentation**
 
-- [C# bitwise operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators)
+- [Arithmetic operators: integer overflow](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/arithmetic-operators#integer-arithmetic-overflow)
 
 **Keywords:** `Integer arithmetic exercises, scenario, becomes, negative`
 
@@ -5719,9 +5737,11 @@ A permissions check accepts partial access. Explain the failing case, correct th
 
 **Answer**
 
-**Cause.** Any overlapping bit passes.
+**What happens.** `(flags & required) != 0` is true if the user has *any* of the required bits. An operation that needs `Read | Write` is allowed for a user with only `Read`. And if `required` is 0 by mistake, the check fails closed for everyone, while `HasFlag(0)` style checks would pass for everyone.
 
-**Correction.** Require every requested bit and reject an empty requirement.
+**Fix.** Require every requested bit: `(flags & required) == required`, and reject an empty requirement explicitly (`required != 0 && ...`), since "no permission needed" should be a deliberate decision, not a default. For `[Flags]` enums, `flags.HasFlag(required)` checks all bits but returns true for 0.
+
+**Watch for.** Decide on "any of" vs "all of" semantics and name the methods accordingly (`HasAll`, `HasAny`). Don't let callers pass permission flags in a request. The regression test: flags `Read` with required `Read | Write` is denied, flags `Read | Write` is allowed, and required `0` is rejected.
 
 **Real-world example** — corrected fragment
 
@@ -5733,7 +5753,8 @@ required != 0 && (flags & required) == required
 
 **Official documentation**
 
-- [Bit operations on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.numerics.bitoperations)
+- [Bitwise and shift operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/bitwise-and-shift-operators)
+- [Enumeration types as bit flags](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum#enumeration-types-as-bit-flags)
 
 **Keywords:** `Bit operations exercises, scenario, partial, access`
 
@@ -6016,9 +6037,11 @@ BitConverter.ToUInt16(bytes,0)
 
 **Answer**
 
-**Cause.** The host reads little endian while the protocol uses network order.
+**What happens.** The protocol sends 256 as the bytes `01 00` in network (big-endian) order. `BitConverter.ToUInt16` uses the machine's byte order, which is little-endian on x86 and ARM, so it reads the bytes as `00 01` = 1. Every length field is wrong, and the parser reads the wrong number of bytes after it.
 
-**Correction.** Specify wire byte order.
+**Fix.** State the wire byte order explicitly: `BinaryPrimitives.ReadUInt16BigEndian(bytes)` (and the `Write...BigEndian` methods when sending). They work on spans, don't allocate, and give the same result on every platform.
+
+**Watch for.** Validate length fields against the remaining buffer and a maximum before using them, since a malformed or malicious frame can claim a huge length. `BinaryReader` is always little-endian. The regression test: bytes `[0x01, 0x00]` decode to 256, and `[0x00, 0x01]` to 1.
 
 **Real-world example** — corrected fragment
 
@@ -6316,9 +6339,11 @@ Math.Round(2.345m,2)
 
 **Answer**
 
-**Cause.** The default midpoint policy selects the even neighbor.
+**What happens.** `Math.Round(decimal, int)` uses `MidpointRounding.ToEven` by default (banker's rounding): an exact midpoint rounds to the even neighbour. `2.345` is exactly halfway between `2.34` and `2.35`, and 4 is even, so it becomes `2.34`. The billing contract requires `2.35`.
 
-**Correction.** Use the specified away-from-zero rule.
+**Fix.** Pass the rule the contract specifies: `Math.Round(2.345m, 2, MidpointRounding.AwayFromZero)` gives `2.35` (and `-2.345` gives `-2.35`). Put the rounding rule in one helper so every calculation uses it.
+
+**Watch for.** Use `decimal`, not `double`, for money: `2.345` can't be represented exactly as a double, so it may round down regardless of the mode. Decide *when* to round (per line or on the total), since the results differ. The regression test: `2.345` becomes `2.35`, `2.344` becomes `2.34`, and `-2.345` becomes `-2.35`.
 
 **Real-world example** — corrected fragment
 
@@ -6332,7 +6357,8 @@ Math.Round(2.345m,2,MidpointRounding.AwayFromZero)
 
 **Official documentation**
 
-- [Decimal arithmetic on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.decimal)
+- [Math.Round](https://learn.microsoft.com/en-us/dotnet/api/system.math.round)
+- [MidpointRounding](https://learn.microsoft.com/en-us/dotnet/api/system.midpointrounding)
 
 **Keywords:** `Decimal arithmetic exercises, scenario, rounds, down`
 
@@ -6618,9 +6644,11 @@ using var doc = JsonDocument.Parse(json); return doc.RootElement;
 
 **Answer**
 
-**Cause.** The element borrows storage from a disposed document.
+**What happens.** `JsonDocument` rents pooled buffers to hold the parsed data, and `JsonElement` is a lightweight view into them. The `using` disposes the document when the method returns, returning the buffers to the pool, so the returned `RootElement` points at released memory. Using it throws `ObjectDisposedException`, or reads garbage if the memory is reused.
 
-**Correction.** Detach the returned value.
+**Fix.** Call `doc.RootElement.Clone()` to get an element that owns its own copy of the data and outlives the document. In .NET 6+ you can also use `JsonElement.ParseValue(ref reader)`, `JsonSerializer.Deserialize<JsonElement>(json)`, or `JsonNode` when you need a mutable or long-lived tree.
+
+**Watch for.** Cloning copies the data, so for large documents it is better to deserialize into a typed object or keep the document alive in a `using` scope for exactly as long as you need it. The regression test: return the element from the method and assert `GetProperty("id").GetInt32()` works afterwards.
 
 **Real-world example** — corrected fragment
 
@@ -6634,7 +6662,8 @@ using var doc = JsonDocument.Parse(json); return doc.RootElement.Clone();
 
 **Official documentation**
 
-- [JsonSerializer](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonserializer)
+- [JsonElement.Clone](https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonelement.clone)
+- [Use a JSON DOM (JsonDocument)](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/use-dom)
 
 **Keywords:** `JSON DOM exercises, scenario, after, parsing`
 
@@ -6910,9 +6939,11 @@ doc.Descendants("Line")
 
 **Answer**
 
-**Cause.** The default namespace contributes to the expanded element name.
+**What happens.** The invoice declares a default namespace: `<Invoice xmlns="urn:invoice"><Line>...`. Every element without a prefix is then in that namespace, so its full name is `{urn:invoice}Line`. `Descendants("Line")` looks for `Line` in *no* namespace, finds nothing, and the code reports zero lines without any error.
 
-**Correction.** Query by namespace URI.
+**Fix.** Query with the namespace: `XNamespace ns = "urn:invoice";` then `doc.Descendants(ns + "Line")`. Use the namespace for child elements too (`line.Element(ns + "Amount")`). Attributes without a prefix are *not* in the default namespace, so query them without it.
+
+**Watch for.** Don't strip namespaces by string manipulation or match on `LocalName` only, since that can match elements from other vocabularies. Validate against the XSD if the partner provides one. The regression test: a fixture with the default namespace and two lines, asserting two lines are returned (and an assertion that the test fails with the old query).
 
 **Real-world example** — corrected fragment
 
@@ -6926,7 +6957,7 @@ XNamespace ns = "urn:invoice"; return doc.Descendants(ns + "Line");
 
 **Official documentation**
 
-- [LINQ to XML on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.xml.linq.xelement)
+- [Namespaces in LINQ to XML](https://learn.microsoft.com/en-us/dotnet/standard/linq/namespaces-overview)
 
 **Keywords:** `LINQ to XML exercises, scenario, yields, lines`
 
@@ -7447,9 +7478,11 @@ new Uri(new Uri("https://example.org/v2"), "orders")
 
 **Answer**
 
-**Cause.** Resolution replaces the last path segment.
+**What happens.** Relative URI resolution follows the same rules as a browser: a relative reference replaces the last path segment of the base unless the base ends with `/`. `https://example.org/v2` + `orders` resolves to `https://example.org/orders`, so the API version prefix silently disappears and requests hit the wrong endpoint, possibly an old version that still works.
 
-**Correction.** End a directory base with a slash.
+**Fix.** End directory-like base addresses with a slash (`https://example.org/v2/`) and use relative paths without a leading slash (`orders`). A leading slash (`/orders`) would replace the whole path, including `/v2`. The same rule applies to `HttpClient.BaseAddress`.
+
+**Watch for.** Normalise the base address when loading it from configuration (append `/` if missing) so a config edit can't reintroduce the bug. The regression test: assert `new Uri(new Uri("https://example.org/v2/"), "orders")` is `https://example.org/v2/orders`, and that configuration without the slash is normalised.
 
 **Real-world example** — corrected fragment
 
@@ -7463,7 +7496,8 @@ new Uri(new Uri("https://example.org/v2/"), "orders")
 
 **Official documentation**
 
-- [URI handling on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.uri)
+- [Uri constructors](https://learn.microsoft.com/en-us/dotnet/api/system.uri.-ctor)
+- [HttpClient.BaseAddress](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.baseaddress)
 
 **Keywords:** `URI handling exercises, scenario, drops, prefix`
 
@@ -7754,9 +7788,11 @@ Path.Combine(root, "/logs")
 
 **Answer**
 
-**Cause.** A rooted later argument discards the base path.
+**What happens.** `Path.Combine` treats a later argument that is *rooted* (starts with `/` or `\`, or has a drive letter) as a new starting point and discards everything before it. `Path.Combine("D:\\app", "/logs")` returns `/logs`, which on Windows means the root of the current drive. The backup writes to `D:\logs` or `C:\logs` instead of the app folder.
 
-**Correction.** Use a fixed relative child for this internal folder.
+**Fix.** Pass a relative child without a leading separator: `Path.Combine(root, "logs")`. If part of the path comes from configuration or users, use `Path.Join` (which doesn't discard on rooted segments), then resolve with `Path.GetFullPath` and check the result is still under `root`.
+
+**Watch for.** User-controlled names can contain `..` and escape the root (path traversal), so always validate the final full path. Use `Path.DirectorySeparatorChar` or forward slashes consistently for cross-platform code. The regression test: assert the combined path starts with `root`, and that `"../x"` is rejected.
 
 **Real-world example** — corrected fragment
 
@@ -7770,7 +7806,8 @@ Path.Combine(root, "logs")
 
 **Official documentation**
 
-- [Path operations on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.io.path)
+- [Path.Combine](https://learn.microsoft.com/en-us/dotnet/api/system.io.path.combine)
+- [Path.Join](https://learn.microsoft.com/en-us/dotnet/api/system.io.path.join)
 
 **Keywords:** `Path operations exercises, scenario, drive, root`
 
@@ -8005,9 +8042,11 @@ ip.ToString() == "127.0.0.1"
 
 **Answer**
 
-**Cause.** String comparison recognizes a single address.
+**What happens.** Comparing `ip.ToString()` with `"127.0.0.1"` recognises exactly one address. IPv6 loopback `::1`, the rest of the `127.0.0.0/8` range (`127.0.0.2`), and IPv4-mapped IPv6 (`::ffff:127.0.0.1`, which Kestrel often reports on dual-stack sockets) all fail the check. Local admin endpoints or health checks then reject legitimate local calls.
 
-**Correction.** Use semantic loopback detection.
+**Fix.** Use semantic detection: `IPAddress.IsLoopback(ip)`, which handles the whole IPv4 range and `::1`. Normalise IPv4-mapped addresses first with `ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip`.
+
+**Watch for.** Behind a reverse proxy, the connection's remote IP is the proxy's, often loopback. Configure Forwarded Headers middleware with known proxies, or a "local only" check becomes "everyone through the proxy". Don't use loopback checks as the only protection for admin features. The regression test: `127.0.0.1`, `127.0.0.2`, `::1` and `::ffff:127.0.0.1` are loopback, and `10.0.0.1` isn't.
 
 **Real-world example** — corrected fragment
 
@@ -8019,7 +8058,7 @@ IPAddress.IsLoopback(ip)
 
 **Official documentation**
 
-- [IP address parsing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress)
+- [IPAddress.IsLoopback](https://learn.microsoft.com/en-us/dotnet/api/system.net.ipaddress.isloopback)
 
 **Keywords:** `IP address parsing exercises, scenario, misses, ipv6`
 
@@ -8253,9 +8292,11 @@ await stream.CopyToAsync(target);
 
 **Answer**
 
-**Cause.** The MemoryStream cursor sits at the end after writing.
+**What happens.** After serializing into a `MemoryStream`, its `Position` is at the end of the data. `CopyToAsync` copies from the *current position*, finds nothing left, and the upload sends zero bytes without any error.
 
-**Correction.** Rewind the seekable source before copying.
+**Fix.** Rewind before reading: `stream.Position = 0;` (or `Seek(0, SeekOrigin.Begin)`), then copy. Alternatively build the content from the buffer directly, for example `new ByteArrayContent(stream.GetBuffer(), 0, (int)stream.Length)` or `ToArray()`.
+
+**Watch for.** Only seekable streams can be rewound; network and request streams can't, so they must be read once or buffered. If a method receives a stream from a caller, document whether it reads from the current position or rewinds. Setting `Content-Length` from `stream.Length` while the position is at the end produces a mismatch error. The regression test: serialize an object, upload to a fake handler, and assert the received byte count equals the serialized length.
 
 **Real-world example** — corrected fragment
 
@@ -8269,7 +8310,7 @@ stream.Position = 0; await stream.CopyToAsync(target);
 
 **Official documentation**
 
-- [Memory streams on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream)
+- [MemoryStream.Position](https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream.position)
 
 **Keywords:** `Memory streams exercises, scenario, after, serialization`
 

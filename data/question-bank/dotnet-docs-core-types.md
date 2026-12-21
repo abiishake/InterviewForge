@@ -647,9 +647,11 @@ return packet.AsMemory(0,16);
 
 **Answer**
 
-**Cause.** The view keeps the large backing array reachable.
+**What happens.** `AsMemory(0, 16)` creates a view over the original array, not a copy. As long as the 16-byte header is kept (in a cache or a long-lived object), the garbage collector must keep the whole underlying array alive, which here is an entire multi-megabyte download. Memory grows with every cached header.
 
-**Correction.** Copy a small header when its lifetime exceeds the packet.
+**Fix.** When a small piece must outlive its large buffer, copy it: `packet.AsSpan(0, 16).ToArray()` allocates just 16 bytes and lets the big array be collected. Keep using spans or memory views for short-lived processing, where avoiding copies is the point.
+
+**Watch for.** The same applies to `ArraySegment`, `Substring` on older frameworks' patterns that kept references, and slices of pooled buffers (which are even worse because the pool will reuse the array). A memory profiler or `dotnet-gcdump` shows the large arrays and what roots them. The regression test: take the header, drop the packet, force a GC and assert a `WeakReference` to the packet array is no longer alive.
 
 **Real-world example** — corrected fragment
 

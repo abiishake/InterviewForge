@@ -50,8 +50,6 @@ Dev
 
 **Real-world example** — a "win back inactive customers" email that silently goes to nobody, because one imported order has no customer id.
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
@@ -115,8 +113,6 @@ MonthStart  Revenue
 
 **Real-world example** — a chart that draws a straight line from January to March because February is missing, hiding a whole month with no sales.
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
@@ -174,8 +170,6 @@ South   1     1        0          0.0
 **Compared with `PIVOT`:** conditional aggregation reads the table once, can mix counts, sums and ratios, and works in almost every database. `PIVOT` is shorter for a single measure. Both need the column list in advance, so unknown columns require dynamic SQL, or pivoting in the application or report.
 
 **Real-world example** — an operations dashboard that shows open, shipped and cancelled orders side by side with a single scan instead of three queries.
-
-**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Official documentation**
 
@@ -239,8 +233,6 @@ OrderId  Sold    Paid    Outstanding
 **How to spot it:** compare `COUNT(*)` before and after adding each join. If the row count grows and you did not expect it, the join is on a key that is not unique.
 
 **Real-world example** — a finance report that was correct for years, until the business allowed split payments and revenue "grew" overnight.
-
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -310,8 +302,6 @@ WHERE NOT EXISTS (
 
 **Real-world example** — finding candidates who hold **all** required certificates, or users who have every permission that a role needs.
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
@@ -342,9 +332,11 @@ SELECT SUM(won)/COUNT(*) FROM leads
 
 **Answer**
 
-**Cause.** Integer division truncates ratios.
+**What happens.** `won` is an integer column, `SUM(won)` and `COUNT(*)` are integers, and in SQL Server (and SQLite) integer divided by integer is integer division: `37 / 100` is `0`. The conversion rate shows 0 % for every group with fewer wins than leads, which is nearly all of them. Data that exposes it: any group with some, but not all, leads won.
 
-**Correction.** Promote before division and handle empty groups.
+**Fix.** Promote to a decimal before dividing: `1.0 * SUM(won) / NULLIF(COUNT(*), 0)`, or `CAST(SUM(won) AS decimal(10,4)) / ...`. `NULLIF` turns an empty group's count into NULL so the result is NULL instead of a divide-by-zero error. Multiply by 100 only for display, and round there.
+
+**Watch for.** Multiplying by `1.0` *after* the division (`SUM(won) / COUNT(*) * 1.0`) is too late. `AVG(won)` on an integer column also returns an integer in SQL Server, so `AVG(CAST(won AS decimal))` is the safe form. The verification: 3 won of 8 returns `0.375`, and a group with 0 leads returns NULL.
 
 **Real-world example** — corrected fragment
 
@@ -356,7 +348,8 @@ SELECT 1.0*SUM(won)/NULLIF(COUNT(*),0) FROM leads
 
 **Official documentation**
 
-- [SELECT](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-transact-sql)
+- [Division operator (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/language-elements/divide-transact-sql)
+- [NULLIF (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/language-elements/nullif-transact-sql)
 
 **Keywords:** `Joins, Grouping and Aggregation, scenario, truncates, zero`
 
@@ -484,8 +477,6 @@ An index on `(AccountId, TxDate, Id) INCLUDE (Amount)` removes the sort.
 
 **Real-world example** — a bank statement where two payments on the same day must each show their own balance.
 
-**Example walkthrough.** BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
-
 **Official documentation**
 
 - [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
@@ -562,8 +553,6 @@ UserId  StartDay    Length
 
 **Real-world example** — the streak counter in a learning app, or finding the longest period a machine ran without a failure.
 
-**Example walkthrough.** Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
-
 **Official documentation**
 
 - [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
@@ -631,8 +620,6 @@ UserId  SessionNo  StartsAt  EndsAt  Views
 
 **Real-world example** — web analytics that report visits and average visit length from raw page view events.
 
-**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
-
 **Official documentation**
 
 - [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
@@ -697,8 +684,6 @@ Pro      2026-03-01  300      NULL
 For year-over-year on complete data, use `LAG(Revenue, 12)`.
 
 **Real-world example** — a management dashboard where a product launched last month should show "new", not "0% growth".
-
-**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
 
 **Official documentation**
 
@@ -767,8 +752,6 @@ RoomId  BusyFrom  BusyUntil  Bookings
 
 **Real-world example** — calculating how many hours a meeting room or machine was really in use, without counting overlapping bookings twice.
 
-**Example walkthrough.** BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
-
 **Official documentation**
 
 - [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
@@ -799,9 +782,11 @@ RANK() OVER(ORDER BY score DESC)
 
 **Answer**
 
-**Cause.** Ties consume ordinal positions.
+**What happens.** `RANK()` gives tied rows the same rank and then *skips* the following ranks by the number of ties: scores 100, 100, 90 get ranks 1, 1, 3. The leaderboard shows no "2nd place", and the product team wanted consecutive positions. Data that exposes it: two players with the same top score.
 
-**Correction.** Use dense ranking for consecutive distinct scores.
+**Fix.** Use `DENSE_RANK()` when ranks should be consecutive across distinct values: 100, 100, 90 gives 1, 1, 2. Use `ROW_NUMBER()` with a tiebreaker (`ORDER BY score DESC, achieved_at`) if every row must have a unique position.
+
+**Watch for.** These are different business rules, not one right answer, so confirm which the product wants. Sport-style rankings often *do* use `RANK` (two joint winners, then third). Filtering "top 3" by rank includes more than three rows when there are ties. The verification: scores (100, 100, 90, 80) give dense ranks (1, 1, 2, 3).
 
 **Real-world example** — corrected fragment
 
@@ -813,7 +798,8 @@ DENSE_RANK() OVER(ORDER BY score DESC)
 
 **Official documentation**
 
-- [OVER clause](https://learn.microsoft.com/en-us/sql/t-sql/queries/select-over-clause-transact-sql)
+- [DENSE_RANK (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/functions/dense-rank-transact-sql)
+- [RANK (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/functions/rank-transact-sql)
 
 **Keywords:** `Window Functions and Sequences, scenario, skips, rank`
 
@@ -878,8 +864,6 @@ Keep the unique constraint in every version. Locks protect this code, and the co
 
 **Real-world example** — counters, user settings and "last seen" rows, where the bug appears only under load and looks random.
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
@@ -943,8 +927,6 @@ Id  Payload
 **Index:** a filtered index on `Id WHERE Status = 'Waiting'` stays small even after millions of finished jobs.
 
 **Real-world example** — an outbox table read by three instances of a background service. It is a good choice up to hundreds of messages a second. Beyond that, or when many consumers need the same message, use a broker.
-
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -1084,8 +1066,6 @@ B          40
 
 **Real-world example** — the last 30 units promised to two stores during a sale.
 
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
-
 **Official documentation**
 
 - [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
@@ -1116,9 +1096,11 @@ UPDATE Items SET Qty=Qty-1 WHERE Id=@id
 
 **Answer**
 
-**Cause.** A previous availability read can become stale.
+**What happens.** The application first reads the quantity ("1 left"), decides the item is available, and then runs `UPDATE Items SET Qty = Qty - 1`. Two checkouts read 1 at the same time, both decide it's available, and both decrement, leaving `Qty = -1` and two orders for one item. Data that exposes it: one item with `Qty = 1` and two concurrent checkouts.
 
-**Correction.** Guard the decrement atomically and inspect affected rows.
+**Fix.** Put the availability check *in* the update, so checking and decrementing are one atomic statement: `UPDATE Items SET Qty = Qty - 1 WHERE Id = @id AND Qty > 0`, then check the affected row count. One row means the item was reserved; zero means it's sold out, so tell the user. Add a `CHECK (Qty >= 0)` constraint as a safety net.
+
+**Watch for.** Do the decrement in the same transaction as creating the order line, so a failure afterwards doesn't lose stock. For quantities above one, use `Qty >= @qty`. The verification: run two concurrent checkouts against `Qty = 1` and assert exactly one succeeds and the final quantity is 0.
 
 **Real-world example** — corrected fragment
 
@@ -1130,7 +1112,8 @@ UPDATE Items SET Qty=Qty-1 WHERE Id=@id AND Qty>0
 
 **Official documentation**
 
-- [Transactions and locking](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide)
+- [UPDATE (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/queries/update-transact-sql)
+- [@@ROWCOUNT (Transact-SQL)](https://learn.microsoft.com/en-us/sql/t-sql/functions/rowcount-transact-sql)
 
 **Keywords:** `Data Changes and Concurrency, scenario, last, item`
 
@@ -1198,7 +1181,7 @@ Q  Id
 
 **Real-world example** — an email lookup that took 900 ms because EF Core sent `nvarchar` to a `varchar` column. Setting `IsUnicode(false)` in the mapping fixed it.
 
-**Example walkthrough.** ALL If both branches return the same row, both copies survive. A later SUM will include both contributions.
+**Example walkthrough.** If both branches return the same row, both copies survive. A later SUM will include both contributions.
 
 **Official documentation**
 
@@ -1270,8 +1253,6 @@ The seek now returns rows already sorted, so the lookup and the sort are both go
 **If you need relief right now:** force yesterday's plan in Query Store, or clear only this plan from the cache. `OPTION (RECOMPILE)` also works, at the cost of compiling each time. Updating statistics may help, but often only because it triggers a recompile.
 
 **Real-world example** — a customer page that timed out on Monday mornings, only for the largest customer, after weekend index maintenance removed the cached plan.
-
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -1410,8 +1391,6 @@ Id  Title
 
 **Real-world example** — a public API whose database load halved after its `page` parameter was replaced by an opaque cursor containing the last date and id.
 
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
-
 **Official documentation**
 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
@@ -1477,8 +1456,6 @@ Id  Total
 
 **Real-world example** — an admin search with 12 optional filters, where one shared plan made "search by order number" scan 80 million rows.
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [SQL query processing](https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide)
@@ -1508,9 +1485,11 @@ WHERE FORMAT(Created,'yyyyMMdd')=@day
 
 **Answer**
 
-**Cause.** Per-row formatting obscures the indexed range.
+**What happens.** `FORMAT(Created, 'yyyyMMdd') = @day` applies a function to the column on every row. SQL Server can't use an index on `Created` to seek, because the index is ordered by the raw value, not by the formatted string. The query scans the whole table and runs `FORMAT` (which is slow, CLR-based) on each row. Data that exposes it: a large table, where the query gets slower every day.
 
-**Correction.** Use typed date bounds.
+**Fix.** Keep the column bare and compare against a typed half-open range: `WHERE Created >= @day AND Created < DATEADD(day, 1, @day)`, with `@day` as a `date` or `datetime2`. The predicate is now *sargable*, so an index on `Created` gives a seek over just that day's rows.
+
+**Watch for.** Use `<` the next day, not `<= '23:59:59'`, which misses fractional seconds. Match parameter types to the column type to avoid implicit conversions. `CAST(Created AS date) = @day` happens to be sargable in SQL Server, but the range form works everywhere. The verification: the actual execution plan shows an Index Seek, and logical reads drop sharply.
 
 **Real-world example** — corrected fragment
 
@@ -1522,7 +1501,7 @@ WHERE Created>=@day AND Created<DATEADD(day,1,@day)
 
 **Official documentation**
 
-- [SQL index design](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
+- [SQL Server index architecture and design guide](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
 
 **Keywords:** `Query Tuning and Diagnosis, scenario, timestamp, values`
 

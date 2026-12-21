@@ -71,8 +71,6 @@ BEGIN
 END
 ```
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -276,9 +274,11 @@ return cache[user]
 
 **Answer**
 
-**Cause.** Cached ranked IDs outlive relationship changes.
+**What happens.** Feeds are precomputed and cached per user as a list of post IDs. When the user blocks an author, the cached feed still contains that author's posts until it expires, so the user keeps seeing content from someone they just blocked. For a block (often a safety feature) that delay is unacceptable.
 
-**Correction.** Recheck visibility at serving time and invalidate affected pages.
+**Safer design.** Two layers. At serving time, filter the cached IDs against the *current* relationship state (`visible(user, post)` checks blocks, mutes, deletions and privacy changes) before returning them. That check is cheap if block lists are cached per user and invalidated on change. Also, on a block event, invalidate or rebuild the affected user's cached feed pages so the stored data catches up. Filtering may leave a short page, so fetch a little extra to fill it.
+
+**Failure path to test.** Build a feed containing author X's post, block X, and request the feed immediately without waiting for expiry. Assert X's post is absent. Also unblock and assert it can return.
 
 **Real-world example** — corrected fragment
 
@@ -368,8 +368,6 @@ BEGIN
     COMMIT;
 END
 ```
-
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -532,8 +530,6 @@ CREATE PROCEDURE CompleteJob @Id INT, @Token BIGINT, @Next DATETIME2 AS
     WHERE Id = @Id AND FencingToken = @Token;                          -- 0 rows: the lease was lost, discard the result
 ```
 
-**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
-
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -564,9 +560,11 @@ if amount<=remaining: refund(amount)
 
 **Answer**
 
-**Cause.** Concurrent checks observe the same remaining funds.
+**What happens.** A payment of 100 has 30 refundable remaining. Two refund requests of 30 arrive at once. Both read "remaining = 30", both pass the check, both call the payment provider, and the customer gets 60 back. The check and the action aren't atomic, so concurrent requests see the same state.
 
-**Correction.** Reserve refundable capacity atomically before provider dispatch and reconcile uncertain outcomes.
+**Safer design.** Reserve refund capacity atomically *before* calling the provider: `UPDATE payments SET refunded = refunded + @amt WHERE id = @id AND refunded + @amt <= captured`, and proceed only if one row was updated. Record the refund with a unique idempotency key and pass the same key to the provider, so a retry doesn't refund twice. If the provider call times out, mark the refund "uncertain" and reconcile with the provider rather than releasing the reservation or retrying blindly.
+
+**Failure path to test.** Send two concurrent refunds that each fit but together exceed the remaining amount. Assert exactly one succeeds and the refunded total never exceeds the captured amount. Repeat a request with the same idempotency key and assert a single provider call.
 
 **Real-world example** — corrected fragment
 
@@ -810,8 +808,6 @@ dotnet | dotnet aspire
 0
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -842,9 +838,11 @@ key = filename
 
 **Answer**
 
-**Cause.** A display name lacks tenant scope and uniqueness.
+**What happens.** Uploads are stored under the file name the user provided. Two users (or two tenants) upload `invoice.pdf`, and the second overwrites the first. One user can then download the other's file, which is both data loss and a data leak. User-supplied names can also contain `../` or characters the storage rejects.
 
-**Correction.** Generate opaque object IDs and authorize access through stored ownership metadata.
+**Safer design.** Generate the storage key yourself: an opaque, unique ID scoped by tenant, such as `{tenant_id}/{uuid}`. Store the original file name, content type, size, owner and tenant as metadata in the database. Downloads look up the record, check that the current user is authorised for it, and then stream the object (or issue a short-lived signed URL). Use create-only writes (`If-None-Match: *`) so an ID collision fails instead of overwriting.
+
+**Failure path to test.** Two tenants upload files with the same name. Assert both files survive with different keys, and that tenant B requesting tenant A's file ID gets 404 (not 403, to avoid confirming it exists).
 
 **Real-world example** — corrected fragment
 
@@ -1140,9 +1138,11 @@ if peer_timeout: promote()
 
 **Answer**
 
-**Cause.** A partition can isolate two healthy writers.
+**What happens.** Each region promotes itself to primary if it can't reach its peer. During a network partition, both regions are healthy but can't see each other, so both promote themselves. Now two writers accept conflicting writes (split brain), and reconciling them later loses data.
 
-**Correction.** Require quorum ownership and fence previous epochs at storage.
+**Safer design.** Decide leadership by quorum, not by timeouts alone: a consensus service or lease (etcd, ZooKeeper, a cloud lock, or a third witness region) grants leadership to at most one region, and a region that loses quorum steps down. Each leadership term has an increasing *epoch* number, and storage rejects writes from older epochs (*fencing*: `write_if_current(epoch, change)`), so even a former leader that hasn't noticed it was replaced can't corrupt data.
+
+**Failure path to test.** In a test environment, cut the network between regions (chaos tooling) and assert that only one region accepts writes. Then let the old primary attempt a write with its old epoch and assert it's rejected. Restore the network and assert no conflicting writes exist.
 
 **Real-world example** — corrected fragment
 

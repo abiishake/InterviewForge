@@ -118,9 +118,11 @@ cache.Set(sessionId,basket);
 
 **Answer**
 
-**Cause.** In-memory state is local to a single instance.
+**What happens.** Baskets live in `IMemoryCache` on one instance. When autoscale adds instances, the load balancer sends the next request to a different instance that has no basket, and when it scales in, instances disappear with their baskets. Users see their basket empty seemingly at random. First evidence: lost baskets correlate with scale events and instance IDs.
 
-**Correction.** Keep recoverable basket state in a shared store with version checks.
+**Fix.** Keep the basket in a shared store such as Redis, Cosmos DB or SQL, keyed by account (or an anonymous basket ID cookie), and use a version or ETag so two tabs updating at once don't overwrite each other. The in-memory cache can still sit in front for reads, but not as the source of truth.
+
+**Watch for.** ARR affinity (sticky sessions) hides the problem but still loses data on scale-in and restarts, and it unbalances load. Set an expiry on anonymous baskets. The verification: run two instances, add an item through one and read it through the other, and test a concurrent update conflict.
 
 **Real-world example** — corrected fragment
 
@@ -303,9 +305,11 @@ nslookup account.blob.core.windows.net
 
 **Answer**
 
-**Cause.** The application network lacks the intended private DNS resolution path.
+**What happens.** A private endpoint works only if the client resolves `account.blob.core.windows.net` to the private IP. That needs the CNAME to `privatelink.blob.core.windows.net` to be answered by a private DNS zone linked to the *client's* VNet (or forwarded to Azure DNS 168.63.129.16 from custom DNS). If the app's VNet isn't linked, or uses a custom DNS server without a forwarder, it gets the public IP, and with public access disabled the calls fail with 403. First evidence: resolve the name *from the workload*, not from your laptop.
 
-**Correction.** Check the private zone link and forwarding from the actual workload network.
+**Fix.** Link the `privatelink.*` zone to the VNet the app actually uses, or configure conditional forwarding on the custom DNS to Azure DNS. Then confirm the A record points to the private endpoint IP.
+
+**Watch for.** App Service needs VNet integration and must use the VNet's DNS. On-premises clients need their own forwarder. The verification: run `nslookup` or `Resolve-DnsName` from the app's console and assert a private IP.
 
 **Real-world example** — corrected fragment
 
@@ -363,8 +367,6 @@ var sas = new BlobSasBuilder(BlobSasPermissions.Create | BlobSasPermissions.Writ
 };
 var uri = new BlobUriBuilder(blobUri) { Sas = sas.ToSasQueryParameters(key, service.AccountName) }.ToUri();
 ```
-
-**Example walkthrough.** Local and hosted runs can select different identities. Compare the resolved principal and the requested resource when only one environment succeeds.
 
 **Official documentation**
 
@@ -458,8 +460,6 @@ foreach (var m in batch)
 }
 ```
 
-**Example walkthrough.** Local and hosted runs can select different identities. Compare the resolved principal and the requested resource when only one environment succeeds.
-
 **Official documentation**
 
 - [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
@@ -491,9 +491,11 @@ await blob.UploadAsync(stream,overwrite:true);
 
 **Answer**
 
-**Cause.** A blind overwrite ignores the version read during editing.
+**What happens.** Two editors download the same blob, both make changes, and both upload with `overwrite: true`. The second upload replaces the first editor's newer content without any error. That is a lost update. Blob Storage supports optimistic concurrency, but only if you send a condition. First evidence: blob versions or logs showing two writes close together from different users.
 
-**Correction.** Send a conditional write with the original ETag.
+**Fix.** Keep the `ETag` from the read and upload with `Conditions = new BlobRequestConditions { IfMatch = etag }`. If someone changed the blob since, the service returns 412 Precondition Failed. Catch it and reload, merge or ask the user. For create-only writes, use `IfNoneMatch = ETag.All`.
+
+**Watch for.** Retries must use the original ETag, not a freshly read one, or they defeat the check. Enable blob versioning or soft delete to recover from mistakes. The verification: read the ETag, change the blob out-of-band, then attempt the conditional upload and assert a 412.
 
 **Real-world example** — corrected fragment
 
@@ -545,8 +547,6 @@ public static async Task ProcessOrders([OrchestrationTrigger] TaskOrchestrationC
     await ctx.CallActivityAsync(nameof(NotifyDone));
 }
 ```
-
-**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
 
 **Official documentation**
 
@@ -622,9 +622,11 @@ await tickets.CreateAsync(payload);
 
 **Answer**
 
-**Cause.** Delivery is at least once when acknowledgements are lost.
+**What happens.** Webhook providers deliver *at least once*: if your endpoint is slow, times out or the acknowledgement is lost, they retry the same event. `CreateAsync(payload)` creates a new ticket every time, so one customer report becomes several tickets. First evidence: duplicate tickets with the same provider event ID in their payload.
 
-**Correction.** Persist a unique source and delivery identifier atomically with ticket creation.
+**Fix.** Make the handler idempotent. Store `(source, eventId)` with a unique constraint in the same transaction as the ticket insert, and on a duplicate key return the existing ticket with a 2xx so the provider stops retrying. Acknowledge quickly. If processing is slow, persist the event and process it from a queue.
+
+**Watch for.** Verify the webhook signature before trusting the event ID. Keep the dedup records at least as long as the provider's retry window. Events can also arrive out of order, so use timestamps or versions for updates. The verification: post the same event twice, concurrently, and assert exactly one ticket.
 
 **Real-world example** — corrected fragment
 
@@ -678,8 +680,6 @@ builder.Configuration.AddAzureKeyVault(vault, new DefaultAzureCredential());   /
 // Secret named ConnectionStrings--Default maps to ConnectionStrings:Default
 builder.Services.AddDbContext<AppDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 ```
-
-**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
 
 **Official documentation**
 
@@ -749,9 +749,11 @@ new BlobServiceClient(connectionString)
 
 **Answer**
 
-**Cause.** Each replica depends on a copied secret.
+**What happens.** Every replica holds a copy of the storage account key in its connection string. Rotating the key invalidates all copies at once, and each replica fails until it is redeployed with the new secret. The key also grants full control over the whole account, so a leak is serious. First evidence: 403 `AuthenticationFailed` across all instances at the rotation time.
 
-**Correction.** Use the workload identity with narrowly scoped data access.
+**Fix.** Use Microsoft Entra ID with a managed identity: `new BlobServiceClient(endpoint, new DefaultAzureCredential())` (or `ManagedIdentityCredential`), with a narrow RBAC role such as `Storage Blob Data Reader` scoped to the container the app needs. Tokens are issued and rotated by the platform, so there is no secret to copy. Then disable shared key access on the account.
+
+**Watch for.** Role assignments take a few minutes to propagate. With user-assigned identities, pass the client ID. If keys must stay for a while, rotate between key1 and key2 so there is always one valid key. The verification: rotate both keys and assert the app keeps working.
 
 **Real-world example** — corrected fragment
 
@@ -860,8 +862,6 @@ public async Task<Product?> GetAsync(int id)
 }
 ```
 
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
-
 **Official documentation**
 
 - [Choosing a data store](https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models)
@@ -933,9 +933,11 @@ container.GetItemQueryIterator<Order>("SELECT * FROM c")
 
 **Answer**
 
-**Cause.** A known item ID and tenant key are discarded.
+**What happens.** The code knows the order ID and tenant, but runs `SELECT * FROM c` (or a query without the partition key). Cosmos DB fans the query out to every physical partition, so RU cost and latency grow with the number of partitions and the result includes other tenants' items unless filtered. First evidence: the RU charge and partition count in the diagnostics, and a `crossPartition` query in the logs.
 
-**Correction.** Use a point read when the tenant is the partition key.
+**Fix.** When the container is partitioned by tenant and you have the ID, do a point read: `ReadItemAsync<Order>(id, new PartitionKey(tenant))`, about 1 RU for a 1 KB item. For lists, scope the query with `QueryRequestOptions { PartitionKey = new PartitionKey(tenant) }` and a filter.
+
+**Watch for.** The tenant must come from the authenticated user, not the request body. A single huge tenant can hit the 20 GB logical partition limit, and hierarchical partition keys help there. The verification: assert the request charge of the read and that another tenant's ID returns 404.
 
 **Real-world example** — corrected fragment
 
@@ -1058,9 +1060,11 @@ requests | summarize avg(duration)
 
 **Answer**
 
-**Cause.** A global mean masks the tail in a small region.
+**What happens.** `avg(duration)` over all requests mixes healthy, high-volume regions with a small failing one. If one instance or region serving 5 % of traffic times out at 30 s, the global average barely moves, and slow-but-successful requests also hide inside a mean. First evidence: break the same query down by role instance or region and look at percentiles.
 
-**Correction.** Group by serving role instance and time and compare percentiles with volume.
+**Fix.** Use percentiles, grouped and over time: `summarize percentile(duration, 95), count() by cloud_RoleInstance, bin(timestamp, 5m)`. Include the count so a quiet region with few requests isn't misread, and the failure rate by `resultCode`. Alert per region or instance on p95 and on error rate, and add availability tests from each region.
+
+**Watch for.** Percentiles from small samples are noisy, so require a minimum count before alerting. Sampling in Application Insights changes counts, so use `itemCount` where needed. The verification: replay a window that contains the outage and confirm the new query shows the affected region clearly.
 
 **Real-world example** — corrected fragment
 
@@ -1196,9 +1200,11 @@ var name = 'reportsprod'
 
 **Answer**
 
-**Cause.** Storage account names share a global namespace.
+**What happens.** Storage account names are globally unique across all of Azure (3–24 lowercase letters and digits). The Bicep template hard-codes `reportsprod`, so a preview environment, a second region or another subscription deploying the same template fails with `StorageAccountAlreadyTaken`, or worse, someone else may already own the name.
 
-**Correction.** Derive a stable lowercase suffix from the deployment scope.
+**Fix.** Derive a deterministic suffix from the deployment scope: `'rep${uniqueString(resourceGroup().id)}'`. The same resource group always gets the same name, so redeploys are idempotent, while different environments get different names. Keep it within 24 characters and lowercase. `uniqueString` returns 13 characters.
+
+**Watch for.** Changing the naming formula later creates a *new* account, and data doesn't move with it, so decide the formula before the first production deployment. Output the generated name from the template for other components to use. The verification: `az deployment group what-if` against two resource groups shows two different names, and redeploying one shows no change.
 
 **Real-world example** — corrected fragment
 

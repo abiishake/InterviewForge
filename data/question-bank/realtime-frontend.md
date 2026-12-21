@@ -35,8 +35,6 @@ var conn = new HubConnectionBuilder()
     .WithAutomaticReconnect().Build();
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
@@ -116,8 +114,6 @@ public sealed class OrderStatusConsumer(IHubContext<NotificationsHub> hub) : ICo
 // Client on (re)connect: GET /api/orders/{id} to load current state, then apply pushed updates whose Version is newer.
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
@@ -148,9 +144,11 @@ await connection.StartAsync();
 
 **Answer**
 
-**Cause.** Transport reconnection alone does not replay missed application events.
+**What happens.** When a SignalR connection drops, automatic reconnect (or a fresh `StartAsync`) creates a *new* connection. Messages sent to the group while the client was disconnected are not replayed, and the new connection isn't in any groups until it rejoins. The client reconnects successfully but silently misses every chat message from the gap.
 
-**Correction.** Resubscribe and reconcile from an authorized durable cursor while deduplicating live events.
+**Fix.** Treat the real-time channel as a notification stream on top of a durable log. Store messages with a per-room sequence number. On reconnect (`onreconnected`, or after start), call a hub method such as `Resume(roomId, lastSequence)` that rejoins the group *after checking the user is still authorized for the room*, and returns (or sends) all messages after `lastSequence`. The client deduplicates by sequence, since live messages can overlap with the replayed ones.
+
+**Watch for.** Rejoin groups on every new connection, because group membership isn't kept across connections. Cap the replay size and fall back to a full reload after long gaps. The test: disconnect a test client, send messages, reconnect, and assert it ends with all messages exactly once, in order.
 
 **Real-world example** — corrected fragment
 
@@ -162,7 +160,8 @@ await connection.InvokeAsync("Resume",roomId,lastSequence);
 
 **Official documentation**
 
-- [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction)
+- [SignalR — automatic reconnect (JavaScript client)](https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client#automatically-reconnect)
+- [SignalR — manage users and groups](https://learn.microsoft.com/en-us/aspnet/core/signalr/groups)
 
 **Keywords:** `Real-Time Communication: SignalR, WebSockets and Server-Sent Events, scenario, chat, updates`
 
@@ -367,9 +366,11 @@ return pending ??= import("./chart.js");
 
 **Answer**
 
-**Cause.** The cache retains a rejected promise.
+**What happens.** The module promise is cached so the chart is only loaded once. But if the first `import()` fails (a network blip, or a deployment that removed the old chunk), the cache holds a *rejected* promise, and every later call returns the same rejection. The chart stays broken until the user reloads the page.
 
-**Correction.** Clear the application cache on rejection for transient load errors.
+**Fix.** Clear the cache when the load fails, then rethrow: `pending ??= import('./chart.js').catch(e => { pending = undefined; throw e; })`. The next attempt starts a new import. Show a retry button rather than retrying in a tight loop.
+
+**Watch for.** After a deployment, old chunk names may be gone for good, so on repeated chunk-load errors prompt a page reload to get the new build. Some browsers cache failed module fetches, which is another reason to fall back to a reload. The check: make the first import reject and the second resolve, and assert the second call succeeds.
 
 **Real-world example** — corrected fragment
 
@@ -381,7 +382,7 @@ return pending ??= import("./chart.js").catch(e=>{pending=undefined; throw e;});
 
 **Official documentation**
 
-- [Web APIs](https://developer.mozilla.org/en-US/docs/Web/API)
+- [import() (MDN)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import)
 
 **Keywords:** `Modern Frontend Architecture: Code Splitting, SSR, Microfrontends and PWA, scenario, broken, retry`
 

@@ -42,8 +42,6 @@ public sealed class ProductPriceChangedHandler(OrderingDbContext db) : IIntegrat
 }
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
@@ -143,8 +141,6 @@ foreach (var msg in await db.Outbox.Where(m => m.PublishedAt == null).OrderBy(m 
 await db.SaveChangesAsync(ct);
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
@@ -194,8 +190,6 @@ app.MapGet("/v{version:apiVersion}/orders/{id:guid}", (Guid id, IOrderQueries q)
 app.MapGet("/v{version:apiVersion}/orders/{id:guid}", (Guid id, IOrderQueries q) => q.GetV2Async(id)).WithApiVersionSet(v1).MapToApiVersion(2, 0);
 ```
 
-**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
-
 **Official documentation**
 
 - [Microservice architecture](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/)
@@ -244,8 +238,6 @@ app.MapHealthChecks("/health/live", new() { Predicate = r => r.Tags.Contains("li
 app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("ready") });
 ```
 
-**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
-
 **Official documentation**
 
 - [Circuit breaker](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
@@ -278,9 +270,11 @@ SELECT * FROM Catalog.InternalProducts
 
 **Answer**
 
-**Cause.** Checkout depends on another service's private schema.
+**What happens.** Checkout reads the Catalog service's internal table directly. When the Catalog team renames a column or splits the table in a normal deployment, checkout's SQL breaks in production, and the Catalog team had no idea anyone depended on it. The two services are separate in name but coupled through a shared database schema.
 
-**Correction.** Use a versioned public contract or locally maintained projection.
+**Safer design.** Each service owns its data and exposes a contract. Checkout either calls a versioned Catalog API (`GET /products/{id}/summary`) or, better for availability, keeps its own local projection of the product data it needs, updated from Catalog's published events (`ProductPriceChanged`). Catalog can then change its internals freely as long as the contract and events stay compatible, verified by consumer-driven contract tests.
+
+**Failure path to test.** Rename the internal column in Catalog and run the contract tests: checkout's tests should still pass because they use the public contract. Take Catalog offline and confirm checkout still works from its projection (or degrades clearly).
 
 **Real-world example** — corrected fragment
 
@@ -461,8 +455,6 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options, I
 }
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
@@ -518,8 +510,6 @@ public sealed class OrderQueries(string connectionString) : IOrderQueries
 public sealed record OrderSummary(int OrderNumber, DateTime Date, string Status, decimal Total);
 ```
 
-**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
-
 **Official documentation**
 
 - [CQRS pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
@@ -574,8 +564,6 @@ public sealed class BasketRepository(Container container) : IBasketRepository
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
@@ -606,9 +594,11 @@ order.lines.append(line)
 
 **Answer**
 
-**Cause.** Public mutable collections bypass aggregate state rules.
+**What happens.** The `Order` aggregate exposes its `lines` as a public mutable list, so any code can call `order.lines.append(line)` regardless of state. A shipped order gains a line that was never picked, invoiced or paid for. The rule "only draft orders can change" exists in someone's head but nothing enforces it.
 
-**Correction.** Expose a controlled operation and read-only collection.
+**Safer design.** The aggregate controls all changes to itself. Expose a method such as `order.add_line(product, qty)` that checks the invariant (`status == draft`, quantity positive, line limit) and raises an `InvalidTransition` otherwise. Expose lines only as a read-only view (`IReadOnlyList<OrderLine>` backed by a private list). Persist through a repository that saves the whole aggregate in one transaction with an optimistic concurrency version.
+
+**Failure path to test.** Create an order, ship it, call `add_line` and assert it raises and the line count is unchanged. Also check that nothing outside the aggregate can modify the collection, which in C# means `Lines` has no public mutating API.
 
 **Real-world example** — corrected fragment
 
@@ -772,8 +762,6 @@ public sealed class PricingService(IPriceCatalog catalog) : Pricing.PricingBase
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
@@ -826,8 +814,6 @@ public async Task<ProductDto?> GetProductAsync(int id, CancellationToken ct)
 }
 ```
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 
 - [Azure Architecture Center](https://learn.microsoft.com/en-us/azure/architecture/)
@@ -878,8 +864,6 @@ jobs:
         with: { client-id: ${{ vars.AZURE_CLIENT_ID }}, tenant-id: ${{ vars.AZURE_TENANT_ID }}, subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }} }
       - run: az deployment group create -g rg-shop -f infra/main.bicep -p image=$ACR/orders:${{ github.sha }}
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -1002,9 +986,11 @@ worker.consume(global_fifo)
 
 **Answer**
 
-**Cause.** One tenant monopolizes the queue.
+**What happens.** All tenants' export jobs share one FIFO queue. A large tenant submits 5,000 exports, and every other tenant's single export waits behind them for hours. Nothing is broken, but small customers experience an outage. That is the noisy neighbour problem.
 
-**Correction.** Apply fair scheduling and per-tenant concurrency limits.
+**Safer design.** Schedule fairly across tenants. Keep a queue (or partition) per tenant, and have workers pick the next tenant round-robin (or weighted by plan), taking one job at a time from each. Add a per-tenant concurrency limit so one tenant can use at most N workers, and quotas or rate limits on submission. Very large tenants can get dedicated capacity.
+
+**Failure path to test.** Enqueue 1,000 jobs for tenant A, then 1 job for tenant B. Assert B's job starts within one scheduling round rather than after A's backlog, and that A never holds more than its concurrency limit of workers.
 
 **Real-world example** — corrected fragment
 
@@ -1069,8 +1055,6 @@ builder.Services.AddScoped<IBasketService, BasketService>();
 app.MapPost("/basket/items", (AddItem req, IBasketService svc, ClaimsPrincipal user, CancellationToken ct)
     => svc.AddItemAsync(user.GetUserId(), req.ProductId, req.Quantity, ct));
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1165,8 +1149,6 @@ public sealed class DomainExceptionFilter : IExceptionFilter
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Modern web apps](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
@@ -1229,8 +1211,6 @@ public sealed class ApiTests(SqlServerFixture sql) : IClassFixture<SqlServerFixt
     }
 }
 ```
-
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -1316,9 +1296,11 @@ return render("receipt")
 
 **Answer**
 
-**Cause.** A refresh can resubmit the previous POST.
+**What happens.** The POST handler saves the form and renders the receipt page directly. The browser's current entry is the POST, so pressing refresh (or Back then Forward) asks to resend the form, and if the user confirms, the order is submitted again.
 
-**Correction.** Redirect to a safe receipt GET after a deduplicated commit.
+**Safer design.** Use Post/Redirect/Get. After a successful POST, return `303 See Other` to a GET URL for the receipt (`/orders/123/receipt`). Refreshing that page just re-reads the receipt. Also make the POST itself idempotent: include a one-time form token or idempotency key, enforced with a unique constraint, so double-clicks or network retries that bypass the redirect still create one order.
+
+**Failure path to test.** Submit the form, follow the redirect, refresh the receipt page and assert one order exists. Post the same form token twice directly and assert the second returns the existing order rather than a new one.
 
 **Real-world example** — corrected fragment
 
@@ -1387,8 +1369,6 @@ Shared components can run in either mode if they only depend on abstractions tha
     protected override async Task OnInitializedAsync() => products = await Products.GetAllAsync();
 }
 ```
-
-**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
 
 **Official documentation**
 
@@ -1506,8 +1486,6 @@ builder.Services.AddTransient<OrdersViewModel>().AddTransient<OrdersPage>();
 builder.Services.AddHttpClient<IOrderApi, OrderApi>().AddStandardResilienceHandler();
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/)
@@ -1566,8 +1544,6 @@ public async Task PushAsync(CancellationToken ct)
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/)
@@ -1599,9 +1575,11 @@ pending.append(edit)
 
 **Answer**
 
-**Cause.** An in-memory queue dies with the page.
+**What happens.** Offline edits are queued in a JavaScript array. Closing the tab, a crash, a mobile browser discarding a background tab, or a reload all destroy that memory, and edits the user saw marked as "queued" are lost.
 
-**Correction.** Persist edits before showing a queued indicator and replay with stable IDs.
+**Safer design.** Use a persistent outbox. Write each edit to IndexedDB (with a stable client-generated ID) *before* showing it as saved or queued. A sync process (on `online`, on start-up, or via Background Sync where supported) replays the outbox in order and deletes entries only after the server acknowledges them. The server deduplicates by the edit ID, so replaying after a crash mid-sync is safe.
+
+**Failure path to test.** Make an edit offline, close and reopen the page, go online, and assert the edit reaches the server exactly once. Kill the sync after the server accepted an edit but before the local delete, and assert the replay doesn't duplicate it.
 
 **Real-world example** — corrected fragment
 
@@ -1613,7 +1591,8 @@ await outbox.put(edit.id,edit)
 
 **Official documentation**
 
-- [Blazor render modes](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes)
+- [Using IndexedDB (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB)
+- [Azure Architecture Center — transactional outbox](https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-outbox-cosmos)
 
 **Keywords:** `Client App Architecture: Blazor and MAUI, scenario, disappear, close`
 
@@ -1668,8 +1647,6 @@ public sealed class PriceClient(HttpClient http, IOptions<PriceClientOptions> op
     }
 }
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1781,8 +1758,6 @@ public sealed class PriceStream(HttpClient http) : IAsyncDisposable
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Framework design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/)
@@ -1812,9 +1787,11 @@ from infrastructure import SqlOrders
 
 **Answer**
 
-**Cause.** The dependency direction forces storage concerns into business logic.
+**What happens.** The core business library imports the SQL adapter directly. Business logic now depends on infrastructure: you can't unit test checkout without a database, you can't swap storage, and changes to the data access layer ripple into domain code. Package references often end up circular.
 
-**Correction.** Define a port in the core and inject the adapter at composition.
+**Safer design.** Invert the dependency (ports and adapters). The core defines an interface for what it needs, such as `IOrderRepository` with `Get` and `Save`. The infrastructure project implements it with SQL and references the core, not the other way round. The application's composition root (`Program.cs` or the DI container) wires `Checkout(orders: SqlOrders(connection))`. Enforce the direction with project references, and with an architecture test (NetArchTest, or `ArchUnit` in other stacks).
+
+**Failure path to test.** Unit test `Checkout` with an in-memory fake repository and no database. Add an architecture test asserting the core assembly has no reference to the infrastructure assembly, so the dependency can't creep back in.
 
 **Real-world example** — corrected fragment
 

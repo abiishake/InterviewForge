@@ -636,9 +636,11 @@ await manifest.UploadAsync(data,true);
 
 **Answer**
 
-**Cause.** Readers can discover the manifest before every referenced blob exists.
+**What happens.** The import writes the manifest (the list of data files) and the parts in an order that lets readers see the manifest first. If the import is interrupted, or simply still running, consumers read a manifest that references blobs that don't exist yet or are half-written, and process an incomplete dataset. First evidence: 404s on referenced blobs, or manifests whose last-modified time is earlier than their parts.
 
-**Correction.** Write immutable versioned parts first and publish the manifest last.
+**Fix.** Write immutable parts under a new version prefix (`imports/2026-12-21T10/part-0001`), verify that all of them exist (and their sizes or checksums), and publish the manifest *last*, or atomically switch a small "current version" pointer. Readers only ever see a complete version.
+
+**Watch for.** Don't overwrite parts in place, because a reader of the previous version could get mixed data. Clean up old versions with a lifecycle policy, and orphaned parts from failed imports too. The verification: kill the import after half the parts and assert readers still see the previous complete version.
 
 **Real-world example** — corrected fragment
 
@@ -650,7 +652,7 @@ await UploadParts(version,ct); await PublishManifest(version,ct);
 
 **Official documentation**
 
-- [Azure — Soft delete blob overview](https://learn.microsoft.com/en-us/azure/storage/blobs/soft-delete-blob-overview)
+- [Azure Storage — conditional headers and concurrency](https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage)
 
 **Keywords:** `Blob Storage operations, scenario, partial, manifest`
 
@@ -1297,9 +1299,11 @@ await receiver.AbandonMessageAsync(message);
 
 **Answer**
 
-**Cause.** A permanently invalid schema cannot recover through retry.
+**What happens.** A message with an invalid schema fails validation, the handler calls `AbandonMessageAsync`, and Service Bus redelivers it immediately, again and again until `MaxDeliveryCount` (default 10) is reached. The message will never become valid, so those retries only waste processing time, block ordered sessions and fill logs. First evidence: the same message ID with a rising delivery count and a constant validation error.
 
-**Correction.** Dead-letter deterministic validation failures with a safe reason.
+**Fix.** Separate permanent failures from transient ones. For deterministic errors (bad schema, unknown type, failed business validation) dead-letter immediately with a reason and a safe description: `DeadLetterMessageAsync(message, "InvalidSchema", "Missing field orderId")`. Abandon (or throw) only for transient errors such as timeouts.
+
+**Watch for.** Don't put sensitive payload data in the dead-letter description. Monitor dead-letter queue depth and have a process to inspect, fix and resubmit messages. The verification: send an invalid message and assert it is dead-lettered after one delivery with the expected reason.
 
 **Real-world example** — corrected fragment
 
@@ -1751,9 +1755,11 @@ container.CreateTransactionalBatch(new PartitionKey(orderId))
 
 **Answer**
 
-**Cause.** Records use customerId as their partition key.
+**What happens.** A Cosmos DB transactional batch runs all its operations atomically *within one logical partition*. The batch is created for `PartitionKey(orderId)`, but the records use `customerId` as their partition key, so the operations target a different partition and the whole batch fails (400 / partition key mismatch). First evidence: the batch response status and the container's partition key path.
 
-**Correction.** Place all operations in one logical customer partition or redesign the workflow.
+**Fix.** Create the batch with the partition key the items actually use: `CreateTransactionalBatch(new PartitionKey(customerId))`, and make sure every item in the batch belongs to that customer. If the workflow needs atomic changes across partitions, redesign it: co-locate the data, or use a saga or change-feed-driven process instead of a transaction.
+
+**Watch for.** Batches are limited to 100 operations and 2 MB. Check `response.IsSuccessStatusCode` because a failed batch doesn't throw by default. The verification: execute the batch with the corrected key and assert success, then add an item from another customer and assert the batch fails as a whole.
 
 **Real-world example** — corrected fragment
 
@@ -1765,7 +1771,7 @@ container.CreateTransactionalBatch(new PartitionKey(customerId))
 
 **Official documentation**
 
-- [Azure — Pagination](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/query/pagination)
+- [Azure Cosmos DB — transactional batch](https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/transactional-batch)
 
 **Keywords:** `Cosmos DB data modeling, scenario, sibling, records`
 
@@ -2203,9 +2209,11 @@ Payments.Timeout=12
 
 **Answer**
 
-**Cause.** The application reads hierarchical configuration through environment variables.
+**What happens.** The setting was added as `Payments.Timeout`. The .NET configuration system uses `:` for hierarchy, and environment variables (which App Service settings become on Linux) map `__` to `:`. A dot is just part of a flat key name, so `Payments.Timeout` doesn't bind to `PaymentsOptions.Timeout`, and the app keeps its default, or in this case a different property happens to match. First evidence: dump the effective configuration keys at startup (without secret values) and compare.
 
-**Correction.** Set the double-underscore mapped key and validate bound options.
+**Fix.** Use `Payments__Timeout=12`, which maps to `Payments:Timeout`. Validate bound options at startup (`ValidateOnStart`) so a missing or out-of-range value fails the deployment rather than running with defaults.
+
+**Watch for.** On Windows App Service, `:` works in setting names too, but `__` works everywhere, so use it consistently. Mark environment-specific settings as deployment slot settings so a swap doesn't move them. The verification: deploy to a slot, call a diagnostic endpoint or check the startup log, and confirm the timeout is 12.
 
 **Real-world example** — corrected fragment
 
@@ -2217,7 +2225,8 @@ Payments__Timeout=12
 
 **Official documentation**
 
-- [Azure — Deploy staging slots](https://learn.microsoft.com/en-us/azure/app-service/deploy-staging-slots)
+- [Configure an App Service app: app settings](https://learn.microsoft.com/en-us/azure/app-service/configure-common#configure-app-settings)
+- [Options pattern: validation](https://learn.microsoft.com/en-us/dotnet/core/extensions/options#options-validation)
 
 **Keywords:** `Azure runtime diagnostics, scenario, wrong, property`
 

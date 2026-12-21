@@ -36,8 +36,6 @@ pipeline {
 }
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/)
@@ -93,8 +91,6 @@ pipeline {
 }
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/)
@@ -145,8 +141,6 @@ def call(Map cfg) {
 dotnetPipeline(solution: 'Orders.sln')
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/)
@@ -193,8 +187,6 @@ Start-WebAppPool 'OrdersPool'
 # Azure App Service alternative
 az webapp deploy --resource-group rg-orders --name app-orders --src-path web.zip --type zip
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -287,8 +279,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: web, path: out } # Jenkins: archiveArtifacts
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -421,9 +411,11 @@ sh 'dotnet test | tee results.log'
 
 **Answer**
 
-**Cause.** The shell returns the final pipeline command status.
+**What happens.** `dotnet test | tee results.log` is a pipeline, and the shell's exit status is that of the *last* command, `tee`, which succeeds. Jenkins' `sh` step sees 0 and marks the stage green even when tests failed. First evidence: the console log contains failed tests while the stage is green.
 
-**Correction.** Propagate the test exit status directly and archive results separately.
+**Fix.** Let the test command's exit code reach Jenkins: run `dotnet test --logger trx` (or JUnit format) without piping, and publish the results with the `junit` or MSTest step, which also shows failures in the Jenkins UI. If you must pipe, use `set -o pipefail` in bash (Jenkins `sh` uses `/bin/sh` by default, which may not support it, so call bash explicitly).
+
+**Watch for.** Use `catchError` or `post { always { junit ... } }` so results are published even when the stage fails. Look for the same `| tee` and `|| true` patterns in other stages. The verification: commit a deliberately failing test on a branch and confirm the stage turns red and the test report lists the failure.
 
 **Real-world example** — corrected fragment
 
@@ -435,7 +427,8 @@ sh 'dotnet test --logger trx'
 
 **Official documentation**
 
-- [Jenkins Pipeline](https://www.jenkins.io/doc/book/pipeline/)
+- [Jenkins Pipeline — sh step](https://www.jenkins.io/doc/pipeline/steps/workflow-durable-task-step/#sh-shell-script)
+- [Jenkins — JUnit plugin](https://plugins.jenkins.io/junit/)
 
 **Keywords:** `Jenkins and PowerShell Automation, scenario, failing, test`
 
@@ -487,8 +480,6 @@ stages:
     environment: dev
     strategy: { runOnce: { deploy: { steps: [{ download: current, artifact: drop }] } } }
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -629,8 +620,6 @@ stages:
     jobs: [{ deployment: d, environment: prod, strategy: { runOnce: { deploy: { steps: [{ download: current, artifact: drop }] } } } }]
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
@@ -676,8 +665,6 @@ steps:
   - script: dotnet restore --locked-mode
   - script: dotnet test --no-restore
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -760,9 +747,11 @@ condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
 
 **Answer**
 
-**Cause.** A custom condition replaces the default success gate.
+**What happens.** A stage or job without a `condition` implicitly uses `succeeded()`. Writing a custom condition *replaces* that default, so `eq(variables['Build.SourceBranch'], 'refs/heads/main')` runs the deploy for every main build, including ones where the build or tests failed. First evidence: the run shows a failed build stage followed by a successful deploy.
 
-**Correction.** Require both prior success and the intended branch.
+**Fix.** Combine both checks explicitly: `condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))`. Better still, put the branch check on an environment approval or branch control check, so the protection doesn't depend on every pipeline author remembering the condition.
+
+**Watch for.** `always()` and `succeededOrFailed()` have the same trap. Variables in conditions are evaluated at runtime and differ for PR builds (`refs/pull/...`). The verification: run the pipeline on main with a deliberately failing test and confirm the deploy stage is skipped.
 
 **Real-world example** — corrected fragment
 
@@ -774,7 +763,7 @@ condition: and(succeeded(),eq(variables['Build.SourceBranch'],'refs/heads/main')
 
 **Official documentation**
 
-- [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
+- [Azure Pipelines — pipeline conditions](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/conditions)
 
 **Keywords:** `Azure DevOps Pipelines, Environments and AI-Assisted Workflows, scenario, main, build`
 

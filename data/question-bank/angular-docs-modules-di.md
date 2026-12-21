@@ -223,9 +223,11 @@ A feature cannot see a shared pipe. Reproduce the symptom, explain the behavior 
 
 **Answer**
 
-**Cause.** Declaring a nonstandalone pipe keeps it private to the declaring module.
+**What happens.** In NgModule-based code, declarations are private to the module that declares them. `SharedModule` declares `PricePipe` but doesn't export it, so a feature module that imports `SharedModule` still can't use `| price`. The template compiler reports NG0302 ("pipe could not be found").
 
-**Correction.** Export it and import that module in the consumer.
+**Fix.** Add the pipe to `exports` of the declaring module and import that module in each consuming module. In modern Angular the simpler option is to make the pipe `standalone: true` (the default since v19) and import it directly in the components that use it, which removes the shared module entirely.
+
+**Watch for.** A class can be declared in only one NgModule, so declaring it again in the feature module causes a compile error. Exporting everything from one big `SharedModule` makes every feature depend on everything. The check: build the feature module, or render a component that uses `| price` in a TestBed with the feature's imports.
 
 **Real-world example** — corrected fragment
 
@@ -289,8 +291,6 @@ export class RequiresFormDirective {
   container = inject(ControlContainer, { host: true, optional: true });
 }
 ```
-
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -396,8 +396,6 @@ it("redirects anonymous users", () => {
 });
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -501,8 +499,6 @@ export class TabComponent {
 }
 ```
 
-**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
-
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -532,9 +528,11 @@ A plugin registration replaces its predecessor. Reproduce the symptom, explain t
 
 **Answer**
 
-**Cause.** A normal provider resolves one implementation.
+**What happens.** Without `multi: true` an injection token resolves to one provider, the last one registered. Each plugin registers `{ provide: HOOKS, useClass: ... }`, so only the final plugin's hook runs, and the audit hook silently stops firing when another plugin is added.
 
-**Correction.** Register every hook as a multi provider.
+**Fix.** Register every contribution with `multi: true`. Injecting `HOOKS` then returns an array of all registered implementations, in registration order. Type the token as `InjectionToken<readonly Hook[]>`. Inside the plugins, `provideX()` helper functions keep the registrations consistent.
+
+**Watch for.** Mixing `multi: true` and non-multi providers for the same token throws at runtime (NG0209). Order follows provider registration, so don't rely on it for security-relevant ordering. Sort by an explicit priority if order matters. The check: register two hooks in a TestBed, inject `HOOKS`, and assert both are present and both run.
 
 **Real-world example** — corrected fragment
 

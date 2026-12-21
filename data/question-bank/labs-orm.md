@@ -1100,9 +1100,11 @@ builder.HasOne(x=>x.User).WithMany().IsRequired();
 
 **Answer**
 
-**Cause.** A required relationship may cascade dependent deletion by convention.
+**What happens.** For a required relationship, EF Core's convention is `DeleteBehavior.Cascade`. Deleting a user (for example a GDPR deletion or cleaning up test accounts) also deletes every audit row that references that user, both in the database (the migration creates `ON DELETE CASCADE`) and for tracked entities. Audit history that should be retained disappears. Data that exposes it: a user with audit rows, then a delete.
 
-**Correction.** Restrict deletion and implement the agreed retention workflow.
+**Fix.** Make the relationship restrict deletion: `.OnDelete(DeleteBehavior.Restrict)` (or `NoAction`), so deleting a referenced user fails until the retention workflow has dealt with the audit rows. That workflow might anonymise the user (keep the row, remove personal data) rather than delete it, or make the FK optional and set it to null with a stored display name.
+
+**Watch for.** Changing delete behaviour needs a migration that alters the foreign key constraint. Review cascade conventions across the model for other history tables. The verification: delete a user with audit records and assert the delete fails (or the user is anonymised) and the audit row count is unchanged.
 
 **Real-world example** — corrected fragment
 
@@ -1114,7 +1116,7 @@ builder.HasOne(x=>x.User).WithMany().OnDelete(DeleteBehavior.Restrict);
 
 **Official documentation**
 
-- [EF Core — One to many](https://learn.microsoft.com/en-us/ef/core/modeling/relationships/one-to-many)
+- [EF Core — cascade delete](https://learn.microsoft.com/en-us/ef/core/saving/cascade-delete)
 
 **Keywords:** `EF Core model design, scenario, audit, history`
 
@@ -1649,9 +1651,11 @@ db.Orders.Include(o=>o.Items).Include(o=>o.Payments)
 
 **Answer**
 
-**Cause.** Sibling joins generate every item and payment pair.
+**What happens.** Including two sibling collections in a single query makes EF Core generate one SQL query with joins to both `Items` and `Payments`. The database returns one row per *combination*: an order with 50 items and 10 payments produces 500 rows, each repeating all the order columns. This "cartesian explosion" makes the dashboard slow and memory-hungry. Data that exposes it: orders with many items *and* many payments.
 
-**Correction.** Consider split queries when extra round trips and consistency tradeoffs are acceptable.
+**Fix.** Use `.AsSplitQuery()` (or set it as the default with `UseQuerySplittingBehavior`). EF then runs one query for orders, one for items and one for payments, and stitches them together, so rows grow additively (1 + 50 + 10) instead of multiplicatively.
+
+**Watch for.** Split queries are multiple round trips and aren't guaranteed to see one consistent snapshot unless run in a serializable or snapshot transaction. Ordering must be stable for paging. For a dashboard, projecting only the needed aggregates (`Select(o => new { o.Id, ItemCount = o.Items.Count() ... })`) is often better than loading collections at all. The verification: log the SQL and assert three queries, with result row counts matching the entity counts.
 
 **Real-world example** — corrected fragment
 
@@ -1663,7 +1667,7 @@ db.Orders.Include(o=>o.Items).Include(o=>o.Payments).AsSplitQuery()
 
 **Official documentation**
 
-- [EF Core — Sql queries](https://learn.microsoft.com/en-us/ef/core/querying/sql-queries)
+- [EF Core — single vs. split queries](https://learn.microsoft.com/en-us/ef/core/querying/single-split-queries)
 
 **Keywords:** `EF Core query behavior, scenario, sibling, collections`
 
@@ -1982,9 +1986,11 @@ db.Update(partial);
 
 **Answer**
 
-**Cause.** Marking the detached entity modified writes default values too.
+**What happens.** The PATCH body is deserialized into a new `Customer` object containing only the fields the client sent, and `db.Update(partial)` attaches it with *every* property marked modified. EF writes all columns, so fields the client didn't send are saved as null or default values. The customer's email or address is erased. Data that exposes it: a patch that sends only `Name` for a fully populated customer.
 
-**Correction.** Load the authorized tracked entity and assign only allowed changed fields.
+**Fix.** Load the existing entity (scoped to what the user is allowed to edit), copy only the allowed fields that were actually provided, and save: `customer.Name = patch.Name; await db.SaveChangesAsync(ct);`. EF's change tracking then updates only the changed columns. Use a dedicated patch DTO, not the entity, so clients can't set fields like `Id`, `TenantId` or `IsAdmin`.
+
+**Watch for.** Distinguishing "not sent" from "set to null" needs nullable wrappers or JSON Merge Patch handling. Add a concurrency token so two patches don't overwrite each other. The verification: patch only the name and assert the email and address are unchanged in the database.
 
 **Real-world example** — corrected fragment
 
@@ -2171,9 +2177,11 @@ ALTER TABLE Orders DROP COLUMN LegacyCode;
 
 **Answer**
 
-**Cause.** Old binaries still read the removed column.
+**What happens.** During a rolling deployment, old and new versions of the app run at the same time against one database. The migration drops `LegacyCode` while old replicas are still running and still select it, so their queries fail with "invalid column name" until the rollout finishes, or permanently if the rollout is paused or rolled back. Data that exposes it: any query from an old replica after the migration runs.
 
-**Correction.** Expand with a nullable replacement, dual-write, backfill and retire old readers before cleanup.
+**Fix.** Use expand–contract (parallel change). First *expand*: add the new nullable column, deploy code that writes both columns and reads the new one with a fallback, and backfill existing rows. Only when no running version reads the old column, *contract*: drop it in a later release. Each step stays compatible with the version before it.
+
+**Watch for.** EF Core migrations generated from model changes don't do this for you, so split them by hand. Renames are drops plus adds too. Keep rollback in mind: the previous version must still work after each migration. The verification: run old and new app versions against the migrated schema in a test, and assert both pass their smoke tests.
 
 **Real-world example** — corrected fragment
 
@@ -2185,7 +2193,8 @@ ALTER TABLE Orders ADD NewCode nvarchar(64) NULL;
 
 **Official documentation**
 
-- [EF Core — Applying](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
+- [EF Core — applying migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
+- [Martin Fowler — Parallel change](https://martinfowler.com/bliki/ParallelChange.html)
 
 **Keywords:** `EF Core delivery and diagnostics, scenario, breaks, replicas`
 
@@ -2359,9 +2368,11 @@ options.EnableSensitiveDataLogging();
 
 **Answer**
 
-**Cause.** Diagnostic values enter shared logs.
+**What happens.** `EnableSensitiveDataLogging()` makes EF Core include parameter *values* in log messages and exception text. In production those logs go to a shared system, so customer names, emails and payment details end up in log storage that many people can read and that is retained much longer than the data itself. Data that exposes it: any query with personal data in its parameters.
 
-**Correction.** Disable sensitive logging and correlate query shape using a constant tag.
+**Fix.** Enable sensitive data logging only in local development (guard it with `builder.Environment.IsDevelopment()`). To correlate slow queries without values, tag queries with `TagWith("RecentOrders")`, which adds a comment to the SQL so you can find it in logs and query stores by shape.
+
+**Watch for.** Exceptions such as constraint violations can also include values when this is on. Review existing logs and purge data that was logged. Also consider `EnableDetailedErrors` separately: it helps debugging and doesn't log parameter values. The verification: run a query in a production-like configuration and assert the captured log contains the SQL with parameter placeholders but not the parameter values.
 
 **Real-world example** — corrected fragment
 
@@ -2373,7 +2384,8 @@ db.Orders.TagWith("RecentOrders").Take(20)
 
 **Official documentation**
 
-- [EF Core — Simple logging](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/simple-logging)
+- [EF Core — simple logging: sensitive data](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/simple-logging#sensitive-data)
+- [EF Core — query tags](https://learn.microsoft.com/en-us/ef/core/querying/tags)
 
 **Keywords:** `EF Core instrumentation, scenario, customer, parameters`
 

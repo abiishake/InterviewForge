@@ -37,7 +37,7 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -95,7 +95,7 @@ GROUP BY sku
 ORDER BY sku;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -332,7 +332,7 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -389,7 +389,7 @@ FROM sales a JOIN sales b ON a.shop=b.shop AND a.sku<b.sku
 ORDER BY 1,2;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -450,7 +450,7 @@ GROUP BY sku
 ORDER BY sku;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -510,7 +510,7 @@ WHERE t.shop=s.shop)
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -623,7 +623,7 @@ FROM sales
 ORDER BY gap,id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 6 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -804,7 +804,7 @@ WHERE shop='S' AND qty>0
 ORDER BY sku;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -864,7 +864,7 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -905,9 +905,11 @@ SELECT AVG(o.total) FROM orders o JOIN lines l ON l.order_id=o.id
 
 **Answer**
 
-**Cause.** The join repeats totals once per line.
+**What happens.** Joining `orders` to `lines` produces one row per *line*, each carrying the order's total. `AVG(o.total)` then averages over line rows, so an order with five lines counts five times and an order with one line counts once. Large baskets dominate the "average order value". Data that exposes it: orders with different numbers of lines.
 
-**Correction.** Aggregate at order grain.
+**Fix.** Aggregate at the grain the metric is defined at: one row per order, `SELECT AVG(total) FROM orders`. If you need line data too (for example to filter orders containing a product), filter with `EXISTS` instead of a join, or aggregate lines per order in a subquery first and then join that.
+
+**Watch for.** The same fan-out problem inflates `SUM` and `COUNT` after joins. `COUNT(DISTINCT o.id)` fixes counts but not sums or averages. Decide whether refunds and cancelled orders are included. The verification: two orders, totals 100 (one line) and 300 (three lines), give 200, not 250.
 
 **Real-world example** — corrected fragment
 
@@ -971,7 +973,7 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1032,7 +1034,7 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1093,7 +1095,7 @@ WHERE bal=0
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1152,7 +1154,7 @@ FROM ledger
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1272,7 +1274,7 @@ FROM ledger
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1393,7 +1395,7 @@ FROM w
 ORDER BY acct;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1510,7 +1512,7 @@ FROM ledger
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1570,7 +1572,7 @@ HAVING sum(delta)=0 AND min(delta)<0 AND max(delta)>0
 ORDER BY acct;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -1754,7 +1756,7 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -1857,9 +1859,11 @@ SUM(delta) OVER(ORDER BY ts)
 
 **Answer**
 
-**Cause.** Peer rows share the default range frame.
+**What happens.** A window with `ORDER BY ts` and no frame clause uses the default `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. RANGE treats rows with the same `ts` as *peers* and includes all of them at once, so two entries at the same timestamp both show the balance after *both* deltas, and the intermediate balance never appears. Data that exposes it: two entries with an identical timestamp.
 
-**Correction.** Use a unique order and a physical row frame.
+**Fix.** Make the order unique and use a physical row frame: `SUM(delta) OVER (ORDER BY ts, id ROWS UNBOUNDED PRECEDING)`. Each row then includes exactly itself and the rows before it, in a deterministic order.
+
+**Watch for.** For per-account balances add `PARTITION BY account_id`. The tiebreaker must reflect the real posting order (an increasing ID or sequence), otherwise the order of tied rows is arbitrary. The verification: entries `(t1, +100, id 1)` and `(t1, −30, id 2)` give running balances 100 then 70.
 
 **Real-world example** — corrected fragment
 
@@ -1919,7 +1923,7 @@ WHERE s.pay>m.pay
 ORDER BY s.id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -1979,7 +1983,7 @@ WHERE c.boss=s.id)
 ORDER BY s.id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Expected rows in projection order**
 
@@ -2041,7 +2045,7 @@ FROM up JOIN staff USING(id)
 ORDER BY d;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -2162,7 +2166,7 @@ GROUP BY d
 ORDER BY d;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 4 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 4 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -2223,7 +2227,7 @@ FROM tree
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -2280,7 +2284,7 @@ FROM staff a JOIN staff b ON a.boss=b.boss AND a.id<b.id
 ORDER BY a.id,b.id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -2337,7 +2341,7 @@ FROM staff a JOIN staff b ON b.boss=a.id JOIN staff c ON c.boss=b.id
 ORDER BY a.name;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -2396,7 +2400,7 @@ GROUP BY boss
 ORDER BY boss;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Expected rows in projection order**
 
@@ -2520,7 +2524,7 @@ GROUP BY root
 ORDER BY root;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -2580,7 +2584,7 @@ WHERE pay>mean
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -2638,7 +2642,7 @@ GROUP BY m.id,m.name,m.pay
 ORDER BY m.id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -2697,7 +2701,7 @@ LEFT JOIN staff g ON m.boss=g.id
 ORDER BY e.id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. JOIN Trace one left row without a match. It survives with null right columns, so counting a right-side key differs from counting all rows.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. Trace one left row without a match. It survives with null right columns, so counting a right-side key differs from counting all rows.
 
 **Expected rows in projection order**
 
@@ -2754,7 +2758,7 @@ FROM staff
 ORDER BY pay,id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -2795,9 +2799,11 @@ WITH RECURSIVE tree(id) AS (SELECT 1 UNION ALL SELECT d.id FROM dirs d JOIN tree
 
 **Answer**
 
-**Cause.** UNION ALL revisits reachable IDs indefinitely on cyclic data.
+**What happens.** A recursive CTE with `UNION ALL` keeps adding rows as long as the recursive step returns any. If the data contains a cycle (A's parent is B and B's parent is A, often from a bad move operation), the recursion revisits the same IDs forever, and the query runs until it hits a limit or exhausts memory. Data that exposes it: one cycle anywhere reachable from the root.
 
-**Correction.** Deduplicate the ID-only recursion in SQLite.
+**Fix.** For an ID-only traversal in SQLite, use `UNION` instead of `UNION ALL`. SQLite discards rows that are already in the result, so each ID is visited once and the recursion terminates. If you need the path or depth per row, track visited IDs in a path string and stop when the next ID is already in it (`instr(path, '/' || id || '/') = 0`), and add a depth limit as a safety net.
+
+**Watch for.** Also prevent cycles at write time: reject a move that would make a folder its own ancestor. The verification: with dirs `1→2→3→2`, the query returns `{1, 2, 3}` and terminates.
 
 **Real-world example** — corrected fragment
 
@@ -2809,7 +2815,7 @@ WITH RECURSIVE tree(id) AS (SELECT 1 UNION SELECT d.id FROM dirs d JOIN tree t O
 
 **Official documentation**
 
-- [SQLite — SELECT](https://www.sqlite.org/lang_select.html)
+- [SQLite — recursive common table expressions](https://www.sqlite.org/lang_with.html#recursive_common_table_expressions)
 
 **Keywords:** `Hierarchy queries, scenario, loops, cycle`
 
@@ -2862,7 +2868,7 @@ FROM visits
 ORDER BY 1,2;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 5 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 5 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -2985,7 +2991,7 @@ GROUP BY joined
 ORDER BY joined;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -3049,7 +3055,7 @@ FROM visits)
 ORDER BY uid;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -3108,7 +3114,7 @@ GROUP BY day
 ORDER BY day;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 4 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 4 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -3168,7 +3174,7 @@ FROM u
 ORDER BY uid;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Expected rows in projection order**
 
@@ -3229,7 +3235,7 @@ HAVING sum(day>joined)>sum(day=joined)
 ORDER BY day;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -3410,7 +3416,7 @@ GROUP BY uid
 ORDER BY uid;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -3529,7 +3535,7 @@ GROUP BY day
 ORDER BY day;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 4 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 4 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -3711,7 +3717,7 @@ GROUP BY a.uid,b.uid
 ORDER BY 1,2;
 ```
 
-**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -3752,9 +3758,11 @@ LAG(ts) OVER(ORDER BY ts,id)
 
 **Answer**
 
-**Cause.** One global window mixes users.
+**What happens.** `LAG(ts) OVER (ORDER BY ts, id)` looks at the previous row across *all* users. When sessionizing ("a new session starts after 30 minutes of inactivity"), user B's event is compared with user A's event a minute earlier, so B's first event looks like a continuation and the session boundaries are wrong for everyone. Data that exposes it: two users with interleaved events.
 
-**Correction.** Partition the prior-event lookup by user.
+**Fix.** Partition the window by user so each user's events are compared only with their own: `LAG(ts) OVER (PARTITION BY user_id ORDER BY ts, id)`. Then mark a new session where the gap is null or above the threshold, and number sessions with a running `SUM` of those markers per user.
+
+**Watch for.** Keep the `id` tiebreaker for events with the same timestamp. Time zones don't matter for gaps if timestamps are stored in UTC consistently. The verification: user A at 10:00 and 10:50, user B at 10:40 gives A two sessions and B one.
 
 **Real-world example** — corrected fragment
 
@@ -3811,7 +3819,7 @@ FROM events
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -3978,7 +3986,7 @@ WHERE json_type(body,'$.paid') IN ('true','false')
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4035,7 +4043,7 @@ HAVING count(DISTINCT e.id)>=3
 ORDER BY j.key;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -4093,7 +4101,7 @@ GROUP BY who
 ORDER BY who;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 2 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -4204,7 +4212,7 @@ FROM events
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4261,7 +4269,7 @@ GROUP BY e.id
 ORDER BY e.id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. JOIN Trace one left row without a match. It survives with null right columns, so counting a right-side key differs from counting all rows.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. Trace one left row without a match. It survives with null right columns, so counting a right-side key differs from counting all rows.
 
 **Expected rows in projection order**
 
@@ -4372,7 +4380,7 @@ WHERE json_type(body,'$.tags')='array'
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4427,7 +4435,7 @@ FROM events
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4482,7 +4490,7 @@ FROM events
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4594,7 +4602,7 @@ GROUP BY kind
 ORDER BY kind;
 ```
 
-**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -4635,9 +4643,11 @@ json_extract(body,'$.note') IS NULL
 
 **Answer**
 
-**Cause.** SQLite maps both cases to SQL null.
+**What happens.** `json_extract(body, '$.note')` returns SQL `NULL` both when the property is *missing* and when it is explicitly `"note": null`. The query can't tell "client didn't send a note" from "client cleared the note", so a merge or audit report treats them the same. Data that exposes it: one row with `{}` and one with `{"note": null}`.
 
-**Correction.** Inspect the JSON type for explicit null.
+**Fix.** Check the JSON type: `json_type(body, '$.note')` returns `'null'` for an explicit JSON null and SQL `NULL` when the path doesn't exist. So `json_type(body, '$.note') = 'null'` finds explicit nulls, and `json_type(body, '$.note') IS NULL` finds missing properties.
+
+**Watch for.** The same distinction matters in application code for PATCH semantics (JSON Merge Patch treats null as "remove"). In SQLite 3.45+ the `->` operator returns JSON text, so `body -> '$.note'` gives the text `'null'` for an explicit null. The verification: the two sample rows are classified as "explicit null" and "missing" respectively.
 
 **Real-world example** — corrected fragment
 
@@ -4696,7 +4706,7 @@ FROM files
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4753,7 +4763,7 @@ FROM files
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4811,7 +4821,7 @@ WHERE lower(path) GLOB '*.csv' OR lower(path) GLOB '*.png'
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4868,7 +4878,7 @@ FROM files
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -4983,7 +4993,7 @@ FROM files
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5040,7 +5050,7 @@ FROM files
 ORDER BY n DESC,id LIMIT 2;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5098,7 +5108,7 @@ WHERE path GLOB '[A-Z]*'
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5156,7 +5166,7 @@ GROUP BY initial
 ORDER BY initial;
 ```
 
-**Walkthrough.** The fixture starts with 6 rows in `files` and returns 5 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 5 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -5255,9 +5265,11 @@ substr(name,1,instr(name,'-'))
 
 **Answer**
 
-**Cause.** The delimiter position is one-based and includes the separator.
+**What happens.** `instr(name, '-')` returns the 1-based position of the hyphen. `substr(name, 1, instr(...))` takes that many characters, which *includes* the hyphen, so `inv-2024.csv` gives `inv-`. Names without a hyphen return 0 from `instr`, and `substr(name, 1, 0)` is an empty string, which silently drops them into an empty group. Data that exposes it: one name with a hyphen and one without.
 
-**Correction.** Subtract one and handle names without separators.
+**Fix.** Subtract one and handle the missing case: `CASE WHEN instr(name, '-') > 0 THEN substr(name, 1, instr(name, '-') - 1) ELSE name END`. Decide whether a name without a separator should keep its whole value (as here) or be flagged.
+
+**Watch for.** `instr` finds the *first* occurrence. For the last one (for example the extension), SQLite has no built-in reverse search, so use `rtrim` tricks or do it in application code. The verification: `inv-2024.csv` gives `inv`, `readme.txt` gives `readme.txt`, and `-x` gives an empty string.
 
 **Real-world example** — corrected fragment
 
@@ -5316,7 +5328,7 @@ GROUP BY period
 ORDER BY period;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -5486,7 +5498,7 @@ FROM runs
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5543,7 +5555,7 @@ WHERE date(stamp,'+1 day')=date(stamp,'start of month','+1 month')
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5599,7 +5611,7 @@ FROM runs
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5655,7 +5667,7 @@ FROM runs
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5712,7 +5724,7 @@ WHERE strftime('%w',stamp) IN ('0','6')
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 2 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5768,7 +5780,7 @@ FROM runs
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -5825,7 +5837,7 @@ FROM runs
 ORDER BY id;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -5866,9 +5878,11 @@ GROUP BY strftime('%m',created)
 
 **Answer**
 
-**Cause.** Month numbers repeat every year.
+**What happens.** `strftime('%m', created)` returns just the month number, `01` to `12`. Grouping by it puts January 2025 and January 2026 into the same group, so a "monthly" report over more than a year adds unrelated periods together. Data that exposes it: rows in the same month of two different years.
 
-**Correction.** Group ISO timestamps by year and month.
+**Fix.** Group by year and month: `GROUP BY strftime('%Y-%m', created)`, which gives `2025-01` and `2026-01` as separate groups, and sorts correctly as text. This works when `created` is stored as ISO 8601 text (or a Unix time with the `'unixepoch'` modifier).
+
+**Watch for.** SQLite date functions assume UTC. If the business month is in a local time zone, convert first (`'localtime'` uses the *server's* zone, so it's better to store an offset or convert in application code). Months with no data don't appear at all, so generate a calendar with a recursive CTE if the report must show zero months. The verification: rows in January 2025 and January 2026 produce two separate groups.
 
 **Real-world example** — corrected fragment
 
@@ -5929,7 +5943,7 @@ HAVING count(DISTINCT bin)>1
 ORDER BY sku;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 2 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -5985,7 +5999,7 @@ FROM stock
 ORDER BY bin,sku;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 5 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -6043,7 +6057,7 @@ WHERE units*2>t
 ORDER BY bin,sku;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 2 output rows. The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Expected rows in projection order**
 
@@ -6101,7 +6115,7 @@ FROM stock
 ORDER BY 1,2;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 4 output rows. The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Expected rows in projection order**
 
@@ -6158,7 +6172,7 @@ GROUP BY bin
 ORDER BY bin;
 ```
 
-**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 3 output rows. Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Expected rows in projection order**
 
@@ -6198,9 +6212,11 @@ WHERE sku NOT IN (SELECT sku FROM stock)
 
 **Answer**
 
-**Cause.** A null in the subquery turns unmatched comparisons into unknown.
+**What happens.** `sku NOT IN (SELECT sku FROM stock)` returns no rows at all if the subquery contains a single `NULL`. SQL evaluates `x NOT IN (a, NULL)` as `x <> a AND x <> NULL`, and `x <> NULL` is *unknown*, so the condition is never true. One stock row with a missing SKU hides every missing product. Data that exposes it: a `NULL` SKU in `stock`.
 
-**Correction.** Use a correlated anti-join with non-null product identifiers.
+**Fix.** Use a correlated anti-join: `WHERE NOT EXISTS (SELECT 1 FROM stock s WHERE s.sku = p.sku)`. `NOT EXISTS` only asks whether a matching row exists, so nulls in `stock` don't affect it. Also make `stock.sku` `NOT NULL` if a stock row without a product makes no sense.
+
+**Watch for.** `LEFT JOIN ... WHERE s.sku IS NULL` is an equivalent anti-join. Clean up the existing null rows, which are a data quality problem of their own. The verification: products A, B and C, with stock rows for A and one with `NULL` SKU, return B and C.
 
 **Real-world example** — corrected fragment
 

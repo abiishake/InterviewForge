@@ -40,8 +40,6 @@ builder.Services.AddAzureClients(clients =>
 });
 ```
 
-**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
-
 **Official documentation**
 
 - [Azure SDK for .NET overview](https://learn.microsoft.com/en-us/dotnet/azure/sdk/azure-sdk-for-dotnet)
@@ -91,8 +89,6 @@ public sealed class OrderPublisher(IAzureClientFactory<ServiceBusClient> factory
         _sender.SendMessageAsync(new ServiceBusMessage(BinaryData.FromObjectAsJson(evt)) { MessageId = evt.OrderId.ToString() }, ct);
 }
 ```
-
-**Example walkthrough.** Send the request through the test host. Routing and middleware can reject it before the handler runs.
 
 **Official documentation**
 
@@ -198,8 +194,6 @@ public async Task Returns_null_when_blob_missing()
 var client = new BlobServiceClient("UseDevelopmentStorage=true");
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Azure SDK for .NET overview](https://learn.microsoft.com/en-us/dotnet/azure/sdk/azure-sdk-for-dotnet)
@@ -230,9 +224,11 @@ await pages.FirstAsync();
 
 **Answer**
 
-**Cause.** The continuation token is ignored.
+**What happens.** Azure SDK list operations return an `AsyncPageable<T>`. The service returns results a page at a time (5,000 blobs per page for Blob Storage) with a continuation token. Taking only the first page (`FirstAsync()` on `AsPages()`) silently drops everything after it. It works in development with small containers and fails in production. The first evidence to collect is the item count compared with the portal or `az storage blob list --num-results '*'`.
 
-**Correction.** Enumerate the asynchronous pageable sequence through exhaustion.
+**Fix.** Enumerate the pageable with `await foreach (var blob in container.GetBlobsAsync(cancellationToken: ct))`. The SDK follows continuation tokens for you. Use `AsPages(continuationToken, pageSizeHint)` only when you need to resume or report progress by page.
+
+**Watch for.** Enumerating a huge container is slow and long-running, so pass a prefix, stream the results instead of buffering them in a list, and respect cancellation. The verification: a test (or Azurite) with more items than one page, asserting the full count.
 
 **Real-world example** — corrected fragment
 
@@ -306,8 +302,6 @@ public sealed class OrderFunctions(IOrderHandler handler, ILogger<OrderFunctions
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
@@ -347,8 +341,6 @@ az functionapp create -g rg-shop -n shop-orders-fn \
 az functionapp scale config always-ready set -g rg-shop -n shop-orders-fn \
   --settings http=2
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -404,8 +396,6 @@ public static async Task<string> OrderOrchestrator([OrchestrationTrigger] TaskOr
 }
 ```
 
-**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
-
 **Official documentation**
 
 - [Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/)
@@ -436,9 +426,11 @@ catch(Exception ex){logger.LogError(ex,"Failed");}
 
 **Answer**
 
-**Cause.** Normal return signals success to the runtime.
+**What happens.** In a queue-triggered Function, returning normally tells the runtime the message was processed successfully, so it deletes the message. The `catch` logs the exception and returns, so failed messages are removed: no retry, nothing moved to the poison queue, and the work is lost. The first evidence: invocations show success while the error count in logs grows, and the poison queue stays empty.
 
-**Correction.** Log context and propagate failure for configured retry and poison handling.
+**Fix.** Log with context (message ID, dequeue count, business key) and rethrow (`throw;`) so the invocation fails. The runtime then makes the message visible again for retry and, after `maxDequeueCount` attempts (default 5), moves it to `<queue>-poison`. Monitor and alert on the poison queue.
+
+**Watch for.** Retries mean handlers must be idempotent. Catch and swallow only errors you have deliberately decided are permanent, and then record them somewhere durable. The verification: send a message that makes the handler throw, and assert that it is retried and ends in the poison queue.
 
 **Real-world example** — corrected fragment
 
@@ -559,8 +551,6 @@ processor.ProcessErrorAsync += args => { logger.LogError(args.Exception, "Servic
 await processor.StartProcessingAsync();
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Azure Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/)
@@ -616,8 +606,6 @@ processor.ProcessErrorAsync += args => { logger.LogError(args.Exception, "Partit
 
 await processor.StartProcessingAsync();
 ```
-
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -695,9 +683,11 @@ await args.CompleteMessageAsync(args.Message);
 
 **Answer**
 
-**Cause.** The sample mixes two completion policies.
+**What happens.** `ServiceBusProcessor` has `AutoCompleteMessages = true` by default: when the handler returns without throwing, the processor completes the message. If the handler *also* calls `CompleteMessageAsync`, the code has two settlement policies. Current SDKs skip auto-completion for a message that was already settled, so the double completion doesn't necessarily throw. Collect the settlement logs and `MessageLockLostException` or "already settled" errors before blaming this for duplicates. The real risk is inconsistency: one code path dead-letters while another assumes auto-complete.
 
-**Correction.** The SDK can skip automatic settlement for an already settled message, so check the settlement logs before attributing any duplicate to this configuration. Choose explicit settlement when handling success and dead letters separately.
+**Fix.** Pick one policy. If the handler decides between complete, abandon and dead-letter, set `AutoCompleteMessages = false` and settle explicitly on every path. Otherwise let auto-complete handle success and throw on failure.
+
+**Watch for.** Real duplicates come from lock expiry during long processing (raise `MaxAutoLockRenewalDuration`) and from at-least-once delivery, so handlers still need idempotency. The verification: one test per path asserting exactly one settlement call.
 
 **Real-world example** — corrected fragment
 
@@ -755,8 +745,6 @@ builder.Services.AddFeatureManagement();
 app.UseAzureAppConfiguration();
 app.MapGet("/checkout/express", [FeatureGate("ExpressCheckout")] () => Results.Ok("Express checkout"));
 ```
-
-**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
 
 **Official documentation**
 
@@ -850,8 +838,6 @@ az role assignment create --assignee "$(az ad signed-in-user show --query id -o 
   --role "Storage Blob Data Contributor" --scope "$STORAGE_ID"
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Azure compute options](https://learn.microsoft.com/en-us/azure/architecture/guide/technology-choices/compute-decision-tree)
@@ -882,9 +868,11 @@ dotnet publish -c Debug
 
 **Answer**
 
-**Cause.** The workflow selects an unapproved build profile and copies local overrides.
+**What happens.** The pipeline publishes with `-c Debug`, and `appsettings.Local.json` (developer overrides: test connection strings, verbose logging, disabled auth flags) has its default copy-to-output setting, so it ends up in the publish folder and is loaded in production. First evidence: compare the deployed file list and the `ASPNETCORE_ENVIRONMENT` value with what the release expected.
 
-**Correction.** Publish Release and explicitly exclude local settings from output.
+**Fix.** Publish with `-c Release` and mark local-only files as `CopyToPublishDirectory="Never"` (or don't load `appsettings.Local.json` outside Development at all). Production settings and secrets come from App Service settings or Key Vault, not from files in the package.
+
+**Watch for.** Debug builds disable optimisations and can include debug-only code paths. Add a pipeline step that fails if the publish output contains `appsettings.Local.json` or `*.Development.json` secrets, and keep local files in `.gitignore`. The verification: inspect the artifact in CI and assert the forbidden files are absent.
 
 **Real-world example** — corrected fragment
 
@@ -984,8 +972,6 @@ az sql mi create -g rg-shop -n shop-mi --subnet "$SUBNET_ID" --capacity 8 --tier
   --admin-user sqladmin --admin-password "$MI_PASSWORD"
 az dms project create -g rg-shop --service-name shop-dms -n sql-to-mi --source-platform SQL --target-platform SQLMI
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -1125,8 +1111,6 @@ COPY --from=build C:/out/ .
 # web.config: <sessionState mode="Custom" customProvider="Redis"> to survive scale-out
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Azure App Service](https://learn.microsoft.com/en-us/azure/app-service/)
@@ -1158,9 +1142,11 @@ await File.WriteAllBytesAsync(localPath,bytes,ct);
 
 **Answer**
 
-**Cause.** Instance-local files disappear on replacement and are invisible to peers.
+**What happens.** After moving to App Service or containers, uploads are written to the instance's local disk. That disk is lost when the instance is replaced (restart, scale-in, platform update, redeploy), and other instances behind the load balancer can't see the file, so downloads fail randomly depending on which instance serves them. First evidence: correlate missing-file errors with instance IDs and restart times.
 
-**Correction.** Store durable uploads in shared blob storage using stable authorized object keys.
+**Fix.** Store uploads in Blob Storage under a stable key such as `{tenantId}/{uploadId}`, keep the metadata in the database, and serve downloads through an authorised endpoint or short-lived SAS URL. Use `overwrite: false` so a key collision fails rather than replacing another user's file.
+
+**Watch for.** Migrate existing files before switching reads. Authorise every download against the owner, because a predictable key is not access control. Local disk is still fine for temporary files within one request. The verification: upload, restart or scale the app, and download from a different instance.
 
 **Real-world example** — corrected fragment
 
@@ -1222,8 +1208,6 @@ IEmbeddingGenerator<string, Embedding<float>> embed = openAi.GetEmbeddingClient(
 var response = await chat.GetResponseAsync("Say hello in French.");
 ```
 
-**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
-
 **Official documentation**
 
 - [AI in .NET](https://learn.microsoft.com/en-us/dotnet/ai/)
@@ -1278,8 +1262,6 @@ var options = new SearchOptions
 SearchResults<KbDoc> results = await searchClient.SearchAsync<KbDoc>(question, options, ct);   // text + vector = hybrid
 await foreach (var r in results.GetResultsAsync()) Console.WriteLine($"{r.Score:F2} {r.Document.Title}");
 ```
-
-**Example walkthrough.** Try two paraphrases and an unrelated sentence. Compare their relative positions under the same model and distance measure.
 
 **Official documentation**
 
@@ -1361,9 +1343,11 @@ client.GetChatClient("production-v1")
 
 **Answer**
 
-**Cause.** A retired Azure deployment name is hard-coded.
+**What happens.** In Azure OpenAI you call a *deployment name*, not a model name. The code hard-codes `"production-v1"`. When that deployment is renamed or retired (model version upgrade), every inference call returns 404 `DeploymentNotFound`, and since the name is compiled in, fixing it needs a release. First evidence: the 404 body and the deployment list in the Azure AI Foundry resource.
 
-**Correction.** Bind the configured deployment per environment and validate with a startup smoke request.
+**Fix.** Put the deployment name in configuration per environment (`options.DeploymentName`), validate it at startup with options validation, and run a small smoke request after deployment so a bad name fails the release instead of user traffic.
+
+**Watch for.** Track model retirement dates and test the new version against your evaluation set before switching, because output quality and token counts change between model versions. Log the deployment and model version with each request. The verification: deploy with a wrong name and assert the startup check or smoke test fails.
 
 **Real-world example** — corrected fragment
 

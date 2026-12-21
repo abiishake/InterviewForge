@@ -49,8 +49,6 @@ WhenAll waits for every task. Faults take precedence over cancellation. The asyn
 
 **Real-world example** — Give the fake index one TaskCompletionSource per ID with RunContinuationsAsynchronously. Start the batch, verify both calls and their tokens, complete B and assert the batch is incomplete. Complete A and assert the awaited count is 2. Repeat with A faulted and assert the original exception. In another run cancel the token, cancel A's gate and complete B, then assert IsCanceled after observing OperationCanceledException.
 
-**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
-
 **Official documentation**
 - [Task.WhenAll](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall)
 
@@ -87,8 +85,6 @@ public Task<string[]> LoadAsync(IReadOnlyList<int> ids, CancellationToken ct)
 ```
 
 **Real-world example** — In an xUnit test, have the fake record IDs and return a separate gated Task<string> per ID. Before releasing any gate assert that the call list equals [101, 102, 103]. Release 103, 102, 101 with values C, B, A. Assert.Equal(new[] { "A", "B", "C" }, await load) and assert the same three calls again. The final check catches a second enumeration even if the fake returns cached tasks.
-
-**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
 
 **Official documentation**
 - [Task.WhenAll results](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall)
@@ -200,8 +196,6 @@ return File(await storage.OpenReadAsync(doc.ObjectKey, ct), doc.ContentType);
 
 **Real-world example** — Sign in as tenant A and request a known B invoice, including a forged tenant header. Assert 404 and zero storage calls. Repeat with an authorized A invoice and verify the bytes. Prevent shared caches from serving private responses across accounts.
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 - [Resource authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resourcebased)
 
@@ -240,8 +234,6 @@ await Task.WhenAll(recent, customers);
 ```
 
 **Real-world example** — A dashboard may accept reads from different instants. Measure connection pressure before parallelizing. For a consistent statement of account, use one query or sequential reads with appropriate transaction isolation.
-
-**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
 
 **Official documentation**
 - [DbContext lifetime and threading](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/)
@@ -287,8 +279,6 @@ INCLUDE (TotalAmount);
 ```
 
 **Real-world example** — The equality keys locate the customer and status, then the engine can seek the date range in output order. The clustered key already supplies OrderId. Including TotalAmount removes the need for a lookup. Compare actual plans and STATISTICS IO before and after. Verify a seek without a lookup or sort for representative customers since plan choice depends on estimates.
-
-**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 - [SQL Server index design](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
@@ -343,8 +333,6 @@ List scans cost O(n × m), up to 2.5 billion comparisons. Hashing takes expected
 
 **Real-world example** — With IDs 7, 8 and 9 at noon and page size two, save (noon, 8) after successful processing. The next page starts at 9. A late 11:59 entry falls behind this cursor. Use a commit-ordered feed or overlapping reconciliation with idempotent writes if late arrivals are possible.
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 - [EF Core pagination](https://learn.microsoft.com/en-us/ef/core/querying/pagination)
 
@@ -371,9 +359,11 @@ catch (Exception) { return rows; }
 
 **Answer**
 
-**Cause.** Cancellation and faults both enter the catch and become valid-looking data.
+**What happens.** `catch (Exception) { return rows; }` catches everything, including `OperationCanceledException` and real failures such as a dropped database connection. The caller receives a partial list as if the export finished, writes the file and reports success. Users get incomplete exports with no error.
 
-**Correction.** Let errors propagate and publish only a complete export.
+**Fix.** Don't catch what you can't handle. Let exceptions propagate, enumerate with the token (`WithCancellation(ct)`), and only publish the result once the loop completes. Write to a temporary file or staging record and rename or commit it at the end, so a cancelled export leaves nothing that looks complete.
+
+**Watch for.** If you must catch to add context or clean up, rethrow (`throw;`) or wrap in a specific exception. When catching cancellation, use `catch (OperationCanceledException) when (ct.IsCancellationRequested)` to distinguish caller cancellation from a timeout. The test without sleeps: a fake source that yields two rows, then cancels a `CancellationTokenSource` or throws, and an assertion that the method throws and nothing is published.
 
 **Real-world example** — corrected fragment
 

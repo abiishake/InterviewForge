@@ -3354,9 +3354,11 @@ await stream.ReadAsync(buffer,ct); Decode(buffer);
 
 **Answer**
 
-**Cause.** A read can complete with fewer bytes than requested.
+**What happens.** `Stream.ReadAsync(buffer)` returns as soon as *some* data is available and reports how many bytes it read, possibly fewer than `buffer.Length`. Network streams, pipes, `SslStream` and decompression streams often return partial reads. The code ignores the return value and decodes a buffer that is only half filled, with the rest left over from a previous frame.
 
-**Correction.** Read exactly the validated fixed frame length and treat premature EOF as truncation.
+**Fix.** Use `ReadExactlyAsync(buffer, ct)` (.NET 7+). It loops until the buffer is full and throws `EndOfStreamException` if the stream ends early, which correctly reports a truncated frame. Validate the frame length from the header against a maximum before allocating or reading.
+
+**Watch for.** `ReadAtLeastAsync` is the alternative when you can accept a minimum. For framed protocols, `System.IO.Pipelines` handles partial reads and buffering for you. The regression test: a stream wrapper that returns at most 3 bytes per read, and an assertion that the decoded frame equals the expected bytes. Add a truncated stream and assert `EndOfStreamException`.
 
 **Real-world example** — corrected fragment
 
@@ -3368,7 +3370,7 @@ await stream.ReadExactlyAsync(buffer,ct); Decode(buffer);
 
 **Official documentation**
 
-- [DeflateStream.Read overloads](https://learn.microsoft.com/en-us/dotnet/api/system.io.compression.deflatestream.read)
+- [Stream.ReadExactlyAsync](https://learn.microsoft.com/en-us/dotnet/api/system.io.stream.readexactlyasync)
 
 **Keywords:** `Streams, networking and tasks - failure analysis, scenario, half, frame`
 
@@ -5946,9 +5948,11 @@ byte value=unchecked((byte)reading);
 
 **Answer**
 
-**Cause.** Narrowing discards high bits.
+**What happens.** Casting an `int` to `byte` keeps only the low 8 bits. `300` is `0x12C`, and dropping the high bits leaves `0x2C`, which is `44`. In an `unchecked` context (the default for non-constant expressions) the cast never fails, so an out-of-range sensor reading is published as a plausible but wrong value.
 
-**Correction.** Reject out-of-range integers before publishing.
+**Fix.** Validate the range explicitly and decide what out-of-range means: reject it (`checked((byte)reading)` throws `OverflowException`), clamp it (`Math.Clamp`) if the protocol allows that, or widen the type if 300 is a legitimate value. Don't let the cast silently define the behaviour.
+
+**Watch for.** `<CheckForOverflowUnderflow>` turns on checked arithmetic project-wide, which is useful in tests but costs a little in hot paths. `byte.CreateChecked(reading)` and `CreateSaturating` express the intent in generic math. The regression test: `Assert.Throws<OverflowException>(() => Convert(300))`, plus `255` and `0` as valid boundary cases.
 
 **Real-world example** — corrected fragment
 
@@ -5960,7 +5964,8 @@ byte value=checked((byte)reading);
 
 **Official documentation**
 
-- [BigInteger.ToByteArray overloads](https://learn.microsoft.com/en-us/dotnet/api/system.numerics.biginteger.tobytearray)
+- [checked and unchecked statements](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/checked-and-unchecked)
+- [Explicit numeric conversions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions#explicit-numeric-conversions)
 
 **Keywords:** `Conversions and numeric limits - failure analysis, scenario, value, becomes`
 
@@ -8497,9 +8502,11 @@ await output.WriteAsync(rented,ct);
 
 **Answer**
 
-**Cause.** The rented array may be larger than the populated region.
+**What happens.** `ArrayPool<byte>.Shared.Rent(n)` returns an array of *at least* n bytes, often larger (rounded up to a power of two), and it is not cleared. Writing the whole `rented` array sends the valid response followed by leftover bytes from whatever used the buffer before. That corrupts the response and can leak another request's data.
 
-**Correction.** Write only initialized bytes and return the buffer in finally after completion.
+**Fix.** Track how many bytes you actually wrote and send only that slice: `output.WriteAsync(rented.AsMemory(0, written), ct)`. Return the array in a `finally` *after* the write completes, and never use it after returning it.
+
+**Watch for.** Returning the buffer while an async write still uses it is a use-after-free bug. Pass `clearArray: true` to `Return` when buffers hold sensitive data. Never rely on `rented.Length`. The regression test: rent a buffer, fill it with a marker byte, return it, then run the handler and assert the output length equals the payload length and contains no marker bytes.
 
 **Real-world example** — corrected fragment
 
@@ -8511,7 +8518,7 @@ await output.WriteAsync(rented.AsMemory(0,written),ct);
 
 **Official documentation**
 
-- [ArrayBufferWriter.GetMemory overloads](https://learn.microsoft.com/en-us/dotnet/api/system.buffers.arraybufferwriter-1.getmemory)
+- [ArrayPool<T>.Rent](https://learn.microsoft.com/en-us/dotnet/api/system.buffers.arraypool-1.rent)
 
 **Keywords:** `Collections and buffers - failure analysis, scenario, trailing, bytes`
 
@@ -10114,9 +10121,11 @@ await SaveIfVersionMatches(dto); return Results.Ok();
 
 **Answer**
 
-**Cause.** The caller discards the atomic comparison result.
+**What happens.** `SaveIfVersionMatches` performs an atomic compare-and-update (for example `UPDATE ... WHERE Id = @id AND Version = @version`) and returns `false` when another writer changed the row first. The endpoint ignores the result and returns 200, so the client believes its change was saved while it was rejected. The user's edit is lost silently.
 
-**Correction.** Map a failed If-Match precondition to 412.
+**Fix.** Use the result: return 200 (or 204) when it succeeded, and `412 Precondition Failed` when the `If-Match` version didn't match, so the client can reload and merge. Return 404 if the row no longer exists, which you can tell from a separate check or affected-row semantics.
+
+**Watch for.** With EF Core, the equivalent is a concurrency token and catching `DbUpdateConcurrencyException`. Return the current ETag in responses so clients have a version to send back. Use 409 instead of 412 only if the version comes in the body rather than an `If-Match` header. The regression test: save twice with the same original version and assert 200 then 412, and that the stored data is the first write.
 
 **Real-world example** — corrected fragment
 
@@ -10128,7 +10137,8 @@ return await SaveIfVersionMatches(dto) ? Results.Ok() : Results.StatusCode(412);
 
 **Official documentation**
 
-- [DbDataAdapter.Update overloads](https://learn.microsoft.com/en-us/dotnet/api/system.data.common.dbdataadapter.update)
+- [412 Precondition Failed](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/412)
+- [Handling concurrency conflicts (EF Core)](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
 
 **Keywords:** `Service and data contracts - failure analysis, scenario, after, conflict`
 
@@ -11703,9 +11713,11 @@ type.GetMethod("Run")
 
 **Answer**
 
-**Cause.** Multiple public methods share the name.
+**What happens.** `Type.GetMethod("Run")` throws `AmbiguousMatchException` when more than one public method is named `Run` (overloads, or a new overload added in a later library version). Code that worked yesterday breaks when someone adds `Run(string)`. If it doesn't throw, it might still pick a method you didn't intend.
 
-**Correction.** Specify the required parameter types and fail clearly when absent.
+**Fix.** Specify the signature: `type.GetMethod("Run", [typeof(int)])` (plus `BindingFlags` if needed), and fail with a clear message when it isn't found (`?? throw new MissingMethodException(type.FullName, "Run(int)")`). Cache the resulting `MethodInfo`, or better, create a delegate once, because reflection lookups are slow on hot paths.
+
+**Watch for.** Prefer avoiding reflection: an interface, a generic constraint or a source generator gives compile-time checking and works with trimming and Native AOT. If you must use reflection in a trimmed app, annotate with `DynamicallyAccessedMembers`. The regression test: a type with `Run(int)` and `Run(string)`, and an assertion that the lookup returns the `int` overload.
 
 **Real-world example** — corrected fragment
 
@@ -11717,7 +11729,8 @@ type.GetMethod("Run",new[]{typeof(int)}) ?? throw new MissingMethodException()
 
 **Official documentation**
 
-- [IReflect.GetMethod overloads](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.ireflect.getmethod)
+- [Type.GetMethod](https://learn.microsoft.com/en-us/dotnet/api/system.type.getmethod)
+- [AmbiguousMatchException](https://learn.microsoft.com/en-us/dotnet/api/system.reflection.ambiguousmatchexception)
 
 **Keywords:** `Runtime metadata - failure analysis, scenario, ambiguous, overload`
 
@@ -14894,9 +14907,11 @@ DateTime.Parse(raw)
 
 **Answer**
 
-**Cause.** Current culture controls ambiguous numeric dates.
+**What happens.** `DateTime.Parse` uses the current culture. The partner sends `03/04/2026` meaning 3 April. On a server running `en-US` it is parsed as March 4, and on `en-GB` as 3 April. Behaviour changes with the server's locale, so the bug appears after a move to a container or cloud host with a different default culture. Dates over 12 such as `25/04` may throw instead.
 
-**Correction.** Use the agreed exact format and invariant culture.
+**Fix.** Parse the agreed format exactly with the invariant culture: `DateTime.ParseExact(raw, "dd/MM/yyyy", CultureInfo.InvariantCulture)`, or `TryParseExact` when invalid input is expected. Use `DateOnly` for a date without time. Ask partners to send ISO 8601 (`yyyy-MM-dd`), which is unambiguous.
+
+**Watch for.** Decide the time zone for date-times (`DateTimeOffset`, `DateTimeStyles.AssumeUniversal`). The regression test: set `CultureInfo.CurrentCulture` to `en-US` in the test and assert `03/04/2026` parses to 3 April, and that `13/13/2026` fails.
 
 **Real-world example** — corrected fragment
 
@@ -14908,7 +14923,8 @@ DateTime.ParseExact(raw,"dd/MM/yyyy",CultureInfo.InvariantCulture)
 
 **Official documentation**
 
-- [DateTimeFormatInfo.GetAbbreviatedMonthName overloads](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.datetimeformatinfo.getabbreviatedmonthname)
+- [DateTime.ParseExact](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.parseexact)
+- [Parse date and time strings](https://learn.microsoft.com/en-us/dotnet/standard/base-types/parsing-datetime)
 
 **Keywords:** `Text, dates and structured data - failure analysis, scenario, swaps, month`
 

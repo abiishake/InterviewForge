@@ -3464,9 +3464,11 @@ terms.pipe(switchMap(load),catchError(()=>of([])))
 
 **Answer**
 
-**Cause.** The outer recovery replaces the term stream with a completed observable.
+**What happens.** `catchError` placed on the *outer* stream replaces the whole term stream with `of([])` when any request fails. That observable emits once and completes, so the search stream is finished: later keystrokes are ignored until the component is recreated. One failed request permanently breaks search.
 
-**Correction.** Recover inside each request.
+**Fix.** Catch errors *inside* the inner observable: `switchMap(q => load(q).pipe(catchError(() => of([]))))`. A failure then only replaces that one request's result, and the outer stream keeps listening for new terms. Show an error state rather than silently returning an empty list, which looks like "no results".
+
+**Watch for.** The same applies to `mergeMap` and `concatMap`. `retry` on the inner observable (with a count and delay) handles transient failures. Keep `debounceTime` and `distinctUntilChanged` before `switchMap`. The check: in a marble test, make the first request error, emit another term, and assert the second result is delivered.
 
 **Real-world example** — corrected fragment
 
@@ -3478,7 +3480,8 @@ terms.pipe(switchMap(q=>load(q).pipe(catchError(()=>of([])))))
 
 **Official documentation**
 
-- [RxJS startWith](https://rxjs.dev/api/operators/startWith)
+- [RxJS — catchError](https://rxjs.dev/api/operators/catchError)
+- [RxJS — switchMap](https://rxjs.dev/api/operators/switchMap)
 
 **Keywords:** `RxJS notification timelines, scenario, http, failure`
 

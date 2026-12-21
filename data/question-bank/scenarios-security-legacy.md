@@ -53,8 +53,6 @@ public class InvoiceAccessTests(ShopFactory factory) : IClassFixture<ShopFactory
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
@@ -118,8 +116,6 @@ A critical vulnerability is announced in a NuGet package that you use only indir
 dotnet nuget why Shop.sln System.Text.Json      # who brings it in?
 ```
 
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
-
 **Official documentation**
 
 - [Security design principles](https://learn.microsoft.com/en-us/azure/well-architected/security/)
@@ -175,8 +171,6 @@ dotnet user-secrets set "ConnectionStrings:Shop" "Server=localhost;Database=Shop
 gitleaks git .
 gitleaks git --pre-commit --staged .
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -244,8 +238,6 @@ app.MapPost("/login", async (LoginRequest r, SignInManager<AppUser> signIn) =>
     return Results.Problem("Email or password is incorrect.", statusCode: 401);   // always the same
 }).RequireRateLimiting("login");
 ```
-
-**Example walkthrough.** Check the persisted state after a repeated submission. Two identical request bodies do not automatically identify one operation.
 
 **Official documentation**
 
@@ -398,9 +390,11 @@ logger.info(request.body)
 
 **Answer**
 
-**Cause.** Raw request bodies export sensitive fields into shared logs.
+**What happens.** To debug an incident, someone logged full request bodies, and an incident report now contains customers' personal data (and possibly passwords, tokens or card data) in shared logs and documents that many people can access. That is a data exposure in its own right, possibly with legal notification obligations.
 
-**Correction.** Stop collection, restrict existing records and coordinate response with the security owner using approved metadata.
+**What to do first.** Stop the collection: remove or disable the logging and deploy. Restrict access to the logs and documents that already contain the data, and tell the security or privacy owner straight away, since they decide on purging, scope and whether regulators or customers must be notified. Don't delete evidence yourself without their direction.
+
+**Show the outcome.** Purge the data from logs, exports and the report as agreed, and replace it with safe metadata (trace IDs, field names, sizes, error codes). Prevent recurrence: structured logging with an allow-list of fields, redaction for known sensitive fields, and a code review checklist item. Report what was exposed, to whom, for how long, and what changed.
 
 **Real-world example** — corrected fragment
 
@@ -759,9 +753,11 @@ if new_total > 0: accept()
 
 **Answer**
 
-**Cause.** Positive totals say nothing about legacy rounding and exemptions.
+**What happens.** The rewritten invoicing code passes its unit tests, but those tests were written from the new code's understanding of the rules. The legacy system had years of rules that nobody documented: rounding per line rather than per total, tax exemptions for certain customer types, special cases for credit notes. "Total is positive" says nothing about whether it is *correct*, and some invoices now differ.
 
-**Correction.** Shadow representative calculations without duplicate writes and review every discrepancy with finance.
+**What to do first.** Stop the cutover (or route invoices back to the legacy system) and tell finance which invoices may be affected. Then run the new calculation in *shadow mode*: for representative real inputs, compute both and compare (`delta = new_total − legacy_total`), without the new system writing or sending anything.
+
+**Show the outcome.** Review every non-zero delta with finance and decide for each whether the legacy behaviour is a real rule (port it and add a test) or a legacy bug (document the change and get sign-off). Cut over only when the deltas are zero or all explained. Report the number of discrepancies found and resolved.
 
 **Real-world example** — corrected fragment
 

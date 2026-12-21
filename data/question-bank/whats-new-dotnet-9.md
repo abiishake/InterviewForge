@@ -552,9 +552,11 @@ lock((object)gate){Write();}
 
 **Answer**
 
-**Cause.** Casting a System.Threading.Lock to object chooses monitor locking while other code uses its dedicated scope.
+**What happens.** .NET 9 added `System.Threading.Lock`, and in C# 13 `lock (gate)` on a `Lock`-typed variable uses its dedicated `EnterScope()` API. But `lock ((object)gate)` is a lock statement on an `object`, so the compiler uses `Monitor.Enter` on the object instead. Code that locks the same instance through both paths uses two different, unrelated locking mechanisms, so two writers can be inside the "locked" section at the same time.
 
-**Correction.** Keep the precise static type at every acquisition in C# 13.
+**Fix.** Keep the precise static type `Lock` at every acquisition: `lock (gate) { Write(); }`. Don't store the gate in `object`-typed fields or pass it as `object`, because the compiler decides which mechanism to use from the *static* type. The compiler warns (CS9216) when a `Lock` is converted to `object` or a type parameter.
+
+**Watch for.** Treat that warning as an error. Libraries that take an `object` lock parameter can't use the new type correctly. The regression test: two writers synchronised with a `Barrier` repeatedly enter the section and record the maximum number inside at once, and the assertion is that it never exceeds 1.
 
 **Real-world example** — corrected fragment
 
@@ -566,7 +568,8 @@ lock(gate){Write();}
 
 **Official documentation**
 
-- [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
+- [System.Threading.Lock](https://learn.microsoft.com/en-us/dotnet/api/system.threading.lock)
+- [The lock statement](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock)
 
 **Keywords:** `What's New in .NET 9, scenario, writers, inside`
 

@@ -99,8 +99,6 @@ GO
 ALTER TABLE dbo.Customers DROP COLUMN Mail;
 ```
 
-**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
-
 **Official documentation**
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
@@ -162,8 +160,6 @@ jobs:
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build --filter "Category=${{ matrix.suite }}"
 ```
-
-**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -404,8 +400,6 @@ app.MapGet("/prices/{sku}", async (string sku, IVariantFeatureManager features,
 }
 ```
 
-**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
-
 **Official documentation**
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
@@ -436,9 +430,11 @@ promote = fleet_error_rate < .01
 
 **Answer**
 
-**Cause.** A small bad cohort disappears in fleet averages.
+**What happens.** The canary receives 2 % of traffic and its error rate jumps to 5 %, but the fleet-wide error rate barely moves (2 % × 5 % adds 0.1 percentage points). The promotion rule only checks the fleet average, so the bad version is promoted to everyone.
 
-**Correction.** Compare the canary with a matched control after sufficient traffic and pause on significant regression.
+**What to do first.** Pause the rollout and roll the canary back. Then compare the canary with a *control* group: instances running the old version that receive the same kind of traffic over the same period. Look at error rate, latency percentiles and key business metrics, not just HTTP 5xx.
+
+**Show the outcome.** Change the promotion rule to compare canary against control with a minimum sample size, for example promote only when there are enough requests and the canary error rate is no more than 0.2 points above control, and stop automatically on a significant regression. Tools like Argo Rollouts, Flagger or deployment gates in Azure Pipelines can automate this analysis. Share the incident timeline and the new rule with the team.
 
 **Real-world example** — corrected fragment
 
@@ -884,9 +880,11 @@ eta = now + 15
 
 **Answer**
 
-**Cause.** The team has an investigation interval but no validated repair estimate.
+**What happens.** An update during an outage says "fixed in 15 minutes", but nobody has a validated repair. The 15 minutes was just the interval until the next check. When the time passes and the service is still down, customers and leadership stop trusting updates, support can't plan, and the team is pressured into risky shortcuts to meet a promise it never made.
 
-**Correction.** Communicate observed impact, mitigation owner and next update time while keeping recovery estimates conditional.
+**What to do first.** Correct the update. Say what is affected (which users or features, since when), what is being done and by whom, any workaround, and *when the next update will come*, a commitment you control. Give a recovery estimate only when there is evidence for it, such as a rollback in progress with a known duration, and phrase it conditionally ("if the rollback completes as expected, around 14:30").
+
+**Show the outcome.** Post updates on that schedule even when there's no news. Close with a clear resolution message and a link to the post-incident review. In the review, add "update cadence, not ETA" to the incident communication template so the next incident commander starts from it.
 
 **Real-world example** — corrected fragment
 
@@ -1022,8 +1020,6 @@ public sealed class ProductReader(HybridCache cache, ShopDb db)
             cancellationToken: ct);
 }
 ```
-
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -1199,8 +1195,6 @@ app.MapPost("/exports", async (ExportRequest request, ExportQueue queue, Cancell
 });
 ```
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
@@ -1325,8 +1319,6 @@ public async Task SendDueAsync(CancellationToken ct)
 }
 ```
 
-**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
-
 **Official documentation**
 
 - [Performance efficiency](https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/)
@@ -1356,9 +1348,11 @@ while ready: await send()
 
 **Answer**
 
-**Cause.** A serial generator lowers arrival rate as responses slow.
+**What happens.** The load generator sends the next request only after the previous one returns (a *closed* model). When the system slows down, the generator slows down with it, so the arrival rate drops exactly when the system is struggling. Slow requests delay the requests that would have measured the slowness. This is *coordinated omission*, and the report shows good latency for a system that would fall over under real, independent traffic.
 
-**Correction.** Schedule arrivals independently within a safe staging budget and measure missed starts.
+**What to do first.** Agree the goal with the service owners (for example 500 requests per second, p99 under 300 ms) and a safe environment and budget for the test. Use an *open* model: schedule each request's start time from the target rate (`start_at = origin + i / rps`), independent of responses, and record latency from the *intended* start time. Count missed or late starts as part of the result.
+
+**Show the outcome.** Re-run and present both results side by side: the closed-loop test that looked fine and the open-loop one that shows the real tail. Tools like k6 (`constant-arrival-rate`), Gatling or wrk2 implement open models. Make that the default in the team's load test template.
 
 **Real-world example** — corrected fragment
 

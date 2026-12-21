@@ -29,8 +29,6 @@ p.Price += 2;
 await db.SaveChangesAsync();
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Bulk updates](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete)
@@ -153,8 +151,6 @@ catch (DbUpdateException e) when (IsKnownDuplicate(e))
 await tx.CommitAsync();
 ```
 
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
-
 **Official documentation**
 
 - [Savepoints](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
@@ -191,8 +187,6 @@ var customer = await db.Customers.SingleAsync(
 customer.DisplayName = form.DisplayName.Trim();
 await db.SaveChangesAsync(ct);
 ```
-
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -309,8 +303,6 @@ return await db.Sales.Where(s => s.RegionId == region)
     .Select(s => s.Id).ToListAsync(ct);
 ```
 
-**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
-
 **Official documentation**
 
 - [Context pooling](https://learn.microsoft.com/en-us/ef/core/performance/advanced-performance-topics)
@@ -347,8 +339,6 @@ var project = await db.Projects.Include(p => p.Tasks)
 db.Remove(project);
 await db.SaveChangesAsync(ct);
 ```
-
-**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -387,8 +377,6 @@ var rows = await db.Contacts.Where(c => c.PhoneKey == key)
     .Select(c => new { c.Id, Phone = Format(c.PhoneKey) })
     .ToListAsync(ct);
 ```
-
-**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
 
 **Official documentation**
 
@@ -494,9 +482,11 @@ await db.Events.ToListAsync(ct);
 
 **Answer**
 
-**Cause.** The context retains tracked entities for potential updates.
+**What happens.** Tracking queries add every returned entity to the `DbContext` change tracker, with a snapshot of original values for change detection. A read-only endpoint loading the entire `Events` table makes the context hold thousands of entities plus snapshots, so memory and CPU (identity resolution, `DetectChanges`) grow with table size. Data that exposes it: a large table and a long-lived context.
 
-**Correction.** Use no-tracking reads and limit the result set.
+**Fix.** For read-only queries use `AsNoTracking()`, and limit what you load: order by a stable key, page with `Take` (or keyset pagination), and ideally project to a DTO with `Select` so only the needed columns come back. Alternatively set `QueryTrackingBehavior.NoTracking` as the default for a read-only context.
+
+**Watch for.** No-tracking queries return separate instances for the same row unless you use `AsNoTrackingWithIdentityResolution`. Don't then modify and save them expecting changes to be detected. The verification: run the endpoint and assert `db.ChangeTracker.Entries().Count() == 0` and that at most 100 rows are returned in a defined order.
 
 **Real-world example** — corrected fragment
 
@@ -508,7 +498,8 @@ await db.Events.AsNoTracking().OrderBy(e=>e.Id).Take(100).ToListAsync(ct);
 
 **Official documentation**
 
-- [Bulk updates](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete)
+- [Tracking vs. no-tracking queries](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
+- [Pagination (EF Core)](https://learn.microsoft.com/en-us/ef/core/querying/pagination)
 
 **Keywords:** `EF Core Troubleshooting, scenario, tracked, entities`
 

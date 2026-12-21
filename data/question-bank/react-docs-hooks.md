@@ -47,8 +47,6 @@ function ClaimPage({ claim }: { claim: Claim }) {
 }
 ```
 
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
-
 **Official documentation**
 
 - [useState](https://react.dev/reference/react/useState)
@@ -220,8 +218,6 @@ function Tooltip({ anchor, children }: { anchor: HTMLElement | null; children: R
 // useInsertionEffect(() => { document.head.appendChild(styleTag) }, []); // CSS-in-JS library internals only
 ```
 
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
-
 **Official documentation**
 
 - [useEffect](https://react.dev/reference/react/useEffect)
@@ -274,8 +270,6 @@ function ChatRoom({ roomId, theme }: { roomId: string; theme: "light" | "dark" }
 // Anti-pattern: using it to dodge a dependency that really matters
 // const send = useEffectEvent(() => api.post(roomId, text));  // hides that the effect depends on roomId
 ```
-
-**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -382,8 +376,6 @@ function Search() {
 }
 const SlowResults = memo(function SlowResults({ query }: { query: string }) { /* expensive filtering/rendering */ return null; });
 ```
-
-**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -522,9 +514,11 @@ saving.current=true;
 
 **Answer**
 
-**Cause.** Ref mutation does not schedule a render.
+**What happens.** Changing `ref.current` doesn't tell React anything. Refs are for values that *shouldn't* cause a re-render, so `saving.current = true` updates the value but the component doesn't render again, and the "Saving…" indicator never appears.
 
-**Correction.** Put visible state in a state hook.
+**Fix.** Keep anything the UI shows in state: `const [saving, setSaving] = useState(false)`, then `setSaving(true)` before the request and `setSaving(false)` in `finally`. React re-renders on each change.
+
+**Watch for.** Refs are still right for timers, DOM nodes and "latest value" holders used in callbacks. Don't read `ref.current` during rendering for display. If a value is needed both for rendering and for an event callback that must not re-render, keep it in state and mirror it in a ref. The check: with Testing Library, click Save with a pending request, assert "Saving…" is visible, then resolve the request and assert it disappears.
 
 **Real-world example** — corrected fragment
 

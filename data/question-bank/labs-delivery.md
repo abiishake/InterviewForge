@@ -756,9 +756,11 @@ RUN dotnet restore
 
 **Answer**
 
-**Cause.** Source changes invalidate the entire restore layer.
+**What happens.** Docker caches each layer and reuses it only if the instruction *and its inputs* are unchanged. `COPY . .` before `RUN dotnet restore` makes the restore layer depend on every source file, so changing one line of code invalidates the cache and every build restores all NuGet packages again, adding minutes per build. First evidence: build logs show the restore step running instead of "CACHED".
 
-**Correction.** Copy dependency descriptors first for this single-project build.
+**Fix.** Copy only the files that determine dependencies first: the `.csproj` (plus `Directory.Build.props`, `Directory.Packages.props`, `NuGet.config` and the `.sln` for multi-project builds), run `dotnet restore`, and only then `COPY . .` and `dotnet publish --no-restore`. The restore layer is reused until dependencies change.
+
+**Watch for.** Use a `.dockerignore` (exclude `bin/`, `obj/`, `.git`) so the build context is small and local build output doesn't leak in. BuildKit cache mounts (`--mount=type=cache,target=/root/.nuget/packages`) speed up restores further. The verification: build twice, change a `.cs` file, rebuild, and confirm the restore step shows as cached.
 
 **Real-world example** — corrected fragment
 
@@ -1293,9 +1295,11 @@ Host=localhost;Port=5432
 
 **Answer**
 
-**Cause.** Loopback refers to the API container.
+**What happens.** Each container has its own network namespace, so `localhost` inside the API container means the API container itself, where nothing listens on port 5432. The connection is refused. First evidence: the error says "connection refused" to `127.0.0.1:5432`, and `docker compose ps` shows the database running in a different container.
 
-**Correction.** Use Compose service DNS and the container port on the shared network.
+**Fix.** Use the Compose service name as the host name: `Host=db;Port=5432`. Compose puts the services on a shared network with DNS for service names. Use the *container* port (5432), not a host-published one. Add `depends_on` with `condition: service_healthy` and a database healthcheck so the API doesn't start before the database accepts connections, and retry connections on startup anyway.
+
+**Watch for.** Publishing the database port to the host (`ports:`) isn't needed for container-to-container traffic, so leave it out unless you need local access. Keep the connection string in environment-specific configuration. The verification: `docker compose exec api` and resolve `db`, then confirm the API's health endpoint reports the database as reachable.
 
 **Real-world example** — corrected fragment
 
@@ -1744,9 +1748,11 @@ ASPNETCORE_URLS=http://localhost:8080
 
 **Answer**
 
-**Cause.** The server listens only on container loopback.
+**What happens.** `ASPNETCORE_URLS=http://localhost:8080` makes Kestrel listen only on the container's loopback interface. Docker's port mapping forwards traffic to the container's network interface, not its loopback, so connections from the host are refused even though the app is running. First evidence: from inside the container `curl localhost:8080` works, and from the host it doesn't.
 
-**Correction.** Listen on container interfaces and restrict host publication appropriately.
+**Fix.** Listen on all interfaces inside the container: `http://+:8080` (or `http://0.0.0.0:8080`). .NET 8+ images already default to port 8080 on all interfaces via `ASPNETCORE_HTTP_PORTS=8080`. Control exposure at the Docker level: publish as `127.0.0.1:8080:8080` if only the host should reach it.
+
+**Watch for.** Listening on all interfaces inside the container is normal and safe, because the container's network is isolated. The security boundary is which ports you publish and to which host address. The verification: run the container with `-p 8080:8080` and get a 200 from the health endpoint on the host.
 
 **Real-world example** — corrected fragment
 

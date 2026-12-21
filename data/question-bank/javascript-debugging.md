@@ -687,8 +687,6 @@ const patch = (dirty, name) => dirty ? {name:name ?? null} : {};
 const result = [JSON.stringify(patch(false)), JSON.stringify(patch(true))];
 ```
 
-**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
-
 **Official documentation**
 
 - [MDN — JSON.stringify](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify)
@@ -986,9 +984,11 @@ const sorted = rows.sort(compare);
 
 **Answer**
 
-**Cause.** Sorting mutates the source array.
+**What happens.** `Array.prototype.sort` sorts *in place* and returns the same array. `const sorted = rows.sort(compare)` reorders `rows` itself. If `rows` is component state, a prop or a store value, every other consumer now sees it sorted, and frameworks that compare by reference (React, Angular OnPush) may not even notice the change.
 
-**Correction.** Copy before sorting.
+**Fix.** Sort a copy: `const sorted = [...rows].sort(compare)`, or use `rows.toSorted(compare)` (ES2023), which returns a new array and leaves the original untouched.
+
+**Watch for.** `reverse`, `splice` and `fill` also mutate, and have non-mutating versions `toReversed`, `toSpliced` and `with`. A copy is shallow, so the row objects are still shared. Make sure the comparator is consistent: returning a boolean instead of a negative, zero or positive number gives wrong orders in some engines. The check: freeze the input (`Object.freeze(rows)`), sort, and assert no exception and that the original order is unchanged.
 
 **Real-world example** — corrected fragment
 

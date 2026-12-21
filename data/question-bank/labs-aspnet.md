@@ -421,9 +421,11 @@ var tags = Request.Query["tag"].ToString();
 
 **Answer**
 
-**Cause.** Joining multiple values loses boundaries when values contain commas.
+**What happens.** `?tag=red&tag=blue,green` gives `Request.Query["tag"]` a `StringValues` holding two values. `ToString()` joins them with commas into `"red,blue,green"`. When the code then splits on commas, it gets three tags instead of two, because the boundary between values is lost when a value itself contains a comma.
 
-**Correction.** Preserve the parsed values.
+**Fix.** Keep the parsed values as they are: `Request.Query["tag"].ToArray()` (or bind `string[] tag` as a parameter in minimal APIs or MVC). Each repeated query parameter stays a separate item.
+
+**Watch for.** Decide on one convention for multi-value parameters (repeated keys vs comma-separated) and document it. Empty values (`?tag=`) produce an empty string entry, so filter them if needed. The regression test: request `?tag=red&tag=blue,green` and assert the handler receives exactly `["red", "blue,green"]`.
 
 **Real-world example** — corrected fragment
 
@@ -435,7 +437,8 @@ var tags = Request.Query["tag"].ToArray();
 
 **Official documentation**
 
-- [QueryString.Create](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.querystring?view=aspnetcore-10.0)
+- [StringValues](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.primitives.stringvalues)
+- [Parameter binding in minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/parameter-binding)
 
 **Keywords:** `ASP.NET query strings exercises, scenario, into, value`
 
@@ -722,9 +725,11 @@ path.Value.StartsWith("/api")
 
 **Answer**
 
-**Cause.** A character prefix also matches /apiculture.
+**What happens.** `StartsWith("/api")` compares characters, so `/apiculture`, `/api-docs` and `/apis` all match. Middleware that should apply only to the API (authentication rules, CORS, error formatting) is applied to unrelated pages, or a security exemption written this way covers more paths than intended.
 
-**Correction.** Match complete path segments.
+**Fix.** Compare whole path segments: `context.Request.Path.StartsWithSegments("/api")`. It matches `/api` and `/api/orders` but not `/apiculture`, and it is case-insensitive by default, consistent with ASP.NET Core routing. Its `out remaining` overload also gives you the rest of the path.
+
+**Watch for.** Prefer endpoint routing (`MapGroup("/api")` with per-group metadata) over path checks in middleware where possible. Watch for `PathBase` in apps hosted under a virtual directory. The regression test: assert `/api` and `/api/orders` match, while `/apiculture` and `/v1/api` don't.
 
 **Real-world example** — corrected fragment
 
@@ -736,7 +741,7 @@ path.StartsWithSegments("/api")
 
 **Official documentation**
 
-- [ASP.NET paths on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.pathstring?view=aspnetcore-10.0)
+- [PathString.StartsWithSegments](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.pathstring.startswithsegments)
 
 **Keywords:** `ASP.NET paths exercises, scenario, unrelated, path`
 
@@ -919,9 +924,11 @@ host.Value.Split(':')[0]
 
 **Answer**
 
-**Cause.** Colons separate IPv6 groups as well as ports.
+**What happens.** The `Host` header can be `example.com:8443`, `[::1]:5000` or `[2001:db8::1]`. Splitting on `:` works for hostnames, but IPv6 literals contain colons, so `[2001:db8::1]:5000` gives `[2001`, a truncated and invalid host. Host allow-lists, tenant resolution or redirect URLs built from it then fail.
 
-**Correction.** Use HostString parsing.
+**Fix.** Use the framework's parser: `HttpRequest.Host` is a `HostString` with `.Host` (the name, keeping IPv6 brackets as needed) and `.Port` (nullable int) already separated correctly. For arbitrary strings, `HostString.FromUriComponent` or `Uri` does the same.
+
+**Watch for.** Never trust the `Host` header for security decisions without validation: configure `AllowedHosts` or host filtering, and use Forwarded Headers middleware correctly behind a proxy. The regression test: parse `[2001:db8::1]:5000` and assert host `[2001:db8::1]` and port 5000, plus `example.com` with no port.
 
 **Real-world example** — corrected fragment
 
@@ -933,7 +940,8 @@ var name = host.Host; var port = host.Port;
 
 **Official documentation**
 
-- [ASP.NET host parsing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.hoststring?view=aspnetcore-10.0)
+- [HostString](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.hoststring)
+- [Host filtering](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/host-filtering)
 
 **Keywords:** `ASP.NET host parsing exercises, scenario, gets, truncated`
 
@@ -1120,9 +1128,11 @@ app.MapGet("/cancel/{id}", Cancel);
 
 **Answer**
 
-**Cause.** Crawlers may prefetch safe methods.
+**What happens.** Cancelling a booking is mapped to GET. HTTP defines GET as *safe*: it shouldn't change anything. Link preview bots (chat apps, email scanners), browser prefetching and crawlers follow GET links automatically, so pasting a cancel link into a chat cancels the booking. A GET with a cookie session is also trivially exploitable by CSRF, for example through an `<img src>` tag.
 
-**Correction.** Use an authorized state-changing endpoint with antiforgery validation for cookie sessions.
+**Fix.** Make state changes use POST (or DELETE), require authorization, and for cookie-authenticated browsers validate an antiforgery token. Emailed links should go to a GET *confirmation page* that shows the booking and has a POST button to cancel.
+
+**Watch for.** Make the cancel operation idempotent (cancelling an already-cancelled booking returns success without side effects). Check that the user owns the booking. The regression test: GET `/cancel/1` returns 405 and the booking is unchanged, while an authorized POST with a valid token cancels it.
 
 **Real-world example** — corrected fragment
 
@@ -1134,7 +1144,8 @@ app.MapPost("/cancel/{id}", Cancel).RequireAuthorization();
 
 **Official documentation**
 
-- [HTTP methods on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httpmethods?view=aspnetcore-10.0)
+- [HTTP request methods (MDN)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods)
+- [Prevent CSRF attacks in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery)
 
 **Keywords:** `HTTP methods exercises, scenario, cancel, bookings`
 
@@ -1325,9 +1336,11 @@ return Results.Ok(job);
 
 **Answer**
 
-**Cause.** Consumers interpret a completed response as final output.
+**What happens.** The endpoint only *queues* the job but returns `200 OK` with the job object. Clients treat 200 as "here is the result", read missing or default fields as final output, and don't poll. Users see empty reports, and retry logic never runs because the request "succeeded".
 
-**Correction.** Return an acceptance contract and status URL.
+**Fix.** Return `202 Accepted` with a `Location` header pointing to a status resource: `Results.Accepted($"/jobs/{job.Id}", job)`. The status endpoint returns the job state (`queued`, `running`, `failed`, `succeeded`) and, when done, a link to the result (or a `303 See Other` to it).
+
+**Watch for.** Include a suggested `Retry-After` for polling, make job creation idempotent (an idempotency key) so client retries don't queue duplicates, and expire old job records. The regression test: assert the response status is 202, the `Location` header points to `/jobs/{id}`, and that URL returns `queued` before the worker runs.
 
 **Real-world example** — corrected fragment
 
@@ -1339,7 +1352,8 @@ return Results.Accepted($"/jobs/{job.Id}", job);
 
 **Official documentation**
 
-- [ASP.NET status codes on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.webutilities.reasonphrases?view=aspnetcore-10.0)
+- [202 Accepted (MDN)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/202)
+- [Asynchronous Request-Reply pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/async-request-reply)
 
 **Keywords:** `ASP.NET status codes exercises, scenario, complete, clients`
 
@@ -1628,9 +1642,11 @@ response.Headers["Vary"]="Origin";
 
 **Answer**
 
-**Cause.** Assignment replaces previous cache selection criteria.
+**What happens.** `Vary` tells caches which request headers the response depends on. Response compression may already have set `Vary: Accept-Encoding`. Assigning `Headers["Vary"] = "Origin"` replaces it, so a CDN or proxy can serve a gzip-compressed response to a client that didn't ask for gzip, or a response with the wrong CORS headers to another origin.
 
-**Correction.** Append the new dimension.
+**Fix.** Add to the existing value instead of overwriting: `response.Headers.Append("Vary", "Origin")` (or `HeaderNames.Vary`). `StringValues` keeps both values, and they are sent as `Vary: Accept-Encoding, Origin`.
+
+**Watch for.** Middleware order decides which values are present when your code runs, so append in an `OnStarting` callback if needed. Avoid `Vary: *` or varying on high-cardinality headers like `User-Agent`, which make responses effectively uncacheable. The regression test: run the pipeline with compression and the endpoint, and assert `Vary` contains both `Accept-Encoding` and `Origin`.
 
 **Real-world example** — corrected fragment
 
@@ -1642,7 +1658,8 @@ response.Headers.Append("Vary","Origin");
 
 **Official documentation**
 
-- [StringValues](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.primitives.stringvalues)
+- [Vary header (MDN)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary)
+- [HeaderDictionaryExtensions.Append](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.headerdictionaryextensions.append)
 
 **Keywords:** `HTTP header values exercises, scenario, vary, dimension`
 
@@ -1877,9 +1894,11 @@ request.ContentType == "application/json"
 
 **Answer**
 
-**Cause.** Literal equality includes the charset parameter.
+**What happens.** Many clients send `Content-Type: application/json; charset=utf-8`. Comparing the whole header to `"application/json"` with string equality fails because of the parameter, and possibly case (`Application/JSON` is equally valid). Valid requests are rejected with 415 depending on which HTTP library the client uses.
 
-**Correction.** Parse the media type using the framework helper if JSON suffixes are supported.
+**Fix.** Parse the media type instead of comparing strings: `request.HasJsonContentType()` in ASP.NET Core accepts `application/json` with parameters and also `+json` suffixes such as `application/problem+json`. For other types, use `MediaTypeHeaderValue.Parse` and compare `MediaType` case-insensitively.
+
+**Watch for.** Decide whether to accept non-UTF-8 charsets. System.Text.Json expects UTF-8, so reject others explicitly. Minimal APIs and `[ApiController]` already check content types for you, so custom checks are only needed in raw middleware. The regression test: requests with `application/json`, `application/json; charset=utf-8` and `application/problem+json` are accepted, and `text/plain` gets 415.
 
 **Real-world example** — corrected fragment
 
@@ -1891,7 +1910,7 @@ request.HasJsonContentType()
 
 **Official documentation**
 
-- [HTTP media types on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.net.http.headers.mediatypeheadervalue?view=aspnetcore-10.0)
+- [HttpRequestJsonExtensions.HasJsonContentType](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.httprequestjsonextensions.hasjsoncontenttype)
 
 **Keywords:** `HTTP media types exercises, scenario, rejects, clients`
 
@@ -2022,9 +2041,11 @@ form.Files.GetFile("invoice")
 
 **Answer**
 
-**Cause.** The singular accessor returns the first match.
+**What happens.** The form posts several files under the same field name `invoice`. `GetFile("invoice")` returns only the *first* file with that name, so the other attachments are silently dropped. The user sees "saved" and later finds attachments missing.
 
-**Correction.** Read all matching files within configured limits.
+**Fix.** Use `form.Files.GetFiles("invoice")`, which returns every file with that name, or bind `IFormFileCollection` / `List<IFormFile>` as an action parameter. Validate the count, each file's size and its type, within the configured request limits.
+
+**Watch for.** Buffered `IFormFile` uploads are held in memory or temporary files, so for many or large files stream with `MultipartReader` or upload directly to storage. Never trust the client-supplied file name for a storage path. The regression test: post two files under `invoice` and assert both are saved, and post zero files and assert a validation error.
 
 **Real-world example** — corrected fragment
 
@@ -2036,7 +2057,8 @@ form.Files.GetFiles("invoice")
 
 **Official documentation**
 
-- [HTTP form data on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.webutilities.formreader?view=aspnetcore-10.0)
+- [IFormFileCollection.GetFiles](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.iformfilecollection.getfiles)
+- [Upload files in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/file-uploads)
 
 **Keywords:** `HTTP form data exercises, scenario, attachment, survives`
 
@@ -2218,9 +2240,11 @@ app.MapGet("/items/{id}", ById);
 
 **Answer**
 
-**Cause.** Unconstrained route parameters also accept text.
+**What happens.** `/items/{id}` accepts any segment, so `/items/blue-widget` matches it as well. If the handler parses `id` as an int, binding fails with a 400. If both `/items/{id}` and `/items/{slug}` are registered without constraints, they are ambiguous and the request throws `AmbiguousMatchException`.
 
-**Correction.** Constrain the numeric route and provide a slug fallback.
+**Fix.** Constrain the numeric route, `/items/{id:int}`, and register the slug route separately: `/items/{slug}`. Routing prefers the more specific constrained route for numbers and falls back to the slug route for text.
+
+**Watch for.** Route constraints are for *disambiguation*, not input validation, so validate ranges in the handler. A slug that happens to be all digits (`/items/2024`) goes to the ID route, so either forbid numeric slugs or prefix them (`/items/by-slug/{slug}`). The regression test: `/items/42` calls `ById(42)`, `/items/blue-widget` calls `BySlug`, and neither throws.
 
 **Real-world example** — corrected fragment
 
@@ -2232,7 +2256,7 @@ app.MapGet("/items/{id:int}", ById); app.MapGet("/items/{slug}", BySlug);
 
 **Official documentation**
 
-- [ASP.NET routing on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.routing.routevaluedictionary?view=aspnetcore-10.0)
+- [Route constraints](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/routing#route-constraints)
 
 **Keywords:** `ASP.NET routing exercises, scenario, swallows, slug`
 
@@ -2470,9 +2494,11 @@ A search for A&B loses its suffix. Explain the failing case, correct the fragmen
 
 **Answer**
 
-**Cause.** An ampersand starts another query parameter.
+**What happens.** The URL is built by string concatenation. For the term `A&B` the result is `/search?q=A&B`, and the server parses that as `q=A` plus a separate empty parameter `B`. The search runs for `A`. Characters like `#`, `+` and `%` cause similar problems, and unescaped input can even inject extra parameters.
 
-**Correction.** Encode the parameter value once.
+**Fix.** Encode the value exactly once: `QueryHelpers.AddQueryString("/search", "q", term)` produces `/search?q=A%26B`. In JavaScript, use `URLSearchParams` or `encodeURIComponent`.
+
+**Watch for.** Double encoding (`%2526`) is the opposite bug. Encode at the point of building the URL, not earlier. In query strings `+` means a space in form encoding, so a literal plus must be `%2B`. The regression test: build the URL for `A&B` and for `C# + 1`, then parse them back with `QueryHelpers.ParseQuery` and assert the original terms come back unchanged.
 
 **Real-world example** — corrected fragment
 
@@ -2484,7 +2510,7 @@ QueryHelpers.AddQueryString("/search","q",term)
 
 **Official documentation**
 
-- [ASP.NET encoding on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/system.text.encodings.web.htmlencoder)
+- [QueryHelpers.AddQueryString](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.webutilities.queryhelpers.addquerystring)
 
 **Keywords:** `ASP.NET encoding exercises, scenario, loses, suffix`
 
@@ -2715,9 +2741,11 @@ Client_Timeout=30
 
 **Answer**
 
-**Cause.** A single underscore remains part of the key.
+**What happens.** .NET configuration keys are hierarchical with `:` as the separator (`Client:Timeout`). Environment variables can't contain `:` on every platform, so the environment variable provider maps a *double* underscore `__` to `:`. `Client_Timeout` with a single underscore becomes a flat key literally named `Client_Timeout`, which nothing binds to, so the deployment silently keeps the default timeout.
 
-**Correction.** Use the environment provider hierarchy delimiter.
+**Fix.** Use `Client__Timeout=30`. Add options validation (`ValidateDataAnnotations().ValidateOnStart()`) so a missing or invalid required value fails at startup, and log the effective (non-secret) configuration at startup to make mistakes visible.
+
+**Watch for.** Azure App Service settings follow the same rule on Linux. Keys are case-insensitive. Array elements use indices (`Hosts__0`). Provider order matters, since later providers override earlier ones. The regression test: build configuration from an in-memory environment variable `Client__Timeout=30` and assert the bound options have `Timeout == 30`.
 
 **Real-world example** — corrected fragment
 
@@ -2729,7 +2757,7 @@ Client__Timeout=30
 
 **Official documentation**
 
-- [Configuration keys on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.configuration.configurationpath?view=net-10.0-pp)
+- [Configuration in .NET: environment variables](https://learn.microsoft.com/en-us/dotnet/core/extensions/configuration-providers#environment-variable-configuration-provider)
 
 **Keywords:** `Configuration keys exercises, scenario, nested, timeout`
 
@@ -2906,9 +2934,11 @@ services.AddScoped<IStore, Local>(); services.AddScoped<IStore, Remote>();
 
 **Answer**
 
-**Cause.** Single service resolution selects the last registration.
+**What happens.** Both `Local` and `Remote` are registered for `IStore`. Resolving a single `IStore` returns the *last* registration, `Remote`, so code that expected both stores (for example to check each one) only ever sees one, and a resolver loop over "the store" appears to process identical data twice.
 
-**Correction.** Resolve the collection when both providers are required.
+**Fix.** When every implementation is needed, resolve the collection: inject `IEnumerable<IStore>` (or call `GetServices<IStore>()`), which returns all registrations in order. When a specific one is needed, use keyed services (`AddKeyedScoped<IStore, Local>("local")` with `[FromKeyedServices("local")]`) or distinct interfaces.
+
+**Watch for.** `TryAddEnumerable` prevents registering the same implementation twice. Relying on "last one wins" for overriding (for example in tests) is fine, but make it deliberate. The regression test: build the provider and assert `GetServices<IStore>()` returns `Local` and `Remote` in that order.
 
 **Real-world example** — corrected fragment
 
@@ -2920,7 +2950,8 @@ var stores = provider.GetServices<IStore>().ToArray();
 
 **Official documentation**
 
-- [Dependency injection on Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.servicecollection)
+- [Dependency injection: multiple implementations](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection#service-registration-methods)
+- [Keyed services](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection#keyed-services)
 
 **Keywords:** `Dependency injection exercises, scenario, identical, resolver`
 
