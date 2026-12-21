@@ -17,9 +17,13 @@ How do `keyof`, `typeof` and indexed access types combine to derive types from e
 
 **Answer**
 
-`keyof T` produces a union of the **property names** of `T`. The type-level `typeof value` captures the **type of a value** (an object constant, a function, a class), which lets the value be the single source of truth. **Indexed access** `T[K]` looks up a property type, works with unions (`T["a" | "b"]`), and with `number` to get the **element type** of an array or tuple (`Arr[number]`). Combined with `as const`, you can derive a union of allowed values from a runtime array or object, avoiding duplicated lists and enums. A generic `getProp<T, K extends keyof T>(obj: T, key: K): T[K]` makes property access type-safe, and `ReturnType<typeof fn>` derives from implementations. Keep derived types close to their source, and avoid deriving public API types from internal implementation details that may change.
+`keyof T` produces a union of the **property names** of `T`. The type-level `typeof value` captures the **type of a value** (an object constant, a function, a class), which lets the value be the single source of truth. **Indexed access** `T[K]` looks up a property type, works with unions (`T["a" | "b"]`), and with `number` to get the **element type** of an array or tuple (`Arr[number]`).
 
-Real-world example: statuses defined once, used for runtime checks and types.
+Combined with `as const`, you can derive a union of allowed values from a runtime array or object, avoiding duplicated lists and enums. A generic `getProp<T, K extends keyof T>(obj: T, key: K): T[K]` makes property access type-safe, and `ReturnType<typeof fn>` derives from implementations.
+
+Keep derived types close to their source, and avoid deriving public API types from internal implementation details that may change.
+
+**Real-world example** — statuses defined once, used for runtime checks and types.
 
 ```ts
 export const CLAIM_STATUSES = ["Draft", "Submitted", "Approved", "Rejected"] as const;
@@ -37,6 +41,8 @@ const size = getProp(defaults, "pageSize");                             // numbe
 type Row = Claim["owner"]["email"];                                     // nested indexed access
 type RowUnion = Claim["id" | "status"];                                 // string | ClaimStatus
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -63,9 +69,13 @@ How do distributive conditional types behave, and how do you turn distribution o
 
 **Answer**
 
-When a conditional type checks a **naked type parameter** (`T extends U ? X : Y` where `T` is a bare type parameter) and `T` is instantiated with a **union**, the condition is applied to each member separately and the results are unioned (`ToArray<string | number>` is `string[] | number[]`). `never` is the empty union, so a distributive conditional over `never` produces `never`, which surprises people (`IsNever<never>` is `never` unless written non-distributively). To **disable distribution**, wrap both sides in a tuple (`[T] extends [U]`), which also makes `never` testable. Distribution is the reason `Exclude<T, U>` (`T extends U ? never : T`) and `Extract` work as union filters. `infer` introduces type variables inside the `extends` clause (and since 4.7 can have `extends` constraints), and recursive conditional types with **tail-recursive** shapes are optimized since 4.5 so they can handle deep recursion. Use conditional types to compute return types from inputs and to extract parts of generics, but keep them readable and tested with type-level assertions.
+When a conditional type checks a **naked type parameter** (`T extends U ? X : Y` where `T` is a bare type parameter) and `T` is instantiated with a **union**, the condition is applied to each member separately and the results are unioned (`ToArray<string | number>` is `string[] | number[]`). `never` is the empty union, so a distributive conditional over `never` produces `never`, which surprises people (`IsNever<never>` is `never` unless written non-distributively).
 
-Real-world example: distributive versus non-distributive checks.
+To **disable distribution**, wrap both sides in a tuple (`[T] extends [U]`), which also makes `never` testable. Distribution is the reason `Exclude<T, U>` (`T extends U ? never : T`) and `Extract` work as union filters. `infer` introduces type variables inside the `extends` clause (and since 4.7 can have `extends` constraints), and recursive conditional types with **tail-recursive** shapes are optimized since 4.5 so they can handle deep recursion.
+
+Use conditional types to compute return types from inputs and to extract parts of generics, but keep them readable and tested with type-level assertions.
+
+**Real-world example** — distributive versus non-distributive checks.
 
 ```ts
 type ToArray<T> = T extends unknown ? T[] : never;
@@ -80,6 +90,8 @@ type C = IsNever<never>;                           // true  (without the tuple w
 type NonNullableProps<T> = { [K in keyof T]-?: Exclude<T[K], null | undefined> };
 type Unwrap<T> = T extends Promise<infer U> ? Unwrap<U> : T;     // recursive; Awaited<T> is the built-in version
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -106,9 +118,15 @@ How do you build recursive types such as `DeepReadonly` or typed object paths, a
 
 **Answer**
 
-Recursive mapped and conditional types let you traverse nested structures at the type level. `DeepReadonly<T>` maps over keys and recurses into objects, treating functions and primitives as leaves; **path types** combine template literal types with recursion to produce unions such as `"owner.email" | "owner.name"` so APIs like `get(obj, "owner.email")` are type-checked and return the right value type. Limits: the compiler enforces **instantiation depth and count limits** (errors such as "Type instantiation is excessively deep and possibly infinite"), recursion over large unions or deep objects slows editors, and recursive types over cyclic structures need a depth counter. Mitigations: use **tail-recursive** conditional types with an accumulator (optimized since 4.5), limit depth with a tuple counter, handle arrays and functions explicitly, and prefer simpler runtime-validated types for very large shapes. Type-level code must be tested (assertion helpers like `Expect<Equal<A, B>>`) because regressions are silent.
+Recursive mapped and conditional types let you traverse nested structures at the type level. `DeepReadonly<T>` maps over keys and recurses into objects, treating functions and primitives as leaves; **path types** combine template literal types with recursion to produce unions such as `"owner.email" | "owner.name"` so APIs like `get(obj, "owner.email")` are type-checked and return the right value type.
 
-Real-world example: a typed `get` for nested paths.
+Limits: the compiler enforces **instantiation depth and count limits** (errors such as "Type instantiation is excessively deep and possibly infinite"), recursion over large unions or deep objects slows editors, and recursive types over cyclic structures need a depth counter.
+
+Mitigations: use **tail-recursive** conditional types with an accumulator (optimized since 4.5), limit depth with a tuple counter, handle arrays and functions explicitly, and prefer simpler runtime-validated types for very large shapes.
+
+Type-level code must be tested (assertion helpers like `Expect<Equal<A, B>>`) because regressions are silent.
+
+**Real-world example** — a typed `get` for nested paths.
 
 ```ts
 type Primitive = string | number | boolean | bigint | symbol | null | undefined;
@@ -133,6 +151,8 @@ const email = get({} as Claim, "owner.email");           // string
 
 type DeepReadonly<T> = T extends Function ? T : T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -159,9 +179,11 @@ What are the less common built-in utility types (`Awaited`, `NoInfer`, `Extract`
 
 **Answer**
 
-`Awaited<T>` (4.5) recursively unwraps promises (the type of `await`, and what `Promise.all` uses). `Extract<T, U>` and `Exclude<T, U>` filter unions; `NonNullable<T>` removes `null`/`undefined`. `InstanceType<typeof Class>` and `ConstructorParameters<typeof Class>` reflect class shapes (factories, DI containers). `Parameters<F>` and `ReturnType<F>` derive function types, and `Omit<T, K>` takes **any** string key (it does not error on typos, unlike `Pick<T, K extends keyof T>`), so write a strict `StrictOmit` when it matters. `ThisType<T>` (with `noImplicitThis`) types `this` inside object-literal methods for builder and mixin-style APIs. **`NoInfer<T>`** (5.4) blocks inference from a position so another argument decides the type parameter. The **intrinsic string types** `Uppercase`, `Lowercase`, `Capitalize`, `Uncapitalize` transform string literal types. Prefer these built-ins to hand-rolled equivalents because they handle edge cases and read well.
+`Awaited<T>` (4.5) recursively unwraps promises (the type of `await`, and what `Promise.all` uses). `Extract<T, U>` and `Exclude<T, U>` filter unions; `NonNullable<T>` removes `null`/`undefined`. `InstanceType<typeof Class>` and `ConstructorParameters<typeof Class>` reflect class shapes (factories, DI containers). `Parameters<F>` and `ReturnType<F>` derive function types, and `Omit<T, K>` takes **any** string key (it does not error on typos, unlike `Pick<T, K extends keyof T>`), so write a strict `StrictOmit` when it matters. `ThisType<T>` (with `noImplicitThis`) types `this` inside object-literal methods for builder and mixin-style APIs. **`NoInfer<T>`** (5.4) blocks inference from a position so another argument decides the type parameter.
 
-Real-world example: a factory typed from a class, and a strict Omit.
+The **intrinsic string types** `Uppercase`, `Lowercase`, `Capitalize`, `Uncapitalize` transform string literal types. Prefer these built-ins to hand-rolled equivalents because they handle edge cases and read well.
+
+**Real-world example** — a factory typed from a class, and a strict Omit.
 
 ```ts
 class Mailer { constructor(public host: string, public port: number) {} send(to: string) {} }
@@ -180,6 +202,8 @@ type Loaded = Awaited<ReturnType<typeof load>>;                      // { id: st
 type HandlerName<E extends string> = `on${Capitalize<E>}`;
 type ClickName = HandlerName<"click">;                               // "onClick"
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -206,9 +230,13 @@ How do `const` type parameters (5.0) and the `satisfies` operator (4.9) improve 
 
 **Answer**
 
-A type annotation (`const x: Config = {...}`) validates the shape but **widens** the value to the annotation, losing specific literal information. `as const` keeps the literals but does not validate against a type. **`satisfies`** (4.9) validates an expression against a type **without changing its inferred type**, so you get both checking (typos, missing keys) and precise literal types and known keys afterwards. A **`const` type parameter** (`function f<const T>(x: T)`, 5.0) makes inference behave as if the argument had `as const`, so callers pass plain literals and still get readonly literal and tuple types instead of widened `string[]`, which is perfect for builders, routers and config-driven APIs. Note `const T` only affects inference for argument expressions written inline, and a constraint must allow readonly forms (`readonly unknown[]` rather than `unknown[]`). Combine `satisfies` for configs with `const` generics for functions.
+A type annotation (`const x: Config = {...}`) validates the shape but **widens** the value to the annotation, losing specific literal information. `as const` keeps the literals but does not validate against a type. **`satisfies`** (4.9) validates an expression against a type **without changing its inferred type**, so you get both checking (typos, missing keys) and precise literal types and known keys afterwards.
 
-Real-world example: a routes table with checking and exact keys.
+A **`const` type parameter** (`function f<const T>(x: T)`, 5.0) makes inference behave as if the argument had `as const`, so callers pass plain literals and still get readonly literal and tuple types instead of widened `string[]`, which is perfect for builders, routers and config-driven APIs.
+
+Note `const T` only affects inference for argument expressions written inline, and a constraint must allow readonly forms (`readonly unknown[]` rather than `unknown[]`). Combine `satisfies` for configs with `const` generics for functions.
+
+**Real-world example** — a routes table with checking and exact keys.
 
 ```ts
 type Route = { path: string; auth?: boolean };
@@ -229,6 +257,8 @@ const t = defineTuple(["a", 1, true]);               // readonly ["a", 1, true] 
 function createStore<const S extends Record<string, readonly string[]>>(shape: S) { return shape; }
 const store = createStore({ statuses: ["Draft", "Approved"] });   // statuses: readonly ["Draft", "Approved"]
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -255,9 +285,13 @@ How do inferred type predicates (TypeScript 5.5) change `filter` and narrowing c
 
 **Answer**
 
-Before 5.5, `array.filter(x => x !== undefined)` still returned `(T | undefined)[]` because the compiler did not know the callback narrows, so you wrote an explicit **type predicate** (`(x): x is T => x !== undefined`). Since 5.5, TypeScript **infers** a predicate when a function (a) has no explicit return type, (b) has a single `return` and no implicit returns, (c) does not mutate its parameter, and (d) returns a boolean expression tied to a refinement of the parameter, with the **"if and only if"** property: if it returns `true` then the parameter is the narrowed type and if `false` it is **not**. This is why `x => !!x` does **not** narrow `number | undefined` (it also removes `0`), but `x => x !== undefined` does. Write predicates explicitly when you want a documented contract or the inference does not apply, and remember that an incorrect hand-written predicate is a **type-safety hole** (the compiler trusts it).
+Before 5.5, `array.filter(x => x !== undefined)` still returned `(T | undefined)[]` because the compiler did not know the callback narrows, so you wrote an explicit **type predicate** (`(x): x is T => x !== undefined`).
 
-Real-world example: filtering nullable results and a faulty predicate.
+Since 5.5, TypeScript **infers** a predicate when a function (a) has no explicit return type, (b) has a single `return` and no implicit returns, (c) does not mutate its parameter, and (d) returns a boolean expression tied to a refinement of the parameter, with the **"if and only if"** property: if it returns `true` then the parameter is the narrowed type and if `false` it is **not**.
+
+This is why `x => !!x` does **not** narrow `number | undefined` (it also removes `0`), but `x => x !== undefined` does. Write predicates explicitly when you want a documented contract or the inference does not apply, and remember that an incorrect hand-written predicate is a **type-safety hole** (the compiler trusts it).
+
+**Real-world example** — filtering nullable results and a faulty predicate.
 
 ```ts
 const maybeIds: (string | undefined)[] = ["a", undefined, "b"];
@@ -302,7 +336,7 @@ What are variance annotations (`in`/`out`) and instantiation expressions (TypeSc
 
 **Variance** describes how subtyping of a generic type relates to subtyping of its parameter: covariant (`out`, producing values), contravariant (`in`, consuming values), invariant (both), bivariant. TypeScript normally **measures** variance from the type's structure, which is expensive for deep or recursive types and can give wrong answers for recursive structures. **Variance annotations** (`interface Producer<out T>`, `interface Consumer<in T>`, `in out T` for invariant) let you state it, which speeds up checking and makes the compiler **verify** you are right. Use them mainly in libraries with large generic types. **Instantiation expressions** let you supply type arguments to a generic function **without calling it**, producing a specialized function type (`const parseClaim = parse<Claim>;`), which removes the need for wrapper functions or helper type aliases when you want to pass a specialized function around. Both features are about precision and performance in advanced generic code, and come up in discussions about library design and `strictFunctionTypes`.
 
-Real-world example: annotating variance and specializing a generic helper.
+**Real-world example** — annotating variance and specializing a generic helper.
 
 ```ts
 interface Source<out T> { get(): T }                       // covariant: only produces T
@@ -347,9 +381,11 @@ type Data=ReturnType<typeof fetchData>;
 
 **Answer**
 
-The return type describes the promise before awaiting. Extract the resolved type.
+**Cause.** The return type describes the promise before awaiting.
 
-**Real-world example**
+**Correction.** Extract the resolved type.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Data=Awaited<ReturnType<typeof fetchData>>;

@@ -17,9 +17,13 @@ When does `memo` help, what does `arePropsEqual` do, and how does it relate to `
 
 **Answer**
 
-`memo(Component)` skips re-rendering when the parent re-renders **and all props are shallowly equal** (`Object.is`). It only pays off when (1) the component is **expensive to render**, (2) it re-renders often with the **same props**, and (3) props are actually stable: new object, array or function literals created in the parent each render defeat it, which is why `useMemo`/`useCallback` appear next to `memo`. `memo` does not stop re-renders caused by the component's own state or by a context it reads. A custom `arePropsEqual(prev, next)` is a last resort (deep comparison can cost more than rendering and must compare **all** props including callbacks). Cheaper alternatives come first: move state down, lift expensive children up and pass them as `children`, and avoid passing fresh objects. The **React Compiler** automatically memoizes components and values, so manual `memo`/`useMemo`/`useCallback` is mostly unnecessary in compiled code; measure with the Profiler before adding any of it.
+`memo(Component)` skips re-rendering when the parent re-renders **and all props are shallowly equal** (`Object.is`). It only pays off when (1) the component is **expensive to render**, (2) it re-renders often with the **same props**, and (3) props are actually stable: new object, array or function literals created in the parent each render defeat it, which is why `useMemo`/`useCallback` appear next to `memo`. `memo` does not stop re-renders caused by the component's own state or by a context it reads.
 
-Real-world example: a heavy row that stops re-rendering while the parent types.
+A custom `arePropsEqual(prev, next)` is a last resort (deep comparison can cost more than rendering and must compare **all** props including callbacks). Cheaper alternatives come first: move state down, lift expensive children up and pass them as `children`, and avoid passing fresh objects.
+
+The **React Compiler** automatically memoizes components and values, so manual `memo`/`useMemo`/`useCallback` is mostly unnecessary in compiled code; measure with the Profiler before adding any of it.
+
+**Real-world example** — a heavy row that stops re-rendering while the parent types.
 
 ```tsx
 const ClaimRow = memo(function ClaimRow({ claim, onSelect }: { claim: Claim; onSelect: (id: string) => void }) {
@@ -38,6 +42,8 @@ function ClaimsTable({ claims }: { claims: Claim[] }) {
 }
 // without useCallback, a new `select` each render would make memo useless
 ```
+
+**Example walkthrough.** Compare the function references across two renders with unchanged dependencies. Reusing the function identity does not cache its return value.
 
 **Official documentation**
 
@@ -65,9 +71,13 @@ What are Fragments for, and when do you need the keyed `<Fragment>` form instead
 
 **Answer**
 
-A component must return a single root, but you often do not want an extra wrapper element that breaks layout or HTML validity (a `<div>` inside `<tbody>` or `<dl>`). `<Fragment>` (short syntax `<>...</>`) groups children **without adding a DOM node**. The short syntax cannot take props, so when rendering a **list of fragments** you need `<Fragment key={...}>` (for example each item renders a `<dt>` and `<dd>` pair). Fragments also matter for **state preservation**: switching between `<>{a}{b}</>` and `[a, b]` or changing position in the tree can reset state, as React matches elements by position and type. In the newest React releases a keyed-syntax `<Fragment ref={...}>` can also take a ref, which provides a `FragmentInstance` for working with the wrapped DOM nodes without a wrapper element (check your React version); the core uses remain grouping and keys.
+A component must return a single root, but you often do not want an extra wrapper element that breaks layout or HTML validity (a `<div>` inside `<tbody>` or `<dl>`). `<Fragment>` (short syntax `<>...</>`) groups children **without adding a DOM node**.
 
-Real-world example: a definition list and table rows without wrappers.
+The short syntax cannot take props, so when rendering a **list of fragments** you need `<Fragment key={...}>` (for example each item renders a `<dt>` and `<dd>` pair). Fragments also matter for **state preservation**: switching between `<>{a}{b}</>` and `[a, b]` or changing position in the tree can reset state, as React matches elements by position and type.
+
+In the newest React releases a keyed-syntax `<Fragment ref={...}>` can also take a ref, which provides a `FragmentInstance` for working with the wrapped DOM nodes without a wrapper element (check your React version); the core uses remain grouping and keys.
+
+**Real-world example** — a definition list and table rows without wrappers.
 
 ```tsx
 function Glossary({ items }: { items: { term: string; meaning: string }[] }) {
@@ -113,9 +123,13 @@ Why are the `Children` utilities and `cloneElement` considered legacy patterns, 
 
 **Answer**
 
-`Children.map/forEach/count/toArray/only` and `cloneElement` let a parent **inspect and modify its `children` elements** (injecting props, wrapping each child). They are fragile: `Children.count` does not see what a child component renders (only the element types passed in), fragments and arrays are treated oddly, extra wrappers break the logic, and `cloneElement` **hides data flow** and silently overrides props. The React docs recommend alternatives: **explicit props** (pass an `items` array and a `renderItem` function), **render props**, **context** for compound components (a `Tabs` provider read by `Tab` children), or composition with slots (`header`, `footer` props). They remain useful for library code that must accept arbitrary children, for example to assign keys, count or wrap each child, and `Children.toArray` re-keys children for safe reordering. `isValidElement` checks that a value is a React element before you treat it as one.
+`Children.map/forEach/count/toArray/only` and `cloneElement` let a parent **inspect and modify its `children` elements** (injecting props, wrapping each child). They are fragile: `Children.count` does not see what a child component renders (only the element types passed in), fragments and arrays are treated oddly, extra wrappers break the logic, and `cloneElement` **hides data flow** and silently overrides props.
 
-Real-world example: replacing `cloneElement` injection with context.
+The React docs recommend alternatives: **explicit props** (pass an `items` array and a `renderItem` function), **render props**, **context** for compound components (a `Tabs` provider read by `Tab` children), or composition with slots (`header`, `footer` props).
+
+They remain useful for library code that must accept arbitrary children, for example to assign keys, count or wrap each child, and `Children.toArray` re-keys children for safe reordering. `isValidElement` checks that a value is a React element before you treat it as one.
+
+**Real-world example** — replacing `cloneElement` injection with context.
 
 ```tsx
 // Fragile: each child must be a direct <Tab>; wrappers or fragments break it
@@ -135,6 +149,8 @@ function Tab({ id, children }: { id: string; children: React.ReactNode }) {
   return <button role="tab" aria-selected={ctx.active === id} onClick={() => ctx.select(id)}>{children}</button>;
 }
 ```
+
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -161,9 +177,15 @@ What does JSX compile to, and what are React elements, `createElement` and `isVa
 
 **Answer**
 
-JSX is syntax sugar: `<Button color="blue">Save</Button>` compiles to a call that creates a **React element**, a plain, immutable JavaScript object describing what to render (`type`, `props`, `key`, `ref`). Classic transform used `React.createElement(type, props, ...children)`; the modern **automatic runtime** compiles to `jsx()`/`jsxs()` from `react/jsx-runtime`, so no `import React` is needed. Elements are cheap **descriptions**, not DOM nodes or component instances; React compares the new element tree with the previous one (reconciliation) to decide what to change. Because elements are immutable and plain, they are safe to store in props, pass as `children` or send from Server to Client Components when serializable. `createElement` is still useful for dynamic types (`createElement(tag, props)`), and `isValidElement(x)` tells whether a value is an element, helpful when a prop can be either text or an element. Uppercase tags are component references, lowercase are DOM strings.
+JSX is syntax sugar: `<Button color="blue">Save</Button>` compiles to a call that creates a **React element**, a plain, immutable JavaScript object describing what to render (`type`, `props`, `key`, `ref`).
 
-Real-world example: dynamic heading level and element checks.
+Classic transform used `React.createElement(type, props, ...children)`; the modern **automatic runtime** compiles to `jsx()`/`jsxs()` from `react/jsx-runtime`, so no `import React` is needed.
+
+Elements are cheap **descriptions**, not DOM nodes or component instances; React compares the new element tree with the previous one (reconciliation) to decide what to change. Because elements are immutable and plain, they are safe to store in props, pass as `children` or send from Server to Client Components when serializable. `createElement` is still useful for dynamic types (`createElement(tag, props)`), and `isValidElement(x)` tells whether a value is an element, helpful when a prop can be either text or an element.
+
+Uppercase tags are component references, lowercase are DOM strings.
+
+**Real-world example** — dynamic heading level and element checks.
 
 ```tsx
 function Heading({ level, children }: { level: 1 | 2 | 3 | 4; children: React.ReactNode }) {
@@ -204,9 +226,13 @@ What does `<StrictMode>` check, and why does it render, run Effects and call ref
 
 **Answer**
 
-Strict Mode enables **development-only** checks that surface bugs early; they do not affect production. It (1) renders components and calls state **initializers and updaters twice** to find **impure rendering** (mutating outside variables, random values during render), ignoring one result; (2) runs an **extra setup, cleanup, setup cycle for every Effect** on mount to find **missing cleanups** (an unclosed connection, a doubled event listener, double analytics); (3) re-runs **ref callbacks** an extra time to find missing ref cleanup; and (4) warns about **deprecated APIs**. The double-effect behavior simulates a component being unmounted and remounted, which later React features (such as reusable state and `Activity`) rely on, so effects must be written to be **resilient to remount**. The fix is never to disable Strict Mode, but to make rendering pure and add cleanup. Strict Mode can be applied to a subtree only. Network calls fired twice in development are normal; deduplicate with an abort signal or a data library.
+Strict Mode enables **development-only** checks that surface bugs early; they do not affect production. It (1) renders components and calls state **initializers and updaters twice** to find **impure rendering** (mutating outside variables, random values during render), ignoring one result; (2) runs an **extra setup, cleanup, setup cycle for every Effect** on mount to find **missing cleanups** (an unclosed connection, a doubled event listener, double analytics); (3) re-runs **ref callbacks** an extra time to find missing ref cleanup; and (4) warns about **deprecated APIs**.
 
-Real-world example: a leaky effect that Strict Mode exposes.
+The double-effect behavior simulates a component being unmounted and remounted, which later React features (such as reusable state and `Activity`) rely on, so effects must be written to be **resilient to remount**.
+
+The fix is never to disable Strict Mode, but to make rendering pure and add cleanup. Strict Mode can be applied to a subtree only. Network calls fired twice in development are normal; deduplicate with an abort signal or a data library.
+
+**Real-world example** — a leaky effect that Strict Mode exposes.
 
 ```tsx
 function Live({ roomId }: { roomId: string }) {
@@ -228,6 +254,8 @@ function Impure() {
 // index.tsx
 // createRoot(el).render(<StrictMode><App /></StrictMode>);
 ```
+
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -254,9 +282,15 @@ How do you measure render performance with `<Profiler>` and React DevTools befor
 
 **Answer**
 
-Optimize from measurements. The **React DevTools Profiler** records commits and shows which components rendered, why (props, state, hooks, parent) and how long each took, with a flamegraph and ranked chart; use "highlight updates" to see re-renders. The programmatic **`<Profiler id onRender>`** wraps a subtree and calls `onRender(id, phase, actualDuration, baseDuration, startTime, commitTime)` after each commit: `phase` is `mount`, `update` or `nested-update`, `actualDuration` is the time rendering the committed update (smaller when memoization works), and `baseDuration` estimates the cost of a full re-render without memoization. Profiling adds overhead, and in production it is **disabled by default** (a profiling build is required), so use development builds or the profiling build with realistic data and CPU throttling. Combine with the browser Performance panel and Web Vitals (INP) because a fast render does not guarantee a fast interaction. Fix only the measured hot spots.
+Optimize from measurements. The **React DevTools Profiler** records commits and shows which components rendered, why (props, state, hooks, parent) and how long each took, with a flamegraph and ranked chart; use "highlight updates" to see re-renders.
 
-Real-world example: reporting slow commits for a heavy dashboard.
+The programmatic **`<Profiler id onRender>`** wraps a subtree and calls `onRender(id, phase, actualDuration, baseDuration, startTime, commitTime)` after each commit: `phase` is `mount`, `update` or `nested-update`, `actualDuration` is the time rendering the committed update (smaller when memoization works), and `baseDuration` estimates the cost of a full re-render without memoization.
+
+Profiling adds overhead, and in production it is **disabled by default** (a profiling build is required), so use development builds or the profiling build with realistic data and CPU throttling.
+
+Combine with the browser Performance panel and Web Vitals (INP) because a fast render does not guarantee a fast interaction. Fix only the measured hot spots.
+
+**Real-world example** — reporting slow commits for a heavy dashboard.
 
 ```tsx
 function onRender(id: string, phase: "mount" | "update" | "nested-update", actualDuration: number, baseDuration: number) {
@@ -300,9 +334,13 @@ When are class components still relevant: what are the lifecycle methods, how do
 
 **Answer**
 
-New code uses function components and Hooks, but classes still exist in legacy code and in one place there is **no Hook equivalent: error boundaries**. A class becomes an error boundary by defining `static getDerivedStateFromError(error)` (returns state so the next render shows a fallback) and/or `componentDidCatch(error, info)` (logs it, `info.componentStack`); it catches errors thrown while rendering, in lifecycle methods and in constructors of its **descendants**, but not in event handlers, async code, SSR or in the boundary itself (libraries such as `react-error-boundary` wrap this). Lifecycle mapping: `constructor` ≈ initial state, `componentDidMount` ≈ effect on mount, `componentDidUpdate` ≈ effect with deps, `componentWillUnmount` ≈ effect cleanup, `shouldComponentUpdate` ≈ `memo`, `getSnapshotBeforeUpdate` ≈ layout reading before DOM update. **`PureComponent`** implements `shouldComponentUpdate` with a shallow comparison of props and state (equivalent to `memo` for classes), and must not receive mutated objects. Class components cannot use Hooks, and the legacy string refs, `componentWillMount` and `UNSAFE_` lifecycles are deprecated.
+New code uses function components and Hooks, but classes still exist in legacy code and in one place there is **no Hook equivalent: error boundaries**. A class becomes an error boundary by defining `static getDerivedStateFromError(error)` (returns state so the next render shows a fallback) and/or `componentDidCatch(error, info)` (logs it, `info.componentStack`); it catches errors thrown while rendering, in lifecycle methods and in constructors of its **descendants**, but not in event handlers, async code, SSR or in the boundary itself (libraries such as `react-error-boundary` wrap this).
 
-Real-world example: a reusable error boundary with reset.
+Lifecycle mapping: `constructor` ≈ initial state, `componentDidMount` ≈ effect on mount, `componentDidUpdate` ≈ effect with deps, `componentWillUnmount` ≈ effect cleanup, `shouldComponentUpdate` ≈ `memo`, `getSnapshotBeforeUpdate` ≈ layout reading before DOM update. **`PureComponent`** implements `shouldComponentUpdate` with a shallow comparison of props and state (equivalent to `memo` for classes), and must not receive mutated objects.
+
+Class components cannot use Hooks, and the legacy string refs, `componentWillMount` and `UNSAFE_` lifecycles are deprecated.
+
+**Real-world example** — a reusable error boundary with reset.
 
 ```tsx
 type State = { error: Error | null };
@@ -343,9 +381,15 @@ How do `Suspense` and `lazy` work together, and how do nested boundaries and Tra
 
 **Answer**
 
-`<Suspense fallback>` displays the fallback while any descendant is "suspended": waiting for **lazy-loaded code** (`lazy(() => import(...))`), data read with `use()` or a Suspense-enabled framework/library (not data fetched in effects). Place boundaries to control the loading experience: one coarse boundary shows one big spinner, **nested** boundaries reveal content progressively as each part is ready (and with streaming SSR, the shell is sent first and boundaries fill in later). Updates triggered in a **Transition** (`startTransition`/`useTransition`) keep the **already revealed UI** on screen instead of replacing it with a fallback (you can show an `isPending` hint), whereas urgent updates that suspend show the fallback again; boundaries also support `key` to reset. A thrown promise is not an error, but a rejected one goes to the nearest **error boundary**, so pair them. `lazy` components must be declared at module level, and `lazy` is for route-level or heavy, rarely used UI such as editors and charts.
+`<Suspense fallback>` displays the fallback while any descendant is "suspended": waiting for **lazy-loaded code** (`lazy(() => import(...))`), data read with `use()` or a Suspense-enabled framework/library (not data fetched in effects).
 
-Real-world example: route-level lazy loading with nested boundaries and a transition.
+Place boundaries to control the loading experience: one coarse boundary shows one big spinner, **nested** boundaries reveal content progressively as each part is ready (and with streaming SSR, the shell is sent first and boundaries fill in later).
+
+Updates triggered in a **Transition** (`startTransition`/`useTransition`) keep the **already revealed UI** on screen instead of replacing it with a fallback (you can show an `isPending` hint), whereas urgent updates that suspend show the fallback again; boundaries also support `key` to reset.
+
+A thrown promise is not an error, but a rejected one goes to the nearest **error boundary**, so pair them. `lazy` components must be declared at module level, and `lazy` is for route-level or heavy, rarely used UI such as editors and charts.
+
+**Real-world example** — route-level lazy loading with nested boundaries and a transition.
 
 ```tsx
 const ReportsPage = lazy(() => import("./ReportsPage"));            // module level, never inside a component
@@ -395,9 +439,15 @@ What does `act` do in tests, and when do you need it explicitly?
 
 **Answer**
 
-`act` makes a test behave like the browser: it **flushes all pending React work** (renders, state updates, effects) triggered inside its callback before the assertions run, so the output you assert on reflects the final state. Without it, React warns "not wrapped in act(...)" because an update happened outside the testing boundary. Use `await act(async () => { ... })` for code that awaits promises (resolving mocks, timers) and the synchronous form for events. In practice **React Testing Library already wraps** its `render`, `fireEvent`, `userEvent` helpers and `waitFor`/`findBy*` in `act`, so you rarely call it yourself; you need it when you trigger updates by hand (calling a store's setter, firing a timer with fake timers, a manual subscription callback) or when testing hooks and low-level code. Do not wrap assertions inside `act`, and do not reach for `act` to silence warnings from unfinished async work: await the thing that changes the UI (`findBy`, `waitFor`) instead.
+`act` makes a test behave like the browser: it **flushes all pending React work** (renders, state updates, effects) triggered inside its callback before the assertions run, so the output you assert on reflects the final state.
 
-Real-world example: updating from a store and advancing fake timers.
+Without it, React warns "not wrapped in act(...)" because an update happened outside the testing boundary. Use `await act(async () => { ... })` for code that awaits promises (resolving mocks, timers) and the synchronous form for events.
+
+In practice **React Testing Library already wraps** its `render`, `fireEvent`, `userEvent` helpers and `waitFor`/`findBy*` in `act`, so you rarely call it yourself; you need it when you trigger updates by hand (calling a store's setter, firing a timer with fake timers, a manual subscription callback) or when testing hooks and low-level code.
+
+Do not wrap assertions inside `act`, and do not reach for `act` to silence warnings from unfinished async work: await the thing that changes the UI (`findBy`, `waitFor`) instead.
+
+**Real-world example** — updating from a store and advancing fake timers.
 
 ```tsx
 it("shows the toast and hides it after 3 seconds", async () => {
@@ -412,6 +462,8 @@ it("shows the toast and hides it after 3 seconds", async () => {
   vi.useRealTimers();
 });
 ```
+
+**Example walkthrough.** A matching element can appear before its final label. The assertion retries the text check as the page updates.
 
 **Official documentation**
 
@@ -438,9 +490,15 @@ What is `<Activity>` and how does it differ from conditionally rendering or hidi
 
 **Answer**
 
-`<Activity mode="visible" | "hidden">` lets you **hide and restore both the UI and the internal state** of its subtree. When hidden, React hides the DOM (`display: none`), **destroys its Effects** (cleaning up subscriptions, timers and listeners so hidden content has no side effects), and keeps rendering the children at a **lower priority** when props change. When shown again, state is **restored** and Effects are re-created. This differs from `{show && <Tab />}` (unmount: state and DOM lost, state must be lifted or persisted to survive) and from CSS `display: none` only (state kept but Effects keep running and doing work in the background). Good uses: tabbed or wizard UIs where you want state kept (scroll, form drafts, expanded rows), **pre-rendering** likely-next content at low priority so navigation feels instant, and keeping a back-navigation page alive. Caveats: hidden components still use memory and receive updates, so use it for a few high-value subtrees, and a component that renders only text renders nothing when hidden. Cleanup in effects must be correct, or hiding exposes bugs.
+`<Activity mode="visible" | "hidden">` lets you **hide and restore both the UI and the internal state** of its subtree. When hidden, React hides the DOM (`display: none`), **destroys its Effects** (cleaning up subscriptions, timers and listeners so hidden content has no side effects), and keeps rendering the children at a **lower priority** when props change.
 
-Real-world example: tabs that preserve form drafts and stop live subscriptions while hidden.
+When shown again, state is **restored** and Effects are re-created. This differs from `{show && <Tab />}` (unmount: state and DOM lost, state must be lifted or persisted to survive) and from CSS `display: none` only (state kept but Effects keep running and doing work in the background).
+
+Good uses: tabbed or wizard UIs where you want state kept (scroll, form drafts, expanded rows), **pre-rendering** likely-next content at low priority so navigation feels instant, and keeping a back-navigation page alive.
+
+Caveats: hidden components still use memory and receive updates, so use it for a few high-value subtrees, and a component that renders only text renders nothing when hidden. Cleanup in effects must be correct, or hiding exposes bugs.
+
+**Real-world example** — tabs that preserve form drafts and stop live subscriptions while hidden.
 
 ```tsx
 function Workspace() {
@@ -480,9 +538,17 @@ How do `<ViewTransition>` and `addTransitionType` animate UI changes in React?
 
 **Answer**
 
-`<ViewTransition>` (a newer API; depending on your React version it may still require the Canary channel) wraps part of the tree so React animates it using the browser **View Transition API**. React assigns a `view-transition-name` to the nearest DOM node, **calls `document.startViewTransition` itself** at the right moment (you should not), and only animates updates caused by **Transitions** (`startTransition`/`useTransition`), `Suspense` reveals or `useDeferredValue`, not by arbitrary urgent updates. It can animate **enter/exit** (mounting, unmounting, Activity or Suspense reveals), **update** (content or layout changes), and **shared element** transitions (the same `name` on two elements across views). Multiple updates during an animation are batched. `addTransitionType('navigate-forward')` tags the current Transition so `ViewTransition` props such as `enter`/`exit` can map a type to a CSS class for direction-aware animations. Style the pseudo-elements with `::view-transition-*` CSS and respect `prefers-reduced-motion`; browsers without the API fall back to no animation.
+`<ViewTransition>` (a newer API; depending on your React version it may still require the Canary channel) wraps part of the tree so React animates it using the browser **View Transition API**.
 
-Real-world example: a shared-element thumbnail to detail transition.
+React assigns a `view-transition-name` to the nearest DOM node, **calls `document.startViewTransition` itself** at the right moment (you should not), and only animates updates caused by **Transitions** (`startTransition`/`useTransition`), `Suspense` reveals or `useDeferredValue`, not by arbitrary urgent updates.
+
+It can animate **enter/exit** (mounting, unmounting, Activity or Suspense reveals), **update** (content or layout changes), and **shared element** transitions (the same `name` on two elements across views).
+
+Multiple updates during an animation are batched. `addTransitionType('navigate-forward')` tags the current Transition so `ViewTransition` props such as `enter`/`exit` can map a type to a CSS class for direction-aware animations.
+
+Style the pseudo-elements with `::view-transition-*` CSS and respect `prefers-reduced-motion`; browsers without the API fall back to no animation.
+
+**Real-world example** — a shared-element thumbnail to detail transition.
 
 ```tsx
 function ClaimCard({ claim }: { claim: Claim }) {
@@ -532,9 +598,11 @@ A custom button submits its surrounding form. Reproduce the symptom, explain the
 
 **Answer**
 
-The native button defaults to submission inside forms. Specify a non-submit button.
+**Cause.** The native button defaults to submission inside forms.
 
-**Real-world example**
+**Correction.** Specify a non-submit button.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 <button type="button" onClick={open}>Preview</button>

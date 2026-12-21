@@ -17,9 +17,17 @@ What are standard (TC39) decorators in TypeScript 5.0, and how do they differ fr
 
 **Answer**
 
-TypeScript 5.0 implements the **ECMAScript decorators** proposal that reached stage 3: decorators work **without any flag** and apply to classes, methods, accessors, fields and auto-accessors. A decorator is a function receiving the decorated value (or `undefined` for fields) and a **context object** (`kind`, `name`, `addInitializer`, `metadata` from 5.2) and may return a replacement. The older **`experimentalDecorators`** implementation (used by Angular for years, NestJS, TypeORM, MobX) has a different shape (target, key, descriptor), supports **parameter decorators**, and pairs with `emitDecoratorMetadata` to reflect design-time types for dependency injection. The two systems are **not compatible**: you pick one per project, and libraries that depend on parameter decorators or reflected metadata still require the experimental flags. Standard decorators have no parameter decorators and no automatic `design:type` metadata, but 5.2 **decorator metadata** (`Symbol.metadata`) gives a standardized place to attach information. Use decorators sparingly: they hide control flow and complicate typing.
+TypeScript 5.0 implements the **ECMAScript decorators** proposal that reached stage 3: decorators work **without any flag** and apply to classes, methods, accessors, fields and auto-accessors.
 
-Real-world example: a standard method decorator for logging and timing.
+A decorator is a function receiving the decorated value (or `undefined` for fields) and a **context object** (`kind`, `name`, `addInitializer`, `metadata` from 5.2) and may return a replacement.
+
+The older **`experimentalDecorators`** implementation (used by Angular for years, NestJS, TypeORM, MobX) has a different shape (target, key, descriptor), supports **parameter decorators**, and pairs with `emitDecoratorMetadata` to reflect design-time types for dependency injection.
+
+The two systems are **not compatible**: you pick one per project, and libraries that depend on parameter decorators or reflected metadata still require the experimental flags. Standard decorators have no parameter decorators and no automatic `design:type` metadata, but 5.2 **decorator metadata** (`Symbol.metadata`) gives a standardized place to attach information.
+
+Use decorators sparingly: they hide control flow and complicate typing.
+
+**Real-world example** — a standard method decorator for logging and timing.
 
 ```ts
 function logged<This, Args extends unknown[], R>(
@@ -68,9 +76,13 @@ What are `using` and `await using` declarations (explicit resource management, T
 
 **Answer**
 
-`using` declares a variable whose object implements `[Symbol.dispose]()`; when the variable goes out of scope (normally, by return, or by exception) the runtime calls it, in **reverse order of declaration**, like C#'s `using` or Python's `with`. `await using` does the same with `[Symbol.asyncDispose]()` for async cleanup. This replaces fragile `try/finally` blocks for file handles, database connections, locks, temp files and subscriptions, and `DisposableStack` helps manage groups. TypeScript 5.2 needs a target/lib that includes `esnext.disposable` and a polyfill (or runtime support, available in recent Node and browsers) for `Symbol.dispose`. Errors during disposal are aggregated (`SuppressedError`). It composes well with classes that own resources and with test fixtures. Remember: a `using` variable must be a `const`-like binding, disposal happens at the end of the **block**, and `null`/`undefined` values are allowed (nothing disposed).
+`using` declares a variable whose object implements `[Symbol.dispose]()`; when the variable goes out of scope (normally, by return, or by exception) the runtime calls it, in **reverse order of declaration**, like C#'s `using` or Python's `with`. `await using` does the same with `[Symbol.asyncDispose]()` for async cleanup.
 
-Real-world example: a transaction and a lock released automatically.
+This replaces fragile `try/finally` blocks for file handles, database connections, locks, temp files and subscriptions, and `DisposableStack` helps manage groups. TypeScript 5.2 needs a target/lib that includes `esnext.disposable` and a polyfill (or runtime support, available in recent Node and browsers) for `Symbol.dispose`.
+
+Errors during disposal are aggregated (`SuppressedError`). It composes well with classes that own resources and with test fixtures. Remember: a `using` variable must be a `const`-like binding, disposal happens at the end of the **block**, and `null`/`undefined` values are allowed (nothing disposed).
+
+**Real-world example** — a transaction and a lock released automatically.
 
 ```ts
 class Tx implements AsyncDisposable {
@@ -117,9 +129,11 @@ How do the `module` and `moduleResolution` settings (`node16`/`nodenext`, `bundl
 
 **Answer**
 
-`moduleResolution` tells the compiler how to find the file behind an import specifier, and it must match what your **runtime or bundler** really does. **`node16` / `nodenext`** model Node's ESM and CommonJS rules: the **package.json `type`** decides whether a `.ts`/`.js` file is ESM or CJS, **relative ESM imports require explicit file extensions** (`./util.js`, even from `.ts` source), `exports` maps are honored, and CJS can import ESM only in newer Node (`require(esm)` supported with `nodenext` since 5.8 and 5.9's `node20`). **`bundler`** (5.0) is for code processed by Vite, webpack or esbuild: it supports `exports`/`imports` maps and **extensionless** relative imports, and pairs with `--module esnext` or `preserve`. **`node10`** (old `node`) is legacy and ignores `exports`. Choose `nodenext` for Node libraries and servers, `bundler` for frontend apps, and set `verbatimModuleSyntax` so your emitted imports are predictable. Mismatches produce errors at runtime that the compiler accepted ("cannot find module" for missing extensions, or default-import interop surprises). `--module node18`/`node20` (5.8/5.9) provide stable targets that track specific Node versions.
+`moduleResolution` tells the compiler how to find the file behind an import specifier, and it must match what your **runtime or bundler** really does. **`node16` / `nodenext`** model Node's ESM and CommonJS rules: the **package.json `type`** decides whether a `.ts`/`.js` file is ESM or CJS, **relative ESM imports require explicit file extensions** (`./util.js`, even from `.ts` source), `exports` maps are honored, and CJS can import ESM only in newer Node (`require(esm)` supported with `nodenext` since 5.8 and 5.9's `node20`). **`bundler`** (5.0) is for code processed by Vite, webpack or esbuild: it supports `exports`/`imports` maps and **extensionless** relative imports, and pairs with `--module esnext` or `preserve`. **`node10`** (old `node`) is legacy and ignores `exports`.
 
-Real-world example: a Node ESM service versus a Vite app.
+Choose `nodenext` for Node libraries and servers, `bundler` for frontend apps, and set `verbatimModuleSyntax` so your emitted imports are predictable. Mismatches produce errors at runtime that the compiler accepted ("cannot find module" for missing extensions, or default-import interop surprises). `--module node18`/`node20` (5.8/5.9) provide stable targets that track specific Node versions.
+
+**Real-world example** — a Node ESM service versus a Vite app.
 
 ```jsonc
 // Node service (package.json: "type": "module")
@@ -163,9 +177,11 @@ What do `isolatedModules`, `verbatimModuleSyntax` and `erasableSyntaxOnly` enfor
 
 **Answer**
 
-Fast transpilers (esbuild, SWC, Babel, `ts-node --transpile-only`, Node's `--experimental-strip-types`) convert each file **independently** without a whole-program type check, so they cannot know whether an imported name is a type or a value. **`isolatedModules`** reports constructs that cannot be transpiled per file (re-exporting a type without `export type`, `const enum` across files, files without any import/export). **`verbatimModuleSyntax`** (5.0) is stricter and simpler: imports and exports **without `type` are preserved exactly** in the output, so you must write `import type { X }` or `import { type X }` for types (which are erased), and mixing CJS `require` style with ESM syntax is rejected; it replaces `importsNotUsedAsValues` and `preserveValueImports`. **`erasableSyntaxOnly`** (5.8) forbids TypeScript features that **emit code** rather than just erase (enums, namespaces with values, parameter properties, `import x = require`), so a file can be run by simply stripping types, as Node's type-stripping does. Use these flags to keep the codebase compatible with any transpiler and to avoid subtle build differences between `tsc` and your bundler.
+Fast transpilers (esbuild, SWC, Babel, `ts-node --transpile-only`, Node's `--experimental-strip-types`) convert each file **independently** without a whole-program type check, so they cannot know whether an imported name is a type or a value. **`isolatedModules`** reports constructs that cannot be transpiled per file (re-exporting a type without `export type`, `const enum` across files, files without any import/export). **`verbatimModuleSyntax`** (5.0) is stricter and simpler: imports and exports **without `type` are preserved exactly** in the output, so you must write `import type { X }` or `import { type X }` for types (which are erased), and mixing CJS `require` style with ESM syntax is rejected; it replaces `importsNotUsedAsValues` and `preserveValueImports`. **`erasableSyntaxOnly`** (5.8) forbids TypeScript features that **emit code** rather than just erase (enums, namespaces with values, parameter properties, `import x = require`), so a file can be run by simply stripping types, as Node's type-stripping does.
 
-Real-world example: configuration and the code style it enforces.
+Use these flags to keep the codebase compatible with any transpiler and to avoid subtle build differences between `tsc` and your bundler.
+
+**Real-world example** — configuration and the code style it enforces.
 
 ```ts
 // tsconfig: { "verbatimModuleSyntax": true, "isolatedModules": true, "erasableSyntaxOnly": true }
@@ -182,6 +198,8 @@ export type { Claim };                                      // type re-export mu
 export const Status = { Draft: "Draft", Approved: "Approved" } as const;
 export type Status = (typeof Status)[keyof typeof Status];
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -208,9 +226,11 @@ Which compiler flags go beyond `"strict": true` (`noUncheckedIndexedAccess`, `ex
 
 **Answer**
 
-`strict` enables a family (`strictNullChecks`, `noImplicitAny`, `strictFunctionTypes`, `strictBindCallApply`, `strictPropertyInitialization`, `noImplicitThis`, `alwaysStrict`, `useUnknownInCatchVariables`, and over time more) but several valuable checks are **opt-in**. **`noUncheckedIndexedAccess`** makes `arr[i]` and index-signature reads `T | undefined`, forcing a check and removing a whole class of "undefined is not an object" crashes (it is noisy in loops, so use `for...of`, `.at()`, or non-null assertions deliberately). **`exactOptionalPropertyTypes`** distinguishes "missing" from "explicitly `undefined`" for optional properties. **`noImplicitOverride`** requires `override` in subclasses. **`noPropertyAccessFromIndexSignature`** forces `obj["key"]` for dynamic keys. **`noFallthroughCasesInSwitch`**, **`noImplicitReturns`**, **`noUnusedLocals/Parameters`** catch logic slips, and `useUnknownInCatchVariables` types `catch (e)` as `unknown`. Enable them incrementally in new code (and per-package in a monorepo) rather than all at once in a legacy codebase.
+`strict` enables a family (`strictNullChecks`, `noImplicitAny`, `strictFunctionTypes`, `strictBindCallApply`, `strictPropertyInitialization`, `noImplicitThis`, `alwaysStrict`, `useUnknownInCatchVariables`, and over time more) but several valuable checks are **opt-in**. **`noUncheckedIndexedAccess`** makes `arr[i]` and index-signature reads `T | undefined`, forcing a check and removing a whole class of "undefined is not an object" crashes (it is noisy in loops, so use `for...of`, `.at()`, or non-null assertions deliberately). **`exactOptionalPropertyTypes`** distinguishes "missing" from "explicitly `undefined`" for optional properties. **`noImplicitOverride`** requires `override` in subclasses. **`noPropertyAccessFromIndexSignature`** forces `obj["key"]` for dynamic keys. **`noFallthroughCasesInSwitch`**, **`noImplicitReturns`**, **`noUnusedLocals/Parameters`** catch logic slips, and `useUnknownInCatchVariables` types `catch (e)` as `unknown`.
 
-Real-world example: what the flags change in everyday code.
+Enable them incrementally in new code (and per-package in a monorepo) rather than all at once in a legacy codebase.
+
+**Real-world example** — what the flags change in everyday code.
 
 ```ts
 // tsconfig: { "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true, "noImplicitOverride": true }
@@ -257,9 +277,13 @@ Which recent compiler checks (TypeScript 5.4 to 5.9) catch real bugs, and how do
 
 **Answer**
 
-Notable ones: **5.4** preserves narrowing in closures after the last assignment; **5.5** adds inferred type predicates and checks regular expression syntax; **5.6** reports **always-truthy/nullish checks** (`if (/regex/)`, `x ?? y` where the left side can never be nullish, `if (x => 1)`) and adds `--noUncheckedSideEffectImports` and `--noCheck`; **5.7** errors on **variables that are never initialized** before use inside nested functions and adds path rewriting for relative imports; **5.8** checks each **branch of a return expression** (a union of `any` and a string no longer hides a mismatch) and introduces `--erasableSyntaxOnly` and `--module node18`; **5.9** brings a minimal `tsc --init` and `--module node20`. Because these are stricter, they can turn a green build red on upgrade. Adopt by upgrading on a branch, fixing newly surfaced real bugs (usually worthwhile), pinning the exact TypeScript version in the repo (`"typescript": "~5.x"`), keeping `typescript-eslint` compatible, and reading the **breaking changes** section of each release note. Run the upgrade in CI against all packages and keep `skipLibCheck: true` to avoid failures from third-party typings you cannot fix.
+Notable ones: **5.4** preserves narrowing in closures after the last assignment; **5.5** adds inferred type predicates and checks regular expression syntax; **5.6** reports **always-truthy/nullish checks** (`if (/regex/)`, `x ?? y` where the left side can never be nullish, `if (x => 1)`) and adds `--noUncheckedSideEffectImports` and `--noCheck`; **5.7** errors on **variables that are never initialized** before use inside nested functions and adds path rewriting for relative imports; **5.8** checks each **branch of a return expression** (a union of `any` and a string no longer hides a mismatch) and introduces `--erasableSyntaxOnly` and `--module node18`; **5.9** brings a minimal `tsc --init` and `--module node20`.
 
-Real-world example: bugs the newer checks reveal.
+Because these are stricter, they can turn a green build red on upgrade. Adopt by upgrading on a branch, fixing newly surfaced real bugs (usually worthwhile), pinning the exact TypeScript version in the repo (`"typescript": "~5.x"`), keeping `typescript-eslint` compatible, and reading the **breaking changes** section of each release note.
+
+Run the upgrade in CI against all packages and keep `skipLibCheck: true` to avoid failures from third-party typings you cannot fix.
+
+**Real-world example** — bugs the newer checks reveal.
 
 ```ts
 // 5.6: always truthy
@@ -305,7 +329,7 @@ How do project references, `composite` and incremental builds speed up and struc
 
 **Project references** split a codebase into multiple `tsconfig` projects with explicit dependencies (`"references": [{ "path": "../core" }]`). A referenced project must set **`composite: true`** (which enables `declaration` and `incremental`, and requires that every source file be matched by `include`/`files` so the project's inputs are known), so its **`.d.ts` output and `.tsbuildinfo`** are reused by dependents instead of re-checking source. `tsc --build` (`-b`) builds projects in **dependency order**, skips up-to-date ones, and supports `--watch`, `--clean` and `--force`. Benefits: much faster rebuilds and editor responsiveness, enforced **boundaries** (a project cannot import from one it does not reference), and independent outputs. Costs: more config, declaration emit must succeed (needs explicit exported types, helped by **`isolatedDeclarations`** from 5.5, which lets tools like esbuild or oxc generate `.d.ts` per file), and editor "go to source" settings (`disableSourceOfProjectReferenceRedirect`). Use a shared `tsconfig.base.json` with `${configDir}` (5.5) and `extends` arrays (5.0) to avoid duplicated settings, and in huge repos combine with a task runner (Nx, Turborepo) that caches results.
 
-Real-world example: a three-project layout.
+**Real-world example** — a three-project layout.
 
 ```jsonc
 // tsconfig.base.json
@@ -352,9 +376,15 @@ The compiler or editor is slow, or you hit "Type instantiation is excessively de
 
 **Answer**
 
-Measure first. `tsc --extendedDiagnostics` reports time spent in parse, bind, check and emit, file and type counts; `--generateTrace <dir>` writes a **trace** you open in the browser's performance tools (or the `@typescript/analyze-trace` tool) to find the files and types that dominate checking time; `--listFiles`/`--explainFiles` reveal accidental inclusion of large directories or duplicated `@types`. Common culprits: very large **unions** (thousands of members) and expensive intersections, **deeply recursive conditional/mapped types** (the depth error appears when the fixed instantiation depth limit (on the order of 50 to 100 levels for non-tail recursion) or the instantiation count is exceeded), huge **inferred return types** from complex generics (annotate boundaries), `Omit`/`Pick` chains on big interfaces, missing `skipLibCheck`, and including `node_modules` or build output in `include`. Fixes: add explicit type annotations or interfaces at module boundaries, prefer **interfaces with `extends`** over big intersections, break recursion with tail-recursive accumulators or depth limits, narrow `include`, enable `incremental` and project references, and replace clever type gymnastics with simpler runtime-validated types. Re-measure after each change.
+Measure first. `tsc --extendedDiagnostics` reports time spent in parse, bind, check and emit, file and type counts; `--generateTrace <dir>` writes a **trace** you open in the browser's performance tools (or the `@typescript/analyze-trace` tool) to find the files and types that dominate checking time; `--listFiles`/`--explainFiles` reveal accidental inclusion of large directories or duplicated `@types`.
 
-Real-world example: commands and a typical refactor.
+Common culprits: very large **unions** (thousands of members) and expensive intersections, **deeply recursive conditional/mapped types** (the depth error appears when the fixed instantiation depth limit (on the order of 50 to 100 levels for non-tail recursion) or the instantiation count is exceeded), huge **inferred return types** from complex generics (annotate boundaries), `Omit`/`Pick` chains on big interfaces, missing `skipLibCheck`, and including `node_modules` or build output in `include`.
+
+Fixes: add explicit type annotations or interfaces at module boundaries, prefer **interfaces with `extends`** over big intersections, break recursion with tail-recursive accumulators or depth limits, narrow `include`, enable `incremental` and project references, and replace clever type gymnastics with simpler runtime-validated types.
+
+Re-measure after each change.
+
+**Real-world example** — commands and a typical refactor.
 
 ```powershell
 npx tsc --noEmit --extendedDiagnostics
@@ -400,9 +430,13 @@ How do you structure `tsconfig` files for an app, its tests and tooling scripts,
 
 **Answer**
 
-Use a **base config** with strict, shared options and small per-purpose configs that `extends` it (TypeScript 5.0 allows `extends` to take an **array**, and 5.5 adds `${configDir}` so paths in a shared base resolve relative to the extending project). Typical set: `tsconfig.json` (solution or editor config), `tsconfig.app.json` (browser, `lib: ["dom", "es2022"]`), `tsconfig.node.json` for build scripts (`types: ["node"]`), and `tsconfig.spec.json` for tests (`types: ["vitest/globals"]`). `target` controls emitted syntax (match your runtime, usually ES2022 or newer), `lib` the available APIs (include `dom` only where a DOM exists), and `module`/`moduleResolution` the module system (see resolution settings). `paths` and `baseUrl` aliases affect only **type checking**, not the runtime, so the bundler or runtime must be configured identically. `skipLibCheck: true` speeds builds and avoids third-party typing conflicts, but means errors in your own `.d.ts` files go unchecked. Keep `include`/`exclude` explicit, and restrict ambient `types` to avoid accidental globals such as Jest and Mocha clashing.
+Use a **base config** with strict, shared options and small per-purpose configs that `extends` it (TypeScript 5.0 allows `extends` to take an **array**, and 5.5 adds `${configDir}` so paths in a shared base resolve relative to the extending project).
 
-Real-world example: a layered configuration for a Vite app.
+Typical set: `tsconfig.json` (solution or editor config), `tsconfig.app.json` (browser, `lib: ["dom", "es2022"]`), `tsconfig.node.json` for build scripts (`types: ["node"]`), and `tsconfig.spec.json` for tests (`types: ["vitest/globals"]`). `target` controls emitted syntax (match your runtime, usually ES2022 or newer), `lib` the available APIs (include `dom` only where a DOM exists), and `module`/`moduleResolution` the module system (see resolution settings). `paths` and `baseUrl` aliases affect only **type checking**, not the runtime, so the bundler or runtime must be configured identically. `skipLibCheck: true` speeds builds and avoids third-party typing conflicts, but means errors in your own `.d.ts` files go unchecked.
+
+Keep `include`/`exclude` explicit, and restrict ambient `types` to avoid accidental globals such as Jest and Mocha clashing.
+
+**Real-world example** — a layered configuration for a Vite app.
 
 ```jsonc
 // tsconfig.base.json
@@ -452,9 +486,11 @@ const palette:Record<string,string>={ok:'green'};
 
 **Answer**
 
-An explicit index signature broadens the key space. Validate while preserving inferred keys.
+**Cause.** An explicit index signature broadens the key space.
 
-**Real-world example**
+**Correction.** Validate while preserving inferred keys.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 const palette={ok:'green'} satisfies Record<string,string>;

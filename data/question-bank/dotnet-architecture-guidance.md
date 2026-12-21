@@ -15,9 +15,11 @@ What is data sovereignty per microservice, and how do you identify the boundarie
 
 **Answer**
 
-In a microservice architecture each service **owns its data and its schema**; no other service reads or writes its tables directly - access is only through its API or events. This decouples deployment and lets each service pick the best store, but it gives up cross-service ACID transactions and joins, so you design for **eventual consistency**, replicate read-only copies of needed data through integration events, and compose data in an API gateway/BFF or with CQRS read models. **Boundaries** come from **domain-driven design**: find the **bounded contexts** (the same word, such as *Customer*, means different things in Ordering and Marketing) and make each one a candidate service; refine with business capabilities, team ownership (Conway's law), different rates of change, scalability needs and consistency requirements - things that must change in one transaction usually belong together. Warning signs of wrong boundaries: chatty synchronous calls, distributed transactions, shared databases, and deploying services in lock-step. Start with a **modular monolith** if the domain is unclear, since splitting a good module is easier than merging bad services.
+In a microservice architecture each service **owns its data and its schema**; no other service reads or writes its tables directly - access is only through its API or events. This decouples deployment and lets each service pick the best store, but it gives up cross-service ACID transactions and joins, so you design for **eventual consistency**, replicate read-only copies of needed data through integration events, and compose data in an API gateway/BFF or with CQRS read models. **Boundaries** come from **domain-driven design**: find the **bounded contexts** (the same word, such as *Customer*, means different things in Ordering and Marketing) and make each one a candidate service; refine with business capabilities, team ownership (Conway's law), different rates of change, scalability needs and consistency requirements - things that must change in one transaction usually belong together.
 
-Real-world example: Ordering owns its data and keeps only a local copy of the catalog facts it needs, updated through an integration event.
+Warning signs of wrong boundaries: chatty synchronous calls, distributed transactions, shared databases, and deploying services in lock-step. Start with a **modular monolith** if the domain is unclear, since splitting a good module is easier than merging bad services.
+
+**Real-world example** — Ordering owns its data and keeps only a local copy of the catalog facts it needs, updated through an integration event.
 
 ```csharp
 // Ordering service: local read-only copy (not the Catalog database!)
@@ -39,6 +41,8 @@ public sealed class ProductPriceChangedHandler(OrderingDbContext db) : IIntegrat
     }
 }
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -65,9 +69,17 @@ Compare direct client-to-microservice communication with the API Gateway pattern
 
 **Answer**
 
-With **direct communication** each client calls each microservice: many round trips, every service exposed publicly, cross-cutting concerns (auth, TLS, rate limiting) repeated, protocol coupling and tight client-service coupling. An **API Gateway** is a single entry point that **routes**, **aggregates** several service calls into one response, and centralises authentication, authorisation, rate limiting, caching, request shaping and observability, hiding the internal topology. Risks: a gateway can become a bottleneck, a single point of failure and a monolith of business logic - keep it thin, scale it out and do not put domain logic in it. **BFF**: a gateway **per client type** (web, mobile, partner) tailored to that client's needs and release cadence. On .NET use **YARP** (Microsoft's reverse proxy, the modern choice), **Ocelot** (used in eShopOnContainers), **Azure API Management** (managed, policies, developer portal) or Azure Application Gateway/Front Door for edge concerns. Often combine: Front Door/WAF at the edge, APIM for external APIs, YARP/BFF for composition.
+With **direct communication** each client calls each microservice: many round trips, every service exposed publicly, cross-cutting concerns (auth, TLS, rate limiting) repeated, protocol coupling and tight client-service coupling.
 
-Real-world example: a YARP gateway with routing, rate limiting and authorisation per route.
+An **API Gateway** is a single entry point that **routes**, **aggregates** several service calls into one response, and centralises authentication, authorisation, rate limiting, caching, request shaping and observability, hiding the internal topology.
+
+Risks: a gateway can become a bottleneck, a single point of failure and a monolith of business logic - keep it thin, scale it out and do not put domain logic in it. **BFF**: a gateway **per client type** (web, mobile, partner) tailored to that client's needs and release cadence.
+
+On .NET use **YARP** (Microsoft's reverse proxy, the modern choice), **Ocelot** (used in eShopOnContainers), **Azure API Management** (managed, policies, developer portal) or Azure Application Gateway/Front Door for edge concerns.
+
+Often combine: Front Door/WAF at the edge, APIM for external APIs, YARP/BFF for composition.
+
+**Real-world example** — a YARP gateway with routing, rate limiting and authorisation per route.
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
@@ -110,7 +122,7 @@ How do synchronous and asynchronous communication, integration events and an eve
 
 **Synchronous** request/response (HTTP/REST, gRPC) is simple and right for queries and commands that need an immediate answer, but couples availability: chains of synchronous calls multiply latency and failure probability. **Asynchronous message-based communication** decouples services in time: a service publishes a message and continues. Two kinds: **commands** (one receiver; "reserve stock") and **integration events** ("OrderPaid", past tense, many subscribers) published through an **event bus** (abstraction over RabbitMQ, Azure Service Bus, Kafka; eShopOnContainers implements `IEventBus`). Design rules: events are immutable contracts versioned like APIs; handlers are **idempotent** (at-least-once delivery); publish reliably with the **transactional outbox** (save state and event in one local transaction, a relay publishes it) to avoid dual-write loss; use correlation ids; and handle failures with retries and dead-letter queues. Use **sagas** (orchestrated or choreographed) for multi-service business transactions with compensating actions instead of distributed transactions.
 
-Real-world example: save the aggregate and the event in one transaction (outbox), then publish asynchronously.
+**Real-world example** — save the aggregate and the event in one transaction (outbox), then publish asynchronously.
 
 ```csharp
 public async Task<Result> PlaceOrderAsync(PlaceOrder cmd, CancellationToken ct)
@@ -130,6 +142,8 @@ foreach (var msg in await db.Outbox.Where(m => m.PublishedAt == null).OrderBy(m 
 }
 await db.SaveChangesAsync(ct);
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -156,9 +170,15 @@ How do you create, evolve and version microservice APIs and contracts, and how d
 
 **Answer**
 
-Contracts are public APIs even between internal teams. Evolve them **backward-compatibly**: add optional fields, never remove or repurpose existing ones, tolerate unknown fields (be liberal in what you accept), and use consumer-driven contract tests (Pact) to verify compatibility in CI. When a breaking change is unavoidable, **version**: URL segment (`/v2/orders`), header or media type, with `Asp.Versioning` in ASP.NET Core; run old and new versions side by side and deprecate with a timeline and telemetry showing who still calls v1. For events, version the schema (message type + version) and keep consumers tolerant. **gRPC/Protobuf** has built-in forward/backward compatibility via field numbers. **Addressability**: avoid hard-coded URLs - use DNS/platform service discovery (Kubernetes services, Container Apps internal FQDN), `Microsoft.Extensions.ServiceDiscovery` (Aspire) or a registry; clients resolve logical names and the platform handles load balancing and health. Publish OpenAPI documents and generate clients.
+Contracts are public APIs even between internal teams. Evolve them **backward-compatibly**: add optional fields, never remove or repurpose existing ones, tolerate unknown fields (be liberal in what you accept), and use consumer-driven contract tests (Pact) to verify compatibility in CI.
 
-Real-world example: API versioning with deprecation signalling.
+When a breaking change is unavoidable, **version**: URL segment (`/v2/orders`), header or media type, with `Asp.Versioning` in ASP.NET Core; run old and new versions side by side and deprecate with a timeline and telemetry showing who still calls v1.
+
+For events, version the schema (message type + version) and keep consumers tolerant. **gRPC/Protobuf** has built-in forward/backward compatibility via field numbers. **Addressability**: avoid hard-coded URLs - use DNS/platform service discovery (Kubernetes services, Container Apps internal FQDN), `Microsoft.Extensions.ServiceDiscovery` (Aspire) or a registry; clients resolve logical names and the platform handles load balancing and health.
+
+Publish OpenAPI documents and generate clients.
+
+**Real-world example** — API versioning with deprecation signalling.
 
 ```csharp
 builder.Services.AddApiVersioning(o =>
@@ -173,6 +193,8 @@ var v1 = app.NewApiVersionSet().HasDeprecatedApiVersion(new ApiVersion(1, 0)).Ha
 app.MapGet("/v{version:apiVersion}/orders/{id:guid}", (Guid id, IOrderQueries q) => q.GetAsync(id)).WithApiVersionSet(v1).MapToApiVersion(1, 0);
 app.MapGet("/v{version:apiVersion}/orders/{id:guid}", (Guid id, IOrderQueries q) => q.GetV2Async(id)).WithApiVersionSet(v1).MapToApiVersion(2, 0);
 ```
+
+**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
 
 **Official documentation**
 
@@ -199,9 +221,13 @@ How do you handle partial failure in a microservice system using retries, circui
 
 **Answer**
 
-In distributed systems some dependency is always slow or down (the network is not reliable). **Handling partial failure** means the system degrades instead of cascading: apply **timeouts** everywhere, **retries with exponential backoff and jitter** for transient errors on idempotent calls, a **circuit breaker** that stops calling a failing service for a cool-down period, **bulkheads** (separate pools/limits) so one slow dependency cannot exhaust all threads, **fallbacks** (cached data, default response, queue for later), and **load shedding/rate limiting**. Implement with `IHttpClientFactory` + Polly / `Microsoft.Extensions.Http.Resilience` (see the e-book's `AddPolicyHandler` examples, now superseded by resilience handlers) and resilient EF Core connections (`EnableRetryOnFailure`). **Health monitoring**: liveness (process is alive), readiness (can serve - dependencies reachable) and startup probes via ASP.NET Core Health Checks, used by Kubernetes/Container Apps to restart or stop routing traffic; surface health in dashboards (Azure Monitor, Health Checks UI). Test failure paths with chaos experiments.
+In distributed systems some dependency is always slow or down (the network is not reliable). **Handling partial failure** means the system degrades instead of cascading: apply **timeouts** everywhere, **retries with exponential backoff and jitter** for transient errors on idempotent calls, a **circuit breaker** that stops calling a failing service for a cool-down period, **bulkheads** (separate pools/limits) so one slow dependency cannot exhaust all threads, **fallbacks** (cached data, default response, queue for later), and **load shedding/rate limiting**.
 
-Real-world example: resilient HTTP client, retrying EF Core connections and separate liveness and readiness endpoints.
+Implement with `IHttpClientFactory` + Polly / `Microsoft.Extensions.Http.Resilience` (see the e-book's `AddPolicyHandler` examples, now superseded by resilience handlers) and resilient EF Core connections (`EnableRetryOnFailure`). **Health monitoring**: liveness (process is alive), readiness (can serve - dependencies reachable) and startup probes via ASP.NET Core Health Checks, used by Kubernetes/Container Apps to restart or stop routing traffic; surface health in dashboards (Azure Monitor, Health Checks UI).
+
+Test failure paths with chaos experiments.
+
+**Real-world example** — resilient HTTP client, retrying EF Core connections and separate liveness and readiness endpoints.
 
 ```csharp
 builder.Services.AddHttpClient<PricingClient>(c => c.BaseAddress = new Uri("http://pricing"))
@@ -217,6 +243,8 @@ builder.Services.AddHealthChecks()
 app.MapHealthChecks("/health/live", new() { Predicate = r => r.Tags.Contains("live") });
 app.MapHealthChecks("/health/ready", new() { Predicate = r => r.Tags.Contains("ready") });
 ```
+
+**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
 
 **Official documentation**
 
@@ -250,9 +278,11 @@ SELECT * FROM Catalog.InternalProducts
 
 **Answer**
 
-Checkout depends on another service's private schema. Use a versioned public contract or locally maintained projection.
+**Cause.** Checkout depends on another service's private schema.
 
-**Real-world example**
+**Correction.** Use a versioned public contract or locally maintained projection.
+
+**Real-world example** — corrected fragment
 
 ```text
 product = catalog.get_summary(product_id)
@@ -288,9 +318,15 @@ How do you structure a DDD-oriented microservice into layers, and when is a simp
 
 **Answer**
 
-Not every microservice needs DDD: use a plain **data-driven CRUD** service (controllers + EF Core or Dapper, perhaps generated) for simple catalog/reference data, and invest in DDD for **complex business domains** (ordering, pricing, claims). A DDD microservice (the eShopOnContainers *Ordering* service) is organised as: **Domain layer** (entities, value objects, aggregates, domain events, repository interfaces, domain services - no dependency on infrastructure), **Application layer** (commands, queries, handlers, validation, orchestration, transaction boundary, integration-event publishing; thin Web API on top) and **Infrastructure layer** (EF Core mappings, repository implementations, messaging, external clients). Dependencies point inward to the domain (Clean/Onion/hexagonal). Keep the domain **persistence-ignorant** (the model does not know EF), enforce invariants in the aggregate (no public setters, rich behaviour methods), and keep controllers free of business logic. Separate read concerns (queries) from write concerns (commands) in the application layer.
+Not every microservice needs DDD: use a plain **data-driven CRUD** service (controllers + EF Core or Dapper, perhaps generated) for simple catalog/reference data, and invest in DDD for **complex business domains** (ordering, pricing, claims).
 
-Real-world example: a solution structure and an aggregate enforcing its invariants.
+A DDD microservice (the eShopOnContainers *Ordering* service) is organised as: **Domain layer** (entities, value objects, aggregates, domain events, repository interfaces, domain services - no dependency on infrastructure), **Application layer** (commands, queries, handlers, validation, orchestration, transaction boundary, integration-event publishing; thin Web API on top) and **Infrastructure layer** (EF Core mappings, repository implementations, messaging, external clients).
+
+Dependencies point inward to the domain (Clean/Onion/hexagonal). Keep the domain **persistence-ignorant** (the model does not know EF), enforce invariants in the aggregate (no public setters, rich behaviour methods), and keep controllers free of business logic.
+
+Separate read concerns (queries) from write concerns (commands) in the application layer.
+
+**Real-world example** — a solution structure and an aggregate enforcing its invariants.
 
 ```text
 Ordering.Domain          (Order aggregate, Address value object, domain events, IOrderRepository)
@@ -340,9 +376,11 @@ What are value objects, enumeration classes and seedwork, and how do they appear
 
 **Answer**
 
-A **value object** has no identity - it is defined by its attributes, is immutable and compared by value (Address, Money, DateRange). In C# use a `record`/`record struct` or a class with `Equals` over components; with EF Core map it as an **owned type** (`OwnsOne`) or complex type. An **entity** has identity and a lifecycle. An **aggregate** is a consistency boundary of entities/value objects with one **aggregate root** that is the only entry point and loads/saves as a unit. **Enumeration classes** replace plain `enum`s when the value needs behaviour or data (OrderStatus with `CanCancel`, allowed transitions, display names); they are classes with static instances, support lookup by id/name and avoid scattered `switch` statements. **Seedwork** is the small reusable set of base types shared across the domain code (`Entity`, `IAggregateRoot`, `ValueObject`, `Enumeration`, `IRepository<T>`, `IUnitOfWork`) - copied per service or shared as a tiny package, deliberately not a heavy shared framework that couples services.
+A **value object** has no identity - it is defined by its attributes, is immutable and compared by value (Address, Money, DateRange). In C# use a `record`/`record struct` or a class with `Equals` over components; with EF Core map it as an **owned type** (`OwnsOne`) or complex type.
 
-Real-world example: an Enumeration class with behaviour and an owned value object mapping.
+An **entity** has identity and a lifecycle. An **aggregate** is a consistency boundary of entities/value objects with one **aggregate root** that is the only entry point and loads/saves as a unit. **Enumeration classes** replace plain `enum`s when the value needs behaviour or data (OrderStatus with `CanCancel`, allowed transitions, display names); they are classes with static instances, support lookup by id/name and avoid scattered `switch` statements. **Seedwork** is the small reusable set of base types shared across the domain code (`Entity`, `IAggregateRoot`, `ValueObject`, `Enumeration`, `IRepository<T>`, `IUnitOfWork`) - copied per service or shared as a tiny package, deliberately not a heavy shared framework that couples services.
+
+**Real-world example** — an Enumeration class with behaviour and an owned value object mapping.
 
 ```csharp
 public abstract class Enumeration(int id, string name) : IComparable
@@ -394,7 +432,7 @@ How do you implement validation, domain events and the repository pattern per ag
 
 **Validation** exists at two levels: client/API validation (format, required fields, via FluentValidation or data annotations in a pipeline behaviour/endpoint filter) for fast feedback, and **domain invariants** enforced inside the aggregate (a rule that must always hold, such as "cannot ship an empty order") - throw a domain exception or return a result. Never rely only on UI validation. **Domain events** (`OrderStartedDomainEvent`) represent something that happened inside the domain and are raised by aggregates, then dispatched **in-process, before or after commit** (MediatR `INotificationHandler`) so side effects within the same service stay decoupled; they differ from **integration events**, which cross service boundaries asynchronously. A common implementation collects events on the entity and dispatches them from `DbContext.SaveChangesAsync`. A **repository** exists **per aggregate root** (not per table): `Add`, `GetAsync(id)` (loading the entire aggregate) and `Update`; the unit of work is the `DbContext`. Do not expose `IQueryable` from repositories; queries for reads go through a separate query side.
 
-Real-world example: an aggregate raising a domain event dispatched when the context saves.
+**Real-world example** — an aggregate raising a domain event dispatched when the context saves.
 
 ```csharp
 public abstract class Entity
@@ -423,6 +461,8 @@ public sealed class OrderingContext(DbContextOptions<OrderingContext> options, I
 }
 ```
 
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
+
 **Official documentation**
 
 - [Domain-driven design](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/)
@@ -450,7 +490,7 @@ How do you apply simplified CQRS in one microservice using the domain model for 
 
 **CQRS** separates the write model (commands that change state and enforce invariants) from the read model (queries optimised for the screens). The *simplified* version used in eShopOnContainers keeps **one database** but two paths: **commands** go through handlers that load the aggregate via the repository, call domain behaviour and save (with domain events); **queries** bypass the domain model and read denormalised **view models/DTOs** with lightweight SQL (Dapper) or EF `AsNoTracking` projections - no aggregates, no repositories, no business rules, no change tracking, so reads are fast and shaped for the client. Benefits: the domain model is not distorted by reporting needs, queries are easy to optimise (indexes, views), and read/write can scale or evolve separately. The full version adds separate stores and **eventual consistency** via events (read model projections), event sourcing optionally - complexity you adopt only when needed. Keep queries side-effect free and commands returning minimal results.
 
-Real-world example: a read-only Dapper query returning a view model.
+**Real-world example** — a read-only Dapper query returning a view model.
 
 ```csharp
 public interface IOrderQueries
@@ -478,6 +518,8 @@ public sealed class OrderQueries(string connectionString) : IOrderQueries
 public sealed record OrderSummary(int OrderNumber, DateTime Date, string Status, decimal Total);
 ```
 
+**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Official documentation**
 
 - [CQRS pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
@@ -504,9 +546,13 @@ How do you use NoSQL (document databases) as persistence infrastructure for a DD
 
 **Answer**
 
-A **document database** (Cosmos DB, MongoDB) fits an **aggregate** well: the aggregate root and its owned entities/value objects are stored as one JSON document, loaded and saved atomically, so the aggregate boundary equals the transaction boundary (single-document operations are atomic, multi-document usually not). Benefits: schema flexibility, no impedance mismatch, denormalised reads, horizontal scale by **partition key**. Design rules: model documents around access patterns, pick a partition key with high cardinality that appears in most queries (for example `/customerId` or `/tenantId`), keep documents bounded (do not embed unbounded lists), use ETag/optimistic concurrency, keep the repository interface unchanged so the domain stays persistence-ignorant, and publish integration events with a transactional outbox or the **change feed** (Cosmos) to update read models and other services. Trade-offs: no joins or cross-document transactions, duplicated data to keep consistent, and cost driven by RU consumption - so use it where relational features are not needed, or combine (polyglot persistence: SQL for orders, Cosmos for catalog or sessions).
+A **document database** (Cosmos DB, MongoDB) fits an **aggregate** well: the aggregate root and its owned entities/value objects are stored as one JSON document, loaded and saved atomically, so the aggregate boundary equals the transaction boundary (single-document operations are atomic, multi-document usually not).
 
-Real-world example: an aggregate repository over Cosmos DB with optimistic concurrency.
+Benefits: schema flexibility, no impedance mismatch, denormalised reads, horizontal scale by **partition key**. Design rules: model documents around access patterns, pick a partition key with high cardinality that appears in most queries (for example `/customerId` or `/tenantId`), keep documents bounded (do not embed unbounded lists), use ETag/optimistic concurrency, keep the repository interface unchanged so the domain stays persistence-ignorant, and publish integration events with a transactional outbox or the **change feed** (Cosmos) to update read models and other services.
+
+Trade-offs: no joins or cross-document transactions, duplicated data to keep consistent, and cost driven by RU consumption - so use it where relational features are not needed, or combine (polyglot persistence: SQL for orders, Cosmos for catalog or sessions).
+
+**Real-world example** — an aggregate repository over Cosmos DB with optimistic concurrency.
 
 ```csharp
 public sealed class BasketRepository(Container container) : IBasketRepository
@@ -527,6 +573,8 @@ public sealed class BasketRepository(Container container) : IBasketRepository
             ct);
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -558,9 +606,11 @@ order.lines.append(line)
 
 **Answer**
 
-Public mutable collections bypass aggregate state rules. Expose a controlled operation and read-only collection.
+**Cause.** Public mutable collections bypass aggregate state rules.
 
-**Real-world example**
+**Correction.** Expose a controlled operation and read-only collection.
+
+**Real-world example** — corrected fragment
 
 ```text
 if self.status != "draft": raise InvalidTransition()
@@ -596,9 +646,15 @@ What does cloud native mean, what are its building blocks and which applications
 
 **Answer**
 
-The CNCF defines cloud-native technologies as enabling scalable applications in modern, dynamic environments (public/private/hybrid clouds) through **containers, service meshes, microservices, immutable infrastructure and declarative APIs**, with loosely coupled systems that are resilient, manageable and observable, backed by robust **automation**. Practical characteristics: **12-factor** style (config in environment, stateless processes, disposability, dev/prod parity, logs as streams), **backing services** (databases, caches, queues) attached as resources, **containers + orchestrators** (AKS, Container Apps), **CI/CD and infrastructure as code**, **elastic scaling**, **resilience by design** and **observability**. Candidate apps: strategic systems that must evolve quickly, scale elastically (spiky traffic), need high availability, and are developed by several teams. Poor candidates: stable systems with few changes, tightly-coupled legacy with no tests, or apps where the migration cost exceeds the benefit - **lift-and-shift to PaaS** or leave them alone. Cloud native is a spectrum, not an all-or-nothing choice; microservices are optional.
+The CNCF defines cloud-native technologies as enabling scalable applications in modern, dynamic environments (public/private/hybrid clouds) through **containers, service meshes, microservices, immutable infrastructure and declarative APIs**, with loosely coupled systems that are resilient, manageable and observable, backed by robust **automation**.
 
-Real-world example: a 12-factor aligned container configuration.
+Practical characteristics: **12-factor** style (config in environment, stateless processes, disposability, dev/prod parity, logs as streams), **backing services** (databases, caches, queues) attached as resources, **containers + orchestrators** (AKS, Container Apps), **CI/CD and infrastructure as code**, **elastic scaling**, **resilience by design** and **observability**.
+
+Candidate apps: strategic systems that must evolve quickly, scale elastically (spiky traffic), need high availability, and are developed by several teams. Poor candidates: stable systems with few changes, tightly-coupled legacy with no tests, or apps where the migration cost exceeds the benefit - **lift-and-shift to PaaS** or leave them alone.
+
+Cloud native is a spectrum, not an all-or-nothing choice; microservices are optional.
+
+**Real-world example** — a 12-factor aligned container configuration.
 
 ```yaml
 # Kubernetes Deployment excerpt: config from environment, stateless, probes, resource limits
@@ -614,6 +670,8 @@ containers:
     livenessProbe:  { httpGet: { path: /health/live, port: 8080 } }
     resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
 ```
+
+**Example walkthrough.** Mark a running pod unready. Ordinary service traffic should move away while the process stays alive.
 
 **Official documentation**
 
@@ -642,7 +700,7 @@ Containers versus serverless for scaling cloud-native .NET apps: when do you cho
 
 **Containers/orchestrators** (AKS, Container Apps): long-running services, predictable startup, full runtime control, stateful sidecars, lots of services; scaling by replicas (HPA/KEDA) on CPU, HTTP concurrency or queue length. **Serverless functions** (Azure Functions, Logic Apps, Event Grid handlers): event-driven, short-lived, spiky or infrequent workloads, scale to zero and pay per execution, minimal operations - at the cost of cold starts, execution limits, less control and potential vendor coupling. Typical hybrid: a container-hosted core of APIs and domain services plus functions for glue (timers, webhooks, file processing, queue fan-out). Scaling considerations: scale **stateless** components, protect downstream limits (database connections, third-party quotas), configure min/max replicas, autoscale on the *right* signal (queue depth, not just CPU), and use **KEDA** to scale Kubernetes/Container Apps from event sources, including to zero. Mind cost models: always-on containers vs. per-execution billing for steady vs bursty loads.
 
-Real-world example: KEDA scaling rule for a worker based on Service Bus queue length.
+**Real-world example** — KEDA scaling rule for a worker based on Service Bus queue length.
 
 ```yaml
 apiVersion: keda.sh/v1alpha1
@@ -688,7 +746,7 @@ Which communication patterns suit cloud-native apps: front-end client communicat
 
 **Front-end to backend**: REST/JSON through an API gateway/BFF, GraphQL for flexible aggregation, SignalR/WebSockets for push; terminate TLS, authenticate and rate limit at the edge. **Service-to-service**: keep calls few and coarse; use **HTTP/REST** for simplicity, **gRPC** (HTTP/2, Protobuf contracts, streaming, strong typing, small payloads, `Grpc.AspNetCore`) for internal high-throughput/low-latency APIs - not directly callable from browsers (needs gRPC-Web), and **messaging** for decoupled workflows. Add deadlines/timeouts, retries and circuit breakers. A **service mesh** (Istio, Linkerd, Open Service Mesh, the Istio add-on for AKS; Dapr as application-level building blocks) moves cross-cutting network concerns to **sidecar proxies or the platform**: mutual TLS between services, traffic splitting/canary, retries, timeouts, observability, policy - without changing application code. Cost: extra components and complexity; adopt it when you have many services and need uniform security/traffic control.
 
-Real-world example: a gRPC contract and an ASP.NET Core gRPC service.
+**Real-world example** — a gRPC contract and an ASP.NET Core gRPC service.
 
 ```protobuf
 syntax = "proto3";
@@ -713,6 +771,8 @@ public sealed class PricingService(IPriceCatalog catalog) : Pricing.PricingBase
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -741,7 +801,7 @@ How do you choose between relational and NoSQL data, apply caching, and design i
 
 **Polyglot persistence**: choose a store per service by access pattern - relational (Azure SQL, PostgreSQL) for transactional integrity and ad hoc queries; **document** (Cosmos DB) for flexible schema, global distribution and predictable low-latency by partition key; **key-value/cache** (Redis) for hot data and sessions; **search** (Azure AI Search/Elasticsearch) for full-text and facets; **blob/data lake** for files and analytics; time-series/graph for specialised needs. **Caching**: cache-aside with expirations and invalidation, output/response caching, CDN for static assets, and distributed cache for shared state; beware stale data and stampedes. **Infrastructure resiliency on Azure**: **availability zones** within a region, **geo-replication / paired regions** for disaster recovery, zone-redundant services, Azure SQL failover groups, Cosmos DB multi-region writes, **Traffic Manager / Front Door** for global routing, backups and tested restores with defined **RTO/RPO**, autoscale and health probes. Application and infrastructure resiliency complement each other.
 
-Real-world example: cache-aside with Redis and a stale-tolerant fallback.
+**Real-world example** — cache-aside with Redis and a stale-tolerant fallback.
 
 ```csharp
 public async Task<ProductDto?> GetProductAsync(int id, CancellationToken ct)
@@ -765,6 +825,8 @@ public async Task<ProductDto?> GetProductAsync(int id, CancellationToken ct)
     }
 }
 ```
+
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -793,7 +855,7 @@ How do identity, observability and DevOps practices (feature flags, infrastructu
 
 **Identity**: centralise authentication in an identity provider - **Microsoft Entra ID** (workforce, External ID for customers) or **Duende IdentityServer/OpenIddict** for custom needs - using OAuth 2.0/OIDC; the front end gets tokens (Authorization Code + PKCE), the gateway/APIs validate JWTs, authorisation uses scopes/roles/policies, and services use **managed identities** to access Azure resources (no secrets). **Observability**: the three pillars - **logs, metrics, traces** - emitted with OpenTelemetry, correlated by trace id, collected in **Azure Monitor/Application Insights** (AKS: Container insights, Prometheus + Grafana), with health checks, dashboards and alerts on SLOs, not just CPU. **DevOps**: everything as code - **CI/CD** pipelines (GitHub Actions/Azure Pipelines) building, scanning and deploying immutable container images; **infrastructure as code** (Bicep/Terraform) reviewed like application code; **feature flags** to decouple deploy from release (progressive delivery, kill switches); blue/green or canary releases; GitOps (Flux/Argo CD) for Kubernetes. Add security scanning (SCA, SAST, image scanning) in the pipeline.
 
-Real-world example: a pipeline that builds, tests and deploys infrastructure and app from the same repo.
+**Real-world example** — a pipeline that builds, tests and deploys infrastructure and app from the same repo.
 
 ```yaml
 name: ci-cd
@@ -816,6 +878,8 @@ jobs:
         with: { client-id: ${{ vars.AZURE_CLIENT_ID }}, tenant-id: ${{ vars.AZURE_TENANT_ID }}, subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }} }
       - run: az deployment group create -g rg-shop -f infra/main.bicep -p image=$ACR/orders:${{ github.sha }}
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -842,9 +906,13 @@ How do you build observability for cloud-native apps with Azure Monitor, Elastic
 
 **Answer**
 
-Observability = logs, metrics and traces correlated by trace id. On Azure the default is **Azure Monitor**: **Application Insights** (OpenTelemetry-based distributed tracing, dependency maps, live metrics) and **Log Analytics** workspaces queried with KQL; for AKS enable **Container insights** (node/pod metrics, container logs), **Managed Prometheus** and **Managed Grafana** for Kubernetes and app metrics, plus alerts and workbooks. The **Elastic Stack** (Elasticsearch, Logstash/Beats/Elastic Agent, Kibana; or Serilog sinks) is a common self-managed or Elastic Cloud alternative with powerful full-text log search - the cloud-native e-book uses it for centralised logging. Principles are the same: emit **structured logs** to stdout (the platform collects them), use OpenTelemetry exporters (OTLP) so the backend is swappable, propagate W3C trace context across services and queues, define **SLOs/SLIs** and alert on symptoms (error rate, latency percentiles) rather than every cause, add health probes, control volume/cost (sampling, retention tiers) and protect PII in telemetry.
+Observability = logs, metrics and traces correlated by trace id. On Azure the default is **Azure Monitor**: **Application Insights** (OpenTelemetry-based distributed tracing, dependency maps, live metrics) and **Log Analytics** workspaces queried with KQL; for AKS enable **Container insights** (node/pod metrics, container logs), **Managed Prometheus** and **Managed Grafana** for Kubernetes and app metrics, plus alerts and workbooks.
 
-Real-world example: OpenTelemetry in a service exporting to Azure Monitor, and a KQL query for slow requests.
+The **Elastic Stack** (Elasticsearch, Logstash/Beats/Elastic Agent, Kibana; or Serilog sinks) is a common self-managed or Elastic Cloud alternative with powerful full-text log search - the cloud-native e-book uses it for centralised logging.
+
+Principles are the same: emit **structured logs** to stdout (the platform collects them), use OpenTelemetry exporters (OTLP) so the backend is swappable, propagate W3C trace context across services and queues, define **SLOs/SLIs** and alert on symptoms (error rate, latency percentiles) rather than every cause, add health probes, control volume/cost (sampling, retention tiers) and protect PII in telemetry.
+
+**Real-world example** — OpenTelemetry in a service exporting to Azure Monitor, and a KQL query for slow requests.
 
 ```csharp
 builder.Services.AddOpenTelemetry()
@@ -885,9 +953,11 @@ What are Helm charts and Cloud Native Application Bundles (CNAB), and how do you
 
 **Answer**
 
-Deploying a distributed app means many artifacts: container images, Kubernetes manifests, config, secrets, cloud resources. **Helm** is the Kubernetes package manager: a **chart** templates manifests with values per environment (`values-prod.yaml`), supports releases, upgrades and **rollbacks** (`helm upgrade --install`, `helm rollback`), dependencies and OCI registries (store charts in ACR). **Cloud Native Application Bundles (CNAB)** is a spec for packaging an application **together with its deployment tooling and infrastructure** (images, Helm charts, ARM/Bicep, scripts) into one signed, versioned bundle with install/upgrade/uninstall actions and parameters/credentials - tools such as Porter implement it; the cloud-native e-book presents it for repeatable, portable delivery. In practice many teams now use Helm or Kustomize plus Bicep/Terraform driven by a GitOps tool (Flux, Argo CD) or `azd`; the principles remain: immutable, versioned artifacts, environment config separated from code, automated and repeatable releases with rollback.
+Deploying a distributed app means many artifacts: container images, Kubernetes manifests, config, secrets, cloud resources. **Helm** is the Kubernetes package manager: a **chart** templates manifests with values per environment (`values-prod.yaml`), supports releases, upgrades and **rollbacks** (`helm upgrade --install`, `helm rollback`), dependencies and OCI registries (store charts in ACR). **Cloud Native Application Bundles (CNAB)** is a spec for packaging an application **together with its deployment tooling and infrastructure** (images, Helm charts, ARM/Bicep, scripts) into one signed, versioned bundle with install/upgrade/uninstall actions and parameters/credentials - tools such as Porter implement it; the cloud-native e-book presents it for repeatable, portable delivery.
 
-Real-world example: installing a chart from ACR with environment-specific values.
+In practice many teams now use Helm or Kustomize plus Bicep/Terraform driven by a GitOps tool (Flux, Argo CD) or `azd`; the principles remain: immutable, versioned artifacts, environment config separated from code, automated and repeatable releases with rollback.
+
+**Real-world example** — installing a chart from ACR with environment-specific values.
 
 ```bash
 helm registry login shopacr.azurecr.io --username $ACR_USER --password $ACR_PASSWORD
@@ -932,9 +1002,11 @@ worker.consume(global_fifo)
 
 **Answer**
 
-One tenant monopolizes the queue. Apply fair scheduling and per-tenant concurrency limits.
+**Cause.** One tenant monopolizes the queue.
 
-**Real-world example**
+**Correction.** Apply fair scheduling and per-tenant concurrency limits.
+
+**Real-world example** — corrected fragment
 
 ```text
 tenant = next_ready_tenant_round_robin()
@@ -970,9 +1042,13 @@ Which architectural principles should guide the design of a modern ASP.NET Core 
 
 **Answer**
 
-The core principles from the Microsoft web architecture guidance: **separation of concerns** (UI, business logic, data access in distinct parts), **encapsulation**, **dependency inversion** (high-level policy depends on abstractions; implementation injected by the container - the foundation of testability), **explicit dependencies** (constructor injection, no service locator or static access), **single responsibility**, **don't repeat yourself** (but beware coupling through premature sharing), **persistence ignorance** (domain classes do not depend on EF Core or SQL), **bounded contexts** (a model per business area), and **YAGNI/keep it simple**. Practical consequences: constructor-inject interfaces, configure services in `Program.cs`, keep controllers/endpoints thin, avoid `static` state, put business rules in domain/application services, and test layers independently. Choose the simplest architecture that meets the quality attributes (maintainability, testability, scalability, deployability) - often a well-structured monolith.
+The core principles from the Microsoft web architecture guidance: **separation of concerns** (UI, business logic, data access in distinct parts), **encapsulation**, **dependency inversion** (high-level policy depends on abstractions; implementation injected by the container - the foundation of testability), **explicit dependencies** (constructor injection, no service locator or static access), **single responsibility**, **don't repeat yourself** (but beware coupling through premature sharing), **persistence ignorance** (domain classes do not depend on EF Core or SQL), **bounded contexts** (a model per business area), and **YAGNI/keep it simple**.
 
-Real-world example: constructor injection with an abstraction and a swappable implementation.
+Practical consequences: constructor-inject interfaces, configure services in `Program.cs`, keep controllers/endpoints thin, avoid `static` state, put business rules in domain/application services, and test layers independently.
+
+Choose the simplest architecture that meets the quality attributes (maintainability, testability, scalability, deployability) - often a well-structured monolith.
+
+**Real-world example** — constructor injection with an abstraction and a swappable implementation.
 
 ```csharp
 public interface IBasketService { Task<Basket> AddItemAsync(string userId, int productId, int quantity, CancellationToken ct); }
@@ -993,6 +1069,8 @@ builder.Services.AddScoped<IBasketService, BasketService>();
 app.MapPost("/basket/items", (AddItem req, IBasketService svc, ClaimsPrincipal user, CancellationToken ct)
     => svc.AddItemAsync(user.GetUserId(), req.ProductId, req.Quantity, ct));
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1021,7 +1099,7 @@ Compare traditional server-rendered web apps with SPAs, and the common applicati
 
 **Traditional web apps** (MVC/Razor Pages) render HTML on the server: good SEO and first paint, simple deployment, less client complexity, works with little JavaScript; interactivity needs progressive enhancement (HTMX/Blazor Server). **SPAs** (Angular, React, Blazor WebAssembly) run in the browser over APIs: rich interactivity and offline capability, a clean API boundary and reuse for mobile, at the cost of bundle size, SEO/SSR work, client-side security and two codebases. Hybrids (SSR + hydration, Blazor Auto, Next/Angular SSR) mix both. **Architecture styles**: a **monolithic** single deployable unit is simplest to build, test and operate; the issue is not "monolith" but **big ball of mud** - structure it. **Layered** (UI -> business -> data access) is familiar but tends to make everything depend on the database layer. **Clean/Onion/Hexagonal** architecture puts the **domain and application core in the centre** with no outward dependencies; UI and infrastructure depend on the core, which improves testability and lets you swap EF Core, message brokers or UI. A modular monolith applies the same ideas per module. Pick by team size, complexity and rate of change.
 
-Real-world example: a Clean Architecture solution layout and dependency rule.
+**Real-world example** — a Clean Architecture solution layout and dependency rule.
 
 ```text
 src/
@@ -1061,7 +1139,7 @@ How do you organise ASP.NET Core MVC/API code with feature folders, view models/
 
 **Feature folders** group everything for a feature (controller/endpoint, view models, validators, views, tests) rather than spreading it across `Controllers/`, `Models/`, `Views/` - changes touch one folder and features are easy to find and remove (a vertical-slice flavour). Use **view models/DTOs** - never expose EF entities to the UI/API: they leak internals, over-post (mass assignment) and tie the contract to the database. Validate with data annotations or FluentValidation (`[ApiController]` returns automatic 400 ProblemDetails), and map with explicit mapping code or a mapper. **Filters** (authorization, resource, action, exception, result) and **middleware** hold cross-cutting concerns (logging, exception handling, caching, validation) so controllers stay thin: bind -> call an application service/handler -> map result to HTTP. Use model binding sources (`[FromBody]`, `[FromRoute]`), return `ProblemDetails` for errors, `ActionResult<T>`/`TypedResults`, versioning and OpenAPI.
 
-Real-world example: a thin feature endpoint with a DTO, validation and an exception filter.
+**Real-world example** — a thin feature endpoint with a DTO, validation and an exception filter.
 
 ```csharp
 // Features/Baskets/AddItem.cs
@@ -1086,6 +1164,8 @@ public sealed class DomainExceptionFilter : IExceptionFilter
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1112,9 +1192,15 @@ How do you structure data access and testing: EF Core, the specification pattern
 
 **Answer**
 
-EF Core is already a unit of work + repository; add your own repository abstraction only when it gives value (domain-aligned aggregate repositories, hiding persistence from the core, testing). The **specification pattern** encapsulates a query's criteria, includes and ordering in a reusable object (`BasketWithItemsSpec`), so repositories stay small and queries are testable and composable - libraries such as Ardalis.Specification implement it. Performance practices: `AsNoTracking` for reads, projections (`Select`), avoid N+1 with `Include`/split queries, indexes, pagination, compiled queries when hot. **Testing pyramid**: many fast **unit tests** (domain and application logic, no I/O), fewer **integration tests** (EF Core against a real database - SQLite in-memory is not the same as SQL Server, so prefer Testcontainers - and the HTTP pipeline via `WebApplicationFactory<T>`), and few **end-to-end/UI tests** (Playwright). Add contract tests for external APIs and load tests for hot paths. The in-memory EF provider is discouraged for behavioural tests.
+EF Core is already a unit of work + repository; add your own repository abstraction only when it gives value (domain-aligned aggregate repositories, hiding persistence from the core, testing).
 
-Real-world example: a specification and an integration test with WebApplicationFactory and Testcontainers.
+The **specification pattern** encapsulates a query's criteria, includes and ordering in a reusable object (`BasketWithItemsSpec`), so repositories stay small and queries are testable and composable - libraries such as Ardalis.Specification implement it.
+
+Performance practices: `AsNoTracking` for reads, projections (`Select`), avoid N+1 with `Include`/split queries, indexes, pagination, compiled queries when hot. **Testing pyramid**: many fast **unit tests** (domain and application logic, no I/O), fewer **integration tests** (EF Core against a real database - SQLite in-memory is not the same as SQL Server, so prefer Testcontainers - and the HTTP pipeline via `WebApplicationFactory<T>`), and few **end-to-end/UI tests** (Playwright).
+
+Add contract tests for external APIs and load tests for hot paths. The in-memory EF provider is discouraged for behavioural tests.
+
+**Real-world example** — a specification and an integration test with WebApplicationFactory and Testcontainers.
 
 ```csharp
 public sealed class ActiveOrdersForCustomer : Specification<Order>
@@ -1144,6 +1230,8 @@ public sealed class ApiTests(SqlServerFixture sql) : IClassFixture<SqlServerFixt
 }
 ```
 
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
+
 **Official documentation**
 
 - [EF Core](https://learn.microsoft.com/en-us/ef/core/)
@@ -1170,9 +1258,13 @@ What are the Azure hosting recommendations for an ASP.NET Core web application, 
 
 **Answer**
 
-A typical reference architecture: **Azure App Service** (or Container Apps) hosting the web/API with autoscale and deployment slots; **Azure SQL Database** (or PostgreSQL/Cosmos DB) for data with geo-replication/failover groups; **Azure Cache for Redis** for sessions/cache; **Blob Storage** for files behind a **CDN/Front Door**; **Key Vault** and managed identity for secrets; **Application Insights/Azure Monitor** for telemetry; **Service Bus/Queue** and **Functions** for background work; **Entra ID** for identity; private endpoints and a WAF for security. Design for **scale**: stateless web tier (no in-memory session; use Redis/cookies), scale out rather than up, cache aggressively, async work off the request path, and database tuning/read replicas. For **cost**: right-size SKUs, autoscale with schedules, reserved instances/savings plans for steady load, dev/test pricing, scale-to-zero for non-prod, lifecycle policies on storage, budgets and alerts, and review with the Azure Well-Architected Framework (reliability, security, cost optimisation, operational excellence, performance efficiency).
+A typical reference architecture: **Azure App Service** (or Container Apps) hosting the web/API with autoscale and deployment slots; **Azure SQL Database** (or PostgreSQL/Cosmos DB) for data with geo-replication/failover groups; **Azure Cache for Redis** for sessions/cache; **Blob Storage** for files behind a **CDN/Front Door**; **Key Vault** and managed identity for secrets; **Application Insights/Azure Monitor** for telemetry; **Service Bus/Queue** and **Functions** for background work; **Entra ID** for identity; private endpoints and a WAF for security.
 
-Real-world example: autoscale rules for an App Service plan via Bicep.
+Design for **scale**: stateless web tier (no in-memory session; use Redis/cookies), scale out rather than up, cache aggressively, async work off the request path, and database tuning/read replicas.
+
+For **cost**: right-size SKUs, autoscale with schedules, reserved instances/savings plans for steady load, dev/test pricing, scale-to-zero for non-prod, lifecycle policies on storage, budgets and alerts, and review with the Azure Well-Architected Framework (reliability, security, cost optimisation, operational excellence, performance efficiency).
+
+**Real-world example** — autoscale rules for an App Service plan via Bicep.
 
 ```bicep
 resource autoscale 'Microsoft.Insights/autoscalesettings@2022-10-01' = {
@@ -1224,9 +1316,11 @@ return render("receipt")
 
 **Answer**
 
-A refresh can resubmit the previous POST. Redirect to a safe receipt GET after a deduplicated commit.
+**Cause.** A refresh can resubmit the previous POST.
 
-**Real-world example**
+**Correction.** Redirect to a safe receipt GET after a deduplicated commit.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return redirect(receipt_url,status=303)
@@ -1262,11 +1356,17 @@ A Blazor dashboard starts in Interactive Auto on a first visit. The WebAssembly 
 
 **Answer**
 
-Yes. Auto selects an interactive mode when the component starts. An existing server component keeps its circuit for its lifetime. Downloading assets does not transfer live component state into a browser instance. A later visit can run on WebAssembly when the assets are available. Keep durable progress outside the component and provide services appropriate to both execution environments.
+Yes. Auto selects an interactive mode when the component starts. An existing server component keeps its circuit for its lifetime. Downloading assets does not transfer live component state into a browser instance.
 
-Blazor builds interactive web UIs in C# with components (`.razor`). Render modes (.NET 8+ unified "Blazor Web App"): **Static SSR** (server-rendered HTML, no interactivity - best for content), **Interactive Server** (components run on the server; UI events and DOM diffs flow over a **SignalR** connection - fast start, small download, full server access, but needs a persistent connection per user, latency-sensitive interactions and server memory per circuit), **Interactive WebAssembly** (.NET runtime and app run in the browser - offline/PWA capable, scales with client CPU, no server connection per user, but a larger initial download and code is visible to the client so secrets stay on the server), and **Interactive Auto** (can use Server initially and WebAssembly on subsequent visits). Choose per component/page with `@rendermode`. Consider: scale (circuits cost memory), network quality, offline needs, startup time, SEO (SSR/prerendering), security (WASM code is public) and team skills. Shared components can run in either mode if they only depend on abstractions that have server and client implementations.
+A later visit can run on WebAssembly when the assets are available. Keep durable progress outside the component and provide services appropriate to both execution environments.
 
-Real-world example: a page mixing static SSR with one interactive component.
+Blazor builds interactive web UIs in C# with components (`.razor`). Render modes (.NET 8+ unified "Blazor Web App"): **Static SSR** (server-rendered HTML, no interactivity - best for content), **Interactive Server** (components run on the server; UI events and DOM diffs flow over a **SignalR** connection - fast start, small download, full server access, but needs a persistent connection per user, latency-sensitive interactions and server memory per circuit), **Interactive WebAssembly** (.NET runtime and app run in the browser - offline/PWA capable, scales with client CPU, no server connection per user, but a larger initial download and code is visible to the client so secrets stay on the server), and **Interactive Auto** (can use Server initially and WebAssembly on subsequent visits).
+
+Choose per component/page with `@rendermode`. Consider: scale (circuits cost memory), network quality, offline needs, startup time, SEO (SSR/prerendering), security (WASM code is public) and team skills.
+
+Shared components can run in either mode if they only depend on abstractions that have server and client implementations.
+
+**Real-world example** — a page mixing static SSR with one interactive component.
 
 ```razor
 @page "/products"
@@ -1287,6 +1387,8 @@ Real-world example: a page mixing static SSR with one interactive component.
     protected override async Task OnInitializedAsync() => products = await Products.GetAllAsync();
 }
 ```
+
+**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
 
 **Official documentation**
 
@@ -1313,9 +1415,13 @@ How do you approach migrating an ASP.NET Web Forms application to Blazor?
 
 **Answer**
 
-Web Forms and Blazor are both component-based and event-driven, but the models differ: Web Forms has a **page lifecycle with ViewState, postbacks and server controls**; Blazor has **components with parameters, state held in the component/DI, render trees and explicit data flow**. Approach: (1) **Assess**: inventory pages, user controls, third-party control suites, HttpModules/Handlers, session usage, Windows auth, WCF/ASMX dependencies; (2) separate **business logic and data access** into class libraries (target .NET Standard/modern .NET) before touching UI; (3) migrate **incrementally** with a reverse proxy (YARP) or the **System.Web Adapters** library so legacy and new pages coexist, sharing authentication and session; (4) translate controls: `GridView`/`Repeater` -> `QuickGrid`/loops or a component library; user controls -> Razor components; master pages -> layouts; `Page_Load` -> `OnInitializedAsync`; ViewState -> component state; postback events -> `@onclick`/`EventCallback`; validation -> `EditForm` + data annotations; (5) replace HttpContext/session with DI services, and `web.config` with `IConfiguration`; (6) pick a render mode and host on App Service/Container Apps. Do not translate line-by-line - redesign data flow.
+Web Forms and Blazor are both component-based and event-driven, but the models differ: Web Forms has a **page lifecycle with ViewState, postbacks and server controls**; Blazor has **components with parameters, state held in the component/DI, render trees and explicit data flow**.
 
-Real-world example: a Web Forms button postback and data bind translated to a Blazor component.
+Approach: (1) **Assess**: inventory pages, user controls, third-party control suites, HttpModules/Handlers, session usage, Windows auth, WCF/ASMX dependencies; (2) separate **business logic and data access** into class libraries (target .NET Standard/modern .NET) before touching UI; (3) migrate **incrementally** with a reverse proxy (YARP) or the **System.Web Adapters** library so legacy and new pages coexist, sharing authentication and session; (4) translate controls: `GridView`/`Repeater` -> `QuickGrid`/loops or a component library; user controls -> Razor components; master pages -> layouts; `Page_Load` -> `OnInitializedAsync`; ViewState -> component state; postback events -> `@onclick`/`EventCallback`; validation -> `EditForm` + data annotations; (5) replace HttpContext/session with DI services, and `web.config` with `IConfiguration`; (6) pick a render mode and host on App Service/Container Apps.
+
+Do not translate line-by-line - redesign data flow.
+
+**Real-world example** — a Web Forms button postback and data bind translated to a Blazor component.
 
 ```razor
 @* Web Forms: <asp:Button OnClick="Save_Click" /> + ViewState-bound GridView -> Blazor component *@
@@ -1371,7 +1477,7 @@ Which architectural patterns do .NET MAUI enterprise apps use: MVVM, dependency 
 
 **MVVM** separates the **View** (XAML), **ViewModel** (state and commands, testable, no UI types) and **Model** (domain/data), connected by **data binding** and `INotifyPropertyChanged`; the **CommunityToolkit.Mvvm** source generators (`[ObservableProperty]`, `[RelayCommand]`) remove boilerplate. **Dependency injection** is built in (`MauiProgram` + `IServiceCollection`) for view models, services and `HttpClient`; resolve pages through DI and inject `INavigationService`/Shell abstractions so view models stay testable. **Navigation**: Shell routes with typed parameters, deep links. **Validation**: rules on the view model (data annotations/FluentValidation) surfaced through binding and behaviours, and always re-validated on the server. **Communication**: REST via a typed `HttpClient` with auth (OIDC with the system browser, token storage in `SecureStorage`), resilience (Polly retries, timeouts) and cancellation. **Offline-first**: local **SQLite** cache, a sync queue (outbox) with conflict resolution, connectivity monitoring, background sync, and optimistic UI. Also: **Messaging** (`WeakReferenceMessenger`) for decoupled notifications, accessibility, localisation and platform abstractions.
 
-Real-world example: a view model using CommunityToolkit.Mvvm with an injected service.
+**Real-world example** — a view model using CommunityToolkit.Mvvm with an injected service.
 
 ```csharp
 public partial class OrdersViewModel(IOrderApi api, IConnectivity connectivity, ILocalStore store) : ObservableObject
@@ -1400,6 +1506,8 @@ builder.Services.AddTransient<OrdersViewModel>().AddTransient<OrdersPage>();
 builder.Services.AddHttpClient<IOrderApi, OrderApi>().AddStandardResilienceHandler();
 ```
 
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
+
 **Official documentation**
 
 - [.NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/)
@@ -1426,9 +1534,15 @@ How do you design offline sync and conflict resolution for a .NET MAUI app?
 
 **Answer**
 
-Offline-first means the app works against a **local SQLite store** and syncs when connectivity returns. Design: every write goes to the local DB and an **outbox/operation queue** (operation type, entity id, payload, client timestamp, idempotency key); a sync service (triggered by connectivity changes, app resume and background tasks) **pushes** the queue in order with retries and backoff, then **pulls** changes since the last **sync token/delta link** (server returns changes and tombstones for deletes). Give entities stable client-generated ids (GUIDs), server version/ETag and a `rowVersion`. **Conflict resolution** options: last-write-wins (simple, loses data), server-wins, field-level merge, or surface the conflict to the user; choose per entity - for example last-write-wins for preferences, merge or prompt for orders. Make server endpoints **idempotent** (dedupe by key), handle partial failure per operation, keep payloads small (paging, compression), encrypt the local DB for sensitive data and show sync state in the UI. Libraries (Azure Mobile Apps/Datasync Community Toolkit, Couchbase Lite, Realm) provide much of this.
+Offline-first means the app works against a **local SQLite store** and syncs when connectivity returns. Design: every write goes to the local DB and an **outbox/operation queue** (operation type, entity id, payload, client timestamp, idempotency key); a sync service (triggered by connectivity changes, app resume and background tasks) **pushes** the queue in order with retries and backoff, then **pulls** changes since the last **sync token/delta link** (server returns changes and tombstones for deletes).
 
-Real-world example: an outbox entry written with the local change and a push loop that treats 409 as a conflict.
+Give entities stable client-generated ids (GUIDs), server version/ETag and a `rowVersion`. **Conflict resolution** options: last-write-wins (simple, loses data), server-wins, field-level merge, or surface the conflict to the user; choose per entity - for example last-write-wins for preferences, merge or prompt for orders.
+
+Make server endpoints **idempotent** (dedupe by key), handle partial failure per operation, keep payloads small (paging, compression), encrypt the local DB for sensitive data and show sync state in the UI.
+
+Libraries (Azure Mobile Apps/Datasync Community Toolkit, Couchbase Lite, Realm) provide much of this.
+
+**Real-world example** — an outbox entry written with the local change and a push loop that treats 409 as a conflict.
 
 ```csharp
 public async Task SaveOrderLocallyAsync(Order order)
@@ -1451,6 +1565,8 @@ public async Task PushAsync(CancellationToken ct)
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1483,9 +1599,11 @@ pending.append(edit)
 
 **Answer**
 
-An in-memory queue dies with the page. Persist edits before showing a queued indicator and replay with stable IDs.
+**Cause.** An in-memory queue dies with the page.
 
-**Real-world example**
+**Correction.** Persist edits before showing a queued indicator and replay with stable IDs.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await outbox.put(edit.id,edit)
@@ -1521,9 +1639,11 @@ What are the key .NET Framework Design Guidelines for naming, type design and me
 
 **Answer**
 
-The guidelines (Cwalina/Abrams, maintained by Microsoft) make APIs consistent, discoverable and hard to misuse. **Naming**: PascalCase for types/members, camelCase for parameters, `I` prefix for interfaces, `Async` suffix for task-returning methods, no abbreviations or Hungarian notation, plural names for collections, verbs for methods, and `Is/Has/Can` for booleans. **Type design**: prefer classes unless the value-type criteria hold (small, immutable, short-lived), seal classes by default unless designed for inheritance, prefer composition and interfaces for extension points, use abstract base classes for versionable contracts, and avoid public nested types. **Member design**: properties should be cheap and side-effect-free, methods for expensive or mutating work; avoid output parameters and long parameter lists (use options objects); provide overloads consistently (shorter overloads delegate to the fullest); accept the most general parameter type (`IEnumerable<T>`) and return the most useful; return empty collections instead of null; make failures explicit (throw specific exceptions, offer `TryXxx` patterns); support `CancellationToken` and `IDisposable`/`IAsyncDisposable` correctly. Design **pit of success** APIs: the easy path is the correct path.
+The guidelines (Cwalina/Abrams, maintained by Microsoft) make APIs consistent, discoverable and hard to misuse. **Naming**: PascalCase for types/members, camelCase for parameters, `I` prefix for interfaces, `Async` suffix for task-returning methods, no abbreviations or Hungarian notation, plural names for collections, verbs for methods, and `Is/Has/Can` for booleans. **Type design**: prefer classes unless the value-type criteria hold (small, immutable, short-lived), seal classes by default unless designed for inheritance, prefer composition and interfaces for extension points, use abstract base classes for versionable contracts, and avoid public nested types. **Member design**: properties should be cheap and side-effect-free, methods for expensive or mutating work; avoid output parameters and long parameter lists (use options objects); provide overloads consistently (shorter overloads delegate to the fullest); accept the most general parameter type (`IEnumerable<T>`) and return the most useful; return empty collections instead of null; make failures explicit (throw specific exceptions, offer `TryXxx` patterns); support `CancellationToken` and `IDisposable`/`IAsyncDisposable` correctly.
 
-Real-world example: a small API applying the guidelines (options object, Try pattern, cancellation, sealed).
+Design **pit of success** APIs: the easy path is the correct path.
+
+**Real-world example** — a small API applying the guidelines (options object, Try pattern, cancellation, sealed).
 
 ```csharp
 public sealed class PriceClientOptions
@@ -1548,6 +1668,8 @@ public sealed class PriceClient(HttpClient http, IOptions<PriceClientOptions> op
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1574,9 +1696,13 @@ How do you version and ship a NuGet library: semantic versioning, binary and sou
 
 **Answer**
 
-Use **semantic versioning**: MAJOR for breaking changes, MINOR for backward-compatible features, PATCH for fixes, with pre-release suffixes (`-preview.1`). Distinguish **source-breaking** (recompile fails: renamed member, added overload causing ambiguity) from **binary-breaking** (existing compiled callers fail at runtime: removed/changed signature, changed return type, moved type) - and **behavioural** breaks (same signature, different semantics) which are the hardest to detect. Guard the public API with **PublicApiAnalyzers** and API-compat checks (`EnablePackageValidation`, `Microsoft.CodeAnalysis.PublicApiAnalyzers`), and mark obsolete first (`[Obsolete]` with a message) before removing in the next major. **Multi-target** (`netstandard2.0;net8.0;net10.0`) to support old consumers and use new APIs via conditional compilation; **library guidance**: do not depend on a specific logging/DI framework (use `Microsoft.Extensions.*` abstractions), avoid static state, keep dependencies minimal and ranges permissive, enable SourceLink, deterministic builds, XML docs, README and icon, sign packages, and publish symbols. Ship via CI with automated pack/validate/push.
+Use **semantic versioning**: MAJOR for breaking changes, MINOR for backward-compatible features, PATCH for fixes, with pre-release suffixes (`-preview.1`). Distinguish **source-breaking** (recompile fails: renamed member, added overload causing ambiguity) from **binary-breaking** (existing compiled callers fail at runtime: removed/changed signature, changed return type, moved type) - and **behavioural** breaks (same signature, different semantics) which are the hardest to detect.
 
-Real-world example: package metadata and API compatibility validation in the project file.
+Guard the public API with **PublicApiAnalyzers** and API-compat checks (`EnablePackageValidation`, `Microsoft.CodeAnalysis.PublicApiAnalyzers`), and mark obsolete first (`[Obsolete]` with a message) before removing in the next major. **Multi-target** (`netstandard2.0;net8.0;net10.0`) to support old consumers and use new APIs via conditional compilation; **library guidance**: do not depend on a specific logging/DI framework (use `Microsoft.Extensions.*` abstractions), avoid static state, keep dependencies minimal and ranges permissive, enable SourceLink, deterministic builds, XML docs, README and icon, sign packages, and publish symbols.
+
+Ship via CI with automated pack/validate/push.
+
+**Real-world example** — package metadata and API compatibility validation in the project file.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -1626,7 +1752,7 @@ How do you design extensibility, async APIs and disposal correctly in a reusable
 
 **Extensibility**: favour **interfaces and delegates/options** over inheritance; if you offer virtual members, document the contract, keep the surface small and prefer protected `virtual` hooks on abstract bases; accept dependencies via constructors; expose `Add*` extension methods for `IServiceCollection` that register defaults and accept `Action<TOptions>`; use the **options pattern** (`IOptions<T>` with validation) for configuration. **Async**: expose truly async I/O (`Task`/`ValueTask`) with a `CancellationToken` as the last optional parameter; do not provide sync-over-async or async-over-sync wrappers (leave that choice to the caller); use `ConfigureAwait(false)` in library code to avoid capturing a context; return `IAsyncEnumerable<T>` for streams. **Disposal**: implement `IDisposable`/`IAsyncDisposable` for types that own unmanaged or disposable resources, use the standard dispose pattern, do not dispose objects you do not own (an injected `HttpClient`), make `Dispose` idempotent and document thread safety. Do not throw from `Dispose`, avoid finalizers unless you own native handles (use `SafeHandle`), and log via `ILogger<T>` (optional) rather than writing to the console.
 
-Real-world example: a service-collection extension with options and an async-disposable client.
+**Real-world example** — a service-collection extension with options and an async-disposable client.
 
 ```csharp
 public static class PricingServiceCollectionExtensions
@@ -1654,6 +1780,8 @@ public sealed class PriceStream(HttpClient http) : IAsyncDisposable
     public ValueTask DisposeAsync() => _stream is null ? ValueTask.CompletedTask : _stream.DisposeAsync();   // http is not owned
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1684,9 +1812,11 @@ from infrastructure import SqlOrders
 
 **Answer**
 
-The dependency direction forces storage concerns into business logic. Define a port in the core and inject the adapter at composition.
+**Cause.** The dependency direction forces storage concerns into business logic.
 
-**Real-world example**
+**Correction.** Define a port in the core and inject the adapter at composition.
+
+**Real-world example** — corrected fragment
 
 ```text
 service = Checkout(orders=SqlOrders(connection))

@@ -17,7 +17,11 @@ A .NET 10 regression test exercises `File.Move(sourceFileName, destFileName)` (p
 
 **Answer**
 
-Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds and creates a file whose name contains the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. The same reasoning applies to other "invalid format" entries in System.IO reference pages.
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system.
+
+On Linux a colon is a legal file-name character, so the call succeeds and creates a file whose name contains the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`.
+
+The same reasoning applies to other "invalid format" entries in System.IO reference pages.
 
 **Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
@@ -63,7 +67,7 @@ A .NET 10 regression test exercises `SemaphoreSlim.Wait(timeout)` (parameter nam
 
 **Answer**
 
-Expect `ObjectDisposedException` from `SemaphoreSlim.Wait`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`SemaphoreSlim.Wait` documents `ObjectDisposedException` for this condition: **The semaphoreSlim instance has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.SemaphoreSlim`.
 
@@ -71,10 +75,9 @@ Expect `ObjectDisposedException` from `SemaphoreSlim.Wait`. Trace the lifetime b
 Operation   SemaphoreSlim.Wait(timeout)
 Arrange     The semaphoreSlim instance has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -103,7 +106,7 @@ A .NET 10 regression test exercises `UnmanagedMemoryAccessor.ReadUInt16(position
 
 **Answer**
 
-Expect `ObjectDisposedException` from `UnmanagedMemoryAccessor.ReadUInt16`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`UnmanagedMemoryAccessor.ReadUInt16` documents `ObjectDisposedException` for this condition: **The accessor has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.UnmanagedMemoryAccessor`.
 
@@ -111,10 +114,9 @@ Expect `ObjectDisposedException` from `UnmanagedMemoryAccessor.ReadUInt16`. Trac
 Operation   UnmanagedMemoryAccessor.ReadUInt16(position)
 Arrange     The accessor has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -143,7 +145,7 @@ A .NET 10 regression test exercises `BinaryReader.ReadChars(count)` (parameter n
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryReader.ReadChars`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryReader.ReadChars` documents `ArgumentOutOfRangeException` for this condition: **count is negative**. Compare `count = 0` with `count = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.BinaryReader`.
 
@@ -151,10 +153,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryReader.ReadChars`. Test the nea
 Operation   BinaryReader.ReadChars(count)
 Arrange     count is negative.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -183,7 +184,7 @@ A .NET 10 regression test exercises `Monitor.Exit(obj)` (parameter names shown).
 
 **Answer**
 
-Expect `SynchronizationLockException` from `Monitor.Exit`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Monitor.Exit` documents `SynchronizationLockException` for this condition: **The current thread does not own the lock for the specified object**. Compare the thread performing the operation with the thread that acquired the lock. Keep the protected object identical in both runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Monitor`.
 
@@ -191,10 +192,9 @@ Expect `SynchronizationLockException` from `Monitor.Exit`. Isolate the triggerin
 Operation   Monitor.Exit(obj)
 Arrange     The current thread does not own the lock for the specified object.
 Observe     SynchronizationLockException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -223,7 +223,7 @@ A .NET 10 regression test exercises `ReaderWriterLockSlim.TryEnterWriteLock(time
 
 **Answer**
 
-Expect `ObjectDisposedException` from `ReaderWriterLockSlim.TryEnterWriteLock`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`ReaderWriterLockSlim.TryEnterWriteLock` documents `ObjectDisposedException` for this condition: **The ReaderWriterLockSlim object has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.ReaderWriterLockSlim`.
 
@@ -231,10 +231,9 @@ Expect `ObjectDisposedException` from `ReaderWriterLockSlim.TryEnterWriteLock`. 
 Operation   ReaderWriterLockSlim.TryEnterWriteLock(timeout)
 Arrange     The ReaderWriterLockSlim object has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -263,7 +262,7 @@ A .NET 10 regression test exercises `File.SetLastAccessTime(path, lastAccessTime
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `File.SetLastAccessTime`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`File.SetLastAccessTime` documents `ArgumentOutOfRangeException` for this condition: **lastAccessTime specifies a value outside the range of dates or times permitted for this operation**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.File`.
 
@@ -271,10 +270,9 @@ Expect `ArgumentOutOfRangeException` from `File.SetLastAccessTime`. Test the nea
 Operation   File.SetLastAccessTime(path, lastAccessTime)
 Arrange     lastAccessTime specifies a value outside the range of dates or times permitted for this operation.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -303,7 +301,7 @@ A .NET 10 regression test exercises `DirectoryInfo.MoveTo(destDirName)` (paramet
 
 **Answer**
 
-Expect `DirectoryNotFoundException` from `DirectoryInfo.MoveTo`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DirectoryInfo.MoveTo` documents `DirectoryNotFoundException` for this condition: **The destination directory cannot be found**. Create the parent directory in an isolated fixture. Keep the leaf name and access permissions unchanged across runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.DirectoryInfo`.
 
@@ -311,10 +309,9 @@ Expect `DirectoryNotFoundException` from `DirectoryInfo.MoveTo`. Isolate the tri
 Operation   DirectoryInfo.MoveTo(destDirName)
 Arrange     The destination directory cannot be found.
 Observe     DirectoryNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -343,7 +340,7 @@ A .NET 10 regression test exercises `Directory.GetFileSystemEntries(path)` (para
 
 **Answer**
 
-Expect `DirectoryNotFoundException` from `Directory.GetFileSystemEntries`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Directory.GetFileSystemEntries` documents `DirectoryNotFoundException` for this condition: **The specified path is invalid (for example, it is on an unmapped drive)**. Create the parent directory in an isolated fixture. Keep the leaf name and access permissions unchanged across runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Directory`.
 
@@ -351,10 +348,9 @@ Expect `DirectoryNotFoundException` from `Directory.GetFileSystemEntries`. Isola
 Operation   Directory.GetFileSystemEntries(path)
 Arrange     The specified path is invalid (for example, it is on an unmapped drive).
 Observe     DirectoryNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -383,7 +379,9 @@ A .NET 10 regression test exercises `Socket.SendPacketsAsync(e)` (parameter name
 
 **Answer**
 
-Expect `SocketException` from `Socket.SendPacketsAsync`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Socket.SendPacketsAsync` documents `SocketException` for this condition: **A connectionless Socket is being used and the file being sent exceeds the maximum packet size of the underlying transport**.
+
+Compare with a known working local endpoint using the same address family. Record the socket error code because different failures can share this exception type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Sockets.Socket`.
 
@@ -391,10 +389,9 @@ Expect `SocketException` from `Socket.SendPacketsAsync`. Isolate the triggering 
 Operation   Socket.SendPacketsAsync(e)
 Arrange     A connectionless Socket is being used and the file being sent exceeds the maximum packet size of the underlying transport.
 Observe     SocketException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -423,7 +420,7 @@ A .NET 10 regression test exercises `ZipFileExtensions.ExtractToFileAsync(source
 
 **Answer**
 
-Expect `ObjectDisposedException` from `ZipFileExtensions.ExtractToFileAsync`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`ZipFileExtensions.ExtractToFileAsync` documents `ObjectDisposedException` for this condition: **The ZipArchive that this entry belongs to has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Compression.ZipFileExtensions`.
 
@@ -431,10 +428,9 @@ Expect `ObjectDisposedException` from `ZipFileExtensions.ExtractToFileAsync`. Tr
 Operation   ZipFileExtensions.ExtractToFileAsync(source, destinationFileName, cancellationToken)
 Arrange     The ZipArchive that this entry belongs to has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -463,7 +459,9 @@ A .NET 10 regression test exercises `SpinLock.TryEnter(timeout, lockTaken)` (par
 
 **Answer**
 
-Expect `LockRecursionException` from `SpinLock.TryEnter`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`SpinLock.TryEnter` documents `LockRecursionException` for this condition: **Thread ownership tracking is enabled, and the current thread has already acquired this lock**. Run `SpinLock.TryEnter` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `LockRecursionException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.SpinLock`.
 
@@ -471,10 +469,9 @@ Expect `LockRecursionException` from `SpinLock.TryEnter`. Isolate the triggering
 Operation   SpinLock.TryEnter(timeout, lockTaken)
 Arrange     Thread ownership tracking is enabled, and the current thread has already acquired this lock.
 Observe     LockRecursionException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -503,7 +500,7 @@ A .NET 10 regression test exercises `Directory.Move(sourceDirName, destDirName)`
 
 **Answer**
 
-Expect `DirectoryNotFoundException` from `Directory.Move`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Directory.Move` documents `DirectoryNotFoundException` for this condition: **The path specified by sourceDirName is invalid (for example, it is on an unmapped drive)**. Create the parent directory in an isolated fixture. Keep the leaf name and access permissions unchanged across runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Directory`.
 
@@ -511,10 +508,9 @@ Expect `DirectoryNotFoundException` from `Directory.Move`. Isolate the triggerin
 Operation   Directory.Move(sourceDirName, destDirName)
 Arrange     The path specified by sourceDirName is invalid (for example, it is on an unmapped drive).
 Observe     DirectoryNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -543,7 +539,9 @@ A .NET 10 regression test exercises `FileInfo.CopyTo(destFileName)` (parameter n
 
 **Answer**
 
-Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds and copies the file to a name containing the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. 
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system.
+
+On Linux a colon is a legal file-name character, so the call succeeds and copies the file to a name containing the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`.
 
 **Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
@@ -589,7 +587,7 @@ A .NET 10 regression test exercises `DeflateStream.Read(buffer, offset, count)` 
 
 **Answer**
 
-Expect `ObjectDisposedException` from `DeflateStream.Read`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`DeflateStream.Read` documents `ObjectDisposedException` for this condition: **The stream is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Compression.DeflateStream`.
 
@@ -597,10 +595,9 @@ Expect `ObjectDisposedException` from `DeflateStream.Read`. Trace the lifetime b
 Operation   DeflateStream.Read(buffer, offset, count)
 Arrange     The stream is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -629,7 +626,7 @@ A .NET 10 regression test exercises `HttpListenerPrefixCollection.Remove(uriPref
 
 **Answer**
 
-Expect `ObjectDisposedException` from `HttpListenerPrefixCollection.Remove`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`HttpListenerPrefixCollection.Remove` documents `ObjectDisposedException` for this condition: **The HttpListener associated with this collection is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.HttpListenerPrefixCollection`.
 
@@ -637,10 +634,9 @@ Expect `ObjectDisposedException` from `HttpListenerPrefixCollection.Remove`. Tra
 Operation   HttpListenerPrefixCollection.Remove(uriPrefix)
 Arrange     The HttpListener associated with this collection is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -669,7 +665,7 @@ A .NET 10 regression test exercises `Socket.Listen(backlog)` (parameter names sh
 
 **Answer**
 
-Expect `ObjectDisposedException` from `Socket.Listen`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`Socket.Listen` documents `ObjectDisposedException` for this condition: **The Socket has been closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Sockets.Socket`.
 
@@ -677,10 +673,9 @@ Expect `ObjectDisposedException` from `Socket.Listen`. Trace the lifetime back t
 Operation   Socket.Listen(backlog)
 Arrange     The Socket has been closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -709,7 +704,7 @@ A .NET 10 regression test exercises `TransportContext.GetChannelBinding(kind)` (
 
 **Answer**
 
-Expect `NotSupportedException` from `TransportContext.GetChannelBinding`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`TransportContext.GetChannelBinding` documents `NotSupportedException` for this condition: **kind differs from the required Endpoint value for use with the TransportContext retrieved from the TransportContext property**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.TransportContext`.
 
@@ -717,10 +712,9 @@ Expect `NotSupportedException` from `TransportContext.GetChannelBinding`. Check 
 Operation   TransportContext.GetChannelBinding(kind)
 Arrange     kind differs from the required Endpoint value for use with the TransportContext retrieved from the TransportContext property.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -749,7 +743,7 @@ A .NET 10 regression test exercises `BinaryReader.ReadExactly(buffer)` (paramete
 
 **Answer**
 
-Expect `EndOfStreamException` from `BinaryReader.ReadExactly`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`BinaryReader.ReadExactly` documents `EndOfStreamException` for this condition: **The end of the stream is reached before filling the buffer**. Run `BinaryReader.ReadExactly` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `EndOfStreamException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.BinaryReader`.
 
@@ -757,10 +751,9 @@ Expect `EndOfStreamException` from `BinaryReader.ReadExactly`. Isolate the trigg
 Operation   BinaryReader.ReadExactly(buffer)
 Arrange     The end of the stream is reached before filling the buffer.
 Observe     EndOfStreamException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -789,7 +782,7 @@ A .NET 10 regression test exercises `NetworkStream.Write(buffer)` (parameter nam
 
 **Answer**
 
-Expect `ObjectDisposedException` from `NetworkStream.Write`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`NetworkStream.Write` documents `ObjectDisposedException` for this condition: **The NetworkStream is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Sockets.NetworkStream`.
 
@@ -797,10 +790,9 @@ Expect `ObjectDisposedException` from `NetworkStream.Write`. Trace the lifetime 
 Operation   NetworkStream.Write(buffer)
 Arrange     The NetworkStream is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -829,7 +821,9 @@ A .NET 10 regression test exercises `TaskCompletionSource.SetException(exception
 
 **Answer**
 
-Expect `InvalidOperationException` from `TaskCompletionSource.SetException`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`TaskCompletionSource.SetException` documents `InvalidOperationException` for this condition: **The underlying Task is already in one of the three final states: RanToCompletion, Faulted, or Canceled**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.TaskCompletionSource`.
 
@@ -837,10 +831,9 @@ Expect `InvalidOperationException` from `TaskCompletionSource.SetException`. Rec
 Operation   TaskCompletionSource.SetException(exception)
 Arrange     The underlying Task is already in one of the three final states: RanToCompletion, Faulted, or Canceled.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -869,7 +862,7 @@ A .NET 10 regression test exercises `TaskScheduler.TryExecuteTask(task)` (parame
 
 **Answer**
 
-Expect `InvalidOperationException` from `TaskScheduler.TryExecuteTask`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`TaskScheduler.TryExecuteTask` documents `InvalidOperationException` for this condition: **The task is not associated with this scheduler**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.TaskScheduler`.
 
@@ -877,10 +870,9 @@ Expect `InvalidOperationException` from `TaskScheduler.TryExecuteTask`. Record t
 Operation   TaskScheduler.TryExecuteTask(task)
 Arrange     The task is not associated with this scheduler.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -909,7 +901,7 @@ A .NET 10 regression test exercises `Dns.GetHostAddresses(hostNameOrAddress)` (p
 
 **Answer**
 
-Expect `ArgumentException` from `Dns.GetHostAddresses`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Dns.GetHostAddresses` documents `ArgumentException` for this condition: **hostNameOrAddress is an invalid IP address**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Dns`.
 
@@ -917,10 +909,9 @@ Expect `ArgumentException` from `Dns.GetHostAddresses`. Validate the combination
 Operation   Dns.GetHostAddresses(hostNameOrAddress)
 Arrange     hostNameOrAddress is an invalid IP address.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -949,7 +940,9 @@ A .NET 10 regression test exercises `WaitHandle.WaitAny(waitHandles)` (parameter
 
 **Answer**
 
-Expect `InvalidOperationException` from `WaitHandle.WaitAny`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`WaitHandle.WaitAny` documents `InvalidOperationException` for this condition: **The waitHandles array contains a transparent proxy for a WaitHandle in another application domain**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.WaitHandle`.
 
@@ -957,10 +950,9 @@ Expect `InvalidOperationException` from `WaitHandle.WaitAny`. Record the state i
 Operation   WaitHandle.WaitAny(waitHandles)
 Arrange     The waitHandles array contains a transparent proxy for a WaitHandle in another application domain.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -989,7 +981,7 @@ A .NET 10 regression test exercises `CancellationToken.Register(callback, state)
 
 **Answer**
 
-Expect `ObjectDisposedException` from `CancellationToken.Register`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`CancellationToken.Register` documents `ObjectDisposedException` for this condition: **The associated CancellationTokenSource has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.CancellationToken`.
 
@@ -997,10 +989,9 @@ Expect `ObjectDisposedException` from `CancellationToken.Register`. Trace the li
 Operation   CancellationToken.Register(callback, state)
 Arrange     The associated CancellationTokenSource has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1029,7 +1020,7 @@ A .NET 10 regression test exercises `ViaHeaderValue.Parse(input)` (parameter nam
 
 **Answer**
 
-Expect `FormatException` from `ViaHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`ViaHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid via header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.ViaHeaderValue`.
 
@@ -1037,10 +1028,9 @@ Expect `FormatException` from `ViaHeaderValue.Parse`. Keep the original input in
 Operation   ViaHeaderValue.Parse(input)
 Arrange     input is not valid via header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1069,7 +1059,7 @@ A .NET 10 regression test exercises `StringWriter.Write(value)` (parameter names
 
 **Answer**
 
-Expect `ObjectDisposedException` from `StringWriter.Write`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`StringWriter.Write` documents `ObjectDisposedException` for this condition: **The writer is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.StringWriter`.
 
@@ -1077,10 +1067,9 @@ Expect `ObjectDisposedException` from `StringWriter.Write`. Trace the lifetime b
 Operation   StringWriter.Write(value)
 Arrange     The writer is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1109,7 +1098,7 @@ A .NET 10 regression test exercises `ThreadPool.UnsafeQueueUserWorkItem(callBack
 
 **Answer**
 
-Expect `NotSupportedException` from `ThreadPool.UnsafeQueueUserWorkItem`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`ThreadPool.UnsafeQueueUserWorkItem` documents `NotSupportedException` for this condition: **The work item could not be queued**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.ThreadPool`.
 
@@ -1117,10 +1106,9 @@ Expect `NotSupportedException` from `ThreadPool.UnsafeQueueUserWorkItem`. Check 
 Operation   ThreadPool.UnsafeQueueUserWorkItem(callBack, state, preferLocal)
 Arrange     The work item could not be queued.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1149,7 +1137,7 @@ A .NET 10 regression test exercises `Directory.GetFiles(path)` (parameter names 
 
 **Answer**
 
-Expect `DirectoryNotFoundException` from `Directory.GetFiles`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Directory.GetFiles` documents `DirectoryNotFoundException` for this condition: **The specified path is not found or is invalid (for example, it is on an unmapped drive)**. Create the parent directory in an isolated fixture. Keep the leaf name and access permissions unchanged across runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Directory`.
 
@@ -1157,10 +1145,9 @@ Expect `DirectoryNotFoundException` from `Directory.GetFiles`. Isolate the trigg
 Operation   Directory.GetFiles(path)
 Arrange     The specified path is not found or is invalid (for example, it is on an unmapped drive).
 Observe     DirectoryNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1189,7 +1176,7 @@ A .NET 10 regression test exercises `GZipStream.Seek(offset, origin)` (parameter
 
 **Answer**
 
-Expect `NotSupportedException` from `GZipStream.Seek`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`GZipStream.Seek` documents `NotSupportedException` for this condition: **This property is not supported on this stream**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Compression.GZipStream`.
 
@@ -1197,10 +1184,9 @@ Expect `NotSupportedException` from `GZipStream.Seek`. Check the capabilities of
 Operation   GZipStream.Seek(offset, origin)
 Arrange     This property is not supported on this stream.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1229,7 +1215,7 @@ A .NET 10 regression test exercises `IPNetwork.Parse(s)` (parameter names shown)
 
 **Answer**
 
-Expect `FormatException` from `IPNetwork.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`IPNetwork.Parse` documents `FormatException` for this condition: **s is not a valid CIDR network string, or the address contains non-zero bits after the network prefix**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.IPNetwork`.
 
@@ -1237,10 +1223,9 @@ Expect `FormatException` from `IPNetwork.Parse`. Keep the original input in a sa
 Operation   IPNetwork.Parse(s)
 Arrange     s is not a valid CIDR network string, or the address contains non-zero bits after the network prefix.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1269,7 +1254,7 @@ A .NET 10 regression test exercises `ZipArchive.CreateAsync(stream, mode, leaveO
 
 **Answer**
 
-Expect `ArgumentException` from `ZipArchive.CreateAsync`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ZipArchive.CreateAsync` documents `ArgumentException` for this condition: **A Unicode encoding other than UTF-8 was specified for entryNameEncoding**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Compression.ZipArchive`.
 
@@ -1277,10 +1262,9 @@ Expect `ArgumentException` from `ZipArchive.CreateAsync`. Validate the combinati
 Operation   ZipArchive.CreateAsync(stream, mode, leaveOpen, entryNameEncoding, cancellationToken)
 Arrange     A Unicode encoding other than UTF-8 was specified for entryNameEncoding.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1309,7 +1293,7 @@ A .NET 10 regression test exercises `IPNetwork.Equals(obj)` (parameter names sho
 
 **Answer**
 
-Expect `InvalidOperationException` from `IPNetwork.Equals`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`IPNetwork.Equals` documents `InvalidOperationException` for this condition: **The IPNetwork instance is uninitialized**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.IPNetwork`.
 
@@ -1317,10 +1301,9 @@ Expect `InvalidOperationException` from `IPNetwork.Equals`. Record the state imm
 Operation   IPNetwork.Equals(obj)
 Arrange     The IPNetwork instance is uninitialized.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1349,7 +1332,7 @@ A .NET 10 regression test exercises `TaskCompletionSource.TrySetException(except
 
 **Answer**
 
-Expect `ObjectDisposedException` from `TaskCompletionSource.TrySetException`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`TaskCompletionSource.TrySetException` documents `ObjectDisposedException` for this condition: **The Task was disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.TaskCompletionSource`.
 
@@ -1357,10 +1340,9 @@ Expect `ObjectDisposedException` from `TaskCompletionSource.TrySetException`. Tr
 Operation   TaskCompletionSource.TrySetException(exception)
 Arrange     The Task was disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1389,7 +1371,7 @@ A .NET 10 regression test exercises `AuthenticationHeaderValue.Parse(input)` (pa
 
 **Answer**
 
-Expect `FormatException` from `AuthenticationHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`AuthenticationHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid authentication header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.AuthenticationHeaderValue`.
 
@@ -1397,10 +1379,9 @@ Expect `FormatException` from `AuthenticationHeaderValue.Parse`. Keep the origin
 Operation   AuthenticationHeaderValue.Parse(input)
 Arrange     input is not valid authentication header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1429,7 +1410,7 @@ A .NET 10 regression test exercises `Task.ContinueWith(continuationFunction, sta
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Task.ContinueWith`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Task.ContinueWith` documents `ArgumentOutOfRangeException` for this condition: **The continuationOptions argument specifies an invalid value for TaskContinuationOptions**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.Task`.
 
@@ -1437,10 +1418,9 @@ Expect `ArgumentOutOfRangeException` from `Task.ContinueWith`. Test the nearest 
 Operation   Task.ContinueWith(continuationFunction, state, continuationOptions)
 Arrange     The continuationOptions argument specifies an invalid value for TaskContinuationOptions.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1469,7 +1449,7 @@ A .NET 10 regression test exercises `BufferedStream.Read(buffer, offset, count)`
 
 **Answer**
 
-Expect `ObjectDisposedException` from `BufferedStream.Read`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`BufferedStream.Read` documents `ObjectDisposedException` for this condition: **Methods were called after the stream was closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.BufferedStream`.
 
@@ -1477,10 +1457,9 @@ Expect `ObjectDisposedException` from `BufferedStream.Read`. Trace the lifetime 
 Operation   BufferedStream.Read(buffer, offset, count)
 Arrange     Methods were called after the stream was closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1509,7 +1488,7 @@ A .NET 10 regression test exercises `Task.Start(scheduler)` (parameter names sho
 
 **Answer**
 
-Expect `TaskSchedulerException` from `Task.Start`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Task.Start` documents `TaskSchedulerException` for this condition: **The scheduler was unable to queue this task**. Run `Task.Start` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `TaskSchedulerException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.Task`.
 
@@ -1517,10 +1496,9 @@ Expect `TaskSchedulerException` from `Task.Start`. Isolate the triggering condit
 Operation   Task.Start(scheduler)
 Arrange     The scheduler was unable to queue this task.
 Observe     TaskSchedulerException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1549,7 +1527,7 @@ A .NET 10 regression test exercises `Socket.Select(checkRead, checkWrite, checkE
 
 **Answer**
 
-Expect `ObjectDisposedException` from `Socket.Select`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`Socket.Select` documents `ObjectDisposedException` for this condition: **One or more sockets was disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Sockets.Socket`.
 
@@ -1557,10 +1535,9 @@ Expect `ObjectDisposedException` from `Socket.Select`. Trace the lifetime back t
 Operation   Socket.Select(checkRead, checkWrite, checkError, timeout)
 Arrange     One or more sockets was disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1589,7 +1566,7 @@ A .NET 10 regression test exercises `NameValueHeaderValue.Parse(input)` (paramet
 
 **Answer**
 
-Expect `FormatException` from `NameValueHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`NameValueHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid name value header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.NameValueHeaderValue`.
 
@@ -1597,10 +1574,9 @@ Expect `FormatException` from `NameValueHeaderValue.Parse`. Keep the original in
 Operation   NameValueHeaderValue.Parse(input)
 Arrange     input is not valid name value header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1629,7 +1605,7 @@ A .NET 10 regression test exercises `Thread.SetApartmentState(state)` (parameter
 
 **Answer**
 
-Expect `InvalidOperationException` from `Thread.SetApartmentState`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Thread.SetApartmentState` documents `InvalidOperationException` for this condition: **The apartment state has already been initialized**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Thread`.
 
@@ -1637,10 +1613,9 @@ Expect `InvalidOperationException` from `Thread.SetApartmentState`. Record the s
 Operation   Thread.SetApartmentState(state)
 Arrange     The apartment state has already been initialized.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1669,7 +1644,7 @@ A .NET 10 regression test exercises `RetryConditionHeaderValue.Parse(input)` (pa
 
 **Answer**
 
-Expect `FormatException` from `RetryConditionHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`RetryConditionHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid retry condition header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.RetryConditionHeaderValue`.
 
@@ -1677,10 +1652,9 @@ Expect `FormatException` from `RetryConditionHeaderValue.Parse`. Keep the origin
 Operation   RetryConditionHeaderValue.Parse(input)
 Arrange     input is not valid retry condition header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1709,7 +1683,7 @@ A .NET 10 regression test exercises `StreamReader.ReadBlock(buffer)` (parameter 
 
 **Answer**
 
-Expect `IOException` from `StreamReader.ReadBlock`. Capture the underlying I/O details and check whether any partial output exists. Retry only after identifying a transient cause and making repeated writes safe.
+`StreamReader.ReadBlock` documents `IOException` for this condition: **An I/O error occurred**. Use an isolated readable and writable fixture. Compare the underlying error code as well as the exception class because multiple I/O failures share that class.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.StreamReader`.
 
@@ -1717,10 +1691,9 @@ Expect `IOException` from `StreamReader.ReadBlock`. Capture the underlying I/O d
 Operation   StreamReader.ReadBlock(buffer)
 Arrange     An I/O error occurred.
 Observe     IOException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1749,7 +1722,9 @@ A .NET 10 regression test exercises `Directory.GetLastWriteTime(path)` (paramete
 
 **Answer**
 
-Expect `PathTooLongException` from `Directory.GetLastWriteTime`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Directory.GetLastWriteTime` documents `PathTooLongException` for this condition: **The specified path, file name, or both exceed the system-defined maximum length**. Run `Directory.GetLastWriteTime` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `PathTooLongException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Directory`.
 
@@ -1757,10 +1732,9 @@ Expect `PathTooLongException` from `Directory.GetLastWriteTime`. Isolate the tri
 Operation   Directory.GetLastWriteTime(path)
 Arrange     The specified path, file name, or both exceed the system-defined maximum length.
 Observe     PathTooLongException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1789,7 +1763,7 @@ A .NET 10 regression test exercises `Monitor.Pulse(obj)` (parameter names shown)
 
 **Answer**
 
-Expect `SynchronizationLockException` from `Monitor.Pulse`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Monitor.Pulse` documents `SynchronizationLockException` for this condition: **The calling thread does not own the lock for the specified object**. Compare the thread performing the operation with the thread that acquired the lock. Keep the protected object identical in both runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Monitor`.
 
@@ -1797,10 +1771,9 @@ Expect `SynchronizationLockException` from `Monitor.Pulse`. Isolate the triggeri
 Operation   Monitor.Pulse(obj)
 Arrange     The calling thread does not own the lock for the specified object.
 Observe     SynchronizationLockException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1829,7 +1802,7 @@ A .NET 10 regression test exercises `Stream.CopyToAsync(destination)` (parameter
 
 **Answer**
 
-Expect `NotSupportedException` from `Stream.CopyToAsync`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`Stream.CopyToAsync` documents `NotSupportedException` for this condition: **The current stream does not support reading, or the destination stream does not support writing**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Stream`.
 
@@ -1837,10 +1810,9 @@ Expect `NotSupportedException` from `Stream.CopyToAsync`. Check the capabilities
 Operation   Stream.CopyToAsync(destination)
 Arrange     The current stream does not support reading, or the destination stream does not support writing.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1869,7 +1841,9 @@ A .NET 10 regression test exercises `LazyInitializer.EnsureInitialized(target)` 
 
 **Answer**
 
-Expect `MissingMemberException` from `LazyInitializer.EnsureInitialized`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`LazyInitializer.EnsureInitialized` documents `MissingMemberException` for this condition: **Type T does not have a parameterless constructor**. Run `LazyInitializer.EnsureInitialized` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `MissingMemberException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.LazyInitializer`.
 
@@ -1877,10 +1851,9 @@ Expect `MissingMemberException` from `LazyInitializer.EnsureInitialized`. Isolat
 Operation   LazyInitializer.EnsureInitialized(target)
 Arrange     Type T does not have a parameterless constructor.
 Observe     MissingMemberException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1909,7 +1882,7 @@ A .NET 10 regression test exercises `Task.WhenAll(tasks)` (parameter names shown
 
 **Answer**
 
-Expect `ArgumentException` from `Task.WhenAll`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Task.WhenAll` documents `ArgumentException` for this condition: **The tasks array contained a null task**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.Task`.
 
@@ -1917,10 +1890,9 @@ Expect `ArgumentException` from `Task.WhenAll`. Validate the combination of inpu
 Operation   Task.WhenAll(tasks)
 Arrange     The tasks array contained a null task.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1949,7 +1921,7 @@ A .NET 10 regression test exercises `HttpHeaders.GetValues(name)` (parameter nam
 
 **Answer**
 
-Expect `InvalidOperationException` from `HttpHeaders.GetValues`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`HttpHeaders.GetValues` documents `InvalidOperationException` for this condition: **The header cannot be found**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.HttpHeaders`.
 
@@ -1957,10 +1929,9 @@ Expect `InvalidOperationException` from `HttpHeaders.GetValues`. Record the stat
 Operation   HttpHeaders.GetValues(name)
 Arrange     The header cannot be found.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -1989,7 +1960,7 @@ A .NET 10 regression test exercises `SpinLock.Exit(useMemoryBarrier)` (parameter
 
 **Answer**
 
-Expect `SynchronizationLockException` from `SpinLock.Exit`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`SpinLock.Exit` documents `SynchronizationLockException` for this condition: **Thread ownership tracking is enabled, and the current thread is not the owner of this lock**. Compare the thread performing the operation with the thread that acquired the lock. Keep the protected object identical in both runs.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.SpinLock`.
 
@@ -1997,10 +1968,9 @@ Expect `SynchronizationLockException` from `SpinLock.Exit`. Isolate the triggeri
 Operation   SpinLock.Exit(useMemoryBarrier)
 Arrange     Thread ownership tracking is enabled, and the current thread is not the owner of this lock.
 Observe     SynchronizationLockException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2029,7 +1999,7 @@ A .NET 10 regression test exercises `StreamReader.Read(buffer)` (parameter names
 
 **Answer**
 
-Expect `IOException` from `StreamReader.Read`. Capture the underlying I/O details and check whether any partial output exists. Retry only after identifying a transient cause and making repeated writes safe.
+`StreamReader.Read` documents `IOException` for this condition: **The number of characters read from the stream is larger than the buffer length**. Use an isolated readable and writable fixture. Compare the underlying error code as well as the exception class because multiple I/O failures share that class.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.StreamReader`.
 
@@ -2037,10 +2007,9 @@ Expect `IOException` from `StreamReader.Read`. Capture the underlying I/O detail
 Operation   StreamReader.Read(buffer)
 Arrange     The number of characters read from the stream is larger than the buffer length.
 Observe     IOException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2069,7 +2038,7 @@ A .NET 10 regression test exercises `ProductInfoHeaderValue.Parse(input)` (param
 
 **Answer**
 
-Expect `FormatException` from `ProductInfoHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`ProductInfoHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid product info header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.ProductInfoHeaderValue`.
 
@@ -2077,10 +2046,9 @@ Expect `FormatException` from `ProductInfoHeaderValue.Parse`. Keep the original 
 Operation   ProductInfoHeaderValue.Parse(input)
 Arrange     input is not valid product info header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2109,7 +2077,7 @@ A .NET 10 regression test exercises `RateLimiter.CreateChained(limiters)` (param
 
 **Answer**
 
-Expect `ArgumentException` from `RateLimiter.CreateChained`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`RateLimiter.CreateChained` documents `ArgumentException` for this condition: **limiters is an empty array**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.RateLimiting.RateLimiter`.
 
@@ -2117,10 +2085,9 @@ Expect `ArgumentException` from `RateLimiter.CreateChained`. Validate the combin
 Operation   RateLimiter.CreateChained(limiters)
 Arrange     limiters is an empty array.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2149,7 +2116,7 @@ A .NET 10 regression test exercises `BinaryReader.FillBuffer(numBytes)` (paramet
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryReader.FillBuffer`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryReader.FillBuffer` documents `ArgumentOutOfRangeException` for this condition: **Requested numBytes is larger than the internal buffer size**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.BinaryReader`.
 
@@ -2157,10 +2124,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryReader.FillBuffer`. Test the ne
 Operation   BinaryReader.FillBuffer(numBytes)
 Arrange     Requested numBytes is larger than the internal buffer size.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2189,7 +2155,7 @@ A .NET 10 regression test exercises `PipeWriter.GetSpan(sizeHint)` (parameter na
 
 **Answer**
 
-Expect `OutOfMemoryException` from `PipeWriter.GetSpan`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`PipeWriter.GetSpan` documents `OutOfMemoryException` for this condition: **The requested buffer size is not available**. Run `PipeWriter.GetSpan` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `OutOfMemoryException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Pipelines.PipeWriter`.
 
@@ -2197,10 +2163,9 @@ Expect `OutOfMemoryException` from `PipeWriter.GetSpan`. Isolate the triggering 
 Operation   PipeWriter.GetSpan(sizeHint)
 Arrange     The requested buffer size is not available.
 Observe     OutOfMemoryException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2229,7 +2194,11 @@ A .NET 10 regression test exercises `File.SetCreationTime(path, creationTime)` (
 
 **Answer**
 
-Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds when such a file exists, and throws `FileNotFoundException` when it does not (both observed on .NET 10). On Windows creating that file can already fail, and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. Write the test so it fails for the right reason: create the file first, otherwise a `FileNotFoundException` can be mistaken for a format check.
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system.
+
+On Linux a colon is a legal file-name character, so the call succeeds when such a file exists, and throws `FileNotFoundException` when it does not (both observed on .NET 10). On Windows creating that file can already fail, and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`.
+
+Write the test so it fails for the right reason: create the file first, otherwise a `FileNotFoundException` can be mistaken for a format check.
 
 **Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
@@ -2277,7 +2246,9 @@ A .NET 10 regression test exercises `DirectoryInfo.CreateSubdirectory(path)` (pa
 
 **Answer**
 
-Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system. On Linux a colon is a legal file-name character, so the call succeeds and creates a directory whose name contains the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`. 
+Do not expect `NotSupportedException`. That entry is carried over from .NET Framework, which rejected colons outside the drive label before calling the OS. Since .NET Core 2.1 the runtime no longer performs that format check and passes the path to the operating system.
+
+On Linux a colon is a legal file-name character, so the call succeeds and creates a directory whose name contains the colon (observed on .NET 10). On Windows the OS interprets or rejects the colon (for example as an NTFS alternate data stream name), and any failure surfaces as an OS error such as `IOException`, not as an up-front `NotSupportedException`.
 
 **Real-world example** — a cross-platform contract test that asserts the behaviour you rely on instead of a legacy documentation line.
 
@@ -2321,7 +2292,7 @@ A .NET 10 regression test exercises `File.GetUnixFileMode(path)` (parameter name
 
 **Answer**
 
-Expect `FileNotFoundException` from `File.GetUnixFileMode`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`File.GetUnixFileMode` documents `FileNotFoundException` for this condition: **The file cannot be found**. Use an existing readable file in an existing directory. Remove only the file from a disposable copy to isolate a missing leaf from a missing parent.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.File`.
 
@@ -2329,10 +2300,9 @@ Expect `FileNotFoundException` from `File.GetUnixFileMode`. Isolate the triggeri
 Operation   File.GetUnixFileMode(path)
 Arrange     The file cannot be found.
 Observe     FileNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2361,7 +2331,7 @@ A .NET 10 regression test exercises `Task.WaitAll(tasks)` (parameter names shown
 
 **Answer**
 
-Expect `ArgumentException` from `Task.WaitAll`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Task.WaitAll` documents `ArgumentException` for this condition: **The tasks argument contains a null element**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.Task`.
 
@@ -2369,10 +2339,9 @@ Expect `ArgumentException` from `Task.WaitAll`. Validate the combination of inpu
 Operation   Task.WaitAll(tasks)
 Arrange     The tasks argument contains a null element.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2401,7 +2370,7 @@ A .NET 10 regression test exercises `TaskFactory.FromAsync(asyncResult, endMetho
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `TaskFactory.FromAsync`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`TaskFactory.FromAsync` documents `ArgumentOutOfRangeException` for this condition: **creationOptions specifies an invalid TaskCreationOptions value. For more information, see the Remarks for FromAsync**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.TaskFactory`.
 
@@ -2409,10 +2378,9 @@ Expect `ArgumentOutOfRangeException` from `TaskFactory.FromAsync`. Test the near
 Operation   TaskFactory.FromAsync(asyncResult, endMethod, creationOptions)
 Arrange     creationOptions specifies an invalid TaskCreationOptions value. For more information, see the Remarks for FromAsync
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2441,7 +2409,7 @@ A .NET 10 regression test exercises `Task.Run(function, cancellationToken)` (par
 
 **Answer**
 
-Expect `TaskCanceledException` from `Task.Run`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Task.Run` documents `TaskCanceledException` for this condition: **The task has been canceled**. Run `Task.Run` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `TaskCanceledException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.Task`.
 
@@ -2449,10 +2417,9 @@ Expect `TaskCanceledException` from `Task.Run`. Isolate the triggering condition
 Operation   Task.Run(function, cancellationToken)
 Arrange     The task has been canceled.
 Observe     TaskCanceledException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2481,7 +2448,9 @@ A .NET 10 regression test exercises `Thread.Start(parameter)` (parameter names s
 
 **Answer**
 
-Expect `InvalidOperationException` from `Thread.Start`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Thread.Start` documents `InvalidOperationException` for this condition: **This thread was created using a ThreadStart delegate instead of a ParameterizedThreadStart delegate**. Build two independent instances.
+
+Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Thread`.
 
@@ -2489,10 +2458,9 @@ Expect `InvalidOperationException` from `Thread.Start`. Record the state immedia
 Operation   Thread.Start(parameter)
 Arrange     This thread was created using a ThreadStart delegate instead of a ParameterizedThreadStart delegate.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2521,7 +2489,7 @@ A .NET 10 regression test exercises `SemaphoreSlim.Release(releaseCount)` (param
 
 **Answer**
 
-Expect `SemaphoreFullException` from `SemaphoreSlim.Release`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`SemaphoreSlim.Release` documents `SemaphoreFullException` for this condition: **The SemaphoreSlim has already reached its maximum size**. Run `SemaphoreSlim.Release` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `SemaphoreFullException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.SemaphoreSlim`.
 
@@ -2529,10 +2497,9 @@ Expect `SemaphoreFullException` from `SemaphoreSlim.Release`. Isolate the trigge
 Operation   SemaphoreSlim.Release(releaseCount)
 Arrange     The SemaphoreSlim has already reached its maximum size.
 Observe     SemaphoreFullException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2561,7 +2528,7 @@ A .NET 10 regression test exercises `TaskFactory.ContinueWhenAll(tasks, continua
 
 **Answer**
 
-Expect `ArgumentException` from `TaskFactory.ContinueWhenAll`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TaskFactory.ContinueWhenAll` documents `ArgumentException` for this condition: **The tasks array is empty or contains a null value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.TaskFactory`.
 
@@ -2569,10 +2536,9 @@ Expect `ArgumentException` from `TaskFactory.ContinueWhenAll`. Validate the comb
 Operation   TaskFactory.ContinueWhenAll(tasks, continuationFunction)
 Arrange     The tasks array is empty or contains a null value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2601,7 +2567,7 @@ A .NET 10 regression test exercises `MemoryMappedFile.OpenExisting(mapName)` (pa
 
 **Answer**
 
-Expect `FileNotFoundException` from `MemoryMappedFile.OpenExisting`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`MemoryMappedFile.OpenExisting` documents `FileNotFoundException` for this condition: **The file specified for mapName does not exist**. Use an existing readable file in an existing directory. Remove only the file from a disposable copy to isolate a missing leaf from a missing parent.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.MemoryMappedFiles.MemoryMappedFile`.
 
@@ -2609,10 +2575,9 @@ Expect `FileNotFoundException` from `MemoryMappedFile.OpenExisting`. Isolate the
 Operation   MemoryMappedFile.OpenExisting(mapName)
 Arrange     The file specified for mapName does not exist.
 Observe     FileNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2641,7 +2606,9 @@ A .NET 10 regression test exercises `ReaderWriterLock.DowngradeFromWriterLock(lo
 
 **Answer**
 
-Expect `ApplicationException` from `ReaderWriterLock.DowngradeFromWriterLock`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`ReaderWriterLock.DowngradeFromWriterLock` documents `ApplicationException` for this condition: **The thread does not have the writer lock**. Run `ReaderWriterLock.DowngradeFromWriterLock` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `ApplicationException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.ReaderWriterLock`.
 
@@ -2649,10 +2616,9 @@ Expect `ApplicationException` from `ReaderWriterLock.DowngradeFromWriterLock`. I
 Operation   ReaderWriterLock.DowngradeFromWriterLock(lockCookie)
 Arrange     The thread does not have the writer lock.
 Observe     ApplicationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2681,7 +2647,7 @@ A .NET 10 regression test exercises `TaskFactory.StartNew(function, state, creat
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `TaskFactory.StartNew`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`TaskFactory.StartNew` documents `ArgumentOutOfRangeException` for this condition: **The creationOptions parameter specifies an invalid value**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.TaskFactory`.
 
@@ -2689,10 +2655,9 @@ Expect `ArgumentOutOfRangeException` from `TaskFactory.StartNew`. Test the neare
 Operation   TaskFactory.StartNew(function, state, creationOptions)
 Arrange     The creationOptions parameter specifies an invalid value.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2721,7 +2686,7 @@ A .NET 10 regression test exercises `ThreadPool.RegisterWaitForSingleObject(wait
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `ThreadPool.RegisterWaitForSingleObject`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`ThreadPool.RegisterWaitForSingleObject` documents `ArgumentOutOfRangeException` for this condition: **The millisecondsTimeOutInterval parameter is less than -1**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.ThreadPool`.
 
@@ -2729,10 +2694,9 @@ Expect `ArgumentOutOfRangeException` from `ThreadPool.RegisterWaitForSingleObjec
 Operation   ThreadPool.RegisterWaitForSingleObject(waitObject, callBack, state, millisecondsTimeOutInterval, executeOnlyOnce)
 Arrange     The millisecondsTimeOutInterval parameter is less than -1.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2761,7 +2725,7 @@ A .NET 10 regression test exercises `Socket.Disconnect(reuseSocket)` (parameter 
 
 **Answer**
 
-Expect `SocketException` from `Socket.Disconnect`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Socket.Disconnect` documents `SocketException` for this condition: **An error occurred when attempting to access the socket**. Compare with a known working local endpoint using the same address family. Record the socket error code because different failures can share this exception type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Sockets.Socket`.
 
@@ -2769,10 +2733,9 @@ Expect `SocketException` from `Socket.Disconnect`. Isolate the triggering condit
 Operation   Socket.Disconnect(reuseSocket)
 Arrange     An error occurred when attempting to access the socket.
 Observe     SocketException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2801,7 +2764,7 @@ A .NET 10 regression test exercises `MemoryStream.WriteTo(stream)` (parameter na
 
 **Answer**
 
-Expect `ObjectDisposedException` from `MemoryStream.WriteTo`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`MemoryStream.WriteTo` documents `ObjectDisposedException` for this condition: **The current or target stream is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.MemoryStream`.
 
@@ -2809,10 +2772,9 @@ Expect `ObjectDisposedException` from `MemoryStream.WriteTo`. Trace the lifetime
 Operation   MemoryStream.WriteTo(stream)
 Arrange     The current or target stream is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2841,7 +2803,7 @@ A .NET 10 regression test exercises `MemoryStream.WriteByte(value)` (parameter n
 
 **Answer**
 
-Expect `ObjectDisposedException` from `MemoryStream.WriteByte`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`MemoryStream.WriteByte` documents `ObjectDisposedException` for this condition: **The current stream is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.MemoryStream`.
 
@@ -2849,10 +2811,9 @@ Expect `ObjectDisposedException` from `MemoryStream.WriteByte`. Trace the lifeti
 Operation   MemoryStream.WriteByte(value)
 Arrange     The current stream is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2881,7 +2842,7 @@ A .NET 10 regression test exercises `ManualResetEventSlim.Wait(timeout)` (parame
 
 **Answer**
 
-Expect `ObjectDisposedException` from `ManualResetEventSlim.Wait`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`ManualResetEventSlim.Wait` documents `ObjectDisposedException` for this condition: **The object has already been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.ManualResetEventSlim`.
 
@@ -2889,10 +2850,9 @@ Expect `ObjectDisposedException` from `ManualResetEventSlim.Wait`. Trace the lif
 Operation   ManualResetEventSlim.Wait(timeout)
 Arrange     The object has already been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2921,7 +2881,9 @@ A .NET 10 regression test exercises `UdpClient.JoinMulticastGroup(multicastAddr)
 
 **Answer**
 
-Expect `ArgumentException` from `UdpClient.JoinMulticastGroup`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`UdpClient.JoinMulticastGroup` documents `ArgumentException` for this condition: **The IP address is not compatible with the AddressFamily value that defines the addressing scheme of the socket**.
+
+Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Sockets.UdpClient`.
 
@@ -2929,10 +2891,9 @@ Expect `ArgumentException` from `UdpClient.JoinMulticastGroup`. Validate the com
 Operation   UdpClient.JoinMulticastGroup(multicastAddr)
 Arrange     The IP address is not compatible with the AddressFamily value that defines the addressing scheme of the socket.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -2961,7 +2922,7 @@ A .NET 10 regression test exercises `StringReader.Read(buffer)` (parameter names
 
 **Answer**
 
-Expect `ObjectDisposedException` from `StringReader.Read`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`StringReader.Read` documents `ObjectDisposedException` for this condition: **The current string reader instance is closed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.StringReader`.
 
@@ -2969,10 +2930,9 @@ Expect `ObjectDisposedException` from `StringReader.Read`. Trace the lifetime ba
 Operation   StringReader.Read(buffer)
 Arrange     The current string reader instance is closed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3001,7 +2961,7 @@ A .NET 10 regression test exercises `Task.WhenAny(tasks)` (parameter names shown
 
 **Answer**
 
-Expect `ArgumentException` from `Task.WhenAny`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Task.WhenAny` documents `ArgumentException` for this condition: **The tasks array contained a null task, or was empty**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Tasks.Task`.
 
@@ -3009,10 +2969,9 @@ Expect `ArgumentException` from `Task.WhenAny`. Validate the combination of inpu
 Operation   Task.WhenAny(tasks)
 Arrange     The tasks array contained a null task, or was empty.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3041,7 +3000,7 @@ A .NET 10 regression test exercises `SpinWait.SpinOnce(sleep1Threshold)` (parame
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `SpinWait.SpinOnce`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`SpinWait.SpinOnce` documents `ArgumentOutOfRangeException` for this condition: **sleep1Threshold is less than -1**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.SpinWait`.
 
@@ -3049,10 +3008,9 @@ Expect `ArgumentOutOfRangeException` from `SpinWait.SpinOnce`. Test the nearest 
 Operation   SpinWait.SpinOnce(sleep1Threshold)
 Arrange     sleep1Threshold is less than -1.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3081,7 +3039,7 @@ A .NET 10 regression test exercises `TransferCodingWithQualityHeaderValue.Parse(
 
 **Answer**
 
-Expect `FormatException` from `TransferCodingWithQualityHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`TransferCodingWithQualityHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid transfer-coding with quality header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.TransferCodingWithQualityHeaderValue`.
 
@@ -3089,10 +3047,9 @@ Expect `FormatException` from `TransferCodingWithQualityHeaderValue.Parse`. Keep
 Operation   TransferCodingWithQualityHeaderValue.Parse(input)
 Arrange     input is not valid transfer-coding with quality header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3121,7 +3078,7 @@ A .NET 10 regression test exercises `RangeConditionHeaderValue.Parse(input)` (pa
 
 **Answer**
 
-Expect `FormatException` from `RangeConditionHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`RangeConditionHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid range Condition header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.RangeConditionHeaderValue`.
 
@@ -3129,10 +3086,9 @@ Expect `FormatException` from `RangeConditionHeaderValue.Parse`. Keep the origin
 Operation   RangeConditionHeaderValue.Parse(input)
 Arrange     input is not valid range Condition header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3161,7 +3117,7 @@ A .NET 10 regression test exercises `CacheControlHeaderValue.Parse(input)` (para
 
 **Answer**
 
-Expect `FormatException` from `CacheControlHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`CacheControlHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid cache-control header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.CacheControlHeaderValue`.
 
@@ -3169,10 +3125,9 @@ Expect `FormatException` from `CacheControlHeaderValue.Parse`. Keep the original
 Operation   CacheControlHeaderValue.Parse(input)
 Arrange     input is not valid cache-control header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3201,7 +3156,7 @@ A .NET 10 regression test exercises `EntityTagHeaderValue.Parse(input)` (paramet
 
 **Answer**
 
-Expect `FormatException` from `EntityTagHeaderValue.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`EntityTagHeaderValue.Parse` documents `FormatException` for this condition: **input is not valid entity tag header value information**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.Http.Headers.EntityTagHeaderValue`.
 
@@ -3209,10 +3164,9 @@ Expect `FormatException` from `EntityTagHeaderValue.Parse`. Keep the original in
 Operation   EntityTagHeaderValue.Parse(input)
 Arrange     input is not valid entity tag header value information.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3241,7 +3195,7 @@ A .NET 10 regression test exercises `CancellationTokenSource.CancelAfter(delay)`
 
 **Answer**
 
-Expect `ObjectDisposedException` from `CancellationTokenSource.CancelAfter`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`CancellationTokenSource.CancelAfter` documents `ObjectDisposedException` for this condition: **The exception thrown when this CancellationTokenSource has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.CancellationTokenSource`.
 
@@ -3249,10 +3203,9 @@ Expect `ObjectDisposedException` from `CancellationTokenSource.CancelAfter`. Tra
 Operation   CancellationTokenSource.CancelAfter(delay)
 Arrange     The exception thrown when this CancellationTokenSource has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3281,7 +3234,7 @@ A .NET 10 regression test exercises `Barrier.AddParticipants(participantCount)` 
 
 **Answer**
 
-Expect `InvalidOperationException` from `Barrier.AddParticipants`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Barrier.AddParticipants` documents `InvalidOperationException` for this condition: **The method was invoked from within a post-phase action**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Threading.Barrier`.
 
@@ -3289,10 +3242,9 @@ Expect `InvalidOperationException` from `Barrier.AddParticipants`. Record the st
 Operation   Barrier.AddParticipants(participantCount)
 Arrange     The method was invoked from within a post-phase action.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3321,7 +3273,7 @@ A .NET 10 regression test exercises `IPAddressInformationCollection.CopyTo(array
 
 **Answer**
 
-Expect `InvalidCastException` from `IPAddressInformationCollection.CopyTo`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`IPAddressInformationCollection.CopyTo` documents `InvalidCastException` for this condition: **The elements in this IPAddressInformation cannot be cast automatically to the type of the destination array**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Net.NetworkInformation.IPAddressInformationCollection`.
 
@@ -3329,10 +3281,9 @@ Expect `InvalidCastException` from `IPAddressInformationCollection.CopyTo`. Insp
 Operation   IPAddressInformationCollection.CopyTo(array, offset)
 Arrange     The elements in this IPAddressInformation cannot be cast automatically to the type of the destination array.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3361,7 +3312,7 @@ A .NET 10 regression test exercises `ZipFile.ExtractToDirectory(sourceArchiveFil
 
 **Answer**
 
-Expect `FileNotFoundException` from `ZipFile.ExtractToDirectory`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`ZipFile.ExtractToDirectory` documents `FileNotFoundException` for this condition: **sourceArchiveFileName was not found**. Use an existing readable file in an existing directory. Remove only the file from a disposable copy to isolate a missing leaf from a missing parent.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.IO.Compression.ZipFile`.
 
@@ -3369,10 +3320,9 @@ Expect `FileNotFoundException` from `ZipFile.ExtractToDirectory`. Isolate the tr
 Operation   ZipFile.ExtractToDirectory(sourceArchiveFileName, destinationDirectoryName)
 Arrange     sourceArchiveFileName was not found.
 Observe     FileNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3404,9 +3354,11 @@ await stream.ReadAsync(buffer,ct); Decode(buffer);
 
 **Answer**
 
-A read can complete with fewer bytes than requested. Read exactly the validated fixed frame length and treat premature EOF as truncation.
+**Cause.** A read can complete with fewer bytes than requested.
 
-**Real-world example**
+**Correction.** Read exactly the validated fixed frame length and treat premature EOF as truncation.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await stream.ReadExactlyAsync(buffer,ct); Decode(buffer);
@@ -3444,7 +3396,7 @@ A .NET 10 regression test exercises `INumberBase.CreateTruncating(value)` (param
 
 **Answer**
 
-Expect `NotSupportedException` from `INumberBase.CreateTruncating`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`INumberBase.CreateTruncating` documents `NotSupportedException` for this condition: **TOther is not supported**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.INumberBase`.
 
@@ -3452,10 +3404,9 @@ Expect `NotSupportedException` from `INumberBase.CreateTruncating`. Check the ca
 Operation   INumberBase.CreateTruncating(value)
 Arrange     TOther is not supported.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3484,7 +3435,7 @@ A .NET 10 regression test exercises `ResourceSet.GetObject(name)` (parameter nam
 
 **Answer**
 
-Expect `ObjectDisposedException` from `ResourceSet.GetObject`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`ResourceSet.GetObject` documents `ObjectDisposedException` for this condition: **The object has been closed or disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Resources.ResourceSet`.
 
@@ -3492,10 +3443,9 @@ Expect `ObjectDisposedException` from `ResourceSet.GetObject`. Trace the lifetim
 Operation   ResourceSet.GetObject(name)
 Arrange     The object has been closed or disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3524,7 +3474,7 @@ A .NET 10 regression test exercises `Vector.AsVectorUInt16(value)` (parameter na
 
 **Answer**
 
-Expect `NotSupportedException` from `Vector.AsVectorUInt16`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`Vector.AsVectorUInt16` documents `NotSupportedException` for this condition: **The type of value (T) is not supported**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.Vector`.
 
@@ -3532,10 +3482,9 @@ Expect `NotSupportedException` from `Vector.AsVectorUInt16`. Check the capabilit
 Operation   Vector.AsVectorUInt16(value)
 Arrange     The type of value (T) is not supported.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3564,7 +3513,7 @@ A .NET 10 regression test exercises `Math.Abs(value)` (parameter names shown). P
 
 **Answer**
 
-Expect `OverflowException` from `Math.Abs`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`Math.Abs` documents `OverflowException` for this condition: **value equals MinValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Math`.
 
@@ -3572,10 +3521,9 @@ Expect `OverflowException` from `Math.Abs`. Compare the allowed range with the i
 Operation   Math.Abs(value)
 Arrange     value equals MinValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3604,7 +3552,7 @@ A .NET 10 regression test exercises `PreserializedResourceWriter.AddActivatorRes
 
 **Answer**
 
-Expect `ArgumentException` from `PreserializedResourceWriter.AddActivatorResource`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`PreserializedResourceWriter.AddActivatorResource` documents `ArgumentException` for this condition: **The object's type is Stream, but it is unseekable**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Resources.Extensions.PreserializedResourceWriter`.
 
@@ -3612,10 +3560,9 @@ Expect `ArgumentException` from `PreserializedResourceWriter.AddActivatorResourc
 Operation   PreserializedResourceWriter.AddActivatorResource(name, value, typeName, closeAfterWrite)
 Arrange     The object's type is Stream, but it is unseekable.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3644,7 +3591,7 @@ A .NET 10 regression test exercises `CultureInfoConverter.ConvertFrom(context, c
 
 **Answer**
 
-Expect `NotSupportedException` from `CultureInfoConverter.ConvertFrom`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`CultureInfoConverter.ConvertFrom` documents `NotSupportedException` for this condition: **The conversion cannot be performed**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.CultureInfoConverter`.
 
@@ -3652,10 +3599,9 @@ Expect `NotSupportedException` from `CultureInfoConverter.ConvertFrom`. Check th
 Operation   CultureInfoConverter.ConvertFrom(context, culture, value)
 Arrange     The conversion cannot be performed.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3684,7 +3630,7 @@ A .NET 10 regression test exercises `BigInteger.ModPow(value, exponent, modulus)
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BigInteger.ModPow`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BigInteger.ModPow` documents `ArgumentOutOfRangeException` for this condition: **exponent is negative**. Compare `exponent = 0` with `exponent = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -3692,10 +3638,9 @@ Expect `ArgumentOutOfRangeException` from `BigInteger.ModPow`. Test the nearest 
 Operation   BigInteger.ModPow(value, exponent, modulus)
 Arrange     exponent is negative.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3724,7 +3669,9 @@ A .NET 10 regression test exercises `ResourceWriter.AddResourceData(name, typeNa
 
 **Answer**
 
-Expect `InvalidOperationException` from `ResourceWriter.AddResourceData`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ResourceWriter.AddResourceData` documents `InvalidOperationException` for this condition: **The current ResourceWriter object is not initialized. The probable cause is that the ResourceWriter object is closed**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Resources.ResourceWriter`.
 
@@ -3732,10 +3679,9 @@ Expect `InvalidOperationException` from `ResourceWriter.AddResourceData`. Record
 Operation   ResourceWriter.AddResourceData(name, typeName, serializedData)
 Arrange     The current ResourceWriter object is not initialized. The probable cause is that the ResourceWriter object is closed.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3764,7 +3710,7 @@ A .NET 10 regression test exercises `Random.NextInt64(maxValue)` (parameter name
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Random.NextInt64`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Random.NextInt64` documents `ArgumentOutOfRangeException` for this condition: **maxValue is less than 0**. Compare `maxValue = 0` with `maxValue = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Random`.
 
@@ -3772,10 +3718,9 @@ Expect `ArgumentOutOfRangeException` from `Random.NextInt64`. Test the nearest l
 Operation   Random.NextInt64(maxValue)
 Arrange     maxValue is less than 0.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3804,7 +3749,7 @@ A .NET 10 regression test exercises `Convert.ToUInt16(value)` (parameter names s
 
 **Answer**
 
-Expect `OverflowException` from `Convert.ToUInt16`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`Convert.ToUInt16` documents `OverflowException` for this condition: **value is greater than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Convert`.
 
@@ -3812,10 +3757,9 @@ Expect `OverflowException` from `Convert.ToUInt16`. Compare the allowed range wi
 Operation   Convert.ToUInt16(value)
 Arrange     value is greater than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3844,7 +3788,7 @@ A .NET 10 regression test exercises `Double.CompareTo(value)` (parameter names s
 
 **Answer**
 
-Expect `ArgumentException` from `Double.CompareTo`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Double.CompareTo` documents `ArgumentException` for this condition: **value is not a Double**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Double`.
 
@@ -3852,10 +3796,9 @@ Expect `ArgumentException` from `Double.CompareTo`. Validate the combination of 
 Operation   Double.CompareTo(value)
 Arrange     value is not a Double.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3884,7 +3827,7 @@ A .NET 10 regression test exercises `PropertyDescriptorCollection.RemoveAt(index
 
 **Answer**
 
-Expect `NotSupportedException` from `PropertyDescriptorCollection.RemoveAt`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`PropertyDescriptorCollection.RemoveAt` documents `NotSupportedException` for this condition: **The collection is read-only**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.PropertyDescriptorCollection`.
 
@@ -3892,10 +3835,9 @@ Expect `NotSupportedException` from `PropertyDescriptorCollection.RemoveAt`. Che
 Operation   PropertyDescriptorCollection.RemoveAt(index)
 Arrange     The collection is read-only.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3924,7 +3866,7 @@ A .NET 10 regression test exercises `BitConverter.ToString(value, startIndex)` (
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToString`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToString` documents `ArgumentOutOfRangeException` for this condition: **startIndex is less than zero or greater than the length of value minus 1**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -3932,10 +3874,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToString`. Test the near
 Operation   BitConverter.ToString(value, startIndex)
 Arrange     startIndex is less than zero or greater than the length of value minus 1.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -3964,7 +3905,7 @@ A .NET 10 regression test exercises `Vector.StoreAlignedNonTemporal(source, dest
 
 **Answer**
 
-Expect `NotSupportedException` from `Vector.StoreAlignedNonTemporal`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`Vector.StoreAlignedNonTemporal` documents `NotSupportedException` for this condition: **The type of source (T) is not supported**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.Vector`.
 
@@ -3972,10 +3913,9 @@ Expect `NotSupportedException` from `Vector.StoreAlignedNonTemporal`. Check the 
 Operation   Vector.StoreAlignedNonTemporal(source, destination)
 Arrange     The type of source (T) is not supported.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4004,7 +3944,7 @@ A .NET 10 regression test exercises `BigInteger.ToByteArray(isUnsigned, isBigEnd
 
 **Answer**
 
-Expect `OverflowException` from `BigInteger.ToByteArray`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`BigInteger.ToByteArray` documents `OverflowException` for this condition: **If isUnsigned is true and Sign is negative**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -4012,10 +3952,9 @@ Expect `OverflowException` from `BigInteger.ToByteArray`. Compare the allowed ra
 Operation   BigInteger.ToByteArray(isUnsigned, isBigEndian)
 Arrange     If isUnsigned is true and Sign is negative.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4044,7 +3983,7 @@ A .NET 10 regression test exercises `Int32.ToString(format)` (parameter names sh
 
 **Answer**
 
-Expect `FormatException` from `Int32.ToString`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`Int32.ToString` documents `FormatException` for this condition: **format is invalid or not supported**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Int32`.
 
@@ -4052,10 +3991,9 @@ Expect `FormatException` from `Int32.ToString`. Keep the original input in a san
 Operation   Int32.ToString(format)
 Arrange     format is invalid or not supported.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4084,7 +4022,7 @@ A .NET 10 regression test exercises `RangeAttribute.IsValid(value)` (parameter n
 
 **Answer**
 
-Expect `InvalidOperationException` from `RangeAttribute.IsValid`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`RangeAttribute.IsValid` documents `InvalidOperationException` for this condition: **The current attribute is ill-formed**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.DataAnnotations.RangeAttribute`.
 
@@ -4092,10 +4030,9 @@ Expect `InvalidOperationException` from `RangeAttribute.IsValid`. Record the sta
 Operation   RangeAttribute.IsValid(value)
 Arrange     The current attribute is ill-formed.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4124,7 +4061,11 @@ A .NET 10 regression test exercises `TypeDescriptor.GetProperties(component)` (p
 
 **Answer**
 
-No. The condition needs .NET Remoting (`MarshalByRefObject` proxies across application domains or processes), which does not exist in .NET Core or .NET 5+, so there is no way to create a cross-process remoted object to pass in. The documentation line is inherited from .NET Framework. A useful .NET 10 test covers what can happen: `GetProperties(null)` returns an empty collection rather than throwing, and properties added through a custom `TypeDescriptionProvider` appear only after the provider is registered. Both behaviours affect property grids, data binding and model binders that use `TypeDescriptor`.
+No. The condition needs .NET Remoting (`MarshalByRefObject` proxies across application domains or processes), which does not exist in .NET Core or .NET 5+, so there is no way to create a cross-process remoted object to pass in.
+
+The documentation line is inherited from .NET Framework. A useful .NET 10 test covers what can happen: `GetProperties(null)` returns an empty collection rather than throwing, and properties added through a custom `TypeDescriptionProvider` appear only after the provider is registered.
+
+Both behaviours affect property grids, data binding and model binders that use `TypeDescriptor`.
 
 **Real-world example** — a reporting component that lists editable properties for an admin form.
 
@@ -4165,7 +4106,7 @@ A .NET 10 regression test exercises `INumberBase.Parse(s, style, provider)` (par
 
 **Answer**
 
-Expect `OverflowException` from `INumberBase.Parse`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`INumberBase.Parse` documents `OverflowException` for this condition: **s is not representable by TSelf**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.INumberBase`.
 
@@ -4173,10 +4114,9 @@ Expect `OverflowException` from `INumberBase.Parse`. Compare the allowed range w
 Operation   INumberBase.Parse(s, style, provider)
 Arrange     s is not representable by TSelf.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4205,7 +4145,7 @@ A .NET 10 regression test exercises `Decimal.ToSByte(value)` (parameter names sh
 
 **Answer**
 
-Expect `OverflowException` from `Decimal.ToSByte`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`Decimal.ToSByte` documents `OverflowException` for this condition: **value is less than MinValue or greater than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Decimal`.
 
@@ -4213,10 +4153,9 @@ Expect `OverflowException` from `Decimal.ToSByte`. Compare the allowed range wit
 Operation   Decimal.ToSByte(value)
 Arrange     value is less than MinValue or greater than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4245,7 +4184,7 @@ A .NET 10 regression test exercises `BigInteger.DivRem(dividend, divisor, remain
 
 **Answer**
 
-Expect `DivideByZeroException` from `BigInteger.DivRem`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`BigInteger.DivRem` documents `DivideByZeroException` for this condition: **divisor is 0 (zero)**. Run `BigInteger.DivRem` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `DivideByZeroException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -4253,10 +4192,9 @@ Expect `DivideByZeroException` from `BigInteger.DivRem`. Isolate the triggering 
 Operation   BigInteger.DivRem(dividend, divisor, remainder)
 Arrange     divisor is 0 (zero).
 Observe     DivideByZeroException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4285,7 +4223,7 @@ A .NET 10 regression test exercises `BitConverter.ToInt64(value)` (parameter nam
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToInt64`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToInt64` documents `ArgumentOutOfRangeException` for this condition: **The length of value is less than 8**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -4293,10 +4231,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToInt64`. Test the neare
 Operation   BitConverter.ToInt64(value)
 Arrange     The length of value is less than 8.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4325,7 +4262,7 @@ A .NET 10 regression test exercises `TypeConverter.ConvertFromString(text)` (par
 
 **Answer**
 
-Expect `NotSupportedException` from `TypeConverter.ConvertFromString`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`TypeConverter.ConvertFromString` documents `NotSupportedException` for this condition: **The string cannot be converted into the appropriate object**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.TypeConverter`.
 
@@ -4333,10 +4270,9 @@ Expect `NotSupportedException` from `TypeConverter.ConvertFromString`. Check the
 Operation   TypeConverter.ConvertFromString(text)
 Arrange     The string cannot be converted into the appropriate object.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4365,7 +4301,7 @@ A .NET 10 regression test exercises `Vector.WithElement(vector, index, value)` (
 
 **Answer**
 
-Expect `NotSupportedException` from `Vector.WithElement`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`Vector.WithElement` documents `NotSupportedException` for this condition: **The type of vector (T) is not supported**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.Vector`.
 
@@ -4373,10 +4309,9 @@ Expect `NotSupportedException` from `Vector.WithElement`. Check the capabilities
 Operation   Vector.WithElement(vector, index, value)
 Arrange     The type of vector (T) is not supported.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4405,7 +4340,7 @@ A .NET 10 regression test exercises `Validator.TryValidateProperty(value, valida
 
 **Answer**
 
-Expect `ArgumentException` from `Validator.TryValidateProperty`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Validator.TryValidateProperty` documents `ArgumentException` for this condition: **The MemberName property of validationContext is not a valid property**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.DataAnnotations.Validator`.
 
@@ -4413,10 +4348,9 @@ Expect `ArgumentException` from `Validator.TryValidateProperty`. Validate the co
 Operation   Validator.TryValidateProperty(value, validationContext, validationResults)
 Arrange     The MemberName property of validationContext is not a valid property.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4445,7 +4379,7 @@ A .NET 10 regression test exercises `BitConverter.ToInt128(value)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToInt128`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToInt128` documents `ArgumentOutOfRangeException` for this condition: **The length of value is less than 16**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -4453,10 +4387,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToInt128`. Test the near
 Operation   BitConverter.ToInt128(value)
 Arrange     The length of value is less than 16.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4485,7 +4418,7 @@ A .NET 10 regression test exercises `Matrix3x2.WithRow(index, value)` (parameter
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Matrix3x2.WithRow`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Matrix3x2.WithRow` documents `ArgumentOutOfRangeException` for this condition: **index was less than zero or greater than or equal to the number of rows (3)**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.Matrix3x2`.
 
@@ -4493,10 +4426,9 @@ Expect `ArgumentOutOfRangeException` from `Matrix3x2.WithRow`. Test the nearest 
 Operation   Matrix3x2.WithRow(index, value)
 Arrange     index was less than zero or greater than or equal to the number of rows (3).
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4525,7 +4457,7 @@ A .NET 10 regression test exercises `StringConverter.ConvertFrom(context, cultur
 
 **Answer**
 
-Expect `NotSupportedException` from `StringConverter.ConvertFrom`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`StringConverter.ConvertFrom` documents `NotSupportedException` for this condition: **The conversion could not be performed**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.StringConverter`.
 
@@ -4533,10 +4465,9 @@ Expect `NotSupportedException` from `StringConverter.ConvertFrom`. Check the cap
 Operation   StringConverter.ConvertFrom(context, culture, value)
 Arrange     The conversion could not be performed.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4565,7 +4496,9 @@ A .NET 10 regression test exercises `ResourceManager.GetResourceSet(culture, cre
 
 **Answer**
 
-Expect `MissingManifestResourceException` from `ResourceManager.GetResourceSet`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`ResourceManager.GetResourceSet` documents `MissingManifestResourceException` for this condition: **tryParents is true, no usable set of resources has been found, and there are no default culture resources**.
+
+Run `ResourceManager.GetResourceSet` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `MissingManifestResourceException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Resources.ResourceManager`.
 
@@ -4573,10 +4506,9 @@ Expect `MissingManifestResourceException` from `ResourceManager.GetResourceSet`.
 Operation   ResourceManager.GetResourceSet(culture, createIfNotExists, tryParents)
 Arrange     tryParents is true, no usable set of resources has been found, and there are no default culture resources.
 Observe     MissingManifestResourceException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4605,7 +4537,9 @@ A .NET 10 regression test exercises `Uri.MakeRelativeUri(uri)` (parameter names 
 
 **Answer**
 
-Expect `InvalidOperationException` from `Uri.MakeRelativeUri`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Uri.MakeRelativeUri` documents `InvalidOperationException` for this condition: **This instance represents a relative URI, and this property is valid only for absolute URIs**. Build two independent instances.
+
+Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Uri`.
 
@@ -4613,10 +4547,9 @@ Expect `InvalidOperationException` from `Uri.MakeRelativeUri`. Record the state 
 Operation   Uri.MakeRelativeUri(uri)
 Arrange     This instance represents a relative URI, and this property is valid only for absolute URIs.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4645,7 +4578,7 @@ A .NET 10 regression test exercises `INumber.Clamp(value, min, max)` (parameter 
 
 **Answer**
 
-Expect `ArgumentException` from `INumber.Clamp`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`INumber.Clamp` documents `ArgumentException` for this condition: **min is greater than max**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.INumber`.
 
@@ -4653,10 +4586,9 @@ Expect `ArgumentException` from `INumber.Clamp`. Validate the combination of inp
 Operation   INumber.Clamp(value, min, max)
 Arrange     min is greater than max.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4685,7 +4617,7 @@ A .NET 10 regression test exercises `BigInteger.Log10(value)` (parameter names s
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BigInteger.Log10`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BigInteger.Log10` documents `ArgumentOutOfRangeException` for this condition: **The base 10 log of value is out of range of the Double data type**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -4693,10 +4625,9 @@ Expect `ArgumentOutOfRangeException` from `BigInteger.Log10`. Test the nearest l
 Operation   BigInteger.Log10(value)
 Arrange     The base 10 log of value is out of range of the Double data type.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4725,7 +4656,7 @@ A .NET 10 regression test exercises `Environment.GetEnvironmentVariables(target)
 
 **Answer**
 
-Expect `ArgumentException` from `Environment.GetEnvironmentVariables`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Environment.GetEnvironmentVariables` documents `ArgumentException` for this condition: **target contains an illegal value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Environment`.
 
@@ -4733,10 +4664,9 @@ Expect `ArgumentException` from `Environment.GetEnvironmentVariables`. Validate 
 Operation   Environment.GetEnvironmentVariables(target)
 Arrange     target contains an illegal value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4765,7 +4695,7 @@ A .NET 10 regression test exercises `TypeDescriptor.CreateInstance(provider, obj
 
 **Answer**
 
-Expect `ArgumentException` from `TypeDescriptor.CreateInstance`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TypeDescriptor.CreateInstance` documents `ArgumentException` for this condition: **argTypes and args have different number of elements**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.TypeDescriptor`.
 
@@ -4773,10 +4703,9 @@ Expect `ArgumentException` from `TypeDescriptor.CreateInstance`. Validate the co
 Operation   TypeDescriptor.CreateInstance(provider, objectType, argTypes, args)
 Arrange     argTypes and args have different number of elements.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4805,7 +4734,7 @@ A .NET 10 regression test exercises `LengthAttribute.IsValid(value)` (parameter 
 
 **Answer**
 
-Expect `InvalidOperationException` from `LengthAttribute.IsValid`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`LengthAttribute.IsValid` documents `InvalidOperationException` for this condition: **MinimumLength is less than zero or MaximumLength is less than MinimumLength**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.DataAnnotations.LengthAttribute`.
 
@@ -4813,10 +4742,9 @@ Expect `InvalidOperationException` from `LengthAttribute.IsValid`. Record the st
 Operation   LengthAttribute.IsValid(value)
 Arrange     MinimumLength is less than zero or MaximumLength is less than MinimumLength.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4845,7 +4773,7 @@ A .NET 10 regression test exercises `IBinaryInteger.ReadBigEndian(source, isUnsi
 
 **Answer**
 
-Expect `OverflowException` from `IBinaryInteger.ReadBigEndian`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`IBinaryInteger.ReadBigEndian` documents `OverflowException` for this condition: **source is not representable by TSelf**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.IBinaryInteger`.
 
@@ -4853,10 +4781,9 @@ Expect `OverflowException` from `IBinaryInteger.ReadBigEndian`. Compare the allo
 Operation   IBinaryInteger.ReadBigEndian(source, isUnsigned)
 Arrange     source is not representable by TSelf
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4885,7 +4812,7 @@ A .NET 10 regression test exercises `Convert.ChangeType(value, typeCode)` (param
 
 **Answer**
 
-Expect `ArgumentException` from `Convert.ChangeType`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Convert.ChangeType` documents `ArgumentException` for this condition: **typeCode is invalid**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Convert`.
 
@@ -4893,10 +4820,9 @@ Expect `ArgumentException` from `Convert.ChangeType`. Validate the combination o
 Operation   Convert.ChangeType(value, typeCode)
 Arrange     typeCode is invalid.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4925,7 +4851,7 @@ A .NET 10 regression test exercises `ResourceManager.GetSatelliteContractVersion
 
 **Answer**
 
-Expect `ArgumentException` from `ResourceManager.GetSatelliteContractVersion`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ResourceManager.GetSatelliteContractVersion` documents `ArgumentException` for this condition: **The Version found in the assembly a is invalid**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Resources.ResourceManager`.
 
@@ -4933,10 +4859,9 @@ Expect `ArgumentException` from `ResourceManager.GetSatelliteContractVersion`. V
 Operation   ResourceManager.GetSatelliteContractVersion(a)
 Arrange     The Version found in the assembly a is invalid.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -4965,7 +4890,7 @@ A .NET 10 regression test exercises `Enum.HasFlag(flag)` (parameter names shown)
 
 **Answer**
 
-Expect `ArgumentException` from `Enum.HasFlag`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Enum.HasFlag` documents `ArgumentException` for this condition: **flag is a different type than the current instance**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Enum`.
 
@@ -4973,10 +4898,9 @@ Expect `ArgumentException` from `Enum.HasFlag`. Validate the combination of inpu
 Operation   Enum.HasFlag(flag)
 Arrange     flag is a different type than the current instance.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5005,7 +4929,7 @@ A .NET 10 regression test exercises `BitConverter.ToInt16(value)` (parameter nam
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToInt16`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToInt16` documents `ArgumentOutOfRangeException` for this condition: **The length of value is less than 2**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -5013,10 +4937,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToInt16`. Test the neare
 Operation   BitConverter.ToInt16(value)
 Arrange     The length of value is less than 2.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5045,7 +4968,7 @@ A .NET 10 regression test exercises `LicenseManager.Validate(type)` (parameter n
 
 **Answer**
 
-Expect `LicenseException` from `LicenseManager.Validate`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`LicenseManager.Validate` documents `LicenseException` for this condition: **A License cannot be granted**. Run `LicenseManager.Validate` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `LicenseException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.LicenseManager`.
 
@@ -5053,10 +4976,9 @@ Expect `LicenseException` from `LicenseManager.Validate`. Isolate the triggering
 Operation   LicenseManager.Validate(type)
 Arrange     A License cannot be granted.
 Observe     LicenseException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5085,7 +5007,7 @@ A .NET 10 regression test exercises `Decimal.GetBits(d, destination)` (parameter
 
 **Answer**
 
-Expect `ArgumentException` from `Decimal.GetBits`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Decimal.GetBits` documents `ArgumentException` for this condition: **The destination span was not long enough to store the binary representation**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Decimal`.
 
@@ -5093,10 +5015,9 @@ Expect `ArgumentException` from `Decimal.GetBits`. Validate the combination of i
 Operation   Decimal.GetBits(d, destination)
 Arrange     The destination span was not long enough to store the binary representation.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5125,7 +5046,7 @@ A .NET 10 regression test exercises `Uri.FromHex(digit)` (parameter names shown)
 
 **Answer**
 
-Expect `ArgumentException` from `Uri.FromHex`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Uri.FromHex` documents `ArgumentException` for this condition: **digit is not a valid hexadecimal digit (0-9, a-f, A-F)**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Uri`.
 
@@ -5133,10 +5054,9 @@ Expect `ArgumentException` from `Uri.FromHex`. Validate the combination of input
 Operation   Uri.FromHex(digit)
 Arrange     digit is not a valid hexadecimal digit (0-9, a-f, A-F).
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5165,7 +5085,7 @@ A .NET 10 regression test exercises `BigInteger.ToString(format)` (parameter nam
 
 **Answer**
 
-Expect `FormatException` from `BigInteger.ToString`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`BigInteger.ToString` documents `FormatException` for this condition: **format is not a valid format string**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -5173,10 +5093,9 @@ Expect `FormatException` from `BigInteger.ToString`. Keep the original input in 
 Operation   BigInteger.ToString(format)
 Arrange     format is not a valid format string.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5205,7 +5124,7 @@ A .NET 10 regression test exercises `MinLengthAttribute.IsValid(value)` (paramet
 
 **Answer**
 
-Expect `InvalidOperationException` from `MinLengthAttribute.IsValid`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`MinLengthAttribute.IsValid` documents `InvalidOperationException` for this condition: **Length is less than zero**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.DataAnnotations.MinLengthAttribute`.
 
@@ -5213,10 +5132,9 @@ Expect `InvalidOperationException` from `MinLengthAttribute.IsValid`. Record the
 Operation   MinLengthAttribute.IsValid(value)
 Arrange     Length is less than zero.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5245,7 +5163,7 @@ A .NET 10 regression test exercises `INumberBase.TryConvertToChecked(value, resu
 
 **Answer**
 
-Expect `OverflowException` from `INumberBase.TryConvertToChecked`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`INumberBase.TryConvertToChecked` documents `OverflowException` for this condition: **value is not representable by TOther**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.INumberBase`.
 
@@ -5253,10 +5171,9 @@ Expect `OverflowException` from `INumberBase.TryConvertToChecked`. Compare the a
 Operation   INumberBase.TryConvertToChecked(value, result)
 Arrange     value is not representable by TOther.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5285,7 +5202,7 @@ A .NET 10 regression test exercises `BackgroundWorker.ReportProgress(percentProg
 
 **Answer**
 
-Expect `InvalidOperationException` from `BackgroundWorker.ReportProgress`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`BackgroundWorker.ReportProgress` documents `InvalidOperationException` for this condition: **The WorkerReportsProgress property is set to false**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.BackgroundWorker`.
 
@@ -5293,10 +5210,9 @@ Expect `InvalidOperationException` from `BackgroundWorker.ReportProgress`. Recor
 Operation   BackgroundWorker.ReportProgress(percentProgress)
 Arrange     The WorkerReportsProgress property is set to false.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5325,7 +5241,7 @@ A .NET 10 regression test exercises `Random.GetItems(choices, length)` (paramete
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Random.GetItems`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Random.GetItems` documents `ArgumentOutOfRangeException` for this condition: **length is not zero or a positive number**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Random`.
 
@@ -5333,10 +5249,9 @@ Expect `ArgumentOutOfRangeException` from `Random.GetItems`. Test the nearest le
 Operation   Random.GetItems(choices, length)
 Arrange     length is not zero or a positive number.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5365,7 +5280,7 @@ A .NET 10 regression test exercises `BitConverter.ToUInt32(value)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToUInt32`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToUInt32` documents `ArgumentOutOfRangeException` for this condition: **The length of value is less than 4**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -5373,10 +5288,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToUInt32`. Test the near
 Operation   BitConverter.ToUInt32(value)
 Arrange     The length of value is less than 4.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5405,7 +5319,7 @@ A .NET 10 regression test exercises `Convert.ToHexStringLower(bytes)` (parameter
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Convert.ToHexStringLower`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Convert.ToHexStringLower` documents `ArgumentOutOfRangeException` for this condition: **bytes is too large to be encoded**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Convert`.
 
@@ -5413,10 +5327,9 @@ Expect `ArgumentOutOfRangeException` from `Convert.ToHexStringLower`. Test the n
 Operation   Convert.ToHexStringLower(bytes)
 Arrange     bytes is too large to be encoded.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5445,7 +5358,7 @@ A .NET 10 regression test exercises `Vector.StoreAligned(source, destination)` (
 
 **Answer**
 
-Expect `AccessViolationException` from `Vector.StoreAligned`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Vector.StoreAligned` documents `AccessViolationException` for this condition: **destination is not 16-byte aligned**. Run `Vector.StoreAligned` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `AccessViolationException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.Vector`.
 
@@ -5453,10 +5366,9 @@ Expect `AccessViolationException` from `Vector.StoreAligned`. Isolate the trigge
 Operation   Vector.StoreAligned(source, destination)
 Arrange     destination is not 16-byte aligned.
 Observe     AccessViolationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5485,7 +5397,7 @@ A .NET 10 regression test exercises `Uri.GetLeftPart(part)` (parameter names sho
 
 **Answer**
 
-Expect `ArgumentException` from `Uri.GetLeftPart`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Uri.GetLeftPart` documents `ArgumentException` for this condition: **The specified part is not valid**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Uri`.
 
@@ -5493,10 +5405,9 @@ Expect `ArgumentException` from `Uri.GetLeftPart`. Validate the combination of i
 Operation   Uri.GetLeftPart(part)
 Arrange     The specified part is not valid.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5525,7 +5436,7 @@ A .NET 10 regression test exercises `Decimal.ToInt64(d)` (parameter names shown)
 
 **Answer**
 
-Expect `OverflowException` from `Decimal.ToInt64`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`Decimal.ToInt64` documents `OverflowException` for this condition: **d is less than MinValue or greater than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Decimal`.
 
@@ -5533,10 +5444,9 @@ Expect `OverflowException` from `Decimal.ToInt64`. Compare the allowed range wit
 Operation   Decimal.ToInt64(d)
 Arrange     d is less than MinValue or greater than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5565,7 +5475,7 @@ A .NET 10 regression test exercises `BigInteger.Log(value)` (parameter names sho
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BigInteger.Log`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BigInteger.Log` documents `ArgumentOutOfRangeException` for this condition: **The natural log of value is out of range of the Double data type**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -5573,10 +5483,9 @@ Expect `ArgumentOutOfRangeException` from `BigInteger.Log`. Test the nearest leg
 Operation   BigInteger.Log(value)
 Arrange     The natural log of value is out of range of the Double data type.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5605,7 +5514,7 @@ A .NET 10 regression test exercises `VersionConverter.ConvertFrom(context, cultu
 
 **Answer**
 
-Expect `FormatException` from `VersionConverter.ConvertFrom`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`VersionConverter.ConvertFrom` documents `FormatException` for this condition: **value is not a valid Version string**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.VersionConverter`.
 
@@ -5613,10 +5522,9 @@ Expect `FormatException` from `VersionConverter.ConvertFrom`. Keep the original 
 Operation   VersionConverter.ConvertFrom(context, culture, value)
 Arrange     value is not a valid Version string.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5645,7 +5553,7 @@ A .NET 10 regression test exercises `BitConverter.ToBoolean(value)` (parameter n
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToBoolean`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToBoolean` documents `ArgumentOutOfRangeException` for this condition: **The length of value is less than 1**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -5653,10 +5561,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToBoolean`. Test the nea
 Operation   BitConverter.ToBoolean(value)
 Arrange     The length of value is less than 1.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5685,7 +5592,7 @@ A .NET 10 regression test exercises `BigInteger.Parse(value)` (parameter names s
 
 **Answer**
 
-Expect `FormatException` from `BigInteger.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`BigInteger.Parse` documents `FormatException` for this condition: **value is not in the correct format**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.BigInteger`.
 
@@ -5693,10 +5600,9 @@ Expect `FormatException` from `BigInteger.Parse`. Keep the original input in a s
 Operation   BigInteger.Parse(value)
 Arrange     value is not in the correct format.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5725,7 +5631,7 @@ A .NET 10 regression test exercises `Vector4.CopyTo(destination)` (parameter nam
 
 **Answer**
 
-Expect `ArgumentException` from `Vector4.CopyTo`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Vector4.CopyTo` documents `ArgumentException` for this condition: **The number of elements in the source vector is greater than the number of elements available in the destination span**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.Vector4`.
 
@@ -5733,10 +5639,9 @@ Expect `ArgumentException` from `Vector4.CopyTo`. Validate the combination of in
 Operation   Vector4.CopyTo(destination)
 Arrange     The number of elements in the source vector is greater than the number of elements available in the destination span.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5765,7 +5670,7 @@ A .NET 10 regression test exercises `BitConverter.ToChar(value)` (parameter name
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BitConverter.ToChar`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BitConverter.ToChar` documents `ArgumentOutOfRangeException` for this condition: **The length of value is less than the length of a Char**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.BitConverter`.
 
@@ -5773,10 +5678,9 @@ Expect `ArgumentOutOfRangeException` from `BitConverter.ToChar`. Test the neares
 Operation   BitConverter.ToChar(value)
 Arrange     The length of value is less than the length of a Char.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5805,7 +5709,7 @@ A .NET 10 regression test exercises `INumberBase.TryParse(s, style, provider, re
 
 **Answer**
 
-Expect `ArgumentException` from `INumberBase.TryParse`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`INumberBase.TryParse` documents `ArgumentException` for this condition: **style is not a supported NumberStyles value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Numerics.INumberBase`.
 
@@ -5813,10 +5717,9 @@ Expect `ArgumentException` from `INumberBase.TryParse`. Validate the combination
 Operation   INumberBase.TryParse(s, style, provider, result)
 Arrange     style is not a supported NumberStyles value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5845,7 +5748,7 @@ A .NET 10 regression test exercises `Enum.TryFormat(value, destination, charsWri
 
 **Answer**
 
-Expect `FormatException` from `Enum.TryFormat`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`Enum.TryFormat` documents `FormatException` for this condition: **The format parameter contains an invalid value**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Enum`.
 
@@ -5853,10 +5756,9 @@ Expect `FormatException` from `Enum.TryFormat`. Keep the original input in a san
 Operation   Enum.TryFormat(value, destination, charsWritten, format)
 Arrange     The format parameter contains an invalid value.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5885,7 +5787,7 @@ A .NET 10 regression test exercises `Guid.ParseExact(input, format)` (parameter 
 
 **Answer**
 
-Expect `FormatException` from `Guid.ParseExact`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`Guid.ParseExact` documents `FormatException` for this condition: **input is not in the format specified by format**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Guid`.
 
@@ -5893,10 +5795,9 @@ Expect `FormatException` from `Guid.ParseExact`. Keep the original input in a sa
 Operation   Guid.ParseExact(input, format)
 Arrange     input is not in the format specified by format.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5925,7 +5826,7 @@ A .NET 10 regression test exercises `MaxLengthAttribute.IsValid(value)` (paramet
 
 **Answer**
 
-Expect `InvalidOperationException` from `MaxLengthAttribute.IsValid`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`MaxLengthAttribute.IsValid` documents `InvalidOperationException` for this condition: **Length is zero or less than negative one**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.ComponentModel.DataAnnotations.MaxLengthAttribute`.
 
@@ -5933,10 +5834,9 @@ Expect `InvalidOperationException` from `MaxLengthAttribute.IsValid`. Record the
 Operation   MaxLengthAttribute.IsValid(value)
 Arrange     Length is zero or less than negative one.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -5965,7 +5865,7 @@ A .NET 10 regression test exercises `Convert.ToDateTime(value)` (parameter names
 
 **Answer**
 
-Expect `InvalidCastException` from `Convert.ToDateTime`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`Convert.ToDateTime` documents `InvalidCastException` for this condition: **This conversion is not supported**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Convert`.
 
@@ -5973,10 +5873,9 @@ Expect `InvalidCastException` from `Convert.ToDateTime`. Inspect the actual runt
 Operation   Convert.ToDateTime(value)
 Arrange     This conversion is not supported.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6005,7 +5904,7 @@ A .NET 10 regression test exercises `Uri.GetComponents(components, format)` (par
 
 **Answer**
 
-Expect `InvalidOperationException` from `Uri.GetComponents`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Uri.GetComponents` documents `InvalidOperationException` for this condition: **The current Uri is not an absolute URI. Relative URIs cannot be used with this method**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Uri`.
 
@@ -6013,10 +5912,9 @@ Expect `InvalidOperationException` from `Uri.GetComponents`. Record the state im
 Operation   Uri.GetComponents(components, format)
 Arrange     The current Uri is not an absolute URI. Relative URIs cannot be used with this method.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6048,9 +5946,11 @@ byte value=unchecked((byte)reading);
 
 **Answer**
 
-Narrowing discards high bits. Reject out-of-range integers before publishing.
+**Cause.** Narrowing discards high bits.
 
-**Real-world example**
+**Correction.** Reject out-of-range integers before publishing.
+
+**Real-world example** — corrected fragment
 
 ```text
 byte value=checked((byte)reading);
@@ -6088,7 +5988,7 @@ A .NET 10 regression test exercises `Array.Reverse(array)` (parameter names show
 
 **Answer**
 
-Expect `RankException` from `Array.Reverse`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Array.Reverse` documents `RankException` for this condition: **array is multidimensional**. Run `Array.Reverse` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `RankException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Array`.
 
@@ -6096,10 +5996,9 @@ Expect `RankException` from `Array.Reverse`. Isolate the triggering condition in
 Operation   Array.Reverse(array)
 Arrange     array is multidimensional.
 Observe     RankException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6128,7 +6027,7 @@ A .NET 10 regression test exercises `ImmutableArrayExtensions.Last(builder)` (pa
 
 **Answer**
 
-Expect `InvalidOperationException` from `ImmutableArrayExtensions.Last`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ImmutableArrayExtensions.Last` documents `InvalidOperationException` for this condition: **The collection is empty**. Compare an empty sequence with one containing a single zero. Zero supplies an actual element, whereas an empty sequence supplies no candidate at all.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.ImmutableArrayExtensions`.
 
@@ -6136,10 +6035,9 @@ Expect `InvalidOperationException` from `ImmutableArrayExtensions.Last`. Record 
 Operation   ImmutableArrayExtensions.Last(builder)
 Arrange     The collection is empty.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6168,7 +6066,7 @@ A .NET 10 regression test exercises `ConcurrentDictionary.AddOrUpdate(key, addVa
 
 **Answer**
 
-Expect `OverflowException` from `ConcurrentDictionary.AddOrUpdate`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`ConcurrentDictionary.AddOrUpdate` documents `OverflowException` for this condition: **The dictionary contains too many elements**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Concurrent.ConcurrentDictionary`.
 
@@ -6176,10 +6074,9 @@ Expect `OverflowException` from `ConcurrentDictionary.AddOrUpdate`. Compare the 
 Operation   ConcurrentDictionary.AddOrUpdate(key, addValueFactory, updateValueFactory)
 Arrange     The dictionary contains too many elements.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6208,7 +6105,7 @@ A .NET 10 regression test exercises `ICollection.Add(item)` (parameter names sho
 
 **Answer**
 
-Expect `NotSupportedException` from `ICollection.Add`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`ICollection.Add` documents `NotSupportedException` for this condition: **The ICollection is read-only**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.ICollection`.
 
@@ -6216,10 +6113,9 @@ Expect `NotSupportedException` from `ICollection.Add`. Check the capabilities of
 Operation   ICollection.Add(item)
 Arrange     The ICollection is read-only.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6248,7 +6144,7 @@ A .NET 10 regression test exercises `NameValueCollection.GetValues(index)` (para
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `NameValueCollection.GetValues`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`NameValueCollection.GetValues` documents `ArgumentOutOfRangeException` for this condition: **index is outside the valid range of indexes for the collection**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Specialized.NameValueCollection`.
 
@@ -6256,10 +6152,9 @@ Expect `ArgumentOutOfRangeException` from `NameValueCollection.GetValues`. Test 
 Operation   NameValueCollection.GetValues(index)
 Arrange     index is outside the valid range of indexes for the collection.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6288,7 +6183,7 @@ A .NET 10 regression test exercises `IProducerConsumerCollection.CopyTo(array, i
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `IProducerConsumerCollection.CopyTo`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`IProducerConsumerCollection.CopyTo` documents `ArgumentOutOfRangeException` for this condition: **index is less than zero**. Compare `index = 0` with `index = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Concurrent.IProducerConsumerCollection`.
 
@@ -6296,10 +6191,9 @@ Expect `ArgumentOutOfRangeException` from `IProducerConsumerCollection.CopyTo`. 
 Operation   IProducerConsumerCollection.CopyTo(array, index)
 Arrange     index is less than zero.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6328,7 +6222,7 @@ A .NET 10 regression test exercises `BlockingCollection.CopyTo(array, index)` (p
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BlockingCollection.CopyTo`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BlockingCollection.CopyTo` documents `ArgumentOutOfRangeException` for this condition: **The index argument is less than zero**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Concurrent.BlockingCollection`.
 
@@ -6336,10 +6230,9 @@ Expect `ArgumentOutOfRangeException` from `BlockingCollection.CopyTo`. Test the 
 Operation   BlockingCollection.CopyTo(array, index)
 Arrange     The index argument is less than zero.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6368,7 +6261,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.ReadUIntPtrBigEndian(sourc
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.ReadUIntPtrBigEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.ReadUIntPtrBigEndian` documents `ArgumentOutOfRangeException` for this condition: **source is too small to contain a UIntPtr**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -6376,10 +6269,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.ReadUIntPtrBigEndian
 Operation   BinaryPrimitives.ReadUIntPtrBigEndian(source)
 Arrange     source is too small to contain a UIntPtr.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6408,7 +6300,7 @@ A .NET 10 regression test exercises `BitVector32.CreateMask(previous)` (paramete
 
 **Answer**
 
-Expect `InvalidOperationException` from `BitVector32.CreateMask`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`BitVector32.CreateMask` documents `InvalidOperationException` for this condition: **previous indicates the last bit flag in the BitVector32**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Specialized.BitVector32`.
 
@@ -6416,10 +6308,9 @@ Expect `InvalidOperationException` from `BitVector32.CreateMask`. Record the sta
 Operation   BitVector32.CreateMask(previous)
 Arrange     previous indicates the last bit flag in the BitVector32.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6448,7 +6339,7 @@ A .NET 10 regression test exercises `BitArray.Or(value)` (parameter names shown)
 
 **Answer**
 
-Expect `ArgumentException` from `BitArray.Or`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`BitArray.Or` documents `ArgumentException` for this condition: **value and the current BitArray do not have the same number of elements**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.BitArray`.
 
@@ -6456,10 +6347,9 @@ Expect `ArgumentException` from `BitArray.Or`. Validate the combination of input
 Operation   BitArray.Or(value)
 Arrange     value and the current BitArray do not have the same number of elements.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6488,7 +6378,9 @@ A .NET 10 regression test exercises `CollectionExtensions.CopyTo(list, destinati
 
 **Answer**
 
-Expect `ArgumentException` from `CollectionExtensions.CopyTo`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`CollectionExtensions.CopyTo` documents `ArgumentException` for this condition: **The number of elements in the source List is greater than the number of elements that the destination span can contain**.
+
+Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.CollectionExtensions`.
 
@@ -6496,10 +6388,9 @@ Expect `ArgumentException` from `CollectionExtensions.CopyTo`. Validate the comb
 Operation   CollectionExtensions.CopyTo(list, destination)
 Arrange     The number of elements in the source List is greater than the number of elements that the destination span can contain.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6528,7 +6419,7 @@ A .NET 10 regression test exercises `SortedList.SetByIndex(index, value)` (param
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `SortedList.SetByIndex`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`SortedList.SetByIndex` documents `ArgumentOutOfRangeException` for this condition: **index is outside the range of valid indexes for the SortedList object**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.SortedList`.
 
@@ -6536,10 +6427,9 @@ Expect `ArgumentOutOfRangeException` from `SortedList.SetByIndex`. Test the near
 Operation   SortedList.SetByIndex(index, value)
 Arrange     index is outside the range of valid indexes for the SortedList object.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6568,7 +6458,9 @@ A .NET 10 regression test exercises `ImmutableList.BinarySearch(index, count, it
 
 **Answer**
 
-Expect `InvalidOperationException` from `ImmutableList.BinarySearch`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ImmutableList.BinarySearch` documents `InvalidOperationException` for this condition: **comparer is null, and the default comparer cannot find a comparer implementation for type T**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Immutable.ImmutableList`.
 
@@ -6576,10 +6468,9 @@ Expect `InvalidOperationException` from `ImmutableList.BinarySearch`. Record the
 Operation   ImmutableList.BinarySearch(index, count, item, comparer)
 Arrange     comparer is null, and the default comparer cannot find a comparer implementation for type T.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6608,7 +6499,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.ReadInt64LittleEndian(sour
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.ReadInt64LittleEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.ReadInt64LittleEndian` documents `ArgumentOutOfRangeException` for this condition: **source is too small to contain an Int64**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -6616,10 +6507,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.ReadInt64LittleEndia
 Operation   BinaryPrimitives.ReadInt64LittleEndian(source)
 Arrange     source is too small to contain an Int64.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6648,7 +6538,7 @@ A .NET 10 regression test exercises `Expression.NotEqual(left, right)` (paramete
 
 **Answer**
 
-Expect `InvalidOperationException` from `Expression.NotEqual`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Expression.NotEqual` documents `InvalidOperationException` for this condition: **The inequality operator is not defined for left.Type and right.Type**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -6656,10 +6546,9 @@ Expect `InvalidOperationException` from `Expression.NotEqual`. Record the state 
 Operation   Expression.NotEqual(left, right)
 Arrange     The inequality operator is not defined for left.Type and right.Type.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6688,7 +6577,7 @@ A .NET 10 regression test exercises `Array.GetValue(indices)` (parameter names s
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Array.GetValue`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Array.GetValue` documents `ArgumentOutOfRangeException` for this condition: **Any element in indices is outside the range of valid indexes for the corresponding dimension of the current Array**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Array`.
 
@@ -6696,10 +6585,9 @@ Expect `ArgumentOutOfRangeException` from `Array.GetValue`. Test the nearest leg
 Operation   Array.GetValue(indices)
 Arrange     Any element in indices is outside the range of valid indexes for the corresponding dimension of the current Array.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6728,7 +6616,7 @@ A .NET 10 regression test exercises `NameObjectCollectionBase.BaseGetAllValues(t
 
 **Answer**
 
-Expect `ArgumentException` from `NameObjectCollectionBase.BaseGetAllValues`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`NameObjectCollectionBase.BaseGetAllValues` documents `ArgumentException` for this condition: **type is not a valid Type**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Specialized.NameObjectCollectionBase`.
 
@@ -6736,10 +6624,9 @@ Expect `ArgumentException` from `NameObjectCollectionBase.BaseGetAllValues`. Val
 Operation   NameObjectCollectionBase.BaseGetAllValues(type)
 Arrange     type is not a valid Type.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6768,7 +6655,7 @@ A .NET 10 regression test exercises `SortedList.Contains(key)` (parameter names 
 
 **Answer**
 
-Expect `InvalidOperationException` from `SortedList.Contains`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`SortedList.Contains` documents `InvalidOperationException` for this condition: **The comparer throws an exception**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.SortedList`.
 
@@ -6776,10 +6663,9 @@ Expect `InvalidOperationException` from `SortedList.Contains`. Record the state 
 Operation   SortedList.Contains(key)
 Arrange     The comparer throws an exception.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6808,7 +6694,7 @@ A .NET 10 regression test exercises `ImmutableSortedDictionary.Add(key, value)` 
 
 **Answer**
 
-Expect `ArgumentException` from `ImmutableSortedDictionary.Add`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ImmutableSortedDictionary.Add` documents `ArgumentException` for this condition: **The given key already exists in the dictionary but has a different value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Immutable.ImmutableSortedDictionary`.
 
@@ -6816,10 +6702,9 @@ Expect `ArgumentException` from `ImmutableSortedDictionary.Add`. Validate the co
 Operation   ImmutableSortedDictionary.Add(key, value)
 Arrange     The given key already exists in the dictionary but has a different value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6848,7 +6733,7 @@ A .NET 10 regression test exercises `ArrayBufferWriter.GetMemory(sizeHint)` (par
 
 **Answer**
 
-Expect `ArgumentException` from `ArrayBufferWriter.GetMemory`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ArrayBufferWriter.GetMemory` documents `ArgumentException` for this condition: **sizeHint is negative**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.ArrayBufferWriter`.
 
@@ -6856,10 +6741,9 @@ Expect `ArgumentException` from `ArrayBufferWriter.GetMemory`. Validate the comb
 Operation   ArrayBufferWriter.GetMemory(sizeHint)
 Arrange     sizeHint is negative.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6888,7 +6772,7 @@ A .NET 10 regression test exercises `Expression.LessThanOrEqual(left, right)` (p
 
 **Answer**
 
-Expect `InvalidOperationException` from `Expression.LessThanOrEqual`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Expression.LessThanOrEqual` documents `InvalidOperationException` for this condition: **The "less than or equal" operator is not defined for left.Type and right.Type**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -6896,10 +6780,9 @@ Expect `InvalidOperationException` from `Expression.LessThanOrEqual`. Record the
 Operation   Expression.LessThanOrEqual(left, right)
 Arrange     The "less than or equal" operator is not defined for left.Type and right.Type.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6928,7 +6811,7 @@ A .NET 10 regression test exercises `ExpressionVisitor.VisitAndConvert(nodes, ca
 
 **Answer**
 
-Expect `InvalidOperationException` from `ExpressionVisitor.VisitAndConvert`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ExpressionVisitor.VisitAndConvert` documents `InvalidOperationException` for this condition: **The visit method for one of the expressions returned a different type**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.ExpressionVisitor`.
 
@@ -6936,10 +6819,9 @@ Expect `InvalidOperationException` from `ExpressionVisitor.VisitAndConvert`. Rec
 Operation   ExpressionVisitor.VisitAndConvert(nodes, callerName)
 Arrange     The visit method for one of the expressions returned a different type.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -6968,7 +6850,7 @@ A .NET 10 regression test exercises `Expression.ConvertChecked(expression, type)
 
 **Answer**
 
-Expect `InvalidOperationException` from `Expression.ConvertChecked`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Expression.ConvertChecked` documents `InvalidOperationException` for this condition: **No conversion operator is defined between expression.Type and type**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -6976,10 +6858,9 @@ Expect `InvalidOperationException` from `Expression.ConvertChecked`. Record the 
 Operation   Expression.ConvertChecked(expression, type)
 Arrange     No conversion operator is defined between expression.Type and type.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7008,7 +6889,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.WriteInt64BigEndian(destin
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteInt64BigEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.WriteInt64BigEndian` documents `ArgumentOutOfRangeException` for this condition: **destination is too small to contain an Int64**. Allocate exactly enough space for the encoded value. Repeat with one byte less, keeping the source unchanged. This checks capacity independently of the value being written.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -7016,10 +6897,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteInt64BigEndian`
 Operation   BinaryPrimitives.WriteInt64BigEndian(destination, value)
 Arrange     destination is too small to contain an Int64.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7048,7 +6928,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.ReadDoubleLittleEndian(sou
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.ReadDoubleLittleEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.ReadDoubleLittleEndian` documents `ArgumentOutOfRangeException` for this condition: **source is too small to contain a Double**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -7056,10 +6936,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.ReadDoubleLittleEndi
 Operation   BinaryPrimitives.ReadDoubleLittleEndian(source)
 Arrange     source is too small to contain a Double.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7088,7 +6967,7 @@ A .NET 10 regression test exercises `Dictionary.EnsureCapacity(capacity)` (param
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Dictionary.EnsureCapacity`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Dictionary.EnsureCapacity` documents `ArgumentOutOfRangeException` for this condition: **capacity is less than 0**. Compare `capacity = 0` with `capacity = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.Dictionary`.
 
@@ -7096,10 +6975,9 @@ Expect `ArgumentOutOfRangeException` from `Dictionary.EnsureCapacity`. Test the 
 Operation   Dictionary.EnsureCapacity(capacity)
 Arrange     capacity is less than 0.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7128,7 +7006,7 @@ A .NET 10 regression test exercises `IProducerConsumerCollection.TryAdd(item)` (
 
 **Answer**
 
-Expect `ArgumentException` from `IProducerConsumerCollection.TryAdd`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`IProducerConsumerCollection.TryAdd` documents `ArgumentException` for this condition: **The item was invalid for this collection**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Concurrent.IProducerConsumerCollection`.
 
@@ -7136,10 +7014,9 @@ Expect `ArgumentException` from `IProducerConsumerCollection.TryAdd`. Validate t
 Operation   IProducerConsumerCollection.TryAdd(item)
 Arrange     The item was invalid for this collection.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7168,7 +7045,9 @@ A .NET 10 regression test exercises `BlockingCollection.TryTake(item)` (paramete
 
 **Answer**
 
-Expect `InvalidOperationException` from `BlockingCollection.TryTake`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`BlockingCollection.TryTake` documents `InvalidOperationException` for this condition: **The underlying collection was modified outside of this BlockingCollection instance**. Build two independent instances.
+
+Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Concurrent.BlockingCollection`.
 
@@ -7176,10 +7055,9 @@ Expect `InvalidOperationException` from `BlockingCollection.TryTake`. Record the
 Operation   BlockingCollection.TryTake(item)
 Arrange     The underlying collection was modified outside of this BlockingCollection instance.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7208,7 +7086,9 @@ A .NET 10 regression test exercises `LinkedList.OnDeserialization(sender)` (para
 
 **Answer**
 
-Expect `SerializationException` from `LinkedList.OnDeserialization`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`LinkedList.OnDeserialization` documents `SerializationException` for this condition: **The SerializationInfo object associated with the current LinkedList instance is invalid**. Run `LinkedList.OnDeserialization` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `SerializationException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.LinkedList`.
 
@@ -7216,10 +7096,9 @@ Expect `SerializationException` from `LinkedList.OnDeserialization`. Isolate the
 Operation   LinkedList.OnDeserialization(sender)
 Arrange     The SerializationInfo object associated with the current LinkedList instance is invalid.
 Observe     SerializationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7248,7 +7127,7 @@ A .NET 10 regression test exercises `Enumerable.Sum(source)` (parameter names sh
 
 **Answer**
 
-Expect `OverflowException` from `Enumerable.Sum`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`Enumerable.Sum` documents `OverflowException` for this condition: **The sum is larger than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Enumerable`.
 
@@ -7256,10 +7135,9 @@ Expect `OverflowException` from `Enumerable.Sum`. Compare the allowed range with
 Operation   Enumerable.Sum(source)
 Arrange     The sum is larger than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7288,7 +7166,7 @@ A .NET 10 regression test exercises `Expression.Lambda(body, parameters)` (param
 
 **Answer**
 
-Expect `ArgumentException` from `Expression.Lambda`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Expression.Lambda` documents `ArgumentException` for this condition: **parameters contains more than sixteen elements**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -7296,10 +7174,9 @@ Expect `ArgumentException` from `Expression.Lambda`. Validate the combination of
 Operation   Expression.Lambda(body, parameters)
 Arrange     parameters contains more than sixteen elements.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7328,7 +7205,7 @@ A .NET 10 regression test exercises `Array.Resize(array, newSize)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Array.Resize`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Array.Resize` documents `ArgumentOutOfRangeException` for this condition: **newSize is less than zero**. Compare `newSize = 0` with `newSize = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Array`.
 
@@ -7336,10 +7213,9 @@ Expect `ArgumentOutOfRangeException` from `Array.Resize`. Test the nearest legal
 Operation   Array.Resize(array, newSize)
 Arrange     newSize is less than zero.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7368,7 +7244,7 @@ A .NET 10 regression test exercises `Expression.AddChecked(left, right)` (parame
 
 **Answer**
 
-Expect `InvalidOperationException` from `Expression.AddChecked`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Expression.AddChecked` documents `InvalidOperationException` for this condition: **The addition operator is not defined for left.Type and right.Type**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -7376,10 +7252,9 @@ Expect `InvalidOperationException` from `Expression.AddChecked`. Record the stat
 Operation   Expression.AddChecked(left, right)
 Arrange     The addition operator is not defined for left.Type and right.Type.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7408,7 +7283,7 @@ A .NET 10 regression test exercises `OrderedDictionary.RemoveAt(index)` (paramet
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `OrderedDictionary.RemoveAt`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`OrderedDictionary.RemoveAt` documents `ArgumentOutOfRangeException` for this condition: **index is less than 0 or greater than or equal to Count**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.OrderedDictionary`.
 
@@ -7416,10 +7291,9 @@ Expect `ArgumentOutOfRangeException` from `OrderedDictionary.RemoveAt`. Test the
 Operation   OrderedDictionary.RemoveAt(index)
 Arrange     index is less than 0 or greater than or equal to Count.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7448,7 +7322,7 @@ A .NET 10 regression test exercises `Expression.Negate(expression)` (parameter n
 
 **Answer**
 
-Expect `InvalidOperationException` from `Expression.Negate`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Expression.Negate` documents `InvalidOperationException` for this condition: **The unary minus operator is not defined for expression.Type**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -7456,10 +7330,9 @@ Expect `InvalidOperationException` from `Expression.Negate`. Record the state im
 Operation   Expression.Negate(expression)
 Arrange     The unary minus operator is not defined for expression.Type.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7488,7 +7361,7 @@ A .NET 10 regression test exercises `ImmutableList.ItemRef(index)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `ImmutableList.ItemRef`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`ImmutableList.ItemRef` documents `ArgumentOutOfRangeException` for this condition: **index is negative or not less than Count**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Immutable.ImmutableList`.
 
@@ -7496,10 +7369,9 @@ Expect `ArgumentOutOfRangeException` from `ImmutableList.ItemRef`. Test the near
 Operation   ImmutableList.ItemRef(index)
 Arrange     index is negative or not less than Count.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7528,7 +7400,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.WriteIntPtrLittleEndian(de
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteIntPtrLittleEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.WriteIntPtrLittleEndian` documents `ArgumentOutOfRangeException` for this condition: **destination is too small to contain a IntPtr**. Allocate exactly enough space for the encoded value. Repeat with one byte less, keeping the source unchanged. This checks capacity independently of the value being written.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -7536,10 +7408,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteIntPtrLittleEnd
 Operation   BinaryPrimitives.WriteIntPtrLittleEndian(destination, value)
 Arrange     destination is too small to contain a IntPtr.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7568,7 +7439,7 @@ A .NET 10 regression test exercises `ImmutableQueue.Dequeue(queue, value)` (para
 
 **Answer**
 
-Expect `InvalidOperationException` from `ImmutableQueue.Dequeue`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ImmutableQueue.Dequeue` documents `InvalidOperationException` for this condition: **The stack is empty**. Compare an empty sequence with one containing a single zero. Zero supplies an actual element, whereas an empty sequence supplies no candidate at all.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Immutable.ImmutableQueue`.
 
@@ -7576,10 +7447,9 @@ Expect `InvalidOperationException` from `ImmutableQueue.Dequeue`. Record the sta
 Operation   ImmutableQueue.Dequeue(queue, value)
 Arrange     The stack is empty.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7608,7 +7478,7 @@ A .NET 10 regression test exercises `ImmutableArrayExtensions.SingleOrDefault(im
 
 **Answer**
 
-Expect `InvalidOperationException` from `ImmutableArrayExtensions.SingleOrDefault`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ImmutableArrayExtensions.SingleOrDefault` documents `InvalidOperationException` for this condition: **immutableArray contains more than one element**. Start with exactly one matching element. Add a second match without changing the predicate. The second match makes a unique result impossible even when both values are equal.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.ImmutableArrayExtensions`.
 
@@ -7616,10 +7486,9 @@ Expect `InvalidOperationException` from `ImmutableArrayExtensions.SingleOrDefaul
 Operation   ImmutableArrayExtensions.SingleOrDefault(immutableArray)
 Arrange     immutableArray contains more than one element.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7648,7 +7517,7 @@ A .NET 10 regression test exercises `MemoryExtensions.AsSpan(text, range)` (para
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `MemoryExtensions.AsSpan`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`MemoryExtensions.AsSpan` documents `ArgumentOutOfRangeException` for this condition: **range's start index is greater than its end index**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.MemoryExtensions`.
 
@@ -7656,10 +7525,9 @@ Expect `ArgumentOutOfRangeException` from `MemoryExtensions.AsSpan`. Test the ne
 Operation   MemoryExtensions.AsSpan(text, range)
 Arrange     range's start index is greater than its end index.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7688,7 +7556,7 @@ A .NET 10 regression test exercises `ArrayList.Sort(index, count, comparer)` (pa
 
 **Answer**
 
-Expect `InvalidOperationException` from `ArrayList.Sort`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ArrayList.Sort` documents `InvalidOperationException` for this condition: **An error occurred while comparing two elements**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.ArrayList`.
 
@@ -7696,10 +7564,9 @@ Expect `InvalidOperationException` from `ArrayList.Sort`. Record the state immed
 Operation   ArrayList.Sort(index, count, comparer)
 Arrange     An error occurred while comparing two elements.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7728,7 +7595,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.WriteUInt16LittleEndian(de
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteUInt16LittleEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.WriteUInt16LittleEndian` documents `ArgumentOutOfRangeException` for this condition: **destination is too small to contain a UInt16**. Allocate exactly enough space for the encoded value. Repeat with one byte less, keeping the source unchanged. This checks capacity independently of the value being written.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -7736,10 +7603,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteUInt16LittleEnd
 Operation   BinaryPrimitives.WriteUInt16LittleEndian(destination, value)
 Arrange     destination is too small to contain a UInt16.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7768,7 +7634,7 @@ A .NET 10 regression test exercises `BinaryPrimitives.WriteDoubleLittleEndian(de
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteDoubleLittleEndian`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`BinaryPrimitives.WriteDoubleLittleEndian` documents `ArgumentOutOfRangeException` for this condition: **destination is too small to contain a Double**. Allocate exactly enough space for the encoded value. Repeat with one byte less, keeping the source unchanged. This checks capacity independently of the value being written.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Binary.BinaryPrimitives`.
 
@@ -7776,10 +7642,9 @@ Expect `ArgumentOutOfRangeException` from `BinaryPrimitives.WriteDoubleLittleEnd
 Operation   BinaryPrimitives.WriteDoubleLittleEndian(destination, value)
 Arrange     destination is too small to contain a Double.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7808,7 +7673,7 @@ A .NET 10 regression test exercises `IDictionary.Add(key, value)` (parameter nam
 
 **Answer**
 
-Expect `NotSupportedException` from `IDictionary.Add`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`IDictionary.Add` documents `NotSupportedException` for this condition: **The IDictionary is read-only**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.IDictionary`.
 
@@ -7816,10 +7681,9 @@ Expect `NotSupportedException` from `IDictionary.Add`. Check the capabilities of
 Operation   IDictionary.Add(key, value)
 Arrange     The IDictionary is read-only.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7848,7 +7712,7 @@ A .NET 10 regression test exercises `Expression.Call(instance, method)` (paramet
 
 **Answer**
 
-Expect `ArgumentException` from `Expression.Call`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Expression.Call` documents `ArgumentException` for this condition: **instance.Type is not assignable to the declaring type of the method represented by method**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Expressions.Expression`.
 
@@ -7856,10 +7720,9 @@ Expect `ArgumentException` from `Expression.Call`. Validate the combination of i
 Operation   Expression.Call(instance, method)
 Arrange     instance.Type is not assignable to the declaring type of the method represented by method.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7888,7 +7751,7 @@ A .NET 10 regression test exercises `Array.CopyTo(array, index)` (parameter name
 
 **Answer**
 
-Expect `InvalidCastException` from `Array.CopyTo`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`Array.CopyTo` documents `InvalidCastException` for this condition: **At least one element in the source Array cannot be cast to the type of destination array**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Array`.
 
@@ -7896,10 +7759,9 @@ Expect `InvalidCastException` from `Array.CopyTo`. Inspect the actual runtime ty
 Operation   Array.CopyTo(array, index)
 Arrange     At least one element in the source Array cannot be cast to the type of destination array.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7928,7 +7790,7 @@ A .NET 10 regression test exercises `KeyCollection.CopyTo(array, arrayIndex)` (p
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `KeyCollection.CopyTo`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`KeyCollection.CopyTo` documents `ArgumentOutOfRangeException` for this condition: **arrayIndex is less than 0**. Compare `arrayIndex = 0` with `arrayIndex = -1` while keeping the other arguments valid. Zero is the boundary here. Rejecting zero as well would change the contract.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.ObjectModel.ReadOnlyDictionary.KeyCollection`.
 
@@ -7936,10 +7798,9 @@ Expect `ArgumentOutOfRangeException` from `KeyCollection.CopyTo`. Test the neare
 Operation   KeyCollection.CopyTo(array, arrayIndex)
 Arrange     arrayIndex is less than 0.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -7968,7 +7829,7 @@ A .NET 10 regression test exercises `ArrayList.GetRange(index, count)` (paramete
 
 **Answer**
 
-Expect `ArgumentException` from `ArrayList.GetRange`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ArrayList.GetRange` documents `ArgumentException` for this condition: **index and count do not denote a valid range of elements in the ArrayList**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.ArrayList`.
 
@@ -7976,10 +7837,9 @@ Expect `ArgumentException` from `ArrayList.GetRange`. Validate the combination o
 Operation   ArrayList.GetRange(index, count)
 Arrange     index and count do not denote a valid range of elements in the ArrayList.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8008,7 +7868,7 @@ A .NET 10 regression test exercises `ArrayList.IndexOf(value, startIndex)` (para
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `ArrayList.IndexOf`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`ArrayList.IndexOf` documents `ArgumentOutOfRangeException` for this condition: **startIndex is outside the range of valid indexes for the ArrayList**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.ArrayList`.
 
@@ -8016,10 +7876,9 @@ Expect `ArgumentOutOfRangeException` from `ArrayList.IndexOf`. Test the nearest 
 Operation   ArrayList.IndexOf(value, startIndex)
 Arrange     startIndex is outside the range of valid indexes for the ArrayList.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8048,7 +7907,7 @@ A .NET 10 regression test exercises `List.IndexOf(item, index)` (parameter names
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `List.IndexOf`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`List.IndexOf` documents `ArgumentOutOfRangeException` for this condition: **index is outside the range of valid indexes for the List**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.List`.
 
@@ -8056,10 +7915,9 @@ Expect `ArgumentOutOfRangeException` from `List.IndexOf`. Test the nearest legal
 Operation   List.IndexOf(item, index)
 Arrange     index is outside the range of valid indexes for the List.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8088,7 +7946,7 @@ A .NET 10 regression test exercises `ConcurrentStack.PushRange(items, startIndex
 
 **Answer**
 
-Expect `ArgumentException` from `ConcurrentStack.PushRange`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ConcurrentStack.PushRange` documents `ArgumentException` for this condition: **startIndex + count is greater than the length of items**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Concurrent.ConcurrentStack`.
 
@@ -8096,10 +7954,9 @@ Expect `ArgumentException` from `ConcurrentStack.PushRange`. Validate the combin
 Operation   ConcurrentStack.PushRange(items, startIndex, count)
 Arrange     startIndex + count is greater than the length of items.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8128,7 +7985,7 @@ A .NET 10 regression test exercises `Enumerable.Count(source)` (parameter names 
 
 **Answer**
 
-Expect `OverflowException` from `Enumerable.Count`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`Enumerable.Count` documents `OverflowException` for this condition: **The number of elements in source is larger than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Linq.Enumerable`.
 
@@ -8136,10 +7993,9 @@ Expect `OverflowException` from `Enumerable.Count`. Compare the allowed range wi
 Operation   Enumerable.Count(source)
 Arrange     The number of elements in source is larger than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8168,7 +8024,7 @@ A .NET 10 regression test exercises `OrderedDictionary.Insert(index, key, value)
 
 **Answer**
 
-Expect `NotSupportedException` from `OrderedDictionary.Insert`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`OrderedDictionary.Insert` documents `NotSupportedException` for this condition: **This collection is read-only**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Specialized.OrderedDictionary`.
 
@@ -8176,10 +8032,9 @@ Expect `NotSupportedException` from `OrderedDictionary.Insert`. Check the capabi
 Operation   OrderedDictionary.Insert(index, key, value)
 Arrange     This collection is read-only.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8208,7 +8063,7 @@ A .NET 10 regression test exercises `List.RemoveRange(index, count)` (parameter 
 
 **Answer**
 
-Expect `ArgumentException` from `List.RemoveRange`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`List.RemoveRange` documents `ArgumentException` for this condition: **index and count do not denote a valid range of elements in the List**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.List`.
 
@@ -8216,10 +8071,9 @@ Expect `ArgumentException` from `List.RemoveRange`. Validate the combination of 
 Operation   List.RemoveRange(index, count)
 Arrange     index and count do not denote a valid range of elements in the List.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8248,7 +8102,7 @@ A .NET 10 regression test exercises `SequenceReader.Rewind(count)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `SequenceReader.Rewind`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`SequenceReader.Rewind` documents `ArgumentOutOfRangeException` for this condition: **count is negative or greater than Consumed**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.SequenceReader`.
 
@@ -8256,10 +8110,9 @@ Expect `ArgumentOutOfRangeException` from `SequenceReader.Rewind`. Test the near
 Operation   SequenceReader.Rewind(count)
 Arrange     count is negative or greater than Consumed.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8288,7 +8141,7 @@ A .NET 10 regression test exercises `OrderedDictionary.Add(key, value)` (paramet
 
 **Answer**
 
-Expect `ArgumentException` from `OrderedDictionary.Add`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`OrderedDictionary.Add` documents `ArgumentException` for this condition: **An element with the same key already exists in the OrderedDictionary**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.OrderedDictionary`.
 
@@ -8296,10 +8149,9 @@ Expect `ArgumentException` from `OrderedDictionary.Add`. Validate the combinatio
 Operation   OrderedDictionary.Add(key, value)
 Arrange     An element with the same key already exists in the OrderedDictionary.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8328,7 +8180,7 @@ A .NET 10 regression test exercises `Hashtable.GetObjectData(info, context)` (pa
 
 **Answer**
 
-Expect `InvalidOperationException` from `Hashtable.GetObjectData`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Hashtable.GetObjectData` documents `InvalidOperationException` for this condition: **The collection was modified**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Hashtable`.
 
@@ -8336,10 +8188,9 @@ Expect `InvalidOperationException` from `Hashtable.GetObjectData`. Record the st
 Operation   Hashtable.GetObjectData(info, context)
 Arrange     The collection was modified.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8368,7 +8219,7 @@ A .NET 10 regression test exercises `LinkedList.Remove(node)` (parameter names s
 
 **Answer**
 
-Expect `InvalidOperationException` from `LinkedList.Remove`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`LinkedList.Remove` documents `InvalidOperationException` for this condition: **node is not in the current LinkedList**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Generic.LinkedList`.
 
@@ -8376,10 +8227,9 @@ Expect `InvalidOperationException` from `LinkedList.Remove`. Record the state im
 Operation   LinkedList.Remove(node)
 Arrange     node is not in the current LinkedList.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8408,7 +8258,7 @@ A .NET 10 regression test exercises `Base64Url.GetMaxDecodedLength(base64Length)
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Base64Url.GetMaxDecodedLength`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Base64Url.GetMaxDecodedLength` documents `ArgumentOutOfRangeException` for this condition: **The specified base64Length is less than 0**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Text.Base64Url`.
 
@@ -8416,10 +8266,9 @@ Expect `ArgumentOutOfRangeException` from `Base64Url.GetMaxDecodedLength`. Test 
 Operation   Base64Url.GetMaxDecodedLength(base64Length)
 Arrange     The specified base64Length is less than 0.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8448,7 +8297,7 @@ A .NET 10 regression test exercises `Base64.GetMaxEncodedToUtf8Length(length)` (
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Base64.GetMaxEncodedToUtf8Length`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Base64.GetMaxEncodedToUtf8Length` documents `ArgumentOutOfRangeException` for this condition: **length is less than 0 or larger than 1610612733 (since encode inflates the data by 4/3)**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Buffers.Text.Base64`.
 
@@ -8456,10 +8305,9 @@ Expect `ArgumentOutOfRangeException` from `Base64.GetMaxEncodedToUtf8Length`. Te
 Operation   Base64.GetMaxEncodedToUtf8Length(length)
 Arrange     length is less than 0 or larger than 1610612733 (since encode inflates the data by 4/3).
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8488,7 +8336,7 @@ A .NET 10 regression test exercises `Builder.Remove(item)` (parameter names show
 
 **Answer**
 
-Expect `NotSupportedException` from `Builder.Remove`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`Builder.Remove` documents `NotSupportedException` for this condition: **The set is read-only**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Immutable.ImmutableHashSet.Builder`.
 
@@ -8496,10 +8344,9 @@ Expect `NotSupportedException` from `Builder.Remove`. Check the capabilities of 
 Operation   Builder.Remove(item)
 Arrange     The set is read-only.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8528,7 +8375,9 @@ A .NET 10 regression test exercises `MemoryExtensions.Sort(keys, items, comparer
 
 **Answer**
 
-Expect `InvalidOperationException` from `MemoryExtensions.Sort`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`MemoryExtensions.Sort` documents `InvalidOperationException` for this condition: **comparer is null, and one or more elements in keys do not implement the IComparable interface**. Build two independent instances.
+
+Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.MemoryExtensions`.
 
@@ -8536,10 +8385,9 @@ Expect `InvalidOperationException` from `MemoryExtensions.Sort`. Record the stat
 Operation   MemoryExtensions.Sort(keys, items, comparer)
 Arrange     comparer is null, and one or more elements in keys do not implement the IComparable interface.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8568,7 +8416,7 @@ A .NET 10 regression test exercises `Builder.BinarySearch(index, count, item, co
 
 **Answer**
 
-Expect `ArgumentException` from `Builder.BinarySearch`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Builder.BinarySearch` documents `ArgumentException` for this condition: **index and count do not denote a valid range in the List**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Collections.Immutable.ImmutableList.Builder`.
 
@@ -8576,10 +8424,9 @@ Expect `ArgumentException` from `Builder.BinarySearch`. Validate the combination
 Operation   Builder.BinarySearch(index, count, item, comparer)
 Arrange     index and count do not denote a valid range in the List.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8608,7 +8455,7 @@ A .NET 10 regression test exercises `MemoryExtensions.ToLowerInvariant(source, d
 
 **Answer**
 
-Expect `InvalidOperationException` from `MemoryExtensions.ToLowerInvariant`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`MemoryExtensions.ToLowerInvariant` documents `InvalidOperationException` for this condition: **The source and destination buffers overlap**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.MemoryExtensions`.
 
@@ -8616,10 +8463,9 @@ Expect `InvalidOperationException` from `MemoryExtensions.ToLowerInvariant`. Rec
 Operation   MemoryExtensions.ToLowerInvariant(source, destination)
 Arrange     The source and destination buffers overlap.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8651,9 +8497,11 @@ await output.WriteAsync(rented,ct);
 
 **Answer**
 
-The rented array may be larger than the populated region. Write only initialized bytes and return the buffer in finally after completion.
+**Cause.** The rented array may be larger than the populated region.
 
-**Real-world example**
+**Correction.** Write only initialized bytes and return the buffer in finally after completion.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await output.WriteAsync(rented.AsMemory(0,written),ct);
@@ -8691,7 +8539,7 @@ A .NET 10 regression test exercises `ConstraintCollection.Remove(constraint)` (p
 
 **Answer**
 
-Expect `ArgumentException` from `ConstraintCollection.Remove`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ConstraintCollection.Remove` documents `ArgumentException` for this condition: **The constraint does not belong to the collection**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.ConstraintCollection`.
 
@@ -8699,10 +8547,9 @@ Expect `ArgumentException` from `ConstraintCollection.Remove`. Validate the comb
 Operation   ConstraintCollection.Remove(constraint)
 Arrange     The constraint does not belong to the collection.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8731,7 +8578,9 @@ A .NET 10 regression test exercises `DataTableReader.GetProviderSpecificValues(v
 
 **Answer**
 
-Expect `InvalidOperationException` from `DataTableReader.GetProviderSpecificValues`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`DataTableReader.GetProviderSpecificValues` documents `InvalidOperationException` for this condition: **An attempt was made to read or access a column in a closed DataTableReader**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -8739,10 +8588,9 @@ Expect `InvalidOperationException` from `DataTableReader.GetProviderSpecificValu
 Operation   DataTableReader.GetProviderSpecificValues(values)
 Arrange     An attempt was made to read or access a column in a closed DataTableReader.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8771,7 +8619,7 @@ A .NET 10 regression test exercises `DbDataReader.GetInt16(ordinal)` (parameter 
 
 **Answer**
 
-Expect `InvalidCastException` from `DbDataReader.GetInt16`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DbDataReader.GetInt16` documents `InvalidCastException` for this condition: **The specified cast is not valid**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbDataReader`.
 
@@ -8779,10 +8627,9 @@ Expect `InvalidCastException` from `DbDataReader.GetInt16`. Inspect the actual r
 Operation   DbDataReader.GetInt16(ordinal)
 Arrange     The specified cast is not valid.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8811,7 +8658,7 @@ A .NET 10 regression test exercises `IDataRecord.IsDBNull(i)` (parameter names s
 
 **Answer**
 
-Expect `IndexOutOfRangeException` from `IDataRecord.IsDBNull`. Derive bounds from the current data and check the last valid position. Do not reuse an index from an earlier snapshot after the collection changes.
+`IDataRecord.IsDBNull` documents `IndexOutOfRangeException` for this condition: **The index passed was outside the range of 0 through FieldCount**. Use a nonempty zero-based sequence of length three. Index 2 selects the last item and index 3 falls just outside it.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.IDataRecord`.
 
@@ -8819,10 +8666,9 @@ Expect `IndexOutOfRangeException` from `IDataRecord.IsDBNull`. Derive bounds fro
 Operation   IDataRecord.IsDBNull(i)
 Arrange     The index passed was outside the range of 0 through FieldCount.
 Observe     IndexOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8851,7 +8697,7 @@ A .NET 10 regression test exercises `DbCommand.ExecuteDbDataReader(behavior)` (p
 
 **Answer**
 
-Expect `ArgumentException` from `DbCommand.ExecuteDbDataReader`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`DbCommand.ExecuteDbDataReader` documents `ArgumentException` for this condition: **An invalid CommandBehavior value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbCommand`.
 
@@ -8859,10 +8705,9 @@ Expect `ArgumentException` from `DbCommand.ExecuteDbDataReader`. Validate the co
 Operation   DbCommand.ExecuteDbDataReader(behavior)
 Arrange     An invalid CommandBehavior value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8891,7 +8736,7 @@ A .NET 10 regression test exercises `DataReaderExtensions.GetValue(reader, name)
 
 **Answer**
 
-Expect `IndexOutOfRangeException` from `DataReaderExtensions.GetValue`. Derive bounds from the current data and check the last valid position. Do not reuse an index from an earlier snapshot after the collection changes.
+`DataReaderExtensions.GetValue` documents `IndexOutOfRangeException` for this condition: **The name specified is not a valid column name**. Use a nonempty zero-based sequence of length three. Index 2 selects the last item and index 3 falls just outside it.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataReaderExtensions`.
 
@@ -8899,10 +8744,9 @@ Expect `IndexOutOfRangeException` from `DataReaderExtensions.GetValue`. Derive b
 Operation   DataReaderExtensions.GetValue(reader, name)
 Arrange     The name specified is not a valid column name.
 Observe     IndexOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8931,7 +8775,9 @@ A .NET 10 regression test exercises `DataTableMapping.GetColumnMappingBySchemaAc
 
 **Answer**
 
-Expect `InvalidOperationException` from `DataTableMapping.GetColumnMappingBySchemaAction`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`DataTableMapping.GetColumnMappingBySchemaAction` documents `InvalidOperationException` for this condition: **The mappingAction parameter was set to Error, and no mapping was specified**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DataTableMapping`.
 
@@ -8939,10 +8785,9 @@ Expect `InvalidOperationException` from `DataTableMapping.GetColumnMappingBySche
 Operation   DataTableMapping.GetColumnMappingBySchemaAction(sourceColumn, mappingAction)
 Arrange     The mappingAction parameter was set to Error, and no mapping was specified.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -8971,7 +8816,7 @@ A .NET 10 regression test exercises `DataTableExtensions.CopyToDataTable(source,
 
 **Answer**
 
-Expect `ArgumentException` from `DataTableExtensions.CopyToDataTable`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`DataTableExtensions.CopyToDataTable` documents `ArgumentException` for this condition: **The copied DataRow objects do not fit the schema of the destination DataTable**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableExtensions`.
 
@@ -8979,10 +8824,9 @@ Expect `ArgumentException` from `DataTableExtensions.CopyToDataTable`. Validate 
 Operation   DataTableExtensions.CopyToDataTable(source, table, options)
 Arrange     The copied DataRow objects do not fit the schema of the destination DataTable.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9011,7 +8855,7 @@ A .NET 10 regression test exercises `DataRow.GetParentRow(relationName)` (parame
 
 **Answer**
 
-Expect `RowNotInTableException` from `DataRow.GetParentRow`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DataRow.GetParentRow` documents `RowNotInTableException` for this condition: **The row does not belong to the table**. Run `DataRow.GetParentRow` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `RowNotInTableException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRow`.
 
@@ -9019,10 +8863,9 @@ Expect `RowNotInTableException` from `DataRow.GetParentRow`. Isolate the trigger
 Operation   DataRow.GetParentRow(relationName)
 Arrange     The row does not belong to the table.
 Observe     RowNotInTableException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9051,7 +8894,7 @@ A .NET 10 regression test exercises `ServiceProviderServiceExtensions.GetRequire
 
 **Answer**
 
-Expect `InvalidOperationException` from `ServiceProviderServiceExtensions.GetRequiredService`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ServiceProviderServiceExtensions.GetRequiredService` documents `InvalidOperationException` for this condition: **There is no service of type T**. Register one implementation for the requested type and resolve it from a fresh provider. A registration for a different interface does not satisfy this request.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions`.
 
@@ -9059,10 +8902,9 @@ Expect `InvalidOperationException` from `ServiceProviderServiceExtensions.GetReq
 Operation   ServiceProviderServiceExtensions.GetRequiredService(provider)
 Arrange     There is no service of type T.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9091,7 +8933,9 @@ A .NET 10 regression test exercises `DbDataAdapter.Update(dataTable)` (parameter
 
 **Answer**
 
-Expect `DBConcurrencyException` from `DbDataAdapter.Update`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DbDataAdapter.Update` documents `DBConcurrencyException` for this condition: **An attempt to execute an INSERT, UPDATE, or DELETE statement resulted in zero records affected**. Run `DbDataAdapter.Update` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `DBConcurrencyException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbDataAdapter`.
 
@@ -9099,10 +8943,9 @@ Expect `DBConcurrencyException` from `DbDataAdapter.Update`. Isolate the trigger
 Operation   DbDataAdapter.Update(dataTable)
 Arrange     An attempt to execute an INSERT, UPDATE, or DELETE statement resulted in zero records affected.
 Observe     DBConcurrencyException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9131,7 +8974,7 @@ A .NET 10 regression test exercises `DataColumnCollection.Remove(name)` (paramet
 
 **Answer**
 
-Expect `ArgumentException` from `DataColumnCollection.Remove`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`DataColumnCollection.Remove` documents `ArgumentException` for this condition: **The collection does not have a column with the specified name**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataColumnCollection`.
 
@@ -9139,10 +8982,9 @@ Expect `ArgumentException` from `DataColumnCollection.Remove`. Validate the comb
 Operation   DataColumnCollection.Remove(name)
 Arrange     The collection does not have a column with the specified name.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9171,7 +9013,7 @@ A .NET 10 regression test exercises `DataRowCollection.Add(values)` (parameter n
 
 **Answer**
 
-Expect `ConstraintException` from `DataRowCollection.Add`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DataRowCollection.Add` documents `ConstraintException` for this condition: **Adding the row invalidates a constraint**. Run `DataRowCollection.Add` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `ConstraintException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRowCollection`.
 
@@ -9179,10 +9021,9 @@ Expect `ConstraintException` from `DataRowCollection.Add`. Isolate the triggerin
 Operation   DataRowCollection.Add(values)
 Arrange     Adding the row invalidates a constraint.
 Observe     ConstraintException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9211,7 +9052,9 @@ A .NET 10 regression test exercises `OptionsManager.Get(name)` (parameter names 
 
 **Answer**
 
-Expect `MissingMethodException` from `OptionsManager.Get`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`OptionsManager.Get` documents `MissingMethodException` for this condition: **The TOptions does not have a public parameterless constructor or TOptions is abstract**. Run `OptionsManager.Get` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `MissingMethodException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `Microsoft.Extensions.Options.OptionsManager`.
 
@@ -9219,10 +9062,9 @@ Expect `MissingMethodException` from `OptionsManager.Get`. Isolate the triggerin
 Operation   OptionsManager.Get(name)
 Arrange     The TOptions does not have a public parameterless constructor or TOptions is abstract.
 Observe     MissingMethodException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9251,7 +9093,7 @@ A .NET 10 regression test exercises `DataColumnCollection.RemoveAt(index)` (para
 
 **Answer**
 
-Expect `ArgumentException` from `DataColumnCollection.RemoveAt`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`DataColumnCollection.RemoveAt` documents `ArgumentException` for this condition: **The collection does not have a column at the specified index**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataColumnCollection`.
 
@@ -9259,10 +9101,9 @@ Expect `ArgumentException` from `DataColumnCollection.RemoveAt`. Validate the co
 Operation   DataColumnCollection.RemoveAt(index)
 Arrange     The collection does not have a column at the specified index.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9291,7 +9132,7 @@ A .NET 10 regression test exercises `DataColumnCollection.Add(columnName)` (para
 
 **Answer**
 
-Expect `DuplicateNameException` from `DataColumnCollection.Add`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DataColumnCollection.Add` documents `DuplicateNameException` for this condition: **The collection already has a column with the specified name. (The comparison is not case-sensitive.)**. Register a fresh name first. Then repeat with an existing name in the same collection so duplicate detection is the only changed variable.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataColumnCollection`.
 
@@ -9299,10 +9140,9 @@ Expect `DuplicateNameException` from `DataColumnCollection.Add`. Isolate the tri
 Operation   DataColumnCollection.Add(columnName)
 Arrange     The collection already has a column with the specified name. (The comparison is not case-sensitive.)
 Observe     DuplicateNameException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9331,7 +9171,7 @@ A .NET 10 regression test exercises `StringSegment.AsSpan(start, length)` (param
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `StringSegment.AsSpan`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`StringSegment.AsSpan` documents `ArgumentOutOfRangeException` for this condition: **start or length is less than zero, or start + length is greater than Length**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `Microsoft.Extensions.Primitives.StringSegment`.
 
@@ -9339,10 +9179,9 @@ Expect `ArgumentOutOfRangeException` from `StringSegment.AsSpan`. Test the neare
 Operation   StringSegment.AsSpan(start, length)
 Arrange     start or length is less than zero, or start + length is greater than Length.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9371,7 +9210,7 @@ A .NET 10 regression test exercises `ServiceProviderKeyedServiceExtensions.GetRe
 
 **Answer**
 
-Expect `InvalidOperationException` from `ServiceProviderKeyedServiceExtensions.GetRequiredKeyedService`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`ServiceProviderKeyedServiceExtensions.GetRequiredKeyedService` documents `InvalidOperationException` for this condition: **There is no service of type serviceType**. Register one implementation for the requested type and resolve it from a fresh provider. A registration for a different interface does not satisfy this request.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `Microsoft.Extensions.DependencyInjection.ServiceProviderKeyedServiceExtensions`.
 
@@ -9379,10 +9218,9 @@ Expect `InvalidOperationException` from `ServiceProviderKeyedServiceExtensions.G
 Operation   ServiceProviderKeyedServiceExtensions.GetRequiredKeyedService(provider, serviceType, serviceKey)
 Arrange     There is no service of type serviceType.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9411,7 +9249,7 @@ A .NET 10 regression test exercises `DataTableReader.GetDecimal(ordinal)` (param
 
 **Answer**
 
-Expect `InvalidCastException` from `DataTableReader.GetDecimal`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataTableReader.GetDecimal` documents `InvalidCastException` for this condition: **The specified column does not contain a Decimal value**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -9419,10 +9257,9 @@ Expect `InvalidCastException` from `DataTableReader.GetDecimal`. Inspect the act
 Operation   DataTableReader.GetDecimal(ordinal)
 Arrange     The specified column does not contain a Decimal value.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9451,7 +9288,7 @@ A .NET 10 regression test exercises `DataRelationCollection.AddCore(relation)` (
 
 **Answer**
 
-Expect `DuplicateNameException` from `DataRelationCollection.AddCore`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DataRelationCollection.AddCore` documents `DuplicateNameException` for this condition: **The collection already has a relation with the same name. (The comparison is not case sensitive.)**. Register a fresh name first. Then repeat with an existing name in the same collection so duplicate detection is the only changed variable.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRelationCollection`.
 
@@ -9459,10 +9296,9 @@ Expect `DuplicateNameException` from `DataRelationCollection.AddCore`. Isolate t
 Operation   DataRelationCollection.AddCore(relation)
 Arrange     The collection already has a relation with the same name. (The comparison is not case sensitive.)
 Observe     DuplicateNameException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9491,7 +9327,7 @@ A .NET 10 regression test exercises `DataTableReader.GetDateTime(ordinal)` (para
 
 **Answer**
 
-Expect `InvalidCastException` from `DataTableReader.GetDateTime`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataTableReader.GetDateTime` documents `InvalidCastException` for this condition: **The specified column does not contain a DateTime value**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -9499,10 +9335,9 @@ Expect `InvalidCastException` from `DataTableReader.GetDateTime`. Inspect the ac
 Operation   DataTableReader.GetDateTime(ordinal)
 Arrange     The specified column does not contain a DateTime value.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9531,7 +9366,9 @@ A .NET 10 regression test exercises `DataRelationCollection.Add(name, parentColu
 
 **Answer**
 
-Expect `InvalidConstraintException` from `DataRelationCollection.Add`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DataRelationCollection.Add` documents `InvalidConstraintException` for this condition: **The relation has entered an invalid state since it was created**. Run `DataRelationCollection.Add` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `InvalidConstraintException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRelationCollection`.
 
@@ -9539,10 +9376,9 @@ Expect `InvalidConstraintException` from `DataRelationCollection.Add`. Isolate t
 Operation   DataRelationCollection.Add(name, parentColumns, childColumns)
 Arrange     The relation has entered an invalid state since it was created.
 Observe     InvalidConstraintException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9571,7 +9407,7 @@ A .NET 10 regression test exercises `DataColumnMappingCollection.RemoveAt(source
 
 **Answer**
 
-Expect `IndexOutOfRangeException` from `DataColumnMappingCollection.RemoveAt`. Derive bounds from the current data and check the last valid position. Do not reuse an index from an earlier snapshot after the collection changes.
+`DataColumnMappingCollection.RemoveAt` documents `IndexOutOfRangeException` for this condition: **There is no DataColumnMapping object with the specified source column name**. Use a nonempty zero-based sequence of length three. Index 2 selects the last item and index 3 falls just outside it.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DataColumnMappingCollection`.
 
@@ -9579,10 +9415,9 @@ Expect `IndexOutOfRangeException` from `DataColumnMappingCollection.RemoveAt`. D
 Operation   DataColumnMappingCollection.RemoveAt(sourceColumn)
 Arrange     There is no DataColumnMapping object with the specified source column name.
 Observe     IndexOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9611,7 +9446,7 @@ A .NET 10 regression test exercises `DbConnectionStringBuilder.Remove(keyword)` 
 
 **Answer**
 
-Expect `NotSupportedException` from `DbConnectionStringBuilder.Remove`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`DbConnectionStringBuilder.Remove` documents `NotSupportedException` for this condition: **The DbConnectionStringBuilder is read-only, or the DbConnectionStringBuilder has a fixed size**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbConnectionStringBuilder`.
 
@@ -9619,10 +9454,9 @@ Expect `NotSupportedException` from `DbConnectionStringBuilder.Remove`. Check th
 Operation   DbConnectionStringBuilder.Remove(keyword)
 Arrange     The DbConnectionStringBuilder is read-only, or the DbConnectionStringBuilder has a fixed size.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9651,7 +9485,7 @@ A .NET 10 regression test exercises `DbConnection.GetSchema(collectionName)` (pa
 
 **Answer**
 
-Expect `ArgumentException` from `DbConnection.GetSchema`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`DbConnection.GetSchema` documents `ArgumentException` for this condition: **collectionName is specified as null**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbConnection`.
 
@@ -9659,10 +9493,9 @@ Expect `ArgumentException` from `DbConnection.GetSchema`. Validate the combinati
 Operation   DbConnection.GetSchema(collectionName)
 Arrange     collectionName is specified as null.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9691,7 +9524,7 @@ A .NET 10 regression test exercises `DbDataAdapter.GetBatchedParameter(commandId
 
 **Answer**
 
-Expect `NotSupportedException` from `DbDataAdapter.GetBatchedParameter`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`DbDataAdapter.GetBatchedParameter` documents `NotSupportedException` for this condition: **The adapter does not support batches**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbDataAdapter`.
 
@@ -9699,10 +9532,9 @@ Expect `NotSupportedException` from `DbDataAdapter.GetBatchedParameter`. Check t
 Operation   DbDataAdapter.GetBatchedParameter(commandIdentifier, parameterIndex)
 Arrange     The adapter does not support batches.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9731,7 +9563,7 @@ A .NET 10 regression test exercises `StringSegment.Subsegment(offset, length)` (
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `StringSegment.Subsegment`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`StringSegment.Subsegment` documents `ArgumentOutOfRangeException` for this condition: **offset or length is less than zero, or offset + length is greater than Length**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `Microsoft.Extensions.Primitives.StringSegment`.
 
@@ -9739,10 +9571,9 @@ Expect `ArgumentOutOfRangeException` from `StringSegment.Subsegment`. Test the n
 Operation   StringSegment.Subsegment(offset, length)
 Arrange     offset or length is less than zero, or offset + length is greater than Length.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9771,7 +9602,7 @@ A .NET 10 regression test exercises `DbDataReader.GetFieldValue(ordinal)` (param
 
 **Answer**
 
-Expect `InvalidCastException` from `DbDataReader.GetFieldValue`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DbDataReader.GetFieldValue` documents `InvalidCastException` for this condition: **The value returned by the database doesn't match or cannot be cast to T**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbDataReader`.
 
@@ -9779,10 +9610,9 @@ Expect `InvalidCastException` from `DbDataReader.GetFieldValue`. Inspect the act
 Operation   DbDataReader.GetFieldValue(ordinal)
 Arrange     The value returned by the database doesn't match or cannot be cast to T.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9811,7 +9641,7 @@ A .NET 10 regression test exercises `DataColumnMappingCollection.Add(value)` (pa
 
 **Answer**
 
-Expect `InvalidCastException` from `DataColumnMappingCollection.Add`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataColumnMappingCollection.Add` documents `InvalidCastException` for this condition: **The object passed in was not a DataColumnMapping object**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DataColumnMappingCollection`.
 
@@ -9819,10 +9649,9 @@ Expect `InvalidCastException` from `DataColumnMappingCollection.Add`. Inspect th
 Operation   DataColumnMappingCollection.Add(value)
 Arrange     The object passed in was not a DataColumnMapping object.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9851,7 +9680,7 @@ A .NET 10 regression test exercises `DataTableReader.GetFloat(ordinal)` (paramet
 
 **Answer**
 
-Expect `InvalidCastException` from `DataTableReader.GetFloat`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataTableReader.GetFloat` documents `InvalidCastException` for this condition: **The specified column does not contain a single-precision floating point number**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -9859,10 +9688,9 @@ Expect `InvalidCastException` from `DataTableReader.GetFloat`. Inspect the actua
 Operation   DataTableReader.GetFloat(ordinal)
 Arrange     The specified column does not contain a single-precision floating point number.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9891,7 +9719,7 @@ A .NET 10 regression test exercises `DataRelationCollection.Remove(name)` (param
 
 **Answer**
 
-Expect `IndexOutOfRangeException` from `DataRelationCollection.Remove`. Derive bounds from the current data and check the last valid position. Do not reuse an index from an earlier snapshot after the collection changes.
+`DataRelationCollection.Remove` documents `IndexOutOfRangeException` for this condition: **The collection does not have a relation with the specified name**. Use a nonempty zero-based sequence of length three. Index 2 selects the last item and index 3 falls just outside it.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRelationCollection`.
 
@@ -9899,10 +9727,9 @@ Expect `IndexOutOfRangeException` from `DataRelationCollection.Remove`. Derive b
 Operation   DataRelationCollection.Remove(name)
 Arrange     The collection does not have a relation with the specified name.
 Observe     IndexOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9931,7 +9758,7 @@ A .NET 10 regression test exercises `DataTableReader.GetInt64(ordinal)` (paramet
 
 **Answer**
 
-Expect `InvalidCastException` from `DataTableReader.GetInt64`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataTableReader.GetInt64` documents `InvalidCastException` for this condition: **The specified column does not contain a 64-bit signed integer value**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -9939,10 +9766,9 @@ Expect `InvalidCastException` from `DataTableReader.GetInt64`. Inspect the actua
 Operation   DataTableReader.GetInt64(ordinal)
 Arrange     The specified column does not contain a 64-bit signed integer value.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -9971,7 +9797,9 @@ A .NET 10 regression test exercises `UserSecretsConfigurationExtensions.AddUserS
 
 **Answer**
 
-Expect `InvalidOperationException` from `UserSecretsConfigurationExtensions.AddUserSecrets`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`UserSecretsConfigurationExtensions.AddUserSecrets` documents `InvalidOperationException` for this condition: **optional is false and the assembly containing T does not have a valid UserSecretsIdAttribute**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `Microsoft.Extensions.Configuration.UserSecretsConfigurationExtensions`.
 
@@ -9979,10 +9807,9 @@ Expect `InvalidOperationException` from `UserSecretsConfigurationExtensions.AddU
 Operation   UserSecretsConfigurationExtensions.AddUserSecrets(configuration, optional, reloadOnChange)
 Arrange     optional is false and the assembly containing T does not have a valid UserSecretsIdAttribute.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10011,7 +9838,7 @@ A .NET 10 regression test exercises `DataRowCollection.InsertAt(row, pos)` (para
 
 **Answer**
 
-Expect `IndexOutOfRangeException` from `DataRowCollection.InsertAt`. Derive bounds from the current data and check the last valid position. Do not reuse an index from an earlier snapshot after the collection changes.
+`DataRowCollection.InsertAt` documents `IndexOutOfRangeException` for this condition: **The pos is less than 0**. Use a nonempty zero-based sequence of length three. Index 2 selects the last item and index 3 falls just outside it.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRowCollection`.
 
@@ -10019,10 +9846,9 @@ Expect `IndexOutOfRangeException` from `DataRowCollection.InsertAt`. Derive boun
 Operation   DataRowCollection.InsertAt(row, pos)
 Arrange     The pos is less than 0.
 Observe     IndexOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10051,7 +9877,7 @@ A .NET 10 regression test exercises `DataRowCollection.Contains(keys)` (paramete
 
 **Answer**
 
-Expect `MissingPrimaryKeyException` from `DataRowCollection.Contains`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`DataRowCollection.Contains` documents `MissingPrimaryKeyException` for this condition: **The table does not have a primary key**. Run `DataRowCollection.Contains` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `MissingPrimaryKeyException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataRowCollection`.
 
@@ -10059,10 +9885,9 @@ Expect `MissingPrimaryKeyException` from `DataRowCollection.Contains`. Isolate t
 Operation   DataRowCollection.Contains(keys)
 Arrange     The table does not have a primary key.
 Observe     MissingPrimaryKeyException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10091,7 +9916,7 @@ A .NET 10 regression test exercises `DbDataReader.IsDBNull(ordinal)` (parameter 
 
 **Answer**
 
-Expect `IndexOutOfRangeException` from `DbDataReader.IsDBNull`. Derive bounds from the current data and check the last valid position. Do not reuse an index from an earlier snapshot after the collection changes.
+`DbDataReader.IsDBNull` documents `IndexOutOfRangeException` for this condition: **The column index is out of range**. Use a nonempty zero-based sequence of length three. Index 2 selects the last item and index 3 falls just outside it.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbDataReader`.
 
@@ -10099,10 +9924,9 @@ Expect `IndexOutOfRangeException` from `DbDataReader.IsDBNull`. Derive bounds fr
 Operation   DbDataReader.IsDBNull(ordinal)
 Arrange     The column index is out of range.
 Observe     IndexOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10131,7 +9955,7 @@ A .NET 10 regression test exercises `EnumerableRowCollectionExtensions.Cast(sour
 
 **Answer**
 
-Expect `InvalidCastException` from `EnumerableRowCollectionExtensions.Cast`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`EnumerableRowCollectionExtensions.Cast` documents `InvalidCastException` for this condition: **An element in the sequence cannot be cast to type TResult**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.EnumerableRowCollectionExtensions`.
 
@@ -10139,10 +9963,9 @@ Expect `InvalidCastException` from `EnumerableRowCollectionExtensions.Cast`. Ins
 Operation   EnumerableRowCollectionExtensions.Cast(source)
 Arrange     An element in the sequence cannot be cast to type TResult.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10171,7 +9994,7 @@ A .NET 10 regression test exercises `DataTableReader.GetGuid(ordinal)` (paramete
 
 **Answer**
 
-Expect `InvalidCastException` from `DataTableReader.GetGuid`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataTableReader.GetGuid` documents `InvalidCastException` for this condition: **The specified column does not contain a GUID**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -10179,10 +10002,9 @@ Expect `InvalidCastException` from `DataTableReader.GetGuid`. Inspect the actual
 Operation   DataTableReader.GetGuid(ordinal)
 Arrange     The specified column does not contain a GUID.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10211,7 +10033,7 @@ A .NET 10 regression test exercises `DbDataAdapter.FillSchema(dataSet, schemaTyp
 
 **Answer**
 
-Expect `ArgumentException` from `DbDataAdapter.FillSchema`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`DbDataAdapter.FillSchema` documents `ArgumentException` for this condition: **A source table from which to get the schema could not be found**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.Common.DbDataAdapter`.
 
@@ -10219,10 +10041,9 @@ Expect `ArgumentException` from `DbDataAdapter.FillSchema`. Validate the combina
 Operation   DbDataAdapter.FillSchema(dataSet, schemaType, srcTable)
 Arrange     A source table from which to get the schema could not be found.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10251,7 +10072,7 @@ A .NET 10 regression test exercises `DataTableReader.GetInt16(ordinal)` (paramet
 
 **Answer**
 
-Expect `InvalidCastException` from `DataTableReader.GetInt16`. Inspect the actual runtime type at the producer boundary. Make conversion explicit and test a compatible value separately from an incompatible one.
+`DataTableReader.GetInt16` documents `InvalidCastException` for this condition: **The specified column does not contain a 16-bit signed integer**. Supply an instance assignable to the destination type. A cast checks type compatibility, so two values that print the same way can behave differently.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Data.DataTableReader`.
 
@@ -10259,10 +10080,9 @@ Expect `InvalidCastException` from `DataTableReader.GetInt16`. Inspect the actua
 Operation   DataTableReader.GetInt16(ordinal)
 Arrange     The specified column does not contain a 16-bit signed integer.
 Observe     InvalidCastException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10294,9 +10114,11 @@ await SaveIfVersionMatches(dto); return Results.Ok();
 
 **Answer**
 
-The caller discards the atomic comparison result. Map a failed If-Match precondition to 412.
+**Cause.** The caller discards the atomic comparison result.
 
-**Real-world example**
+**Correction.** Map a failed If-Match precondition to 412.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return await SaveIfVersionMatches(dto) ? Results.Ok() : Results.StatusCode(412);
@@ -10334,7 +10156,7 @@ A .NET 10 regression test exercises `AssemblyLoadContext.LoadFromNativeImagePath
 
 **Answer**
 
-Expect `BadImageFormatException` from `AssemblyLoadContext.LoadFromNativeImagePath`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`AssemblyLoadContext.LoadFromNativeImagePath` documents `BadImageFormatException` for this condition: **The assemblyPath argument is not a valid assembly**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Runtime.Loader.AssemblyLoadContext`.
 
@@ -10342,10 +10164,9 @@ Expect `BadImageFormatException` from `AssemblyLoadContext.LoadFromNativeImagePa
 Operation   AssemblyLoadContext.LoadFromNativeImagePath(nativeImagePath, assemblyPath)
 Arrange     The assemblyPath argument is not a valid assembly.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10374,7 +10195,7 @@ A .NET 10 regression test exercises `Type.GetTypeFromHandle(handle)` (parameter 
 
 **Answer**
 
-Expect `TargetInvocationException` from `Type.GetTypeFromHandle`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Type.GetTypeFromHandle` documents `TargetInvocationException` for this condition: **A class initializer is invoked and throws an exception**. Invoke a method that returns normally through the same reflection path. For the failing method inspect InnerException to separate a target failure from argument binding.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Type`.
 
@@ -10382,10 +10203,9 @@ Expect `TargetInvocationException` from `Type.GetTypeFromHandle`. Isolate the tr
 Operation   Type.GetTypeFromHandle(handle)
 Arrange     A class initializer is invoked and throws an exception.
 Observe     TargetInvocationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10414,7 +10234,7 @@ A .NET 10 regression test exercises `Module.ResolveMember(metadataToken)` (param
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Module.ResolveMember`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Module.ResolveMember` documents `ArgumentOutOfRangeException` for this condition: **metadataToken is not a valid token in the scope of the current module**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Module`.
 
@@ -10422,10 +10242,9 @@ Expect `ArgumentOutOfRangeException` from `Module.ResolveMember`. Test the neare
 Operation   Module.ResolveMember(metadataToken)
 Arrange     metadataToken is not a valid token in the scope of the current module.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10454,7 +10273,7 @@ A .NET 10 regression test exercises `Assembly.GetSatelliteAssembly(culture)` (pa
 
 **Answer**
 
-Expect `BadImageFormatException` from `Assembly.GetSatelliteAssembly`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Assembly.GetSatelliteAssembly` documents `BadImageFormatException` for this condition: **The satellite assembly is not a valid assembly**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Assembly`.
 
@@ -10462,10 +10281,9 @@ Expect `BadImageFormatException` from `Assembly.GetSatelliteAssembly`. Isolate t
 Operation   Assembly.GetSatelliteAssembly(culture)
 Arrange     The satellite assembly is not a valid assembly.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10494,7 +10312,7 @@ A .NET 10 regression test exercises `IReflect.GetMethod(name, bindingAttr)` (par
 
 **Answer**
 
-Expect `AmbiguousMatchException` from `IReflect.GetMethod`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`IReflect.GetMethod` documents `AmbiguousMatchException` for this condition: **The object implements multiple methods with the same name**. Narrow the lookup to one matching member using its exact signature. Multiple matches and no matches are different outcomes.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.IReflect`.
 
@@ -10502,10 +10320,9 @@ Expect `AmbiguousMatchException` from `IReflect.GetMethod`. Isolate the triggeri
 Operation   IReflect.GetMethod(name, bindingAttr)
 Arrange     The object implements multiple methods with the same name.
 Observe     AmbiguousMatchException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10534,7 +10351,9 @@ A .NET 10 regression test exercises `ParameterInfo.GetRealObject(context)` (para
 
 **Answer**
 
-Expect `SerializationException` from `ParameterInfo.GetRealObject`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`ParameterInfo.GetRealObject` documents `SerializationException` for this condition: **The parameter's position in the parameter list of its associated member is not valid for that member's type**.
+
+Run `ParameterInfo.GetRealObject` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `SerializationException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.ParameterInfo`.
 
@@ -10542,10 +10361,9 @@ Expect `SerializationException` from `ParameterInfo.GetRealObject`. Isolate the 
 Operation   ParameterInfo.GetRealObject(context)
 Arrange     The parameter's position in the parameter list of its associated member is not valid for that member's type.
 Observe     SerializationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10574,7 +10392,7 @@ A .NET 10 regression test exercises `Assembly.GetType(name)` (parameter names sh
 
 **Answer**
 
-Expect `BadImageFormatException` from `Assembly.GetType`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Assembly.GetType` documents `BadImageFormatException` for this condition: **name requires a dependent assembly, but the file is not a valid assembly for the currently loaded runtime**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Assembly`.
 
@@ -10582,10 +10400,9 @@ Expect `BadImageFormatException` from `Assembly.GetType`. Isolate the triggering
 Operation   Assembly.GetType(name)
 Arrange     name requires a dependent assembly, but the file is not a valid assembly for the currently loaded runtime.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10614,7 +10431,9 @@ A .NET 10 regression test exercises `Binder.BindToField(bindingAttr, match, valu
 
 **Answer**
 
-Expect `MissingFieldException` from `Binder.BindToField`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Binder.BindToField` documents `MissingFieldException` for this condition: **For the default binder, bindingAttr includes SetField, and match contains no fields that can accept value**.
+
+Run `Binder.BindToField` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `MissingFieldException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Binder`.
 
@@ -10622,10 +10441,9 @@ Expect `MissingFieldException` from `Binder.BindToField`. Isolate the triggering
 Operation   Binder.BindToField(bindingAttr, match, value, culture)
 Arrange     For the default binder, bindingAttr includes SetField, and match contains no fields that can accept value.
 Observe     MissingFieldException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10654,7 +10472,7 @@ A .NET 10 regression test exercises `Module.FindTypes(filter, filterCriteria)` (
 
 **Answer**
 
-Expect `ReflectionTypeLoadException` from `Module.FindTypes`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Module.FindTypes` documents `ReflectionTypeLoadException` for this condition: **One or more classes in a module could not be loaded**. Run `Module.FindTypes` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `ReflectionTypeLoadException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Module`.
 
@@ -10662,10 +10480,9 @@ Expect `ReflectionTypeLoadException` from `Module.FindTypes`. Isolate the trigge
 Operation   Module.FindTypes(filter, filterCriteria)
 Arrange     One or more classes in a module could not be loaded.
 Observe     ReflectionTypeLoadException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10694,7 +10511,7 @@ A .NET 10 regression test exercises `GC.GetGeneration(wo)` (parameter names show
 
 **Answer**
 
-Expect `ArgumentException` from `GC.GetGeneration`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`GC.GetGeneration` documents `ArgumentException` for this condition: **Garbage collection has already been performed on wo**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.GC`.
 
@@ -10702,10 +10519,9 @@ Expect `ArgumentException` from `GC.GetGeneration`. Validate the combination of 
 Operation   GC.GetGeneration(wo)
 Arrange     Garbage collection has already been performed on wo.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10734,7 +10550,7 @@ A .NET 10 regression test exercises `CustomAttributeExtensions.IsDefined(element
 
 **Answer**
 
-Expect `ArgumentException` from `CustomAttributeExtensions.IsDefined`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`CustomAttributeExtensions.IsDefined` documents `ArgumentException` for this condition: **attributeType is not derived from Attribute**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.CustomAttributeExtensions`.
 
@@ -10742,10 +10558,9 @@ Expect `ArgumentException` from `CustomAttributeExtensions.IsDefined`. Validate 
 Operation   CustomAttributeExtensions.IsDefined(element, attributeType)
 Arrange     attributeType is not derived from Attribute.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10774,7 +10589,11 @@ A .NET 10 regression test exercises `Assembly.UnsafeLoadFrom(assemblyFile)` (par
 
 **Answer**
 
-Do not hard-code `PathTooLongException`. On .NET 10 under Linux, a 5,000-character file name passed to `Assembly.UnsafeLoadFrom` surfaces as `FileLoadException` (observed): the loader wraps the OS failure instead of pre-validating length. The documented `PathTooLongException` comes from Windows-era path validation; on Windows, modern .NET also accepts paths beyond 260 characters when the OS long-path setting is enabled, so the limit itself is environment-dependent. Treat "path too long" as one cause of a load failure and assert on the broader `IOException` family (`FileLoadException` and `PathTooLongException` both derive from it) unless the test is pinned to one OS.
+Do not hard-code `PathTooLongException`. On .NET 10 under Linux, a 5,000-character file name passed to `Assembly.UnsafeLoadFrom` surfaces as `FileLoadException` (observed): the loader wraps the OS failure instead of pre-validating length.
+
+The documented `PathTooLongException` comes from Windows-era path validation; on Windows, modern .NET also accepts paths beyond 260 characters when the OS long-path setting is enabled, so the limit itself is environment-dependent.
+
+Treat "path too long" as one cause of a load failure and assert on the broader `IOException` family (`FileLoadException` and `PathTooLongException` both derive from it) unless the test is pinned to one OS.
 
 **Real-world example** — a plugin loader that reports a clear error for any unloadable file.
 
@@ -10813,7 +10632,7 @@ A .NET 10 regression test exercises `Pointer.Box(ptr, type)` (parameter names sh
 
 **Answer**
 
-Expect `ArgumentException` from `Pointer.Box`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Pointer.Box` documents `ArgumentException` for this condition: **type is not a pointer**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Pointer`.
 
@@ -10821,10 +10640,9 @@ Expect `ArgumentException` from `Pointer.Box`. Validate the combination of input
 Operation   Pointer.Box(ptr, type)
 Arrange     type is not a pointer.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10853,7 +10671,7 @@ A .NET 10 regression test exercises `Process.GetProcessById(processId)` (paramet
 
 **Answer**
 
-Expect `ArgumentException` from `Process.GetProcessById`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Process.GetProcessById` documents `ArgumentException` for this condition: **The process specified by the processId parameter is not running. The identifier might be expired**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.Process`.
 
@@ -10861,10 +10679,9 @@ Expect `ArgumentException` from `Process.GetProcessById`. Validate the combinati
 Operation   Process.GetProcessById(processId)
 Arrange     The process specified by the processId parameter is not running. The identifier might be expired.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10893,7 +10710,7 @@ A .NET 10 regression test exercises `AssemblyLoadContext.LoadFromStream(assembly
 
 **Answer**
 
-Expect `BadImageFormatException` from `AssemblyLoadContext.LoadFromStream`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`AssemblyLoadContext.LoadFromStream` documents `BadImageFormatException` for this condition: **assembly is not a valid assembly**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Runtime.Loader.AssemblyLoadContext`.
 
@@ -10901,10 +10718,9 @@ Expect `BadImageFormatException` from `AssemblyLoadContext.LoadFromStream`. Isol
 Operation   AssemblyLoadContext.LoadFromStream(assembly)
 Arrange     assembly is not a valid assembly.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10933,7 +10749,9 @@ A .NET 10 regression test exercises `CounterSet.CreateCounterSetInstance(instanc
 
 **Answer**
 
-Expect `InvalidOperationException` from `CounterSet.CreateCounterSetInstance`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`CounterSet.CreateCounterSetInstance` documents `InvalidOperationException` for this condition: **You must add counters to the counter set before creating an instance of the counter set**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.PerformanceData.CounterSet`.
 
@@ -10941,10 +10759,9 @@ Expect `InvalidOperationException` from `CounterSet.CreateCounterSetInstance`. R
 Operation   CounterSet.CreateCounterSetInstance(instanceName)
 Arrange     You must add counters to the counter set before creating an instance of the counter set.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -10973,7 +10790,7 @@ A .NET 10 regression test exercises `Type.GetTypeArray(args)` (parameter names s
 
 **Answer**
 
-Expect `TargetInvocationException` from `Type.GetTypeArray`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Type.GetTypeArray` documents `TargetInvocationException` for this condition: **The class initializers are invoked and at least one throws an exception**. Invoke a method that returns normally through the same reflection path. For the failing method inspect InnerException to separate a target failure from argument binding.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Type`.
 
@@ -10981,10 +10798,9 @@ Expect `TargetInvocationException` from `Type.GetTypeArray`. Isolate the trigger
 Operation   Type.GetTypeArray(args)
 Arrange     The class initializers are invoked and at least one throws an exception.
 Observe     TargetInvocationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11013,7 +10829,7 @@ A .NET 10 regression test exercises `Assembly.Load(assemblyString)` (parameter n
 
 **Answer**
 
-Expect `BadImageFormatException` from `Assembly.Load`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Assembly.Load` documents `BadImageFormatException` for this condition: **assemblyString is not a valid assembly for the currently loaded runtime**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Assembly`.
 
@@ -11021,10 +10837,9 @@ Expect `BadImageFormatException` from `Assembly.Load`. Isolate the triggering co
 Operation   Assembly.Load(assemblyString)
 Arrange     assemblyString is not a valid assembly for the currently loaded runtime.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11053,7 +10868,7 @@ A .NET 10 regression test exercises `Assembly.GetModule(name)` (parameter names 
 
 **Answer**
 
-Expect `BadImageFormatException` from `Assembly.GetModule`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Assembly.GetModule` documents `BadImageFormatException` for this condition: **name is not a valid assembly**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Assembly`.
 
@@ -11061,10 +10876,9 @@ Expect `BadImageFormatException` from `Assembly.GetModule`. Isolate the triggeri
 Operation   Assembly.GetModule(name)
 Arrange     name is not a valid assembly.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11093,7 +10907,9 @@ A .NET 10 regression test exercises `ICustomAttributeProvider.GetCustomAttribute
 
 **Answer**
 
-Expect `TypeLoadException` from `ICustomAttributeProvider.GetCustomAttributes`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`ICustomAttributeProvider.GetCustomAttributes` documents `TypeLoadException` for this condition: **The custom attribute type cannot be loaded**. Run `ICustomAttributeProvider.GetCustomAttributes` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `TypeLoadException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.ICustomAttributeProvider`.
 
@@ -11101,10 +10917,9 @@ Expect `TypeLoadException` from `ICustomAttributeProvider.GetCustomAttributes`. 
 Operation   ICustomAttributeProvider.GetCustomAttributes(attributeType, inherit)
 Arrange     The custom attribute type cannot be loaded.
 Observe     TypeLoadException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11133,7 +10948,7 @@ A .NET 10 regression test exercises `Assembly.CreateInstance(typeName)` (paramet
 
 **Answer**
 
-Expect `BadImageFormatException` from `Assembly.CreateInstance`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Assembly.CreateInstance` documents `BadImageFormatException` for this condition: **typeName requires a dependent assembly, but the file is not a valid assembly for the currently loaded runtime**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.Assembly`.
 
@@ -11141,10 +10956,9 @@ Expect `BadImageFormatException` from `Assembly.CreateInstance`. Isolate the tri
 Operation   Assembly.CreateInstance(typeName)
 Arrange     typeName requires a dependent assembly, but the file is not a valid assembly for the currently loaded runtime.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11173,7 +10987,7 @@ A .NET 10 regression test exercises `AssemblyLoadContext.LoadUnmanagedDllFromPat
 
 **Answer**
 
-Expect `BadImageFormatException` from `AssemblyLoadContext.LoadUnmanagedDllFromPath`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`AssemblyLoadContext.LoadUnmanagedDllFromPath` documents `BadImageFormatException` for this condition: **The library is not valid**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Runtime.Loader.AssemblyLoadContext`.
 
@@ -11181,10 +10995,9 @@ Expect `BadImageFormatException` from `AssemblyLoadContext.LoadUnmanagedDllFromP
 Operation   AssemblyLoadContext.LoadUnmanagedDllFromPath(unmanagedDllPath)
 Arrange     The library is not valid.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11213,7 +11026,11 @@ A .NET 10 regression test exercises `AssemblyName.GetAssemblyName(assemblyFile)`
 
 **Answer**
 
-No. "Evidence" belongs to .NET Framework Code Access Security, which .NET Core and .NET 5+ do not implement, so a test cannot construct two evidence sets. `GetAssemblyName` also only reads metadata; it does not load the assembly into the current context. On .NET 10 the realistic failures are `FileNotFoundException` for a missing file, `BadImageFormatException` for a file that is not a managed assembly (a text file gives "Image is too small", observed), and `ArgumentException` for an empty path. Use it in plugin scanners to read name and version before deciding whether to load.
+No. "Evidence" belongs to .NET Framework Code Access Security, which .NET Core and .NET 5+ do not implement, so a test cannot construct two evidence sets. `GetAssemblyName` also only reads metadata; it does not load the assembly into the current context.
+
+On .NET 10 the realistic failures are `FileNotFoundException` for a missing file, `BadImageFormatException` for a file that is not a managed assembly (a text file gives "Image is too small", observed), and `ArgumentException` for an empty path.
+
+Use it in plugin scanners to read name and version before deciding whether to load.
 
 **Real-world example** — a plugin scanner that skips files that are not assemblies.
 
@@ -11255,7 +11072,7 @@ A .NET 10 regression test exercises `AssemblyLoadContext.GetAssemblyName(assembl
 
 **Answer**
 
-Expect `BadImageFormatException` from `AssemblyLoadContext.GetAssemblyName`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`AssemblyLoadContext.GetAssemblyName` documents `BadImageFormatException` for this condition: **The assembly is not a valid assembly**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Runtime.Loader.AssemblyLoadContext`.
 
@@ -11263,10 +11080,9 @@ Expect `BadImageFormatException` from `AssemblyLoadContext.GetAssemblyName`. Iso
 Operation   AssemblyLoadContext.GetAssemblyName(assemblyPath)
 Arrange     The assembly is not a valid assembly.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11295,7 +11111,7 @@ A .NET 10 regression test exercises `FieldInfo.SetValueDirect(obj, value)` (para
 
 **Answer**
 
-Expect `NotSupportedException` from `FieldInfo.SetValueDirect`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`FieldInfo.SetValueDirect` documents `NotSupportedException` for this condition: **The caller requires the Common Language Specification (CLS) alternative, but called this method instead**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.FieldInfo`.
 
@@ -11303,10 +11119,9 @@ Expect `NotSupportedException` from `FieldInfo.SetValueDirect`. Check the capabi
 Operation   FieldInfo.SetValueDirect(obj, value)
 Arrange     The caller requires the Common Language Specification (CLS) alternative, but called this method instead.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11335,7 +11150,9 @@ A .NET 10 regression test exercises `RuntimeReflectionExtensions.GetMethodInfo(d
 
 **Answer**
 
-No exception. On .NET 10, calling `GetMethodInfo()` on a delegate that targets a private static method returns its `MethodInfo` normally (observed). Reflection metadata access is not restricted by C# accessibility in .NET Core: the `MemberAccessException` entry dates from partial-trust and Code Access Security in .NET Framework, which .NET Core does not implement. Accessibility is a compile-time rule, not a security boundary, so never rely on `private` to hide a method from code running in the same process.
+No exception. On .NET 10, calling `GetMethodInfo()` on a delegate that targets a private static method returns its `MethodInfo` normally (observed). Reflection metadata access is not restricted by C# accessibility in .NET Core: the `MemberAccessException` entry dates from partial-trust and Code Access Security in .NET Framework, which .NET Core does not implement.
+
+Accessibility is a compile-time rule, not a security boundary, so never rely on `private` to hide a method from code running in the same process.
 
 **Real-world example** — a diagnostics helper that logs which handler a delegate points at.
 
@@ -11376,7 +11193,7 @@ A .NET 10 regression test exercises `GC.RegisterNoGCRegionCallback(totalSize, ca
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `GC.RegisterNoGCRegionCallback`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`GC.RegisterNoGCRegionCallback` documents `ArgumentOutOfRangeException` for this condition: **totalSize is less than or equal to 0**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.GC`.
 
@@ -11384,10 +11201,9 @@ Expect `ArgumentOutOfRangeException` from `GC.RegisterNoGCRegionCallback`. Test 
 Operation   GC.RegisterNoGCRegionCallback(totalSize, callback)
 Arrange     totalSize is less than or equal to 0.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11416,7 +11232,7 @@ A .NET 10 regression test exercises `MethodInvoker.Invoke(obj)` (parameter names
 
 **Answer**
 
-Expect `NotSupportedException` from `MethodInvoker.Invoke`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`MethodInvoker.Invoke` documents `NotSupportedException` for this condition: **The calling convention or signature is not supported**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.MethodInvoker`.
 
@@ -11424,10 +11240,9 @@ Expect `NotSupportedException` from `MethodInvoker.Invoke`. Check the capabiliti
 Operation   MethodInvoker.Invoke(obj)
 Arrange     The calling convention or signature is not supported.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11456,7 +11271,7 @@ A .NET 10 regression test exercises `TypeDelegator.GetMemberWithSameMetadataDefi
 
 **Answer**
 
-Expect `ArgumentException` from `TypeDelegator.GetMemberWithSameMetadataDefinitionAs`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TypeDelegator.GetMemberWithSameMetadataDefinitionAs` documents `ArgumentException` for this condition: **member does not match a member on the current Type**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.TypeDelegator`.
 
@@ -11464,10 +11279,9 @@ Expect `ArgumentException` from `TypeDelegator.GetMemberWithSameMetadataDefiniti
 Operation   TypeDelegator.GetMemberWithSameMetadataDefinitionAs(member)
 Arrange     member does not match a member on the current Type.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11496,7 +11310,7 @@ A .NET 10 regression test exercises `IReflect.GetProperty(name, bindingAttr)` (p
 
 **Answer**
 
-Expect `AmbiguousMatchException` from `IReflect.GetProperty`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`IReflect.GetProperty` documents `AmbiguousMatchException` for this condition: **The object implements multiple fields with the same name**. Narrow the lookup to one matching member using its exact signature. Multiple matches and no matches are different outcomes.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.IReflect`.
 
@@ -11504,10 +11318,9 @@ Expect `AmbiguousMatchException` from `IReflect.GetProperty`. Isolate the trigge
 Operation   IReflect.GetProperty(name, bindingAttr)
 Arrange     The object implements multiple fields with the same name.
 Observe     AmbiguousMatchException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11536,7 +11349,7 @@ A .NET 10 regression test exercises `ParameterInfo.IsDefined(attributeType, inhe
 
 **Answer**
 
-Expect `ArgumentException` from `ParameterInfo.IsDefined`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ParameterInfo.IsDefined` documents `ArgumentException` for this condition: **attributeType is not a Type object supplied by the common language runtime**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.ParameterInfo`.
 
@@ -11544,10 +11357,9 @@ Expect `ArgumentException` from `ParameterInfo.IsDefined`. Validate the combinat
 Operation   ParameterInfo.IsDefined(attributeType, inherit)
 Arrange     attributeType is not a Type object supplied by the common language runtime.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11576,7 +11388,7 @@ A .NET 10 regression test exercises `Process.Start(fileName)` (parameter names s
 
 **Answer**
 
-Expect `FileNotFoundException` from `Process.Start`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Process.Start` documents `FileNotFoundException` for this condition: **The PATH environment variable has a string containing quotes**. Use an existing readable file in an existing directory. Remove only the file from a disposable copy to isolate a missing leaf from a missing parent.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.Process`.
 
@@ -11584,10 +11396,9 @@ Expect `FileNotFoundException` from `Process.Start`. Isolate the triggering cond
 Operation   Process.Start(fileName)
 Arrange     The PATH environment variable has a string containing quotes.
 Observe     FileNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11616,7 +11427,7 @@ A .NET 10 regression test exercises `TraceSource.TraceData(eventType, id, data)`
 
 **Answer**
 
-Expect `ObjectDisposedException` from `TraceSource.TraceData`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`TraceSource.TraceData` documents `ObjectDisposedException` for this condition: **An attempt was made to trace an event during finalization**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.TraceSource`.
 
@@ -11624,10 +11435,9 @@ Expect `ObjectDisposedException` from `TraceSource.TraceData`. Trace the lifetim
 Operation   TraceSource.TraceData(eventType, id, data)
 Arrange     An attempt was made to trace an event during finalization.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11656,7 +11466,7 @@ A .NET 10 regression test exercises `GC.RegisterForFullGCNotification(maxGenerat
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `GC.RegisterForFullGCNotification`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`GC.RegisterForFullGCNotification` documents `ArgumentOutOfRangeException` for this condition: **maxGenerationThreshold or largeObjectHeapThreshold is not between 1 and 99**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.GC`.
 
@@ -11664,10 +11474,9 @@ Expect `ArgumentOutOfRangeException` from `GC.RegisterForFullGCNotification`. Te
 Operation   GC.RegisterForFullGCNotification(maxGenerationThreshold, largeObjectHeapThreshold)
 Arrange     maxGenerationThreshold or largeObjectHeapThreshold is not between 1 and 99.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11696,7 +11505,7 @@ A .NET 10 regression test exercises `FileVersionInfo.GetVersionInfo(fileName)` (
 
 **Answer**
 
-Expect `FileNotFoundException` from `FileVersionInfo.GetVersionInfo`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`FileVersionInfo.GetVersionInfo` documents `FileNotFoundException` for this condition: **The file specified cannot be found**. Use an existing readable file in an existing directory. Remove only the file from a disposable copy to isolate a missing leaf from a missing parent.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.FileVersionInfo`.
 
@@ -11704,10 +11513,9 @@ Expect `FileNotFoundException` from `FileVersionInfo.GetVersionInfo`. Isolate th
 Operation   FileVersionInfo.GetVersionInfo(fileName)
 Arrange     The file specified cannot be found.
 Observe     FileNotFoundException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11736,7 +11544,7 @@ A .NET 10 regression test exercises `ActivityContext.Parse(traceParent, traceSta
 
 **Answer**
 
-Expect `ArgumentException` from `ActivityContext.Parse`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ActivityContext.Parse` documents `ArgumentException` for this condition: **The trace parent is invalid**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.ActivityContext`.
 
@@ -11744,10 +11552,9 @@ Expect `ArgumentException` from `ActivityContext.Parse`. Validate the combinatio
 Operation   ActivityContext.Parse(traceParent, traceState)
 Arrange     The trace parent is invalid.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11776,7 +11583,7 @@ A .NET 10 regression test exercises `Type.GetType(typeName)` (parameter names sh
 
 **Answer**
 
-Expect `BadImageFormatException` from `Type.GetType`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Type.GetType` documents `BadImageFormatException` for this condition: **The assembly is not valid for the currently loaded runtime**. Use a known compatible managed image as the control. Keep the path readable so file access and image interpretation are tested separately.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Type`.
 
@@ -11784,10 +11591,9 @@ Expect `BadImageFormatException` from `Type.GetType`. Isolate the triggering con
 Operation   Type.GetType(typeName)
 Arrange     The assembly is not valid for the currently loaded runtime.
 Observe     BadImageFormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11816,7 +11622,7 @@ A .NET 10 regression test exercises `ConstructorInvoker.Invoke(arguments)` (para
 
 **Answer**
 
-Expect `ArgumentException` from `ConstructorInvoker.Invoke`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`ConstructorInvoker.Invoke` documents `ArgumentException` for this condition: **The arguments do not match the signature of the invoked constructor**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Reflection.ConstructorInvoker`.
 
@@ -11824,10 +11630,9 @@ Expect `ArgumentException` from `ConstructorInvoker.Invoke`. Validate the combin
 Operation   ConstructorInvoker.Invoke(arguments)
 Arrange     The arguments do not match the signature of the invoked constructor.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11856,7 +11661,7 @@ A .NET 10 regression test exercises `TagList.CopyTo(tags)` (parameter names show
 
 **Answer**
 
-Expect `ArgumentException` from `TagList.CopyTo`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TagList.CopyTo` documents `ArgumentException` for this condition: **The number of elements in the source TagList is greater than the number of elements that the destination span**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Diagnostics.TagList`.
 
@@ -11864,10 +11669,9 @@ Expect `ArgumentException` from `TagList.CopyTo`. Validate the combination of in
 Operation   TagList.CopyTo(tags)
 Arrange     The number of elements in the source TagList is greater than the number of elements that the destination span.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11899,9 +11703,11 @@ type.GetMethod("Run")
 
 **Answer**
 
-Multiple public methods share the name. Specify the required parameter types and fail clearly when absent.
+**Cause.** Multiple public methods share the name.
 
-**Real-world example**
+**Correction.** Specify the required parameter types and fail clearly when absent.
+
+**Real-world example** — corrected fragment
 
 ```text
 type.GetMethod("Run",new[]{typeof(int)}) ?? throw new MissingMethodException()
@@ -11939,7 +11745,7 @@ A .NET 10 regression test exercises `JsonElement.Parse(json, options)` (paramete
 
 **Answer**
 
-Expect `ArgumentException` from `JsonElement.Parse`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`JsonElement.Parse` documents `ArgumentException` for this condition: **options contains unsupported options**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.JsonElement`.
 
@@ -11947,10 +11753,9 @@ Expect `ArgumentException` from `JsonElement.Parse`. Validate the combination of
 Operation   JsonElement.Parse(json, options)
 Arrange     options contains unsupported options.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -11979,7 +11784,7 @@ A .NET 10 regression test exercises `TimeZoneInfo.IsDaylightSavingTime(dateTime)
 
 **Answer**
 
-Expect `ArgumentException` from `TimeZoneInfo.IsDaylightSavingTime`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TimeZoneInfo.IsDaylightSavingTime` documents `ArgumentException` for this condition: **The Kind property of the dateTime value is Local and dateTime is an invalid time**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.TimeZoneInfo`.
 
@@ -11987,10 +11792,9 @@ Expect `ArgumentException` from `TimeZoneInfo.IsDaylightSavingTime`. Validate th
 Operation   TimeZoneInfo.IsDaylightSavingTime(dateTime)
 Arrange     The Kind property of the dateTime value is Local and dateTime is an invalid time.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12019,7 +11823,7 @@ A .NET 10 regression test exercises `String.Format(provider, format, arg0, arg1,
 
 **Answer**
 
-Expect `FormatException` from `String.Format`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`String.Format` documents `FormatException` for this condition: **The index of a format item is greater than or equal to the number of supplied arguments**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.String`.
 
@@ -12027,10 +11831,9 @@ Expect `FormatException` from `String.Format`. Keep the original input in a sani
 Operation   String.Format(provider, format, arg0, arg1, arg2)
 Arrange     The index of a format item is greater than or equal to the number of supplied arguments.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12059,7 +11862,7 @@ A .NET 10 regression test exercises `GregorianCalendar.ToFourDigitYear(year)` (p
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `GregorianCalendar.ToFourDigitYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`GregorianCalendar.ToFourDigitYear` documents `ArgumentOutOfRangeException` for this condition: **year is outside the range supported by the calendar**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.GregorianCalendar`.
 
@@ -12067,10 +11870,9 @@ Expect `ArgumentOutOfRangeException` from `GregorianCalendar.ToFourDigitYear`. T
 Operation   GregorianCalendar.ToFourDigitYear(year)
 Arrange     year is outside the range supported by the calendar.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12099,7 +11901,7 @@ A .NET 10 regression test exercises `XNodeDocumentOrderComparer.Compare(x, y)` (
 
 **Answer**
 
-Expect `InvalidOperationException` from `XNodeDocumentOrderComparer.Compare`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`XNodeDocumentOrderComparer.Compare` documents `InvalidOperationException` for this condition: **The two nodes do not share a common ancestor**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.Linq.XNodeDocumentOrderComparer`.
 
@@ -12107,10 +11909,9 @@ Expect `InvalidOperationException` from `XNodeDocumentOrderComparer.Compare`. Re
 Operation   XNodeDocumentOrderComparer.Compare(x, y)
 Arrange     The two nodes do not share a common ancestor.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12139,7 +11940,7 @@ A .NET 10 regression test exercises `TimeSpan.FromHours(hours)` (parameter names
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `TimeSpan.FromHours`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`TimeSpan.FromHours` documents `ArgumentOutOfRangeException` for this condition: **The parameters specify a TimeSpan value less than MinValue or greater than MaxValue**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.TimeSpan`.
 
@@ -12147,10 +11948,9 @@ Expect `ArgumentOutOfRangeException` from `TimeSpan.FromHours`. Test the nearest
 Operation   TimeSpan.FromHours(hours)
 Arrange     The parameters specify a TimeSpan value less than MinValue or greater than MaxValue
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12179,7 +11979,9 @@ A .NET 10 regression test exercises `EncoderReplacementFallbackBuffer.Fallback(c
 
 **Answer**
 
-Expect `ArgumentException` from `EncoderReplacementFallbackBuffer.Fallback`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`EncoderReplacementFallbackBuffer.Fallback` documents `ArgumentException` for this condition: **This method is called again before the GetNextChar method has read all the characters in the replacement fallback buffer**.
+
+Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.EncoderReplacementFallbackBuffer`.
 
@@ -12187,10 +11989,9 @@ Expect `ArgumentException` from `EncoderReplacementFallbackBuffer.Fallback`. Val
 Operation   EncoderReplacementFallbackBuffer.Fallback(charUnknown, index)
 Arrange     This method is called again before the GetNextChar method has read all the characters in the replacement fallback buffer.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12219,7 +12020,7 @@ A .NET 10 regression test exercises `JsonElement.TryParseValue(reader, element)`
 
 **Answer**
 
-Expect `JsonException` from `JsonElement.TryParseValue`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`JsonElement.TryParseValue` documents `JsonException` for this condition: **A value could not be read from the reader**. Run `JsonElement.TryParseValue` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `JsonException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.JsonElement`.
 
@@ -12227,10 +12028,9 @@ Expect `JsonException` from `JsonElement.TryParseValue`. Isolate the triggering 
 Operation   JsonElement.TryParseValue(reader, element)
 Arrange     A value could not be read from the reader.
 Observe     JsonException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12259,7 +12059,9 @@ A .NET 10 regression test exercises `RegexRunner.Scan(text)` (parameter names sh
 
 **Answer**
 
-Not on .NET 10. The condition needs a `Regex`-derived type produced by `Regex.CompileToAssembly`, and that method itself throws `PlatformNotSupportedException` on .NET Core and .NET 5+ ("This platform does not support writing compiled regular expressions to an assembly", observed on .NET 10). Only assemblies compiled earlier on .NET Framework could carry such a type. The supported way to get ahead-of-time regex code is the `[GeneratedRegex]` source generator, whose generated runner supports the span-based APIs such as `IsMatch(ReadOnlySpan<char>)` and `EnumerateMatches`.
+Not on .NET 10. The condition needs a `Regex`-derived type produced by `Regex.CompileToAssembly`, and that method itself throws `PlatformNotSupportedException` on .NET Core and .NET 5+ ("This platform does not support writing compiled regular expressions to an assembly", observed on .NET 10).
+
+Only assemblies compiled earlier on .NET Framework could carry such a type. The supported way to get ahead-of-time regex code is the `[GeneratedRegex]` source generator, whose generated runner supports the span-based APIs such as `IsMatch(ReadOnlySpan<char>)` and `EnumerateMatches`.
 
 **Real-world example** — replacing a precompiled .NET Framework regex assembly during a migration.
 
@@ -12304,7 +12106,7 @@ A .NET 10 regression test exercises `HebrewCalendar.IsLeapMonth(year, month, era
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `HebrewCalendar.IsLeapMonth`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`HebrewCalendar.IsLeapMonth` documents `ArgumentOutOfRangeException` for this condition: **year, month, or era is outside the range supported by this calendar**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.HebrewCalendar`.
 
@@ -12312,10 +12114,9 @@ Expect `ArgumentOutOfRangeException` from `HebrewCalendar.IsLeapMonth`. Test the
 Operation   HebrewCalendar.IsLeapMonth(year, month, era)
 Arrange     year, month, or era is outside the range supported by this calendar.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12344,7 +12145,7 @@ A .NET 10 regression test exercises `XmlConvert.ToDecimal(s)` (parameter names s
 
 **Answer**
 
-Expect `OverflowException` from `XmlConvert.ToDecimal`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`XmlConvert.ToDecimal` documents `OverflowException` for this condition: **s represents a number less than MinValue or greater than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlConvert`.
 
@@ -12352,10 +12153,9 @@ Expect `OverflowException` from `XmlConvert.ToDecimal`. Compare the allowed rang
 Operation   XmlConvert.ToDecimal(s)
 Arrange     s represents a number less than MinValue or greater than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12384,7 +12184,7 @@ A .NET 10 regression test exercises `DateTime.FromFileTime(fileTime)` (parameter
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `DateTime.FromFileTime`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`DateTime.FromFileTime` documents `ArgumentOutOfRangeException` for this condition: **fileTime is less than 0 or represents a time greater than MaxValue**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.DateTime`.
 
@@ -12392,10 +12192,9 @@ Expect `ArgumentOutOfRangeException` from `DateTime.FromFileTime`. Test the near
 Operation   DateTime.FromFileTime(fileTime)
 Arrange     fileTime is less than 0 or represents a time greater than MaxValue.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12424,7 +12223,7 @@ A .NET 10 regression test exercises `Utf8JsonWriter.WriteStringValue(value)` (pa
 
 **Answer**
 
-Expect `InvalidOperationException` from `Utf8JsonWriter.WriteStringValue`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Utf8JsonWriter.WriteStringValue` documents `InvalidOperationException` for this condition: **Validation is enabled, and the write operation would produce invalid JSON**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.Utf8JsonWriter`.
 
@@ -12432,10 +12231,9 @@ Expect `InvalidOperationException` from `Utf8JsonWriter.WriteStringValue`. Recor
 Operation   Utf8JsonWriter.WriteStringValue(value)
 Arrange     Validation is enabled, and the write operation would produce invalid JSON.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12464,7 +12262,7 @@ A .NET 10 regression test exercises `UmAlQuraCalendar.GetDaysInYear(year, era)` 
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `UmAlQuraCalendar.GetDaysInYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`UmAlQuraCalendar.GetDaysInYear` documents `ArgumentOutOfRangeException` for this condition: **year or era is outside the range supported by the UmAlQuraCalendar class**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.UmAlQuraCalendar`.
 
@@ -12472,10 +12270,9 @@ Expect `ArgumentOutOfRangeException` from `UmAlQuraCalendar.GetDaysInYear`. Test
 Operation   UmAlQuraCalendar.GetDaysInYear(year, era)
 Arrange     year or era is outside the range supported by the UmAlQuraCalendar class.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12504,7 +12301,7 @@ A .NET 10 regression test exercises `XmlTextWriter.WriteEntityRef(name)` (parame
 
 **Answer**
 
-Expect `ArgumentException` from `XmlTextWriter.WriteEntityRef`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlTextWriter.WriteEntityRef` documents `ArgumentException` for this condition: **The text would result in a non-well formed XML document or name is either null or String.Empty**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlTextWriter`.
 
@@ -12512,10 +12309,9 @@ Expect `ArgumentException` from `XmlTextWriter.WriteEntityRef`. Validate the com
 Operation   XmlTextWriter.WriteEntityRef(name)
 Arrange     The text would result in a non-well formed XML document or name is either null or String.Empty.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12544,7 +12340,7 @@ A .NET 10 regression test exercises `XPathNavigator.CreateAttribute(prefix, loca
 
 **Answer**
 
-Expect `NotSupportedException` from `XPathNavigator.CreateAttribute`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`XPathNavigator.CreateAttribute` documents `NotSupportedException` for this condition: **The XPathNavigator does not support editing**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XPath.XPathNavigator`.
 
@@ -12552,10 +12348,9 @@ Expect `NotSupportedException` from `XPathNavigator.CreateAttribute`. Check the 
 Operation   XPathNavigator.CreateAttribute(prefix, localName, namespaceURI, value)
 Arrange     The XPathNavigator does not support editing.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12584,7 +12379,7 @@ A .NET 10 regression test exercises `GregorianCalendar.AddYears(time, years)` (p
 
 **Answer**
 
-Expect `ArgumentException` from `GregorianCalendar.AddYears`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`GregorianCalendar.AddYears` documents `ArgumentException` for this condition: **The resulting DateTime is outside the supported range**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.GregorianCalendar`.
 
@@ -12592,10 +12387,9 @@ Expect `ArgumentException` from `GregorianCalendar.AddYears`. Validate the combi
 Operation   GregorianCalendar.AddYears(time, years)
 Arrange     The resulting DateTime is outside the supported range.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12624,7 +12418,7 @@ A .NET 10 regression test exercises `XPathNavigator.Select(expr)` (parameter nam
 
 **Answer**
 
-Expect `XPathException` from `XPathNavigator.Select`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`XPathNavigator.Select` documents `XPathException` for this condition: **The XPath expression is not valid**. Run `XPathNavigator.Select` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `XPathException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XPath.XPathNavigator`.
 
@@ -12632,10 +12426,9 @@ Expect `XPathException` from `XPathNavigator.Select`. Isolate the triggering con
 Operation   XPathNavigator.Select(expr)
 Arrange     The XPath expression is not valid.
 Observe     XPathException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12664,7 +12457,7 @@ A .NET 10 regression test exercises `PersianCalendar.GetEra(time)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `PersianCalendar.GetEra`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`PersianCalendar.GetEra` documents `ArgumentOutOfRangeException` for this condition: **The time parameter represents a date less than MinSupportedDateTime or greater than MaxSupportedDateTime**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.PersianCalendar`.
 
@@ -12672,10 +12465,9 @@ Expect `ArgumentOutOfRangeException` from `PersianCalendar.GetEra`. Test the nea
 Operation   PersianCalendar.GetEra(time)
 Arrange     The time parameter represents a date less than MinSupportedDateTime or greater than MaxSupportedDateTime.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12704,7 +12496,7 @@ A .NET 10 regression test exercises `XmlReader.ReadContentAs(returnType, namespa
 
 **Answer**
 
-Expect `OverflowException` from `XmlReader.ReadContentAs`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`XmlReader.ReadContentAs` documents `OverflowException` for this condition: **Read Decimal.MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlReader`.
 
@@ -12712,10 +12504,9 @@ Expect `OverflowException` from `XmlReader.ReadContentAs`. Compare the allowed r
 Operation   XmlReader.ReadContentAs(returnType, namespaceResolver)
 Arrange     Read Decimal.MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12744,7 +12535,7 @@ A .NET 10 regression test exercises `TimeOnly.ParseExact(s, formats)` (parameter
 
 **Answer**
 
-Expect `FormatException` from `TimeOnly.ParseExact`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`TimeOnly.ParseExact` documents `FormatException` for this condition: **s does not contain a valid string representation of a time**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.TimeOnly`.
 
@@ -12752,10 +12543,9 @@ Expect `FormatException` from `TimeOnly.ParseExact`. Keep the original input in 
 Operation   TimeOnly.ParseExact(s, formats)
 Arrange     s does not contain a valid string representation of a time.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12784,7 +12574,7 @@ A .NET 10 regression test exercises `JsonArray.Insert(index, item)` (parameter n
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `JsonArray.Insert`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`JsonArray.Insert` documents `ArgumentOutOfRangeException` for this condition: **index is less than 0 or index is greater than Count**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.Nodes.JsonArray`.
 
@@ -12792,10 +12582,9 @@ Expect `ArgumentOutOfRangeException` from `JsonArray.Insert`. Test the nearest l
 Operation   JsonArray.Insert(index, item)
 Arrange     index is less than 0 or index is greater than Count.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12824,7 +12613,7 @@ A .NET 10 regression test exercises `Calendar.AddWeeks(time, weeks)` (parameter 
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Calendar.AddWeeks`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Calendar.AddWeeks` documents `ArgumentOutOfRangeException` for this condition: **weeks is outside the supported range of the DateTime return value**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.Calendar`.
 
@@ -12832,10 +12621,9 @@ Expect `ArgumentOutOfRangeException` from `Calendar.AddWeeks`. Test the nearest 
 Operation   Calendar.AddWeeks(time, weeks)
 Arrange     weeks is outside the supported range of the DateTime return value.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12864,7 +12652,7 @@ A .NET 10 regression test exercises `JsonProperty.WriteTo(writer)` (parameter na
 
 **Answer**
 
-Expect `ObjectDisposedException` from `JsonProperty.WriteTo`. Trace the lifetime back to the component that owns disposal. Keep the owner alive through the last consumer, including deferred work, and release it once that work is complete.
+`JsonProperty.WriteTo` documents `ObjectDisposedException` for this condition: **The parent JsonDocument has been disposed**. Run the operation while the owner is still alive. Dispose an equivalent instance before the second call. This isolates lifetime from the argument values.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.JsonProperty`.
 
@@ -12872,10 +12660,9 @@ Expect `ObjectDisposedException` from `JsonProperty.WriteTo`. Trace the lifetime
 Operation   JsonProperty.WriteTo(writer)
 Arrange     The parent JsonDocument has been disposed.
 Observe     ObjectDisposedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12904,7 +12691,7 @@ A .NET 10 regression test exercises `Utf8JsonReader.TryGetInt64(value)` (paramet
 
 **Answer**
 
-Expect `InvalidOperationException` from `Utf8JsonReader.TryGetInt64`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Utf8JsonReader.TryGetInt64` documents `InvalidOperationException` for this condition: **The JSON token value isn't a Number**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.Utf8JsonReader`.
 
@@ -12912,10 +12699,9 @@ Expect `InvalidOperationException` from `Utf8JsonReader.TryGetInt64`. Record the
 Operation   Utf8JsonReader.TryGetInt64(value)
 Arrange     The JSON token value isn't a Number.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12944,7 +12730,7 @@ A .NET 10 regression test exercises `HebrewCalendar.GetYear(time)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `HebrewCalendar.GetYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`HebrewCalendar.GetYear` documents `ArgumentOutOfRangeException` for this condition: **time is outside the range supported by the current HebrewCalendar object**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.HebrewCalendar`.
 
@@ -12952,10 +12738,9 @@ Expect `ArgumentOutOfRangeException` from `HebrewCalendar.GetYear`. Test the nea
 Operation   HebrewCalendar.GetYear(time)
 Arrange     time is outside the range supported by the current HebrewCalendar object.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -12984,7 +12769,7 @@ A .NET 10 regression test exercises `String.Replace(oldValue, newValue)` (parame
 
 **Answer**
 
-Expect `ArgumentException` from `String.Replace`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`String.Replace` documents `ArgumentException` for this condition: **oldValue is the empty string ("")**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.String`.
 
@@ -12992,10 +12777,9 @@ Expect `ArgumentException` from `String.Replace`. Validate the combination of in
 Operation   String.Replace(oldValue, newValue)
 Arrange     oldValue is the empty string ("").
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13024,7 +12808,7 @@ A .NET 10 regression test exercises `XmlWriter.WriteSurrogateCharEntity(lowChar,
 
 **Answer**
 
-Expect `ArgumentException` from `XmlWriter.WriteSurrogateCharEntity`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlWriter.WriteSurrogateCharEntity` documents `ArgumentException` for this condition: **An invalid surrogate character pair was passed**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlWriter`.
 
@@ -13032,10 +12816,9 @@ Expect `ArgumentException` from `XmlWriter.WriteSurrogateCharEntity`. Validate t
 Operation   XmlWriter.WriteSurrogateCharEntity(lowChar, highChar)
 Arrange     An invalid surrogate character pair was passed.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13064,7 +12847,7 @@ A .NET 10 regression test exercises `XmlReader.ReadElementContentAsFloat(localNa
 
 **Answer**
 
-Expect `ArgumentException` from `XmlReader.ReadElementContentAsFloat`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlReader.ReadElementContentAsFloat` documents `ArgumentException` for this condition: **The specified local name and namespace URI do not match that of the current element being read**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlReader`.
 
@@ -13072,10 +12855,9 @@ Expect `ArgumentException` from `XmlReader.ReadElementContentAsFloat`. Validate 
 Operation   XmlReader.ReadElementContentAsFloat(localName, namespaceURI)
 Arrange     The specified local name and namespace URI do not match that of the current element being read.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13104,7 +12886,7 @@ A .NET 10 regression test exercises `XmlSchemaValidator.AddSchema(schema)` (para
 
 **Answer**
 
-Expect `XmlSchemaException` from `XmlSchemaValidator.AddSchema`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`XmlSchemaValidator.AddSchema` documents `XmlSchemaException` for this condition: **The XmlSchema parameter is invalid**. Run `XmlSchemaValidator.AddSchema` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `XmlSchemaException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.Schema.XmlSchemaValidator`.
 
@@ -13112,10 +12894,9 @@ Expect `XmlSchemaException` from `XmlSchemaValidator.AddSchema`. Isolate the tri
 Operation   XmlSchemaValidator.AddSchema(schema)
 Arrange     The XmlSchema parameter is invalid.
 Observe     XmlSchemaException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13144,7 +12925,11 @@ A .NET 10 regression test exercises `XmlWriter.WriteNode(reader, defattr)` (para
 
 **Answer**
 
-It depends on the reader. With default `XmlReaderSettings` (`CheckCharacters = true`) the reader rejects `&#1;` while it is being read, so the test observes `XmlException` from the reader, not an exception from the writer. The documented `ArgumentException` from `WriteNode` appears only when the reader passes the character through, for example with `CheckCharacters = false`; the writer, which checks characters by default, then throws `ArgumentException` ("hexadecimal value 0x01, is an invalid character"). Both outcomes were observed on .NET 10.
+It depends on the reader. With default `XmlReaderSettings` (`CheckCharacters = true`) the reader rejects `&#1;` while it is being read, so the test observes `XmlException` from the reader, not an exception from the writer.
+
+The documented `ArgumentException` from `WriteNode` appears only when the reader passes the character through, for example with `CheckCharacters = false`; the writer, which checks characters by default, then throws `ArgumentException` ("hexadecimal value 0x01, is an invalid character").
+
+Both outcomes were observed on .NET 10.
 
 **Real-world example** — copying an untrusted XML fragment into an outgoing document.
 
@@ -13184,7 +12969,7 @@ A .NET 10 regression test exercises `HebrewCalendar.IsLeapDay(year, month, day, 
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `HebrewCalendar.IsLeapDay`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`HebrewCalendar.IsLeapDay` documents `ArgumentOutOfRangeException` for this condition: **year, month, day, or era is outside the range supported by this calendar**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.HebrewCalendar`.
 
@@ -13192,10 +12977,9 @@ Expect `ArgumentOutOfRangeException` from `HebrewCalendar.IsLeapDay`. Test the n
 Operation   HebrewCalendar.IsLeapDay(year, month, day, era)
 Arrange     year, month, day, or era is outside the range supported by this calendar.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13224,7 +13008,7 @@ A .NET 10 regression test exercises `XmlReader.ReadToNextSibling(name)` (paramet
 
 **Answer**
 
-Expect `ArgumentException` from `XmlReader.ReadToNextSibling`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlReader.ReadToNextSibling` documents `ArgumentException` for this condition: **The parameter is an empty string**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlReader`.
 
@@ -13232,10 +13016,9 @@ Expect `ArgumentException` from `XmlReader.ReadToNextSibling`. Validate the comb
 Operation   XmlReader.ReadToNextSibling(name)
 Arrange     The parameter is an empty string.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13264,7 +13047,7 @@ A .NET 10 regression test exercises `TimeSpan.Subtract(ts)` (parameter names sho
 
 **Answer**
 
-Expect `OverflowException` from `TimeSpan.Subtract`. Compare the allowed range with the intermediate values. Choose a wider representation where appropriate or reject the value explicitly. Wrapping silently can turn bad data into plausible output.
+`TimeSpan.Subtract` documents `OverflowException` for this condition: **The return value is less than MinValue or greater than MaxValue**. Choose a representable result, then cross the limit in the same direction. A correctly formatted value can still be too large for the destination type.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.TimeSpan`.
 
@@ -13272,10 +13055,9 @@ Expect `OverflowException` from `TimeSpan.Subtract`. Compare the allowed range w
 Operation   TimeSpan.Subtract(ts)
 Arrange     The return value is less than MinValue or greater than MaxValue.
 Observe     OverflowException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13304,7 +13086,7 @@ A .NET 10 regression test exercises `Utf8JsonWriter.WriteNull(propertyName)` (pa
 
 **Answer**
 
-Expect `InvalidOperationException` from `Utf8JsonWriter.WriteNull`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Utf8JsonWriter.WriteNull` documents `InvalidOperationException` for this condition: **Validation is enabled, and this method would result in writing invalid JSON**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.Utf8JsonWriter`.
 
@@ -13312,10 +13094,9 @@ Expect `InvalidOperationException` from `Utf8JsonWriter.WriteNull`. Record the s
 Operation   Utf8JsonWriter.WriteNull(propertyName)
 Arrange     Validation is enabled, and this method would result in writing invalid JSON.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13344,7 +13125,7 @@ A .NET 10 regression test exercises `DateOnly.Parse(s)` (parameter names shown).
 
 **Answer**
 
-Expect `FormatException` from `DateOnly.Parse`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`DateOnly.Parse` documents `FormatException` for this condition: **s does not contain a valid string representation of a date**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.DateOnly`.
 
@@ -13352,10 +13133,9 @@ Expect `FormatException` from `DateOnly.Parse`. Keep the original input in a san
 Operation   DateOnly.Parse(s)
 Arrange     s does not contain a valid string representation of a date.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13384,7 +13164,7 @@ A .NET 10 regression test exercises `XmlTextWriter.WriteStartDocument(standalone
 
 **Answer**
 
-Expect `InvalidOperationException` from `XmlTextWriter.WriteStartDocument`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`XmlTextWriter.WriteStartDocument` documents `InvalidOperationException` for this condition: **This is not the first write method called after the constructor**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlTextWriter`.
 
@@ -13392,10 +13172,9 @@ Expect `InvalidOperationException` from `XmlTextWriter.WriteStartDocument`. Reco
 Operation   XmlTextWriter.WriteStartDocument(standalone)
 Arrange     This is not the first write method called after the constructor.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13424,7 +13203,7 @@ A .NET 10 regression test exercises `XmlWriter.WriteName(name)` (parameter names
 
 **Answer**
 
-Expect `ArgumentException` from `XmlWriter.WriteName`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlWriter.WriteName` documents `ArgumentException` for this condition: **name is not a valid XML name; or name is either null or String.Empty**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlWriter`.
 
@@ -13432,10 +13211,9 @@ Expect `ArgumentException` from `XmlWriter.WriteName`. Validate the combination 
 Operation   XmlWriter.WriteName(name)
 Arrange     name is not a valid XML name; or name is either null or String.Empty.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13464,7 +13242,7 @@ A .NET 10 regression test exercises `XmlReader.ReadContentAsBinHex(buffer, index
 
 **Answer**
 
-Expect `NotSupportedException` from `XmlReader.ReadContentAsBinHex`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`XmlReader.ReadContentAsBinHex` documents `NotSupportedException` for this condition: **The XmlReader implementation does not support this method**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlReader`.
 
@@ -13472,10 +13250,9 @@ Expect `NotSupportedException` from `XmlReader.ReadContentAsBinHex`. Check the c
 Operation   XmlReader.ReadContentAsBinHex(buffer, index, count)
 Arrange     The XmlReader implementation does not support this method.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13504,7 +13281,7 @@ A .NET 10 regression test exercises `XmlWriter.WriteCharEntity(ch)` (parameter n
 
 **Answer**
 
-Expect `ArgumentException` from `XmlWriter.WriteCharEntity`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlWriter.WriteCharEntity` documents `ArgumentException` for this condition: **The character is in the surrogate pair character range, 0xd800 - 0xdfff**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlWriter`.
 
@@ -13512,10 +13289,9 @@ Expect `ArgumentException` from `XmlWriter.WriteCharEntity`. Validate the combin
 Operation   XmlWriter.WriteCharEntity(ch)
 Arrange     The character is in the surrogate pair character range, 0xd800 - 0xdfff.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13544,7 +13320,7 @@ A .NET 10 regression test exercises `JsonArray.Create(element, options)` (parame
 
 **Answer**
 
-Expect `InvalidOperationException` from `JsonArray.Create`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`JsonArray.Create` documents `InvalidOperationException` for this condition: **The element is not a Array**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.Nodes.JsonArray`.
 
@@ -13552,10 +13328,9 @@ Expect `InvalidOperationException` from `JsonArray.Create`. Record the state imm
 Operation   JsonArray.Create(element, options)
 Arrange     The element is not a Array.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13584,7 +13359,7 @@ A .NET 10 regression test exercises `HijriCalendar.GetDaysInYear(year, era)` (pa
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `HijriCalendar.GetDaysInYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`HijriCalendar.GetDaysInYear` documents `ArgumentOutOfRangeException` for this condition: **year or era is outside the range supported by this calendar**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.HijriCalendar`.
 
@@ -13592,10 +13367,9 @@ Expect `ArgumentOutOfRangeException` from `HijriCalendar.GetDaysInYear`. Test th
 Operation   HijriCalendar.GetDaysInYear(year, era)
 Arrange     year or era is outside the range supported by this calendar.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13624,7 +13398,7 @@ A .NET 10 regression test exercises `Calendar.AddHours(time, hours)` (parameter 
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Calendar.AddHours`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Calendar.AddHours` documents `ArgumentOutOfRangeException` for this condition: **hours is outside the supported range of the DateTime return value**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.Calendar`.
 
@@ -13632,10 +13406,9 @@ Expect `ArgumentOutOfRangeException` from `Calendar.AddHours`. Test the nearest 
 Operation   Calendar.AddHours(time, hours)
 Arrange     hours is outside the supported range of the DateTime return value.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13664,7 +13437,7 @@ A .NET 10 regression test exercises `TimeZoneInfo.GetAmbiguousTimeOffsets(dateTi
 
 **Answer**
 
-Expect `ArgumentException` from `TimeZoneInfo.GetAmbiguousTimeOffsets`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TimeZoneInfo.GetAmbiguousTimeOffsets` documents `ArgumentException` for this condition: **dateTimeOffset is not an ambiguous time**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.TimeZoneInfo`.
 
@@ -13672,10 +13445,9 @@ Expect `ArgumentException` from `TimeZoneInfo.GetAmbiguousTimeOffsets`. Validate
 Operation   TimeZoneInfo.GetAmbiguousTimeOffsets(dateTimeOffset)
 Arrange     dateTimeOffset is not an ambiguous time.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13704,7 +13476,7 @@ A .NET 10 regression test exercises `XslCompiledTransform.Transform(input, argum
 
 **Answer**
 
-Expect `XsltException` from `XslCompiledTransform.Transform`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`XslCompiledTransform.Transform` documents `XsltException` for this condition: **There was an error executing the XSLT transform**. Run `XslCompiledTransform.Transform` once with the documented preconditions satisfied. Capture any setup failure separately so it cannot be mistaken for the expected `XsltException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.Xsl.XslCompiledTransform`.
 
@@ -13712,10 +13484,9 @@ Expect `XsltException` from `XslCompiledTransform.Transform`. Isolate the trigge
 Operation   XslCompiledTransform.Transform(input, arguments, results)
 Arrange     There was an error executing the XSLT transform.
 Observe     XsltException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13744,7 +13515,7 @@ A .NET 10 regression test exercises `DateTimeFormatInfo.SetAllDateTimePatterns(p
 
 **Answer**
 
-Expect `InvalidOperationException` from `DateTimeFormatInfo.SetAllDateTimePatterns`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`DateTimeFormatInfo.SetAllDateTimePatterns` documents `InvalidOperationException` for this condition: **This DateTimeFormatInfo object is read-only**. Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.DateTimeFormatInfo`.
 
@@ -13752,10 +13523,9 @@ Expect `InvalidOperationException` from `DateTimeFormatInfo.SetAllDateTimePatter
 Operation   DateTimeFormatInfo.SetAllDateTimePatterns(patterns, format)
 Arrange     This DateTimeFormatInfo object is read-only.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13784,7 +13554,7 @@ A .NET 10 regression test exercises `TimeSpan.ToString(format)` (parameter names
 
 **Answer**
 
-Expect `FormatException` from `TimeSpan.ToString`. Keep the original input in a sanitized fixture. Make the expected representation explicit at the producer boundary and test a valid sample alongside the malformed one.
+`TimeSpan.ToString` documents `FormatException` for this condition: **The format parameter is not recognized or is not supported**. Start with a known valid representation for the same format and culture. Change only one required part of the text so a range error cannot obscure the parsing failure.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.TimeSpan`.
 
@@ -13792,10 +13562,9 @@ Expect `FormatException` from `TimeSpan.ToString`. Keep the original input in a 
 Operation   TimeSpan.ToString(format)
 Arrange     The format parameter is not recognized or is not supported.
 Observe     FormatException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13824,7 +13593,7 @@ A .NET 10 regression test exercises `UniqueId.TryGetGuid(buffer, offset)` (param
 
 **Answer**
 
-Expect `ArgumentException` from `UniqueId.TryGetGuid`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`UniqueId.TryGetGuid` documents `ArgumentException` for this condition: **buffer and offset provide less than 16 valid bytes**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.UniqueId`.
 
@@ -13832,10 +13601,9 @@ Expect `ArgumentException` from `UniqueId.TryGetGuid`. Validate the combination 
 Operation   UniqueId.TryGetGuid(buffer, offset)
 Arrange     buffer and offset provide less than 16 valid bytes.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13864,7 +13632,7 @@ A .NET 10 regression test exercises `IdnMapping.GetUnicode(ascii)` (parameter na
 
 **Answer**
 
-Expect `ArgumentException` from `IdnMapping.GetUnicode`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`IdnMapping.GetUnicode` documents `ArgumentException` for this condition: **ascii is invalid based on the AllowUnassigned and UseStd3AsciiRules properties, and the IDNA standard**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.IdnMapping`.
 
@@ -13872,10 +13640,9 @@ Expect `ArgumentException` from `IdnMapping.GetUnicode`. Validate the combinatio
 Operation   IdnMapping.GetUnicode(ascii)
 Arrange     ascii is invalid based on the AllowUnassigned and UseStd3AsciiRules properties, and the IDNA standard.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13904,7 +13671,9 @@ A .NET 10 regression test exercises `JsonSerializer.Deserialize(reader, returnTy
 
 **Answer**
 
-Expect `InvalidOperationException` from `JsonSerializer.Deserialize`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`JsonSerializer.Deserialize` documents `InvalidOperationException` for this condition: **The GetTypeInfo method on the provided context did not return a compatible JsonTypeInfo for returnType**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.JsonSerializer`.
 
@@ -13912,10 +13681,9 @@ Expect `InvalidOperationException` from `JsonSerializer.Deserialize`. Record the
 Operation   JsonSerializer.Deserialize(reader, returnType, context)
 Arrange     The GetTypeInfo method on the provided context did not return a compatible JsonTypeInfo for returnType.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13944,7 +13712,7 @@ A .NET 10 regression test exercises `HebrewCalendar.GetMonthsInYear(year, era)` 
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `HebrewCalendar.GetMonthsInYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`HebrewCalendar.GetMonthsInYear` documents `ArgumentOutOfRangeException` for this condition: **year or era is outside the range supported by the current HebrewCalendar object**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.HebrewCalendar`.
 
@@ -13952,10 +13720,9 @@ Expect `ArgumentOutOfRangeException` from `HebrewCalendar.GetMonthsInYear`. Test
 Operation   HebrewCalendar.GetMonthsInYear(year, era)
 Arrange     year or era is outside the range supported by the current HebrewCalendar object.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -13984,7 +13751,7 @@ A .NET 10 regression test exercises `KoreanCalendar.AddYears(time, years)` (para
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `KoreanCalendar.AddYears`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`KoreanCalendar.AddYears` documents `ArgumentOutOfRangeException` for this condition: **years or time is out of range**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.KoreanCalendar`.
 
@@ -13992,10 +13759,9 @@ Expect `ArgumentOutOfRangeException` from `KoreanCalendar.AddYears`. Test the ne
 Operation   KoreanCalendar.AddYears(time, years)
 Arrange     years or time is out of range.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14024,7 +13790,7 @@ A .NET 10 regression test exercises `EastAsianLunisolarCalendar.ToFourDigitYear(
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `EastAsianLunisolarCalendar.ToFourDigitYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`EastAsianLunisolarCalendar.ToFourDigitYear` documents `ArgumentOutOfRangeException` for this condition: **year is outside the range supported by this calendar**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.EastAsianLunisolarCalendar`.
 
@@ -14032,10 +13798,9 @@ Expect `ArgumentOutOfRangeException` from `EastAsianLunisolarCalendar.ToFourDigi
 Operation   EastAsianLunisolarCalendar.ToFourDigitYear(year)
 Arrange     year is outside the range supported by this calendar.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14064,7 +13829,7 @@ A .NET 10 regression test exercises `Char.ConvertToUtf32(s, index)` (parameter n
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `Char.ConvertToUtf32`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`Char.ConvertToUtf32` documents `ArgumentOutOfRangeException` for this condition: **index is not a position within s**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Char`.
 
@@ -14072,10 +13837,9 @@ Expect `ArgumentOutOfRangeException` from `Char.ConvertToUtf32`. Test the neares
 Operation   Char.ConvertToUtf32(s, index)
 Arrange     index is not a position within s.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14104,7 +13868,7 @@ A .NET 10 regression test exercises `JapaneseCalendar.GetLeapMonth(year, era)` (
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `JapaneseCalendar.GetLeapMonth`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`JapaneseCalendar.GetLeapMonth` documents `ArgumentOutOfRangeException` for this condition: **year or era is outside the range supported by the JapaneseCalendar type**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.JapaneseCalendar`.
 
@@ -14112,10 +13876,9 @@ Expect `ArgumentOutOfRangeException` from `JapaneseCalendar.GetLeapMonth`. Test 
 Operation   JapaneseCalendar.GetLeapMonth(year, era)
 Arrange     year or era is outside the range supported by the JapaneseCalendar type.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14144,7 +13907,7 @@ A .NET 10 regression test exercises `GroupCollection.CopyTo(array, arrayIndex)` 
 
 **Answer**
 
-Expect `ArgumentException` from `GroupCollection.CopyTo`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`GroupCollection.CopyTo` documents `ArgumentException` for this condition: **The length of array - arrayIndex is less than the group collection count**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.RegularExpressions.GroupCollection`.
 
@@ -14152,10 +13915,9 @@ Expect `ArgumentException` from `GroupCollection.CopyTo`. Validate the combinati
 Operation   GroupCollection.CopyTo(array, arrayIndex)
 Arrange     The length of array - arrayIndex is less than the group collection count.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14184,7 +13946,7 @@ A .NET 10 regression test exercises `Char.CompareTo(value)` (parameter names sho
 
 **Answer**
 
-Expect `ArgumentException` from `Char.CompareTo`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Char.CompareTo` documents `ArgumentException` for this condition: **value is not a Char object**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Char`.
 
@@ -14192,10 +13954,9 @@ Expect `ArgumentException` from `Char.CompareTo`. Validate the combination of in
 Operation   Char.CompareTo(value)
 Arrange     value is not a Char object.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14224,7 +13985,7 @@ A .NET 10 regression test exercises `UmAlQuraCalendar.IsLeapDay(year, month, day
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `UmAlQuraCalendar.IsLeapDay`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`UmAlQuraCalendar.IsLeapDay` documents `ArgumentOutOfRangeException` for this condition: **year, month, day, or era is outside the range supported by the UmAlQuraCalendar class**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.UmAlQuraCalendar`.
 
@@ -14232,10 +13993,9 @@ Expect `ArgumentOutOfRangeException` from `UmAlQuraCalendar.IsLeapDay`. Test the
 Operation   UmAlQuraCalendar.IsLeapDay(year, month, day, era)
 Arrange     year, month, day, or era is outside the range supported by the UmAlQuraCalendar class.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14264,7 +14024,7 @@ A .NET 10 regression test exercises `XmlDictionaryWriter.StartCanonicalization(s
 
 **Answer**
 
-Expect `NotSupportedException` from `XmlDictionaryWriter.StartCanonicalization`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`XmlDictionaryWriter.StartCanonicalization` documents `NotSupportedException` for this condition: **Method is not implemented yet**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlDictionaryWriter`.
 
@@ -14272,10 +14032,9 @@ Expect `NotSupportedException` from `XmlDictionaryWriter.StartCanonicalization`.
 Operation   XmlDictionaryWriter.StartCanonicalization(stream, includeComments, inclusivePrefixes)
 Arrange     Method is not implemented yet.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14304,7 +14063,9 @@ A .NET 10 regression test exercises `Regex.IsMatch(input)` (parameter names show
 
 **Answer**
 
-Expect `RegexMatchTimeoutException` from `Regex.IsMatch`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`Regex.IsMatch` documents `RegexMatchTimeoutException` for this condition: **A time-out occurred. For more information about time-outs, see the Remarks section**. Run `Regex.IsMatch` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `RegexMatchTimeoutException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.RegularExpressions.Regex`.
 
@@ -14312,10 +14073,9 @@ Expect `RegexMatchTimeoutException` from `Regex.IsMatch`. Isolate the triggering
 Operation   Regex.IsMatch(input)
 Arrange     A time-out occurred. For more information about time-outs, see the Remarks section.
 Observe     RegexMatchTimeoutException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14344,7 +14104,7 @@ A .NET 10 regression test exercises `String.Substring(startIndex)` (parameter na
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `String.Substring`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`String.Substring` documents `ArgumentOutOfRangeException` for this condition: **startIndex is less than zero or greater than the length of this instance**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.String`.
 
@@ -14352,10 +14112,9 @@ Expect `ArgumentOutOfRangeException` from `String.Substring`. Test the nearest l
 Operation   String.Substring(startIndex)
 Arrange     startIndex is less than zero or greater than the length of this instance.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14384,7 +14143,7 @@ A .NET 10 regression test exercises `Regex.Unescape(str)` (parameter names shown
 
 **Answer**
 
-Expect `ArgumentException` from `Regex.Unescape`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Regex.Unescape` documents `ArgumentException` for this condition: **str includes an unrecognized escape sequence**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.RegularExpressions.Regex`.
 
@@ -14392,10 +14151,9 @@ Expect `ArgumentException` from `Regex.Unescape`. Validate the combination of in
 Operation   Regex.Unescape(str)
 Arrange     str includes an unrecognized escape sequence.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14424,7 +14182,7 @@ A .NET 10 regression test exercises `XmlElement.SetAttribute(name, value)` (para
 
 **Answer**
 
-Expect `ArgumentException` from `XmlElement.SetAttribute`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlElement.SetAttribute` documents `ArgumentException` for this condition: **The node is read-only**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlElement`.
 
@@ -14432,10 +14190,9 @@ Expect `ArgumentException` from `XmlElement.SetAttribute`. Validate the combinat
 Operation   XmlElement.SetAttribute(name, value)
 Arrange     The node is read-only.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14464,7 +14221,7 @@ A .NET 10 regression test exercises `XmlWriter.WriteCData(text)` (parameter name
 
 **Answer**
 
-Expect `ArgumentException` from `XmlWriter.WriteCData`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlWriter.WriteCData` documents `ArgumentException` for this condition: **The text would result in a non-well formed XML document**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlWriter`.
 
@@ -14472,10 +14229,9 @@ Expect `ArgumentException` from `XmlWriter.WriteCData`. Validate the combination
 Operation   XmlWriter.WriteCData(text)
 Arrange     The text would result in a non-well formed XML document.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14504,7 +14260,9 @@ A .NET 10 regression test exercises `XPathExpression.SetContext(nsManager)` (par
 
 **Answer**
 
-Expect `XPathException` from `XPathExpression.SetContext`. Isolate the triggering condition in a small fixture. Preserve the original exception and stack when recording a failure. An unconditional retry with identical inputs can obscure the cause.
+`XPathExpression.SetContext` documents `XPathException` for this condition: **The XmlNamespaceManager object parameter is not derived from the XmlNamespaceManager class**. Run `XPathExpression.SetContext` once with the documented preconditions satisfied.
+
+Capture any setup failure separately so it cannot be mistaken for the expected `XPathException` from the operation itself.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XPath.XPathExpression`.
 
@@ -14512,10 +14270,9 @@ Expect `XPathException` from `XPathExpression.SetContext`. Isolate the triggerin
 Operation   XPathExpression.SetContext(nsManager)
 Arrange     The XmlNamespaceManager object parameter is not derived from the XmlNamespaceManager class.
 Observe     XPathException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14544,7 +14301,7 @@ A .NET 10 regression test exercises `Rune.EncodeToUtf16(destination)` (parameter
 
 **Answer**
 
-Expect `ArgumentException` from `Rune.EncodeToUtf16`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`Rune.EncodeToUtf16` documents `ArgumentException` for this condition: **destination is not large enough to hold the output**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Rune`.
 
@@ -14552,10 +14309,9 @@ Expect `ArgumentException` from `Rune.EncodeToUtf16`. Validate the combination o
 Operation   Rune.EncodeToUtf16(destination)
 Arrange     destination is not large enough to hold the output.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14584,7 +14340,7 @@ A .NET 10 regression test exercises `String.EndsWith(value, comparisonType)` (pa
 
 **Answer**
 
-Expect `ArgumentException` from `String.EndsWith`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`String.EndsWith` documents `ArgumentException` for this condition: **comparisonType is not a StringComparison value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.String`.
 
@@ -14592,10 +14348,9 @@ Expect `ArgumentException` from `String.EndsWith`. Validate the combination of i
 Operation   String.EndsWith(value, comparisonType)
 Arrange     comparisonType is not a StringComparison value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14624,7 +14379,7 @@ A .NET 10 regression test exercises `PersianCalendar.ToFourDigitYear(year)` (par
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `PersianCalendar.ToFourDigitYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`PersianCalendar.ToFourDigitYear` documents `ArgumentOutOfRangeException` for this condition: **year is less than 0 or greater than 9378**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.PersianCalendar`.
 
@@ -14632,10 +14387,9 @@ Expect `ArgumentOutOfRangeException` from `PersianCalendar.ToFourDigitYear`. Tes
 Operation   PersianCalendar.ToFourDigitYear(year)
 Arrange     year is less than 0 or greater than 9378.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14664,7 +14418,7 @@ A .NET 10 regression test exercises `DateTimeFormatInfo.GetAbbreviatedMonthName(
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `DateTimeFormatInfo.GetAbbreviatedMonthName`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`DateTimeFormatInfo.GetAbbreviatedMonthName` documents `ArgumentOutOfRangeException` for this condition: **month is less than 1 or greater than 13**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.DateTimeFormatInfo`.
 
@@ -14672,10 +14426,9 @@ Expect `ArgumentOutOfRangeException` from `DateTimeFormatInfo.GetAbbreviatedMont
 Operation   DateTimeFormatInfo.GetAbbreviatedMonthName(month)
 Arrange     month is less than 1 or greater than 13.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14704,7 +14457,7 @@ A .NET 10 regression test exercises `XmlAttribute.RemoveChild(oldChild)` (parame
 
 **Answer**
 
-Expect `ArgumentException` from `XmlAttribute.RemoveChild`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlAttribute.RemoveChild` documents `ArgumentException` for this condition: **The oldChild is not a child of this node. Or this node is read-only**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlAttribute`.
 
@@ -14712,10 +14465,9 @@ Expect `ArgumentException` from `XmlAttribute.RemoveChild`. Validate the combina
 Operation   XmlAttribute.RemoveChild(oldChild)
 Arrange     The oldChild is not a child of this node. Or this node is read-only.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14744,7 +14496,7 @@ A .NET 10 regression test exercises `String.LastIndexOf(value, comparisonType)` 
 
 **Answer**
 
-Expect `ArgumentException` from `String.LastIndexOf`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`String.LastIndexOf` documents `ArgumentException` for this condition: **comparisonType is not a valid StringComparison value**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.String`.
 
@@ -14752,10 +14504,9 @@ Expect `ArgumentException` from `String.LastIndexOf`. Validate the combination o
 Operation   String.LastIndexOf(value, comparisonType)
 Arrange     comparisonType is not a valid StringComparison value.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14784,7 +14535,7 @@ A .NET 10 regression test exercises `StringBuilder.Remove(startIndex, length)` (
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `StringBuilder.Remove`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`StringBuilder.Remove` documents `ArgumentOutOfRangeException` for this condition: **If startIndex or length is less than zero, or startIndex + length is greater than the length of this instance**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.StringBuilder`.
 
@@ -14792,10 +14543,9 @@ Expect `ArgumentOutOfRangeException` from `StringBuilder.Remove`. Test the neare
 Operation   StringBuilder.Remove(startIndex, length)
 Arrange     If startIndex or length is less than zero, or startIndex + length is greater than the length of this instance.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14824,7 +14574,9 @@ A .NET 10 regression test exercises `TextEncoder.Encode(value)` (parameter names
 
 **Answer**
 
-Expect `ArgumentException` from `TextEncoder.Encode`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`TextEncoder.Encode` documents `ArgumentException` for this condition: **The TryEncodeUnicodeScalar method failed. The encoder does not implement MaxOutputCharactersPerInputCharacter correctly**.
+
+Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Encodings.Web.TextEncoder`.
 
@@ -14832,10 +14584,9 @@ Expect `ArgumentException` from `TextEncoder.Encode`. Validate the combination o
 Operation   TextEncoder.Encode(value)
 Arrange     The TryEncodeUnicodeScalar method failed. The encoder does not implement MaxOutputCharactersPerInputCharacter correctly.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14864,7 +14615,7 @@ A .NET 10 regression test exercises `DateTime.IsLeapYear(year)` (parameter names
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `DateTime.IsLeapYear`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`DateTime.IsLeapYear` documents `ArgumentOutOfRangeException` for this condition: **year is less than 1 or greater than 9999**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.DateTime`.
 
@@ -14872,10 +14623,9 @@ Expect `ArgumentOutOfRangeException` from `DateTime.IsLeapYear`. Test the neares
 Operation   DateTime.IsLeapYear(year)
 Arrange     year is less than 1 or greater than 9999.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14904,7 +14654,7 @@ A .NET 10 regression test exercises `XmlWriter.WriteQualifiedName(localName, ns)
 
 **Answer**
 
-Expect `ArgumentException` from `XmlWriter.WriteQualifiedName`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`XmlWriter.WriteQualifiedName` documents `ArgumentException` for this condition: **localName is either null or String.Empty. localName is not a valid name**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Xml.XmlWriter`.
 
@@ -14912,10 +14662,9 @@ Expect `ArgumentException` from `XmlWriter.WriteQualifiedName`. Validate the com
 Operation   XmlWriter.WriteQualifiedName(localName, ns)
 Arrange     localName is either null or String.Empty. localName is not a valid name.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14944,7 +14693,9 @@ A .NET 10 regression test exercises `Utf8JsonWriter.WriteBooleanValue(value)` (p
 
 **Answer**
 
-Expect `InvalidOperationException` from `Utf8JsonWriter.WriteBooleanValue`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`Utf8JsonWriter.WriteBooleanValue` documents `InvalidOperationException` for this condition: **Validation is enabled, and the operation would result in writing invalid JSON**. Build two independent instances.
+
+Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.Utf8JsonWriter`.
 
@@ -14952,10 +14703,9 @@ Expect `InvalidOperationException` from `Utf8JsonWriter.WriteBooleanValue`. Reco
 Operation   Utf8JsonWriter.WriteBooleanValue(value)
 Arrange     Validation is enabled, and the operation would result in writing invalid JSON.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -14984,7 +14734,7 @@ A .NET 10 regression test exercises `JsonSerializer.SerializeToNode(value, jsonT
 
 **Answer**
 
-Expect `NotSupportedException` from `JsonSerializer.SerializeToNode`. Check the capabilities of the concrete implementation. Choose an implementation that supports the requested operation or reject the request before starting work.
+`JsonSerializer.SerializeToNode` documents `NotSupportedException` for this condition: **There is no compatible JsonConverter for TValue or its serializable members**. Repeat the call with the required capability available. Retrying on the original instance with the same capabilities cannot add support.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.JsonSerializer`.
 
@@ -14992,10 +14742,9 @@ Expect `NotSupportedException` from `JsonSerializer.SerializeToNode`. Check the 
 Operation   JsonSerializer.SerializeToNode(value, jsonTypeInfo)
 Arrange     There is no compatible JsonConverter for TValue or its serializable members.
 Observe     NotSupportedException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -15024,7 +14773,9 @@ A .NET 10 regression test exercises `JsonSerializer.SerializeToElement(value, in
 
 **Answer**
 
-Expect `InvalidOperationException` from `JsonSerializer.SerializeToElement`. Record the state immediately before the call. Rebuild the fixture for the control case so state left by the failed attempt cannot change the outcome.
+`JsonSerializer.SerializeToElement` documents `InvalidOperationException` for this condition: **The GetTypeInfo method of the provided context returns null for the type to convert**.
+
+Build two independent instances. Put only one into the state described above, then compare the same operation on both. Reusing the first instance could carry its state into the control.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Text.Json.JsonSerializer`.
 
@@ -15032,10 +14783,9 @@ Expect `InvalidOperationException` from `JsonSerializer.SerializeToElement`. Rec
 Operation   JsonSerializer.SerializeToElement(value, inputType, context)
 Arrange     The GetTypeInfo method of the provided context returns null for the type to convert.
 Observe     InvalidOperationException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -15064,7 +14814,7 @@ A .NET 10 regression test exercises `UmAlQuraCalendar.GetMonthsInYear(year, era)
 
 **Answer**
 
-Expect `ArgumentException` from `UmAlQuraCalendar.GetMonthsInYear`. Validate the combination of inputs at the caller. Change one input at a time in the fixture so a different argument check cannot make the test pass by accident.
+`UmAlQuraCalendar.GetMonthsInYear` documents `ArgumentException` for this condition: **era is outside the range supported by this calendar**. Start with a known compatible set of arguments. Change only the relationship described above. An argument can be valid alone and still conflict with another parameter.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.UmAlQuraCalendar`.
 
@@ -15072,10 +14822,9 @@ Expect `ArgumentException` from `UmAlQuraCalendar.GetMonthsInYear`. Validate the
 Operation   UmAlQuraCalendar.GetMonthsInYear(year, era)
 Arrange     era is outside the range supported by this calendar.
 Observe     ArgumentException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -15104,7 +14853,7 @@ A .NET 10 regression test exercises `CharUnicodeInfo.GetUnicodeCategory(s, index
 
 **Answer**
 
-Expect `ArgumentOutOfRangeException` from `CharUnicodeInfo.GetUnicodeCategory`. Test the nearest legal boundary as well. Check units and inclusive versus exclusive endpoints before changing an index or limit. Silently clamping a value can hide a caller bug.
+`CharUnicodeInfo.GetUnicodeCategory` documents `ArgumentOutOfRangeException` for this condition: **index is outside the range of valid indexes in s**. Keep the other arguments fixed. Test a value just inside the documented range, then move one step beyond that same endpoint to isolate the limit.
 
 **Real-world example** — turn a production report into a contract test. Use this test plan for the overload on `System.Globalization.CharUnicodeInfo`.
 
@@ -15112,10 +14861,9 @@ Expect `ArgumentOutOfRangeException` from `CharUnicodeInfo.GetUnicodeCategory`. 
 Operation   CharUnicodeInfo.GetUnicodeCategory(s, index)
 Arrange     index is outside the range of valid indexes in s.
 Observe     ArgumentOutOfRangeException
-Control     Remove that trigger and run the same operation with valid state and arguments.
 ```
 
-Observe the operation through completion, including any await or deferred enumeration. Assert the exception type independently of localized message text.
+**Assertion.** Put the call itself inside the assertion. For a task, await it there. For a deferred sequence, enumerate it there. Otherwise the test may finish before the failing code runs.
 
 **Official documentation**
 
@@ -15146,9 +14894,11 @@ DateTime.Parse(raw)
 
 **Answer**
 
-Current culture controls ambiguous numeric dates. Use the agreed exact format and invariant culture.
+**Cause.** Current culture controls ambiguous numeric dates.
 
-**Real-world example**
+**Correction.** Use the agreed exact format and invariant culture.
+
+**Real-world example** — corrected fragment
 
 ```text
 DateTime.ParseExact(raw,"dd/MM/yyyy",CultureInfo.InvariantCulture)

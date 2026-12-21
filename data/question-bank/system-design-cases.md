@@ -43,7 +43,7 @@ Device > Read receipt API > Read cursor store
 
 **Failure:** if a gateway dies, clients reconnect with random delay to avoid a stampede. Nothing is lost, because messages were stored before they were acknowledged.
 
-Real-world example: assigning the sequence and rejecting duplicates in one transaction.
+**Real-world example** — assigning the sequence and rejecting duplicates in one transaction.
 
 ```sql
 CREATE TABLE Conversation (Id BIGINT PRIMARY KEY, LastSeq BIGINT NOT NULL DEFAULT 0);
@@ -70,6 +70,8 @@ BEGIN
     SELECT @Seq AS Seq;
 END
 ```
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -128,7 +130,7 @@ Inbox index > Visibility filter > Ranker > Reader
 
 Skip fan-out for users who have been inactive for a month, and rebuild their timeline when they return. Use a **cursor** rather than page numbers, because new posts shift every page.
 
-Real-world example: merging a precomputed timeline with celebrity posts, using a cursor.
+**Real-world example** — merging a precomputed timeline with celebrity posts, using a cursor.
 
 ```csharp
 var timeline = new List<Post> { new(105, "ana"), new(101, "ben"), new(98, "ana") };        // pushed at write time
@@ -216,7 +218,7 @@ Cursors and presence are temporary. Send them on a separate channel and do not s
 
 **Failure:** if the server dies, another loads the snapshot and log. Clients resend unacknowledged operations, and operation ids remove duplicates.
 
-Real-world example: the core of OT for two simultaneous inserts.
+**Real-world example** — the core of OT for two simultaneous inserts.
 
 ```csharp
 const string start = "cat";
@@ -274,9 +276,11 @@ return cache[user]
 
 **Answer**
 
-Cached ranked IDs outlive relationship changes. Recheck visibility at serving time and invalidate affected pages.
+**Cause.** Cached ranked IDs outlive relationship changes.
 
-**Real-world example**
+**Correction.** Recheck visibility at serving time and invalidate affected pages.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return [p for p in cache[user] if visible(user,p)]
@@ -341,7 +345,7 @@ Balanced journal > Projection worker > Balance view
 
 **Scaling:** partition by account. A hot account, such as a merchant receiving thousands of payments a second, can be split into sub-accounts whose balances are added together. Transfers across shards need a saga with a clearing account.
 
-Real-world example: a transfer that cannot overdraw, run twice or lose money.
+**Real-world example** — a transfer that cannot overdraw, run twice or lose money.
 
 ```sql
 CREATE TABLE Account (Id INT PRIMARY KEY, Balance BIGINT NOT NULL CHECK (Balance >= 0));      -- minor units
@@ -364,6 +368,8 @@ BEGIN
     COMMIT;
 END
 ```
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -418,7 +424,7 @@ HTTP worker > Attempt history > Retry scheduler > Delivery queue
 
 **For customers:** include a unique event id so they can ignore duplicates, a version, and a page that shows each attempt with its status code.
 
-Real-world example: signing, and verifying in constant time.
+**Real-world example** — signing, and verifying in constant time.
 
 ```csharp
 using System.Security.Cryptography;
@@ -506,7 +512,7 @@ Worker > Run history > Reconciler > Run queue
 - **Daylight saving:** 02:30 happens twice or not at all. Store the time zone id, not only an offset.
 - **Midnight peaks:** everyone schedules at 00:00, so add a little jitter.
 
-Real-world example: claiming due jobs with a lease and a fencing token.
+**Real-world example** — claiming due jobs with a lease and a fencing token.
 
 ```sql
 CREATE TABLE Job (
@@ -525,6 +531,8 @@ CREATE PROCEDURE CompleteJob @Id INT, @Token BIGINT, @Next DATETIME2 AS
     UPDATE Job SET LeaseOwner = NULL, LeaseUntil = NULL, NextRunAt = @Next
     WHERE Id = @Id AND FencingToken = @Token;                          -- 0 rows: the lease was lost, discard the result
 ```
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -556,9 +564,11 @@ if amount<=remaining: refund(amount)
 
 **Answer**
 
-Concurrent checks observe the same remaining funds. Reserve refundable capacity atomically before provider dispatch and reconcile uncertain outcomes.
+**Cause.** Concurrent checks observe the same remaining funds.
 
-**Real-world example**
+**Correction.** Reserve refundable capacity atomically before provider dispatch and reconcile uncertain outcomes.
+
+**Real-world example** — corrected fragment
 
 ```text
 reserve_refund_once(payment,idempotency_key,amount)
@@ -625,7 +635,7 @@ Client > Manifest service > Revision store > Change stream
 
 **Clean-up:** a chunk may belong to many versions. Delete unreferenced chunks with a background job and a delay, so an upload in progress is not broken.
 
-Real-world example: finding which chunks need uploading after an edit.
+**Real-world example** — finding which chunks need uploading after an edit.
 
 ```csharp
 using System.Security.Cryptography;
@@ -703,7 +713,7 @@ Rendition store > Manifest publisher > CDN > Player
 
 **Private videos:** signed, short-lived URLs or cookies checked by the CDN.
 
-Real-world example: an HLS master playlist, which is all the player needs to switch quality.
+**Real-world example** — an HLS master playlist, which is all the player needs to switch quality.
 
 ```text
 #EXTM3U
@@ -767,7 +777,7 @@ Query > Suggestion API > Prefix index > Ranked results
 
 **Do not forget:** remove offensive or private queries before publishing, only suggest queries made by many different users, and ignore results that arrive after newer ones. Trends need a second, fast-updating list merged at read time.
 
-Real-world example: precomputed top suggestions per prefix.
+**Real-world example** — precomputed top suggestions per prefix.
 
 ```csharp
 var index = new SuggestionIndex(new() { ["dotnet aspire"] = 50, ["dotnet"] = 90, ["docker"] = 120, ["docker compose"] = 70, ["dog"] = 10 }, top: 3);
@@ -800,6 +810,8 @@ dotnet | dotnet aspire
 0
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [Cloud design patterns](https://learn.microsoft.com/en-us/azure/architecture/patterns/)
@@ -830,9 +842,11 @@ key = filename
 
 **Answer**
 
-A display name lacks tenant scope and uniqueness. Generate opaque object IDs and authorize access through stored ownership metadata.
+**Cause.** A display name lacks tenant scope and uniqueness.
 
-**Real-world example**
+**Correction.** Generate opaque object IDs and authorize access through stored ownership metadata.
+
+**Real-world example** — corrected fragment
 
 ```text
 key = (tenant_id,new_id())
@@ -898,7 +912,7 @@ Quota check > Atomic counter store > Expiry
 
 **Response:** status 429 with `Retry-After`, so good clients slow down.
 
-Real-world example: an atomic token bucket in Redis.
+**Real-world example** — an atomic token bucket in Redis.
 
 ```lua
 -- KEYS[1] = "rl:{customer-42}"   ARGV = capacity, refill per second, cost
@@ -973,7 +987,7 @@ Candidate search > Offer service > Assignment store > Rider
 
 **Failure:** cities are independent, so partition by city. The trip itself is a state machine in a durable database, because it must survive a restart.
 
-Real-world example: searching a cell and its neighbours.
+**Real-world example** — searching a cell and its neighbours.
 
 ```csharp
 var map = new DriverMap(cellDegrees: 0.01);                        // about 1.1 km from north to south
@@ -1072,7 +1086,7 @@ Dashboard > Query service > Time-series store
 
 **Trade-off:** choose availability over exactness. Losing a few points is acceptable, but losing visibility during an incident is not.
 
-Real-world example: averaging p99 gives the wrong answer, and merging histograms gives the right one.
+**Real-world example** — averaging p99 gives the wrong answer, and merging histograms gives the right one.
 
 ```csharp
 int[] upperBoundMs = [10, 50, 100, 500, 1000];
@@ -1126,9 +1140,11 @@ if peer_timeout: promote()
 
 **Answer**
 
-A partition can isolate two healthy writers. Require quorum ownership and fence previous epochs at storage.
+**Cause.** A partition can isolate two healthy writers.
 
-**Real-world example**
+**Correction.** Require quorum ownership and fence previous epochs at storage.
+
+**Real-world example** — corrected fragment
 
 ```text
 storage.write_if_current(epoch,change)

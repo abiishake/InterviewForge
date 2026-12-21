@@ -37,6 +37,8 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -45,7 +47,7 @@ ORDER BY shop;
 
 **Follow-up** — What changes if the row `[6,"W","B",0,120]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["N",250],["S",50]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["N",250],["S",50]]`.
 
 **Official documentation**
 
@@ -93,6 +95,8 @@ GROUP BY sku
 ORDER BY sku;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -101,7 +105,7 @@ ORDER BY sku;
 
 **Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["A",0],["B",0],["C",0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["A",0],["B",0],["C",0]]`.
 
 **Official documentation**
 
@@ -151,6 +155,8 @@ HAVING count(DISTINCT sku)>=3
 ORDER BY shop;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 1 output row. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -159,7 +165,7 @@ ORDER BY shop;
 
 **Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -208,6 +214,8 @@ GROUP BY sku
 ORDER BY sku;
 ```
 
+**Walkthrough.** For C the positive sales are four units at 25 cents and one at 30. The numerator is 130 cents and the denominator is five units. The result is 26 cents per unit. Averaging the two prices directly would give 27.5.
+
 **Expected rows in projection order**
 
 ```json
@@ -216,7 +224,7 @@ ORDER BY sku;
 
 **Follow-up** — What changes if the row `[2,"N","B",1,120]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["A",50.0],["C",26.0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["A",50.0],["C",26.0]]`.
 
 **Official documentation**
 
@@ -265,6 +273,8 @@ HAVING min(cents)<>max(cents)
 ORDER BY sku;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 1 output row. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -273,7 +283,7 @@ ORDER BY sku;
 
 **Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -322,6 +332,8 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -330,7 +342,7 @@ ORDER BY shop;
 
 **Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["N",100.0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["N",100.0]]`.
 
 **Official documentation**
 
@@ -377,6 +389,8 @@ FROM sales a JOIN sales b ON a.shop=b.shop AND a.sku<b.sku
 ORDER BY 1,2;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -385,7 +399,7 @@ ORDER BY 1,2;
 
 **Follow-up** — What changes if the row `[2,"N","B",1,120]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["A","C"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["A","C"]]`.
 
 **Official documentation**
 
@@ -436,6 +450,8 @@ GROUP BY sku
 ORDER BY sku;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -444,7 +460,7 @@ ORDER BY sku;
 
 **Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["B",1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["B",1]]`.
 
 **Official documentation**
 
@@ -494,6 +510,8 @@ WHERE t.shop=s.shop)
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 3 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -502,7 +520,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[[2],[4]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2],[4]]`.
 
 **Official documentation**
 
@@ -548,6 +566,8 @@ SELECT sum(qty) FILTER (WHERE qty>0),-sum(qty) FILTER (WHERE qty<0)
 FROM sales;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 1 output row.
+
 **Expected rows in projection order**
 
 ```json
@@ -556,7 +576,7 @@ FROM sales;
 
 **Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[[6,1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[6,1]]`.
 
 **Official documentation**
 
@@ -603,6 +623,8 @@ FROM sales
 ORDER BY gap,id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -611,7 +633,7 @@ ORDER BY gap,id;
 
 **Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[[1,0],[4,0],[2,20],[5,70],[6,100]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,0],[4,0],[2,20],[5,70],[6,100]]`.
 
 **Official documentation**
 
@@ -660,6 +682,8 @@ HAVING min(qty)>0
 ORDER BY shop;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 1 output row. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -668,7 +692,7 @@ ORDER BY shop;
 
 **Follow-up** — What changes if the row `[3,"S","A",-1,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["N"],["S"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["N"],["S"]]`.
 
 **Official documentation**
 
@@ -719,6 +743,8 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
+
 **Expected rows in projection order**
 
 ```json
@@ -727,7 +753,7 @@ ORDER BY shop;
 
 **Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["N",120]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["N",120]]`.
 
 **Official documentation**
 
@@ -778,6 +804,8 @@ WHERE shop='S' AND qty>0
 ORDER BY sku;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -786,7 +814,7 @@ ORDER BY sku;
 
 **Follow-up** — What changes if the row `[1,"N","A",2,50]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["B"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["B"]]`.
 
 **Official documentation**
 
@@ -836,6 +864,8 @@ GROUP BY shop
 ORDER BY shop;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `sales` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -844,7 +874,7 @@ ORDER BY shop;
 
 **Follow-up** — What changes if the row `[4,"S","C",4,25]` is missing from `sales`?
 
-With all other sample rows unchanged, the same query returns `[["N","A,B,C"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["N","A,B,C"]]`.
 
 **Official documentation**
 
@@ -875,9 +905,11 @@ SELECT AVG(o.total) FROM orders o JOIN lines l ON l.order_id=o.id
 
 **Answer**
 
-The join repeats totals once per line. Aggregate at order grain.
+**Cause.** The join repeats totals once per line.
 
-**Real-world example**
+**Correction.** Aggregate at order grain.
+
+**Real-world example** — corrected fragment
 
 ```sql
 SELECT AVG(total) FROM orders
@@ -939,6 +971,8 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -947,7 +981,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["a",3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",3]]`.
 
 **Official documentation**
 
@@ -998,6 +1032,8 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1006,7 +1042,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["a",4],["b",0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",4],["b",0]]`.
 
 **Official documentation**
 
@@ -1057,6 +1093,8 @@ WHERE bal=0
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1065,7 +1103,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[7]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[7]]`.
 
 **Official documentation**
 
@@ -1114,6 +1152,8 @@ FROM ledger
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1122,7 +1162,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[2,2],[3,4],[4,-2],[5,-3],[6,0],[7,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,2],[3,4],[4,-2],[5,-3],[6,0],[7,0]]`.
 
 **Official documentation**
 
@@ -1173,6 +1213,8 @@ WHERE delta*prev<0
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 5 output rows. The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
+
 **Expected rows in projection order**
 
 ```json
@@ -1181,7 +1223,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[3,"a",-14]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[5],[6],[7]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[5],[6],[7]]`.
 
 **Official documentation**
 
@@ -1230,6 +1272,8 @@ FROM ledger
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1238,7 +1282,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[1,0],[3,10],[4,-4],[5,0],[6,2],[7,5]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,0],[3,10],[4,-4],[5,0],[6,2],[7,5]]`.
 
 **Official documentation**
 
@@ -1289,6 +1333,8 @@ WHERE pos=1
 ORDER BY acct,id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. Scores 9, 9 and 7 receive ranks 1, 1 and 3. Two rows have already occupied the first two positions.
+
 **Expected rows in projection order**
 
 ```json
@@ -1297,7 +1343,7 @@ ORDER BY acct,id;
 
 **Follow-up** — What changes if the row `[3,"a",-14]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["a",1],["b",5]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",1],["b",5]]`.
 
 **Official documentation**
 
@@ -1347,6 +1393,8 @@ FROM w
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1355,7 +1403,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["a",10,-2],["b",5,-3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",10,-2],["b",5,-3]]`.
 
 **Official documentation**
 
@@ -1404,6 +1452,8 @@ FROM ledger
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
+
 **Expected rows in projection order**
 
 ```json
@@ -1412,7 +1462,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[2,0],[3,0],[4,1],[5,1],[6,0],[7,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,0],[3,0],[4,1],[5,1],[6,0],[7,0]]`.
 
 **Official documentation**
 
@@ -1460,6 +1510,8 @@ FROM ledger
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1468,7 +1520,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[6,"a",-2]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[1,0.333],[2,0.2],[3,0.467],[4,0.2],[5,0.5],[7,0.3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,0.333],[2,0.2],[3,0.467],[4,0.2],[5,0.5],[7,0.3]]`.
 
 **Official documentation**
 
@@ -1518,6 +1570,8 @@ HAVING sum(delta)=0 AND min(delta)<0 AND max(delta)>0
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1526,7 +1580,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["b"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["b"]]`.
 
 **Official documentation**
 
@@ -1575,6 +1629,8 @@ FROM ledger
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 7 output rows. The final row in each partition has no successor. A missing next value can mean that the interval remains open.
+
 **Expected rows in projection order**
 
 ```json
@@ -1583,7 +1639,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[[2,2],[3,0],[4,1],[5,1],[6,null],[7,null]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,2],[3,0],[4,1],[5,1],[6,null],[7,null]]`.
 
 **Official documentation**
 
@@ -1635,6 +1691,8 @@ WHERE n=2
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
+
 **Expected rows in projection order**
 
 ```json
@@ -1643,7 +1701,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[2,"b",-2]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["a",6]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",6]]`.
 
 **Official documentation**
 
@@ -1696,6 +1754,8 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -1704,7 +1764,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[3,"a",-14]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["a",2],["b",3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",2],["b",3]]`.
 
 **Official documentation**
 
@@ -1756,6 +1816,8 @@ GROUP BY acct
 ORDER BY acct;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `ledger` and returns 2 output rows. Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
+
 **Expected rows in projection order**
 
 ```json
@@ -1764,7 +1826,7 @@ ORDER BY acct;
 
 **Follow-up** — What changes if the row `[1,"a",10]` is missing from `ledger`?
 
-With all other sample rows unchanged, the same query returns `[["b",2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["b",2]]`.
 
 **Official documentation**
 
@@ -1795,9 +1857,11 @@ SUM(delta) OVER(ORDER BY ts)
 
 **Answer**
 
-Peer rows share the default range frame. Use a unique order and a physical row frame.
+**Cause.** Peer rows share the default range frame.
 
-**Real-world example**
+**Correction.** Use a unique order and a physical row frame.
+
+**Real-world example** — corrected fragment
 
 ```sql
 SUM(delta) OVER(ORDER BY ts,id ROWS UNBOUNDED PRECEDING)
@@ -1855,6 +1919,8 @@ WHERE s.pay>m.pay
 ORDER BY s.id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -1863,7 +1929,7 @@ ORDER BY s.id;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Li","Jo"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Li","Jo"]]`.
 
 **Official documentation**
 
@@ -1913,6 +1979,8 @@ WHERE c.boss=s.id)
 ORDER BY s.id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
+
 **Expected rows in projection order**
 
 ```json
@@ -1921,7 +1989,7 @@ ORDER BY s.id;
 
 **Follow-up** — What changes if the row `[3,"Kai",1,110]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Mo"],["Noa"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Mo"],["Noa"]]`.
 
 **Official documentation**
 
@@ -1973,6 +2041,8 @@ FROM up JOIN staff USING(id)
 ORDER BY d;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -1981,7 +2051,7 @@ ORDER BY d;
 
 **Follow-up** — What changes if the row `[4,"Li",2,90]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -2030,6 +2100,8 @@ FROM staff s JOIN team t ON s.boss=t.id) SELECT sum(pay)
 FROM team JOIN staff USING(id);
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 1 output row. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2038,7 +2110,7 @@ FROM team JOIN staff USING(id);
 
 **Follow-up** — What changes if the row `[4,"Li",2,90]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[[145]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[145]]`.
 
 **Official documentation**
 
@@ -2090,6 +2162,8 @@ GROUP BY d
 ORDER BY d;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 4 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2098,7 +2172,7 @@ ORDER BY d;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -2149,6 +2223,8 @@ FROM tree
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2157,7 +2233,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -2204,6 +2280,8 @@ FROM staff a JOIN staff b ON a.boss=b.boss AND a.id<b.id
 ORDER BY a.id,b.id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -2212,7 +2290,7 @@ ORDER BY a.id,b.id;
 
 **Follow-up** — What changes if the row `[2,"Jo",1,80]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Li","Mo"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Li","Mo"]]`.
 
 **Official documentation**
 
@@ -2259,6 +2337,8 @@ FROM staff a JOIN staff b ON b.boss=a.id JOIN staff c ON c.boss=b.id
 ORDER BY a.name;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -2267,7 +2347,7 @@ ORDER BY a.name;
 
 **Follow-up** — What changes if the row `[2,"Jo",1,80]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -2316,6 +2396,8 @@ GROUP BY boss
 ORDER BY boss;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
+
 **Expected rows in projection order**
 
 ```json
@@ -2324,7 +2406,7 @@ ORDER BY boss;
 
 **Follow-up** — What changes if the row `[6,"Noa",4,40]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[[1,30],[2,25]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,30],[2,25]]`.
 
 **Official documentation**
 
@@ -2378,6 +2460,8 @@ HAVING count(DISTINCT src)=2
 ORDER BY sum(d),id LIMIT 1;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 1 output row. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2386,7 +2470,7 @@ ORDER BY sum(d),id LIMIT 1;
 
 **Follow-up** — What changes if the row `[4,"Li",2,90]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -2436,6 +2520,8 @@ GROUP BY root
 ORDER BY root;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2444,7 +2530,7 @@ ORDER BY root;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[[2,3],[3,0],[4,1],[5,0],[6,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,3],[3,0],[4,1],[5,0],[6,0]]`.
 
 **Official documentation**
 
@@ -2494,6 +2580,8 @@ WHERE pay>mean
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -2502,7 +2590,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[2,"Jo",1,80]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Li"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Li"]]`.
 
 **Official documentation**
 
@@ -2550,6 +2638,8 @@ GROUP BY m.id,m.name,m.pay
 ORDER BY m.id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -2558,7 +2648,7 @@ ORDER BY m.id;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Jo",80,155],["Li",90,40]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Jo",80,155],["Li",90,40]]`.
 
 **Official documentation**
 
@@ -2607,6 +2697,8 @@ LEFT JOIN staff g ON m.boss=g.id
 ORDER BY e.id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. JOIN Trace one left row without a match. It survives with null right columns, so counting a right-side key differs from counting all rows.
+
 **Expected rows in projection order**
 
 ```json
@@ -2615,7 +2707,7 @@ ORDER BY e.id;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Jo",null],["Kai",null],["Li",null],["Mo",null],["Noa","Jo"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Jo",null],["Kai",null],["Li",null],["Mo",null],["Noa","Jo"]]`.
 
 **Official documentation**
 
@@ -2662,6 +2754,8 @@ FROM staff
 ORDER BY pay,id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `staff` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -2670,7 +2764,7 @@ ORDER BY pay,id;
 
 **Follow-up** — What changes if the row `[1,"Ira",null,100]` is missing from `staff`?
 
-With all other sample rows unchanged, the same query returns `[["Noa",0.2],["Mo",0.4],["Jo",0.6],["Li",0.8],["Kai",1.0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Noa",0.2],["Mo",0.4],["Jo",0.6],["Li",0.8],["Kai",1.0]]`.
 
 **Official documentation**
 
@@ -2701,9 +2795,11 @@ WITH RECURSIVE tree(id) AS (SELECT 1 UNION ALL SELECT d.id FROM dirs d JOIN tree
 
 **Answer**
 
-UNION ALL revisits reachable IDs indefinitely on cyclic data. Deduplicate the ID-only recursion in SQLite.
+**Cause.** UNION ALL revisits reachable IDs indefinitely on cyclic data.
 
-**Real-world example**
+**Correction.** Deduplicate the ID-only recursion in SQLite.
+
+**Real-world example** — corrected fragment
 
 ```sql
 WITH RECURSIVE tree(id) AS (SELECT 1 UNION SELECT d.id FROM dirs d JOIN tree t ON d.parent=t.id) SELECT * FROM tree
@@ -2766,6 +2862,8 @@ FROM visits
 ORDER BY 1,2;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 5 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2774,7 +2872,7 @@ ORDER BY 1,2;
 
 **Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,1],[1,2],[2,2],[2,3],[3,1],[3,3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,1],[1,2],[2,2],[2,3],[3,1],[3,3]]`.
 
 **Official documentation**
 
@@ -2825,6 +2923,8 @@ GROUP BY uid
 ORDER BY uid;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
+
 **Expected rows in projection order**
 
 ```json
@@ -2833,7 +2933,7 @@ ORDER BY uid;
 
 **Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,1],[2,3],[3,2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,1],[2,3],[3,2]]`.
 
 **Official documentation**
 
@@ -2885,6 +2985,8 @@ GROUP BY joined
 ORDER BY joined;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -2893,7 +2995,7 @@ ORDER BY joined;
 
 **Follow-up** — What changes if the row `[3,2,45]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,0,2],[4,0,1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,0,2],[4,0,1]]`.
 
 **Official documentation**
 
@@ -2947,6 +3049,8 @@ FROM visits)
 ORDER BY uid;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -2955,7 +3059,7 @@ ORDER BY uid;
 
 **Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2]]`.
 
 **Official documentation**
 
@@ -3004,6 +3108,8 @@ GROUP BY day
 ORDER BY day;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 4 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3012,7 +3118,7 @@ ORDER BY day;
 
 **Follow-up** — What changes if the row `[1,3,20]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,10],[2,0],[4,15]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,10],[2,0],[4,15]]`.
 
 **Official documentation**
 
@@ -3062,6 +3168,8 @@ FROM u
 ORDER BY uid;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -3070,7 +3178,7 @@ ORDER BY uid;
 
 **Follow-up** — What changes if the row `[2,1,30]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,2],[2,3],[3,1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,2],[2,3],[3,1]]`.
 
 **Official documentation**
 
@@ -3121,6 +3229,8 @@ HAVING sum(day>joined)>sum(day=joined)
 ORDER BY day;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3129,7 +3239,7 @@ ORDER BY day;
 
 **Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[4]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[4]]`.
 
 **Official documentation**
 
@@ -3181,6 +3291,8 @@ GROUP BY uid
 ORDER BY uid;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
+
 **Expected rows in projection order**
 
 ```json
@@ -3189,7 +3301,7 @@ ORDER BY uid;
 
 **Follow-up** — What changes if the row `[2,1,30]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,-50.0],[2,0.0],[3,-66.7]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,-50.0],[2,0.0],[3,-66.7]]`.
 
 **Official documentation**
 
@@ -3238,6 +3350,8 @@ GROUP BY day
 ORDER BY count(DISTINCT uid) DESC,day LIMIT 1;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 1 output row. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3246,7 +3360,7 @@ ORDER BY count(DISTINCT uid) DESC,day LIMIT 1;
 
 **Follow-up** — What changes if the row `[1,4,5]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1]]`.
 
 **Official documentation**
 
@@ -3296,6 +3410,8 @@ GROUP BY uid
 ORDER BY uid;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3304,7 +3420,7 @@ ORDER BY uid;
 
 **Follow-up** — What changes if the row `[1,4,5]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,4],[2,3],[3,3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,4],[2,3],[3,3]]`.
 
 **Official documentation**
 
@@ -3354,6 +3470,8 @@ FROM visits w
 WHERE w.uid=v.uid AND w.day>2 AND w.day>v.day);
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 1 output row.
+
 **Expected rows in projection order**
 
 ```json
@@ -3362,7 +3480,7 @@ WHERE w.uid=v.uid AND w.day>2 AND w.day>v.day);
 
 **Follow-up** — What changes if the row `[1,1,10]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[95]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[95]]`.
 
 **Official documentation**
 
@@ -3411,6 +3529,8 @@ GROUP BY day
 ORDER BY day;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 4 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3419,7 +3539,7 @@ ORDER BY day;
 
 **Follow-up** — What changes if the row `[1,3,20]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,40.0],[2,42.5],[4,37.5]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,40.0],[2,42.5],[4,37.5]]`.
 
 **Official documentation**
 
@@ -3470,6 +3590,8 @@ FROM v
 WHERE n=1 AND minutes<prev;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 1 output row. Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
+
 **Expected rows in projection order**
 
 ```json
@@ -3478,7 +3600,7 @@ WHERE n=1 AND minutes<prev;
 
 **Follow-up** — What changes if the row `[1,4,5]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2]]`.
 
 **Official documentation**
 
@@ -3530,6 +3652,8 @@ FROM u)
 ORDER BY uid;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 1 output row. RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
+
 **Expected rows in projection order**
 
 ```json
@@ -3538,7 +3662,7 @@ ORDER BY uid;
 
 **Follow-up** — What changes if the row `[1,3,20]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[2],[3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2],[3]]`.
 
 **Official documentation**
 
@@ -3587,6 +3711,8 @@ GROUP BY a.uid,b.uid
 ORDER BY 1,2;
 ```
 
+**Walkthrough.** The fixture starts with 7 rows in `visits` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3595,7 +3721,7 @@ ORDER BY 1,2;
 
 **Follow-up** — What changes if the row `[3,4,15]` is missing from `visits`?
 
-With all other sample rows unchanged, the same query returns `[[1,2,2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,2,2]]`.
 
 **Official documentation**
 
@@ -3626,9 +3752,11 @@ LAG(ts) OVER(ORDER BY ts,id)
 
 **Answer**
 
-One global window mixes users. Partition the prior-event lookup by user.
+**Cause.** One global window mixes users.
 
-**Real-world example**
+**Correction.** Partition the prior-event lookup by user.
+
+**Real-world example** — corrected fragment
 
 ```sql
 LAG(ts) OVER(PARTITION BY user_id ORDER BY ts,id)
@@ -3683,6 +3811,8 @@ FROM events
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -3691,7 +3821,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":false,\"price\":\"7\"}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[1,"b"],[3,"c"],[4,null]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,"b"],[3,"c"],[4,null]]`.
 
 **Official documentation**
 
@@ -3737,6 +3867,8 @@ WHERE json_type(body,'$.tags')='array' AND json_array_length(body,'$.tags')=0
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 1 output row. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -3745,7 +3877,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":false,\"price\":\"7\"}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -3790,6 +3922,8 @@ FROM events
 WHERE json_type(body,'$.price') IN ('integer','real');
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 1 output row.
+
 **Expected rows in projection order**
 
 ```json
@@ -3798,7 +3932,7 @@ WHERE json_type(body,'$.price') IN ('integer','real');
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[null]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[null]]`.
 
 **Official documentation**
 
@@ -3844,6 +3978,8 @@ WHERE json_type(body,'$.paid') IN ('true','false')
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -3852,7 +3988,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2]]`.
 
 **Official documentation**
 
@@ -3899,6 +4035,8 @@ HAVING count(DISTINCT e.id)>=3
 ORDER BY j.key;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3907,7 +4045,7 @@ ORDER BY j.key;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -3955,6 +4093,8 @@ GROUP BY who
 ORDER BY who;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -3963,7 +4103,7 @@ ORDER BY who;
 
 **Follow-up** — What changes if the row `[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":false,\"price\":\"7\"}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[["Ana","[1,3]"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Ana","[1,3]"]]`.
 
 **Official documentation**
 
@@ -4009,6 +4149,8 @@ WHERE json_type(body,'$.price')='integer'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 1 output row. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4017,7 +4159,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -4062,6 +4204,8 @@ FROM events
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4070,7 +4214,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[2,"{\"tags\":[],\"paid\":false}"],[3,"{\"tags\":[\"c\"]}"],[4,"{}"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"{\"tags\":[],\"paid\":false}"],[3,"{\"tags\":[\"c\"]}"],[4,"{}"]]`.
 
 **Official documentation**
 
@@ -4117,6 +4261,8 @@ GROUP BY e.id
 ORDER BY e.id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. JOIN Trace one left row without a match. It survives with null right columns, so counting a right-side key differs from counting all rows.
+
 **Expected rows in projection order**
 
 ```json
@@ -4125,7 +4271,7 @@ ORDER BY e.id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[2,3],[3,3],[4,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,3],[3,3],[4,0]]`.
 
 **Official documentation**
 
@@ -4170,6 +4316,8 @@ FROM events e,json_each(e.body,'$.tags') j
 ORDER BY e.id,j.key;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. Each array item becomes a row. Two items on one document can therefore contribute twice to a count after expansion.
+
 **Expected rows in projection order**
 
 ```json
@@ -4178,7 +4326,7 @@ ORDER BY e.id,j.key;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[3,0,"c"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[3,0,"c"]]`.
 
 **Official documentation**
 
@@ -4224,6 +4372,8 @@ WHERE json_type(body,'$.tags')='array'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 3 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4232,7 +4382,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[2,"{\"user\":\"Bo\",\"tags\":[\"review\"],\"paid\":false,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\",\"review\"],\"price\":null}"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"{\"user\":\"Bo\",\"tags\":[\"review\"],\"paid\":false,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\",\"review\"],\"price\":null}"]]`.
 
 **Official documentation**
 
@@ -4277,6 +4427,8 @@ FROM events
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4285,7 +4437,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[2,"\"Bo\"","Bo"],[3,"\"Ana\"","Ana"],[4,null,null]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"\"Bo\"","Bo"],[3,"\"Ana\"","Ana"],[4,null,null]]`.
 
 **Official documentation**
 
@@ -4330,6 +4482,8 @@ FROM events
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4338,7 +4492,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":true,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\"],\"price\":null}"],[4,"{}"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":true,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\"],\"price\":null}"],[4,"{}"]]`.
 
 **Official documentation**
 
@@ -4384,6 +4538,8 @@ FROM events
 WHERE json_extract(body,'$.user') IS NOT NULL;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 1 output row. EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
+
 **Expected rows in projection order**
 
 ```json
@@ -4392,7 +4548,7 @@ WHERE json_extract(body,'$.user') IS NOT NULL;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[["{\"2\":\"Bo\",\"3\":\"Ana\"}"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["{\"2\":\"Bo\",\"3\":\"Ana\"}"]]`.
 
 **Official documentation**
 
@@ -4438,6 +4594,8 @@ GROUP BY kind
 ORDER BY kind;
 ```
 
+**Walkthrough.** The fixture starts with 4 rows in `events` and returns 4 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -4446,7 +4604,7 @@ ORDER BY kind;
 
 **Follow-up** — What changes if the row `[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"]` is missing from `events`?
 
-With all other sample rows unchanged, the same query returns `[["missing",1],["null",1],["text",1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["missing",1],["null",1],["text",1]]`.
 
 **Official documentation**
 
@@ -4477,9 +4635,11 @@ json_extract(body,'$.note') IS NULL
 
 **Answer**
 
-SQLite maps both cases to SQL null. Inspect the JSON type for explicit null.
+**Cause.** SQLite maps both cases to SQL null.
 
-**Real-world example**
+**Correction.** Inspect the JSON type for explicit null.
+
+**Real-world example** — corrected fragment
 
 ```sql
 json_type(body,'$.note')='null'
@@ -4536,6 +4696,8 @@ FROM files
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4544,7 +4706,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[[2,null],[3,"img"],[4,"archive"],[5,"tmp"],[6,null]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,null],[3,"img"],[4,"archive"],[5,"tmp"],[6,null]]`.
 
 **Official documentation**
 
@@ -4591,6 +4753,8 @@ FROM files
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4599,7 +4763,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[[2,1],[3,1],[4,2],[5,0],[6,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,1],[3,1],[4,2],[5,0],[6,0]]`.
 
 **Official documentation**
 
@@ -4647,6 +4811,8 @@ WHERE lower(path) GLOB '*.csv' OR lower(path) GLOB '*.png'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4655,7 +4821,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[[3]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[3]]`.
 
 **Official documentation**
 
@@ -4702,6 +4868,8 @@ FROM files
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4710,7 +4878,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[["0001:Reports/May.csv"],["0002:notes.txt"],["0003:img/a.PNG"],["0005:tmp/"],["0006:README"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["0001:Reports/May.csv"],["0002:notes.txt"],["0003:img/a.PNG"],["0005:tmp/"],["0006:README"]]`.
 
 **Official documentation**
 
@@ -4758,6 +4926,8 @@ WHERE substr(path,-1)='/'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 1 output row. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4766,7 +4936,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[5,"tmp/"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -4813,6 +4983,8 @@ FROM files
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 6 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4821,7 +4993,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[[1,"Reports > May.csv"],[2,"notes.txt"],[3,"img > a.PNG"],[5,"tmp > "],[6,"README"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,"Reports > May.csv"],[2,"notes.txt"],[3,"img > a.PNG"],[5,"tmp > "],[6,"README"]]`.
 
 **Official documentation**
 
@@ -4868,6 +5040,8 @@ FROM files
 ORDER BY n DESC,id LIMIT 2;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4876,7 +5050,7 @@ ORDER BY n DESC,id LIMIT 2;
 
 **Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[["Reports/May.csv",15],["notes.txt",9]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Reports/May.csv",15],["notes.txt",9]]`.
 
 **Official documentation**
 
@@ -4924,6 +5098,8 @@ WHERE path GLOB '[A-Z]*'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -4932,7 +5108,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"Reports/May.csv"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[[6,82]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[6,82]]`.
 
 **Official documentation**
 
@@ -4980,6 +5156,8 @@ GROUP BY initial
 ORDER BY initial;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 5 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -4988,7 +5166,7 @@ ORDER BY initial;
 
 **Follow-up** — What changes if the row `[2,"notes.txt"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[["a",1],["i",1],["r",2],["t",1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",1],["i",1],["r",2],["t",1]]`.
 
 **Official documentation**
 
@@ -5036,6 +5214,8 @@ WHERE path GLOB '*.*.*'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 6 rows in `files` and returns 1 output row. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5044,7 +5224,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[4,"archive/2024.tar.gz"]` is missing from `files`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -5075,9 +5255,11 @@ substr(name,1,instr(name,'-'))
 
 **Answer**
 
-The delimiter position is one-based and includes the separator. Subtract one and handle names without separators.
+**Cause.** The delimiter position is one-based and includes the separator.
 
-**Real-world example**
+**Correction.** Subtract one and handle names without separators.
+
+**Real-world example** — corrected fragment
 
 ```sql
 CASE WHEN instr(name,'-')>0 THEN substr(name,1,instr(name,'-')-1) ELSE name END
@@ -5134,6 +5316,8 @@ GROUP BY period
 ORDER BY period;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -5142,7 +5326,7 @@ ORDER BY period;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[["2024-03",3],["2025-01",1]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["2024-03",3],["2025-01",1]]`.
 
 **Official documentation**
 
@@ -5189,6 +5373,8 @@ WHERE time(stamp)<'00:15:00'
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 1 output row. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5197,7 +5383,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[2,"2024-03-01 00:10:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[]`.
 
 **Official documentation**
 
@@ -5243,6 +5429,8 @@ FROM runs
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
+
 **Expected rows in projection order**
 
 ```json
@@ -5251,7 +5439,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[5,"2025-01-01 12:00:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[1,null],[2,1200],[3,222900],[4,2402700]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[1,null],[2,1200],[3,222900],[4,2402700]]`.
 
 **Official documentation**
 
@@ -5298,6 +5486,8 @@ FROM runs
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5306,7 +5496,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[2,"2024-03-03"],[3,"2024-03-03"],[4,"2024-03-31"],[5,"2025-01-05"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"2024-03-03"],[3,"2024-03-03"],[4,"2024-03-31"],[5,"2025-01-05"]]`.
 
 **Official documentation**
 
@@ -5353,6 +5543,8 @@ WHERE date(stamp,'+1 day')=date(stamp,'start of month','+1 month')
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5361,7 +5553,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[4]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[4]]`.
 
 **Official documentation**
 
@@ -5407,6 +5599,8 @@ FROM runs
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5415,7 +5609,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[2,"2024-03-01 00:00:00"],[3,"2024-03-03 14:00:00"],[4,"2024-03-31 09:30:00"],[5,"2025-01-01 12:00:00"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"2024-03-01 00:00:00"],[3,"2024-03-03 14:00:00"],[4,"2024-03-31 09:30:00"],[5,"2025-01-01 12:00:00"]]`.
 
 **Official documentation**
 
@@ -5461,6 +5655,8 @@ FROM runs
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5469,7 +5665,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[2,60],[3,62],[4,90],[5,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,60],[3,62],[4,90],[5,0]]`.
 
 **Official documentation**
 
@@ -5516,6 +5712,8 @@ WHERE strftime('%w',stamp) IN ('0','6')
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 2 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5524,7 +5722,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[3,"2024-03-03 14:05:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[4]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[4]]`.
 
 **Official documentation**
 
@@ -5570,6 +5768,8 @@ FROM runs
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5578,7 +5778,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[2,"2024-03-02 12:10:00"],[3,"2024-03-05 02:05:00"],[4,"2024-04-01 21:30:00"],[5,"2025-01-03 00:00:00"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,"2024-03-02 12:10:00"],[3,"2024-03-05 02:05:00"],[4,"2024-04-01 21:30:00"],[5,"2025-01-03 00:00:00"]]`.
 
 **Official documentation**
 
@@ -5625,6 +5825,8 @@ FROM runs
 ORDER BY id;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `runs` and returns 5 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -5633,7 +5835,7 @@ ORDER BY id;
 
 **Follow-up** — What changes if the row `[1,"2024-02-29 23:50:00"]` is missing from `runs`?
 
-With all other sample rows unchanged, the same query returns `[[2,2],[3,1],[4,0],[5,0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[[2,2],[3,1],[4,0],[5,0]]`.
 
 **Official documentation**
 
@@ -5664,9 +5866,11 @@ GROUP BY strftime('%m',created)
 
 **Answer**
 
-Month numbers repeat every year. Group ISO timestamps by year and month.
+**Cause.** Month numbers repeat every year.
 
-**Real-world example**
+**Correction.** Group ISO timestamps by year and month.
+
+**Real-world example** — corrected fragment
 
 ```sql
 GROUP BY strftime('%Y-%m',created)
@@ -5725,6 +5929,8 @@ HAVING count(DISTINCT bin)>1
 ORDER BY sku;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 2 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -5733,7 +5939,7 @@ ORDER BY sku;
 
 **Follow-up** — What changes if the row `["a","X",4]` is missing from `stock`?
 
-With all other sample rows unchanged, the same query returns `[["Y",2]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["Y",2]]`.
 
 **Official documentation**
 
@@ -5779,6 +5985,8 @@ FROM stock
 ORDER BY bin,sku;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 5 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5787,7 +5995,7 @@ ORDER BY bin,sku;
 
 **Follow-up** — What changes if the row `["a","X",4]` is missing from `stock`?
 
-With all other sample rows unchanged, the same query returns `[["a","Y",3],["b","X",0],["c","Y",1],["c","Z",5]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a","Y",3],["b","X",0],["c","Y",1],["c","Z",5]]`.
 
 **Official documentation**
 
@@ -5835,6 +6043,8 @@ WHERE units*2>t
 ORDER BY bin,sku;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 2 output rows. BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
+
 **Expected rows in projection order**
 
 ```json
@@ -5843,7 +6053,7 @@ ORDER BY bin,sku;
 
 **Follow-up** — What changes if the row `["b","X",7]` is missing from `stock`?
 
-With all other sample rows unchanged, the same query returns `[["a","X"],["c","Y"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a","X"],["c","Y"]]`.
 
 **Official documentation**
 
@@ -5891,6 +6101,8 @@ FROM stock
 ORDER BY 1,2;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 4 output rows. BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Expected rows in projection order**
 
 ```json
@@ -5899,7 +6111,7 @@ ORDER BY 1,2;
 
 **Follow-up** — What changes if the row `["b","X",7]` is missing from `stock`?
 
-With all other sample rows unchanged, the same query returns `[["a","Z"],["c","X"]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a","Z"],["c","X"]]`.
 
 **Official documentation**
 
@@ -5946,6 +6158,8 @@ GROUP BY bin
 ORDER BY bin;
 ```
 
+**Walkthrough.** The fixture starts with 5 rows in `stock` and returns 3 output rows. BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
+
 **Expected rows in projection order**
 
 ```json
@@ -5954,7 +6168,7 @@ ORDER BY bin;
 
 **Follow-up** — What changes if the row `["b","X",7]` is missing from `stock`?
 
-With all other sample rows unchanged, the same query returns `[["a",1],["c",0]]`. Compare this with the full result before changing the query.
+With all other sample rows unchanged, the same query returns `[["a",1],["c",0]]`.
 
 **Official documentation**
 
@@ -5984,9 +6198,11 @@ WHERE sku NOT IN (SELECT sku FROM stock)
 
 **Answer**
 
-A null in the subquery turns unmatched comparisons into unknown. Use a correlated anti-join with non-null product identifiers.
+**Cause.** A null in the subquery turns unmatched comparisons into unknown.
 
-**Real-world example**
+**Correction.** Use a correlated anti-join with non-null product identifiers.
+
+**Real-world example** — corrected fragment
 
 ```sql
 WHERE NOT EXISTS (SELECT 1 FROM stock s WHERE s.sku=p.sku)

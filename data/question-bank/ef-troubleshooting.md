@@ -29,6 +29,8 @@ p.Price += 2;
 await db.SaveChangesAsync();
 ```
 
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
+
 **Official documentation**
 
 - [Bulk updates](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete)
@@ -65,6 +67,8 @@ var ids = await db.Customers.Where(c => c.Id == id)
         .Select(o => o.Id).ToList())
     .SingleAsync();
 ```
+
+**Worked example.** Run the filter in a new context. If the extra rows disappear, inspect relationship fixup in the original tracker.
 
 **Official documentation**
 
@@ -103,6 +107,8 @@ var invoice = await db.Invoices
     .AsSplitQuery()
     .SingleAsync(i => i.Id == id);
 ```
+
+**Example walkthrough.** Count the commands for one parent with two child collections. Splitting avoids multiplying sibling rows, but separate reads can observe different commits.
 
 **Official documentation**
 
@@ -147,6 +153,8 @@ catch (DbUpdateException e) when (IsKnownDuplicate(e))
 await tx.CommitAsync();
 ```
 
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
+
 **Official documentation**
 
 - [Savepoints](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
@@ -183,6 +191,8 @@ var customer = await db.Customers.SingleAsync(
 customer.DisplayName = form.DisplayName.Trim();
 await db.SaveChangesAsync(ct);
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -222,6 +232,8 @@ var comparer = new ValueComparer<List<string>>(
 property.Metadata.SetValueComparer(comparer);
 ```
 
+**Worked example.** Append a tag and compare the original snapshot with the current collection. A shared reference makes both appear to change together.
+
 **Official documentation**
 
 - [Value comparers](https://learn.microsoft.com/en-us/ef/core/modeling/value-comparers)
@@ -256,6 +268,8 @@ For this archive, a hidden blog hides every post. Test counts and identifiers wi
 modelBuilder.Entity<Blog>().HasQueryFilter(b => !b.IsDeleted);
 modelBuilder.Entity<Post>().HasQueryFilter(p => !p.Blog.IsDeleted);
 ```
+
+**Worked example.** A child can satisfy its own filter yet disappear when an inner join removes its filtered parent.
 
 **Official documentation**
 
@@ -295,6 +309,8 @@ return await db.Sales.Where(s => s.RegionId == region)
     .Select(s => s.Id).ToListAsync(ct);
 ```
 
+**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
+
 **Official documentation**
 
 - [Context pooling](https://learn.microsoft.com/en-us/ef/core/performance/advanced-performance-topics)
@@ -331,6 +347,8 @@ var project = await db.Projects.Include(p => p.Tasks)
 db.Remove(project);
 await db.SaveChangesAsync(ct);
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -370,6 +388,8 @@ var rows = await db.Contacts.Where(c => c.PhoneKey == key)
     .ToListAsync(ct);
 ```
 
+**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
+
 **Official documentation**
 
 - [Client evaluation](https://learn.microsoft.com/en-us/ef/core/querying/client-eval)
@@ -405,6 +425,8 @@ var pending = await db.Orders
     .TagWith("Fulfillment dashboard / pending count")
     .CountAsync(o => o.ShippedAt == null, ct);
 ```
+
+**Example walkthrough.** Look for the tag in captured SQL. It connects a database command to the calling query without changing the selected rows.
 
 **Official documentation**
 
@@ -442,6 +464,8 @@ modelBuilder.HasDbFunction(method).HasName("OpenTicketCount").HasSchema("dbo");
 // On AppDb: public static int OpenCount(int id) => throw new NotSupportedException();
 ```
 
+**Worked example.** Compare the mapped call inside a translated query with a direct CLR call. Only the former reaches the database function.
+
 **Official documentation**
 
 - [Database functions](https://learn.microsoft.com/en-us/ef/core/querying/user-defined-function-mapping)
@@ -470,9 +494,11 @@ await db.Events.ToListAsync(ct);
 
 **Answer**
 
-The context retains tracked entities for potential updates. Use no-tracking reads and limit the result set.
+**Cause.** The context retains tracked entities for potential updates.
 
-**Real-world example**
+**Correction.** Use no-tracking reads and limit the result set.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await db.Events.AsNoTracking().OrderBy(e=>e.Id).Take(100).ToListAsync(ct);

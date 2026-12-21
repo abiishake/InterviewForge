@@ -15,9 +15,15 @@ How does the .NET Generic Host work, and how do you build a reliable worker serv
 
 **Answer**
 
-The **Generic Host** (`Host.CreateApplicationBuilder`) is the app shell that wires **dependency injection, configuration, logging**, options and the lifetime of **hosted services**. ASP.NET Core is a hosted service on top of it. A **worker service** runs long-lived background work: derive from `BackgroundService` and implement `ExecuteAsync(CancellationToken)` (or implement `IHostedService` for start/stop hooks). Rules: honour the stoppingToken (graceful shutdown within `HostOptions.ShutdownTimeout`), catch and log exceptions inside the loop (an unhandled exception stops the host by default - `BackgroundServiceExceptionBehavior`), use **scoped services via `IServiceScopeFactory`** (a hosted service is a singleton), use `PeriodicTimer` instead of `Task.Delay` loops for schedules, and apply backpressure with `Channel<T>`. The same host runs as a Windows Service (`AddWindowsService`), systemd daemon (`AddSystemd`), container or Azure worker.
+The **Generic Host** (`Host.CreateApplicationBuilder`) is the app shell that wires **dependency injection, configuration, logging**, options and the lifetime of **hosted services**.
 
-Real-world example: a queue-draining worker using a scope per message and a periodic timer.
+ASP.NET Core is a hosted service on top of it. A **worker service** runs long-lived background work: derive from `BackgroundService` and implement `ExecuteAsync(CancellationToken)` (or implement `IHostedService` for start/stop hooks).
+
+Rules: honour the stoppingToken (graceful shutdown within `HostOptions.ShutdownTimeout`), catch and log exceptions inside the loop (an unhandled exception stops the host by default - `BackgroundServiceExceptionBehavior`), use **scoped services via `IServiceScopeFactory`** (a hosted service is a singleton), use `PeriodicTimer` instead of `Task.Delay` loops for schedules, and apply backpressure with `Channel<T>`.
+
+The same host runs as a Windows Service (`AddWindowsService`), systemd daemon (`AddSystemd`), container or Azure worker.
+
+**Real-world example** — a queue-draining worker using a scope per message and a periodic timer.
 
 ```csharp
 public sealed class OutboxPublisher(IServiceScopeFactory scopes, ILogger<OutboxPublisher> log) : BackgroundService
@@ -45,6 +51,8 @@ builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSe
 await builder.Build().RunAsync();
 ```
 
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
+
 **Official documentation**
 
 - [.NET Generic Host](https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host)
@@ -70,9 +78,13 @@ How do configuration providers and the options pattern (IOptions, IOptionsSnapsh
 
 **Answer**
 
-`IConfiguration` merges **providers** in order - later wins: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (development), environment variables (`Section__Key`), command line, plus Azure App Configuration/Key Vault. Bind sections to strongly typed classes with the **options pattern**. Lifetimes: `IOptions<T>` is a singleton snapshot read once; `IOptionsSnapshot<T>` is scoped and recomputed per request (reloads between requests); `IOptionsMonitor<T>` is a singleton that always returns the current value and raises `OnChange` - the one for singletons/background services. **Validate** with data annotations or `IValidateOptions<T>` and call `ValidateOnStart()` so misconfiguration fails the deployment instead of the first request; .NET 8+ adds **source-generated validation** (`[OptionsValidator]`). Keep secrets out of files (Key Vault, user secrets), keep options small and per feature, and never inject `IConfiguration` everywhere.
+`IConfiguration` merges **providers** in order - later wins: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (development), environment variables (`Section__Key`), command line, plus Azure App Configuration/Key Vault.
 
-Real-world example: validated options that fail fast at startup.
+Bind sections to strongly typed classes with the **options pattern**. Lifetimes: `IOptions<T>` is a singleton snapshot read once; `IOptionsSnapshot<T>` is scoped and recomputed per request (reloads between requests); `IOptionsMonitor<T>` is a singleton that always returns the current value and raises `OnChange` - the one for singletons/background services. **Validate** with data annotations or `IValidateOptions<T>` and call `ValidateOnStart()` so misconfiguration fails the deployment instead of the first request; .NET 8+ adds **source-generated validation** (`[OptionsValidator]`).
+
+Keep secrets out of files (Key Vault, user secrets), keep options small and per feature, and never inject `IConfiguration` everywhere.
+
+**Real-world example** — validated options that fail fast at startup.
 
 ```csharp
 public sealed class PaymentOptions
@@ -120,9 +132,15 @@ How do you do fast, structured logging in .NET with compile-time LoggerMessage s
 
 **Answer**
 
-`ILogger<T>` writes **structured** events: a message template with named placeholders (`{OrderId}`) - never string interpolation, which destroys structure and allocates even when the level is off. The **`[LoggerMessage]`** source generator creates high-performance, allocation-free logging methods with level checks, typed parameters and stable event ids. **Scopes** (`BeginScope`) attach properties (tenant, correlation id) to all logs inside; OpenTelemetry/Activity adds trace ids automatically. Providers: console, debug, EventSource, and OpenTelemetry/Application Insights/Serilog sinks. Control volume with category-level filters in configuration, **log sampling and buffering** (.NET 9+) to keep a fraction of high-volume logs or buffer debug logs until an error occurs, and redaction (`Microsoft.Extensions.Compliance`) so PII never reaches sinks. Log at the right level, include ids not payloads, and never log secrets.
+`ILogger<T>` writes **structured** events: a message template with named placeholders (`{OrderId}`) - never string interpolation, which destroys structure and allocates even when the level is off.
 
-Real-world example: generated log methods and a scope with the tenant.
+The **`[LoggerMessage]`** source generator creates high-performance, allocation-free logging methods with level checks, typed parameters and stable event ids. **Scopes** (`BeginScope`) attach properties (tenant, correlation id) to all logs inside; OpenTelemetry/Activity adds trace ids automatically.
+
+Providers: console, debug, EventSource, and OpenTelemetry/Application Insights/Serilog sinks. Control volume with category-level filters in configuration, **log sampling and buffering** (.NET 9+) to keep a fraction of high-volume logs or buffer debug logs until an error occurs, and redaction (`Microsoft.Extensions.Compliance`) so PII never reaches sinks.
+
+Log at the right level, include ids not payloads, and never log secrets.
+
+**Real-world example** — generated log methods and a scope with the tenant.
 
 ```csharp
 public sealed partial class OrderProcessor(ILogger<OrderProcessor> logger)
@@ -167,9 +185,11 @@ How do IMemoryCache, IDistributedCache and HybridCache differ, and what is cache
 
 **Answer**
 
-`IMemoryCache` is an in-process cache: fastest, but per instance (inconsistent across a scaled-out API) and lost on restart; it supports size limits, absolute/sliding expiration and eviction callbacks. `IDistributedCache` (Redis, SQL Server, Cosmos) is shared across instances but works on `byte[]`/string with serialization and network latency. **`HybridCache`** (.NET 9) combines **L1 (memory) + L2 (distributed)** behind one API `GetOrCreateAsync(key, factory)` with serialization, tags for invalidation, and built-in **stampede protection**: when a hot key expires and many requests arrive, only one factory call runs and the others wait for its result. Rules: cache immutable or copied data, choose keys including tenant/user/version, set expirations deliberately, and decide an invalidation strategy (TTL, tags, events). Do not cache user-specific secrets in shared caches without scoping; beware stale data and caching failures.
+`IMemoryCache` is an in-process cache: fastest, but per instance (inconsistent across a scaled-out API) and lost on restart; it supports size limits, absolute/sliding expiration and eviction callbacks. `IDistributedCache` (Redis, SQL Server, Cosmos) is shared across instances but works on `byte[]`/string with serialization and network latency. **`HybridCache`** (.NET 9) combines **L1 (memory) + L2 (distributed)** behind one API `GetOrCreateAsync(key, factory)` with serialization, tags for invalidation, and built-in **stampede protection**: when a hot key expires and many requests arrive, only one factory call runs and the others wait for its result.
 
-Real-world example: HybridCache with Redis as the second level and tag-based invalidation.
+Rules: cache immutable or copied data, choose keys including tenant/user/version, set expirations deliberately, and decide an invalidation strategy (TTL, tags, events). Do not cache user-specific secrets in shared caches without scoping; beware stale data and caching failures.
+
+**Real-world example** — HybridCache with Redis as the second level and tag-based invalidation.
 
 ```csharp
 builder.Services.AddStackExchangeRedisCache(o => o.Configuration = builder.Configuration.GetConnectionString("Redis"));
@@ -188,6 +208,8 @@ public sealed class ProductService(HybridCache cache, IProductRepository repo)
     public ValueTask InvalidateAsync(int id, CancellationToken ct) => cache.RemoveByTagAsync($"product:{id}", ct);
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -214,9 +236,13 @@ How do you add resilience to HTTP calls and other dependencies with Microsoft.Ex
 
 **Answer**
 
-Polly v8 uses **resilience pipelines** composed of strategies: **retry** (with exponential backoff and jitter), **circuit breaker**, **timeout**, **hedging**, **rate limiter** and **fallback**. `Microsoft.Extensions.Http.Resilience` integrates them with `HttpClientFactory`: `AddStandardResilienceHandler()` adds a vetted pipeline (rate limiter, total timeout, retry, circuit breaker, per-attempt timeout) and `AddResilienceHandler` builds custom ones. For non-HTTP code register a pipeline with `AddResiliencePipeline` and resolve `ResiliencePipelineProvider`. Principles: retry only **transient** failures and **idempotent** operations, bound total time, add jitter to avoid thundering herds, break the circuit to protect a failing dependency, and emit telemetry (metrics) for every strategy. Retrying a non-idempotent POST can duplicate side effects - use idempotency keys.
+Polly v8 uses **resilience pipelines** composed of strategies: **retry** (with exponential backoff and jitter), **circuit breaker**, **timeout**, **hedging**, **rate limiter** and **fallback**. `Microsoft.Extensions.Http.Resilience` integrates them with `HttpClientFactory`: `AddStandardResilienceHandler()` adds a vetted pipeline (rate limiter, total timeout, retry, circuit breaker, per-attempt timeout) and `AddResilienceHandler` builds custom ones.
 
-Real-world example: the standard HTTP pipeline plus a custom pipeline for a database call.
+For non-HTTP code register a pipeline with `AddResiliencePipeline` and resolve `ResiliencePipelineProvider`. Principles: retry only **transient** failures and **idempotent** operations, bound total time, add jitter to avoid thundering herds, break the circuit to protect a failing dependency, and emit telemetry (metrics) for every strategy.
+
+Retrying a non-idempotent POST can duplicate side effects - use idempotency keys.
+
+**Real-world example** — the standard HTTP pipeline plus a custom pipeline for a database call.
 
 ```csharp
 builder.Services.AddHttpClient<InventoryClient>(c => c.BaseAddress = new Uri("https://inventory.internal"))
@@ -262,7 +288,11 @@ What problem does dependency injection solve, and how does the built-in .NET con
 
 **Answer**
 
-DI is a technique for Inversion of Control between a class and its dependencies. A class that does `new MessageWriter()` is hard-wired to one implementation, so swapping it means editing the class, any nested dependencies must be configured by that class, and it is hard to unit test because you cannot substitute a mock. With DI you depend on an abstraction (`IMessageWriter`), register the mapping in an `IServiceCollection` at start-up, build an `IServiceProvider`, and receive the dependency through the constructor. The container creates the instance and disposes it when it is no longer needed. `Host.CreateApplicationBuilder` / `WebApplication.CreateBuilder` wire this up for you and register framework services such as `ILogger<T>`, `IOptions<T>` and `IServiceScopeFactory`.
+DI is a technique for Inversion of Control between a class and its dependencies. A class that does `new MessageWriter()` is hard-wired to one implementation, so swapping it means editing the class, any nested dependencies must be configured by that class, and it is hard to unit test because you cannot substitute a mock.
+
+With DI you depend on an abstraction (`IMessageWriter`), register the mapping in an `IServiceCollection` at start-up, build an `IServiceProvider`, and receive the dependency through the constructor.
+
+The container creates the instance and disposes it when it is no longer needed. `Host.CreateApplicationBuilder` / `WebApplication.CreateBuilder` wire this up for you and register framework services such as `ILogger<T>`, `IOptions<T>` and `IServiceScopeFactory`.
 
 **Real-world example**
 
@@ -287,6 +317,8 @@ public sealed class Worker(IMessageWriter writer) : BackgroundService
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -323,6 +355,8 @@ services.AddScoped<AppDbContext>();               // one per request/scope, not 
 services.AddSingleton<IClock, SystemClock>();     // one per container: must be thread-safe
 ```
 
+**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
+
 **Official documentation**
 
 - [Service lifetimes](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes)
@@ -347,7 +381,11 @@ What is the captive dependency problem and how does scope validation catch it?
 
 **Answer**
 
-A captive dependency is a scoped (or transient) service injected into a singleton, or a scoped service resolved from the root provider. The scoped service is then only disposed by the root container at shutdown, so its lifetime is effectively promoted to singleton and it keeps stale state (for example a `DbContext`) across requests. When an app runs in the Development environment and uses `CreateApplicationBuilder`/`CreateDefaultBuilder`, scope validation is on: it throws if a scoped service is resolved from the root provider or injected into a singleton. You can enable it explicitly with `ValidateScopes`/`ValidateOnBuild`. The legal directions are singleton into scoped/transient, and scoped into scoped/transient. If a singleton genuinely needs a scoped service, inject `IServiceScopeFactory` and create an explicit scope.
+A captive dependency is a scoped (or transient) service injected into a singleton, or a scoped service resolved from the root provider. The scoped service is then only disposed by the root container at shutdown, so its lifetime is effectively promoted to singleton and it keeps stale state (for example a `DbContext`) across requests.
+
+When an app runs in the Development environment and uses `CreateApplicationBuilder`/`CreateDefaultBuilder`, scope validation is on: it throws if a scoped service is resolved from the root provider or injected into a singleton.
+
+You can enable it explicitly with `ValidateScopes`/`ValidateOnBuild`. The legal directions are singleton into scoped/transient, and scoped into scoped/transient. If a singleton genuinely needs a scoped service, inject `IServiceScopeFactory` and create an explicit scope.
 
 **Real-world example** a singleton capturing a scoped service, caught by scope validation.
 
@@ -357,6 +395,8 @@ services.AddSingleton<Report>();               // Report(AppDbContext db): capti
 
 builder.Host.UseDefaultServiceProvider(o => { o.ValidateScopes = true; o.ValidateOnBuild = true; });
 ```
+
+**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -382,7 +422,13 @@ How do you run a recurring job inside a `BackgroundService` so runs never overla
 
 **Answer**
 
-Use `PeriodicTimer` and await the work inside the loop: `while (await timer.WaitForNextTickAsync(ct)) { await RunOnceAsync(ct); }`. Because the next tick is only awaited after the work completes, runs **never overlap**. If a run takes longer than the period, the missed ticks **coalesce into one** instead of queuing up, so the job does not fire repeatedly to catch up. Ticks follow the timer's schedule rather than "period after the last run finished", so the loop does not drift. Pass the `stoppingToken` so shutdown cancels the wait and the work. Catch and log exceptions inside each iteration, because an unhandled exception in `ExecuteAsync` stops the host by default (`BackgroundServiceExceptionBehavior.StopHost`). For tests, inject `TimeProvider` (`new PeriodicTimer(period, timeProvider)` on .NET 8+) and advance a `FakeTimeProvider` instead of sleeping. A `PeriodicTimer` runs in **every** replica; when several instances must not run the same job, add a distributed lock or move to a scheduler such as Hangfire or Quartz.NET.
+Use `PeriodicTimer` and await the work inside the loop: `while (await timer.WaitForNextTickAsync(ct)) { await RunOnceAsync(ct); }`. Because the next tick is only awaited after the work completes, runs **never overlap**.
+
+If a run takes longer than the period, the missed ticks **coalesce into one** instead of queuing up, so the job does not fire repeatedly to catch up. Ticks follow the timer's schedule rather than "period after the last run finished", so the loop does not drift.
+
+Pass the `stoppingToken` so shutdown cancels the wait and the work. Catch and log exceptions inside each iteration, because an unhandled exception in `ExecuteAsync` stops the host by default (`BackgroundServiceExceptionBehavior.StopHost`).
+
+For tests, inject `TimeProvider` (`new PeriodicTimer(period, timeProvider)` on .NET 8+) and advance a `FakeTimeProvider` instead of sleeping. A `PeriodicTimer` runs in **every** replica; when several instances must not run the same job, add a distributed lock or move to a scheduler such as Hangfire or Quartz.NET.
 
 **Real-world example** — a five-minute cleanup job that survives failures and is testable.
 
@@ -409,6 +455,8 @@ public sealed class CleanupService(IServiceScopeFactory scopes, TimeProvider clo
 // Test: var fake = new FakeTimeProvider(); start the service; fake.Advance(TimeSpan.FromMinutes(5)); assert a second run.
 ```
 
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
+
 **Official documentation**
 
 - [PeriodicTimer](https://learn.microsoft.com/en-us/dotnet/api/system.threading.periodictimer)
@@ -434,7 +482,9 @@ How does the container choose a constructor when a type has several?
 
 **Answer**
 
-The container needs a public constructor and picks the one with the most parameters whose types are all resolvable from the container. If that choice is ambiguous (for example `ctor(ILogger<T>)` and `ctor(IOptions<TOpt>)` are both resolvable and neither is a superset of the other), it throws an exception, so provide one constructor that accepts both. Arguments that the container cannot supply are allowed only if they have default values. `ActivatorUtilities` creates objects that are not registered in the container; it requires that exactly one applicable constructor exists.
+The container needs a public constructor and picks the one with the most parameters whose types are all resolvable from the container. If that choice is ambiguous (for example `ctor(ILogger<T>)` and `ctor(IOptions<TOpt>)` are both resolvable and neither is a superset of the other), it throws an exception, so provide one constructor that accepts both.
+
+Arguments that the container cannot supply are allowed only if they have default values. `ActivatorUtilities` creates objects that are not registered in the container; it requires that exactly one applicable constructor exists.
 
 **Real-world example** the container picks the constructor with the most resolvable parameters.
 
@@ -473,7 +523,9 @@ How do you register multiple implementations of one interface, and what do TryAd
 
 **Answer**
 
-Any `Add{Lifetime}` method can be called repeatedly with the same service type. Resolving the single service `IMessageWriter` returns the last registration, while resolving `IEnumerable<IMessageWriter>` returns all of them in registration order. `TryAdd{Lifetime}` registers only when the service type has no registration yet, so a library can supply a default that applications override. `TryAddEnumerable(ServiceDescriptor)` registers only when that exact service-and-implementation pair is not already present, so a library can add its implementation to a collection without registering it twice. Registration order does not matter except among multiple implementations of the same type. Methods without an explicit service type (`AddSingleton<Foo>()`) cannot register different implementations because service and implementation type are the same.
+Any `Add{Lifetime}` method can be called repeatedly with the same service type. Resolving the single service `IMessageWriter` returns the last registration, while resolving `IEnumerable<IMessageWriter>` returns all of them in registration order. `TryAdd{Lifetime}` registers only when the service type has no registration yet, so a library can supply a default that applications override. `TryAddEnumerable(ServiceDescriptor)` registers only when that exact service-and-implementation pair is not already present, so a library can add its implementation to a collection without registering it twice.
+
+Registration order does not matter except among multiple implementations of the same type. Methods without an explicit service type (`AddSingleton<Foo>()`) cannot register different implementations because service and implementation type are the same.
 
 **Real-world example** multiple implementations, `TryAdd` and `TryAddEnumerable`.
 
@@ -484,6 +536,8 @@ services.AddSingleton<IValidator, PhoneValidator>();       // IEnumerable<IValid
 services.TryAddSingleton<IClock, SystemClock>();           // no-op if IClock already registered
 services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator, EmailValidator>()); // skips exact duplicates
 ```
+
+**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -509,7 +563,11 @@ What are keyed services and what is KeyedService.AnyKey?
 
 **Answer**
 
-Keyed services (.NET 8+) let you register several implementations of one interface under different keys and resolve one by key, instead of writing a factory. Register with `AddKeyedSingleton<IMessageWriter, QueueMessageWriter>("queue")` and consume with `[FromKeyedServices("queue")] IMessageWriter writer` or `GetKeyedService<T>(key)`. The key can be any object whose type implements `Equals` correctly, not just a string. `KeyedService.AnyKey` registers a fallback that matches any key without an explicit registration, and passing it to `GetKeyedServices<T>` returns all services registered with a specific key. From .NET 10, calling the singular `GetKeyedService` with `AnyKey` throws `InvalidOperationException`.
+Keyed services (.NET 8+) let you register several implementations of one interface under different keys and resolve one by key, instead of writing a factory. Register with `AddKeyedSingleton<IMessageWriter, QueueMessageWriter>("queue")` and consume with `[FromKeyedServices("queue")] IMessageWriter writer` or `GetKeyedService<T>(key)`.
+
+The key can be any object whose type implements `Equals` correctly, not just a string. `KeyedService.AnyKey` registers a fallback that matches any key without an explicit registration, and passing it to `GetKeyedServices<T>` returns all services registered with a specific key.
+
+From .NET 10, calling the singular `GetKeyedService` with `AnyKey` throws `InvalidOperationException`.
 
 **Real-world example**
 
@@ -543,7 +601,11 @@ In what order do the default configuration providers load, and which value wins 
 
 **Answer**
 
-`IConfiguration` is a read-only, unified view over one or more providers; later providers override earlier ones. With `Host.CreateApplicationBuilder` the app configuration is loaded in this order: `appsettings.json`, `appsettings.{Environment}.json`, Secret Manager (Development only), environment variables, then command-line arguments. So an environment variable overrides the JSON files and user secrets, and a command-line argument overrides everything. Host configuration (content root, environment name) is read separately from `DOTNET_`-prefixed environment variables and the command line. Hierarchy uses the `:` delimiter (`Logging:LogLevel:Default`); in environment variables use `__` because `:` is not valid everywhere. Variables in `launchSettings.json` override system environment variables.
+`IConfiguration` is a read-only, unified view over one or more providers; later providers override earlier ones. With `Host.CreateApplicationBuilder` the app configuration is loaded in this order: `appsettings.json`, `appsettings.{Environment}.json`, Secret Manager (Development only), environment variables, then command-line arguments.
+
+So an environment variable overrides the JSON files and user secrets, and a command-line argument overrides everything. Host configuration (content root, environment name) is read separately from `DOTNET_`-prefixed environment variables and the command line.
+
+Hierarchy uses the `:` delimiter (`Logging:LogLevel:Default`); in environment variables use `__` because `:` is not valid everywhere. Variables in `launchSettings.json` override system environment variables.
 
 **Real-world example** default order, later providers win.
 
@@ -554,6 +616,8 @@ var builder = WebApplication.CreateBuilder(args);
 string? cs = builder.Configuration["ConnectionStrings:Db"];   // env var: ConnectionStrings__Db
 // dotnet run --ConnectionStrings:Db="..."   overrides everything above
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -580,7 +644,11 @@ How are Azure connection-string environment variables and key-per-file configura
 
 **Answer**
 
-The environment variable provider has special rules for connection strings: variables prefixed `SQLCONNSTR_`, `SQLAZURECONNSTR_`, `MYSQLCONNSTR_` or `CUSTOMCONNSTR_` (more prefixes recognised from .NET 10) are converted to `ConnectionStrings:{name}` plus a provider entry, which is how Azure App Service connection strings reach `GetConnectionString`. The key-per-file provider treats each file in a directory as a key (file name) and value (file content), which suits Docker/Kubernetes secrets mounted as files. The memory provider holds an in-memory dictionary, useful in tests. All are layered like any other provider, so order decides precedence.
+The environment variable provider has special rules for connection strings: variables prefixed `SQLCONNSTR_`, `SQLAZURECONNSTR_`, `MYSQLCONNSTR_` or `CUSTOMCONNSTR_` (more prefixes recognised from .NET 10) are converted to `ConnectionStrings:{name}` plus a provider entry, which is how Azure App Service connection strings reach `GetConnectionString`.
+
+The key-per-file provider treats each file in a directory as a key (file name) and value (file content), which suits Docker/Kubernetes secrets mounted as files. The memory provider holds an in-memory dictionary, useful in tests.
+
+All are layered like any other provider, so order decides precedence.
 
 **Real-world example** Azure prefixes and key-per-file.
 
@@ -614,7 +682,9 @@ What are the gotchas of the configuration binder, and what does the configuratio
 
 **Answer**
 
-Binder behaviour to know: binding to a dictionary whose value is a mutable collection extends existing values on repeated binds instead of replacing them; dictionary keys containing `:` are read as hierarchy paths; `IReadOnlyList<T>`/`IReadOnlyDictionary` targets are not supported because the binder cannot populate them; since .NET 7 a type with a single public parameterised constructor can be bound, so immutable records work; .NET 11 adds `ConfigurationIgnoreAttribute` to skip a property. Since .NET 8 the configuration binding source generator intercepts `Bind`/`Get` call sites and generates binding code at compile time, avoiding reflection so it is trim- and Native AOT-friendly (`<EnableConfigurationBindingGenerator>`).
+Binder behaviour to know: binding to a dictionary whose value is a mutable collection extends existing values on repeated binds instead of replacing them; dictionary keys containing `:` are read as hierarchy paths; `IReadOnlyList<T>`/`IReadOnlyDictionary` targets are not supported because the binder cannot populate them; since .NET 7 a type with a single public parameterised constructor can be bound, so immutable records work; .NET 11 adds `ConfigurationIgnoreAttribute` to skip a property.
+
+Since .NET 8 the configuration binding source generator intercepts `Bind`/`Get` call sites and generates binding code at compile time, avoiding reflection so it is trim- and Native AOT-friendly (`<EnableConfigurationBindingGenerator>`).
 
 **Real-world example** binding and the source generator.
 
@@ -650,7 +720,9 @@ How do named options, post-configuration and IValidateOptions work together?
 
 **Answer**
 
-Named options let several configuration sections bind to the same options type (`AddOptions<T>("primary")`, retrieved with `IOptionsSnapshot<T>.Get("primary")`); names are case-sensitive. `OptionsBuilder<T>` is the fluent API: it carries the name once and exposes `Bind`, `Configure` with injected services, `ValidateDataAnnotations` and `Validate`. `IPostConfigureOptions<T>` runs after all `IConfigureOptions<T>` so it can override values. `IValidateOptions<T>` holds complex validation that data annotations cannot express. Data annotations validate only the top-level properties unless you add `[ValidateObjectMembers]`/`[ValidateEnumeratedItems]`. For fail-fast start-up use `ValidateOnStart()`. The options validation source generator (.NET 8) emits compile-time validators so no reflection is needed.
+Named options let several configuration sections bind to the same options type (`AddOptions<T>("primary")`, retrieved with `IOptionsSnapshot<T>.Get("primary")`); names are case-sensitive. `OptionsBuilder<T>` is the fluent API: it carries the name once and exposes `Bind`, `Configure` with injected services, `ValidateDataAnnotations` and `Validate`. `IPostConfigureOptions<T>` runs after all `IConfigureOptions<T>` so it can override values. `IValidateOptions<T>` holds complex validation that data annotations cannot express.
+
+Data annotations validate only the top-level properties unless you add `[ValidateObjectMembers]`/`[ValidateEnumeratedItems]`. For fail-fast start-up use `ValidateOnStart()`. The options validation source generator (.NET 8) emits compile-time validators so no reflection is needed.
 
 **Real-world example** named options, post-configure and validation.
 
@@ -691,7 +763,11 @@ What do you need to know when exposing options from a reusable library?
 
 **Answer**
 
-Register via an `Add{Service}` extension method on `IServiceCollection`, placed in the `Microsoft.Extensions.DependencyInjection` namespace, in a static class named `{Type}Extensions`. Offer several overloads: an `Action<TOptions>` delegate, an `IConfiguration` section (scoped with `GetSection`), a section path string, or an options instance. Expose `PostConfigure` so consumers can override values after all `Configure` calls. Use `TryAdd*` so consumers can replace your defaults, and validate options on start.
+Register via an `Add{Service}` extension method on `IServiceCollection`, placed in the `Microsoft.Extensions.DependencyInjection` namespace, in a static class named `{Type}Extensions`.
+
+Offer several overloads: an `Action<TOptions>` delegate, an `IConfiguration` section (scoped with `GetSection`), a section path string, or an options instance. Expose `PostConfigure` so consumers can override values after all `Configure` calls.
+
+Use `TryAdd*` so consumers can replace your defaults, and validate options on start.
 
 **Real-world example** a library extension method that exposes options.
 
@@ -704,6 +780,8 @@ public static IServiceCollection AddMyLib(this IServiceCollection s, Action<MyLi
     return s;
 }
 ```
+
+**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -729,7 +807,11 @@ How does log filtering work: categories, levels and rule selection?
 
 **Answer**
 
-Each `ILogger<T>` has a category, by convention the fully qualified class name. Levels are Trace, Debug, Information, Warning, Error, Critical, and None disables logging. When a logger is created the factory selects one rule per provider: the most specific match for the provider and category (longest category prefix), falling back to the default rule; if none is set the default level is Information. Configure in the `Logging` section of `appsettings.{Environment}.json`, via environment variables (`Logging__LogLevel__Microsoft`), or in code with `ILoggingBuilder`. External configuration is changeable without a rebuild and, with a reloadable provider, at runtime; the providers themselves can only be added in code. A filter function applies to providers and categories without configured rules.
+Each `ILogger<T>` has a category, by convention the fully qualified class name. Levels are Trace, Debug, Information, Warning, Error, Critical, and None disables logging. When a logger is created the factory selects one rule per provider: the most specific match for the provider and category (longest category prefix), falling back to the default rule; if none is set the default level is Information.
+
+Configure in the `Logging` section of `appsettings.{Environment}.json`, via environment variables (`Logging__LogLevel__Microsoft`), or in code with `ILoggingBuilder`. External configuration is changeable without a rebuild and, with a reloadable provider, at runtime; the providers themselves can only be added in code.
+
+A filter function applies to providers and categories without configured rules.
 
 **Real-world example** filter rules by category prefix; the most specific wins.
 
@@ -764,7 +846,9 @@ Why should you use message templates instead of string interpolation in logging 
 
 **Answer**
 
-With `logger.LogInformation($"Order {id} shipped")` the string is built even if Information is disabled, and the output has no structure. With a template, `logger.LogInformation("Order {OrderId} shipped", id)`, the arguments are captured as named properties that structured providers (Application Insights, Seq, JSON console) index and query, and formatting is deferred until the provider writes. Placeholders are matched by position, not by name, so keep order consistent. Use `IsEnabled` or `LoggerMessage` source generation when computing arguments is expensive, and never put sensitive values into messages (use redaction/compliance APIs).
+With `logger.LogInformation($"Order {id} shipped")` the string is built even if Information is disabled, and the output has no structure. With a template, `logger.LogInformation("Order {OrderId} shipped", id)`, the arguments are captured as named properties that structured providers (Application Insights, Seq, JSON console) index and query, and formatting is deferred until the provider writes.
+
+Placeholders are matched by position, not by name, so keep order consistent. Use `IsEnabled` or `LoggerMessage` source generation when computing arguments is expensive, and never put sensitive values into messages (use redaction/compliance APIs).
 
 **Real-world example** templates keep structure and avoid allocating when disabled.
 
@@ -800,7 +884,9 @@ What logging guidance applies to library authors?
 
 **Answer**
 
-Accept `ILoggerFactory` (to create a category per class) or `ILogger<T>` through DI; never create your own provider or pick a destination. Prefer source-generated `[LoggerMessage]` methods over `LogInformation(...)` extensions for speed and strong typing, avoid string interpolation, and guard expensive argument evaluation with `IsEnabled`. When a consumer does not supply a logger, fall back to the no-op defaults (`NullLogger<T>.Instance`, `NullLoggerFactory`) from `Microsoft.Extensions.Logging.Abstractions` so your code never null-checks.
+Accept `ILoggerFactory` (to create a category per class) or `ILogger<T>` through DI; never create your own provider or pick a destination. Prefer source-generated `[LoggerMessage]` methods over `LogInformation(...)` extensions for speed and strong typing, avoid string interpolation, and guard expensive argument evaluation with `IsEnabled`.
+
+When a consumer does not supply a logger, fall back to the no-op defaults (`NullLogger<T>.Instance`, `NullLoggerFactory`) from `Microsoft.Extensions.Logging.Abstractions` so your code never null-checks.
 
 **Real-world example** libraries log through `ILogger<T>` and tolerate no logger.
 
@@ -836,7 +922,11 @@ What are log sampling and log buffering, and when would you use each?
 
 **Answer**
 
-Both come from `Microsoft.Extensions.Telemetry`. **Sampling** reduces volume (and storage cost) by keeping only a fraction of records: trace-based sampling keeps logs consistent with the sampled `Activity` so logs and traces correlate, random probabilistic sampling applies rules per category, level and event id, and you can write a custom `LoggingSampler`. Rules can be reloaded at runtime through `IOptionsMonitor`. **Buffering** holds records in memory and only emits them when something interesting happens: global buffering keeps them app-wide and `GlobalLogBuffer.Flush()` writes them out; per-request buffering (ASP.NET Core) creates a buffer per HTTP request, flushed with `PerRequestLogBuffer.Flush()` on an error, otherwise discarded. Sampling trades a little CPU for lower storage; buffering trades memory for lower storage while keeping full context for failures.
+Both come from `Microsoft.Extensions.Telemetry`. **Sampling** reduces volume (and storage cost) by keeping only a fraction of records: trace-based sampling keeps logs consistent with the sampled `Activity` so logs and traces correlate, random probabilistic sampling applies rules per category, level and event id, and you can write a custom `LoggingSampler`.
+
+Rules can be reloaded at runtime through `IOptionsMonitor`. **Buffering** holds records in memory and only emits them when something interesting happens: global buffering keeps them app-wide and `GlobalLogBuffer.Flush()` writes them out; per-request buffering (ASP.NET Core) creates a buffer per HTTP request, flushed with `PerRequestLogBuffer.Flush()` on an error, otherwise discarded.
+
+Sampling trades a little CPU for lower storage; buffering trades memory for lower storage while keeping full context for failures.
 
 **Real-world example** sampling reduces volume, buffering holds debug logs until an error.
 
@@ -869,7 +959,11 @@ How do you write a custom logging provider and which built-in providers exist?
 
 **Answer**
 
-Implement `ILogger` (writes records; the category is its constructor argument), then an `ILoggerProvider` whose `CreateLogger(categoryName)` returns loggers (often cached per category), and register it with `builder.Logging.AddProvider(...)` plus an `Add{Name}` extension. Options can be bound with `IOptionsMonitor` so they reload. Built-in providers in the runtime libraries are Console, Debug, EventSource and EventLog (Windows); Azure App Service files/blob and Application Insights ship as NuGet packages. Multiple providers can be enabled at once, and each applies its own filter rules. There are no async logger methods, so a provider doing slow I/O should queue records and write on a background task.
+Implement `ILogger` (writes records; the category is its constructor argument), then an `ILoggerProvider` whose `CreateLogger(categoryName)` returns loggers (often cached per category), and register it with `builder.Logging.AddProvider(...)` plus an `Add{Name}` extension.
+
+Options can be bound with `IOptionsMonitor` so they reload. Built-in providers in the runtime libraries are Console, Debug, EventSource and EventLog (Windows); Azure App Service files/blob and Application Insights ship as NuGet packages.
+
+Multiple providers can be enabled at once, and each applies its own filter rules. There are no async logger methods, so a provider doing slow I/O should queue records and write on a background task.
 
 **Real-world example** the provider/logger pair.
 
@@ -907,7 +1001,11 @@ How does a .NET Generic Host start up and shut down gracefully?
 
 **Answer**
 
-`Host.CreateApplicationBuilder(args)` sets the content root to the current directory, loads host configuration from `DOTNET_` variables and the command line, and loads app configuration as in the default order. Building the host registers `IHostApplicationLifetime`, `IHostLifetime` and `IHostEnvironment`. On `Run`/`WaitForShutdown`, `ConsoleLifetime` listens for Ctrl+C/SIGTERM, cancels the default signal handling, raises `ApplicationStopping`, which unblocks `Main`; hosted services then receive cancellation and `StopAsync` within the shutdown timeout. For web apps behind a load balancer, drain traffic first so in-flight requests complete.
+`Host.CreateApplicationBuilder(args)` sets the content root to the current directory, loads host configuration from `DOTNET_` variables and the command line, and loads app configuration as in the default order.
+
+Building the host registers `IHostApplicationLifetime`, `IHostLifetime` and `IHostEnvironment`. On `Run`/`WaitForShutdown`, `ConsoleLifetime` listens for Ctrl+C/SIGTERM, cancels the default signal handling, raises `ApplicationStopping`, which unblocks `Main`; hosted services then receive cancellation and `StopAsync` within the shutdown timeout.
+
+For web apps behind a load balancer, drain traffic first so in-flight requests complete.
 
 **Real-world example** host start-up and graceful shutdown.
 
@@ -942,7 +1040,11 @@ Why use TimeProvider and FakeTimeProvider in tests?
 
 **Answer**
 
-Code that calls `DateTime.UtcNow` or `Task.Delay` directly is non-deterministic and slow to test. Inject `TimeProvider` instead; production uses `TimeProvider.System`, tests use `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`). You can start it at a fixed instant, set the local time zone, and call `Advance(TimeSpan)` to move time forward so delayed and periodic operations fire immediately and repeatably, with no real waiting. Register it in DI for the services under test.
+Code that calls `DateTime.UtcNow` or `Task.Delay` directly is non-deterministic and slow to test. Inject `TimeProvider` instead; production uses `TimeProvider.System`, tests use `FakeTimeProvider` (`Microsoft.Extensions.TimeProvider.Testing`).
+
+You can start it at a fixed instant, set the local time zone, and call `Advance(TimeSpan)` to move time forward so delayed and periodic operations fire immediately and repeatably, with no real waiting.
+
+Register it in DI for the services under test.
 
 **Real-world example** control time in tests.
 
@@ -982,9 +1084,11 @@ public async Task StartAsync(CancellationToken ct)=>await Loop(ct);
 
 **Answer**
 
-StartAsync never returns while the loop is active. Move the lifetime loop into BackgroundService and honor shutdown.
+**Cause.** StartAsync never returns while the loop is active.
 
-**Real-world example**
+**Correction.** Move the lifetime loop into BackgroundService and honor shutdown.
+
+**Real-world example** — corrected fragment
 
 ```text
 protected override Task ExecuteAsync(CancellationToken ct)=>Loop(ct);

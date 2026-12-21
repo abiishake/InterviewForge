@@ -23,9 +23,16 @@ The constructor baseline for `MemoryCacheEntryOptions.Priority` is `Normal` (typ
 var baseline = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions();
 Console.WriteLine(baseline.Priority);
 // Observed on .NET 10: Normal
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheEntryOptions();
+    return object.Equals(active.Priority, fresh.Priority);
+}
 ```
 
-Compare `Priority` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** `Normal` is the displayed `CacheItemPriority` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `Priority`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -60,9 +67,16 @@ The constructor baseline for `MemoryCacheOptions.ExpirationScanFrequency` is `00
 var baseline = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
 Console.WriteLine(baseline.ExpirationScanFrequency);
 // Observed on .NET 10: 00:01:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
+    return object.Equals(active.ExpirationScanFrequency, fresh.ExpirationScanFrequency);
+}
 ```
 
-Compare `ExpirationScanFrequency` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** The formatted duration represents 60 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `ExpirationScanFrequency`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -97,9 +111,16 @@ The constructor baseline for `MemoryCacheOptions.CompactionPercentage` is `0.05`
 var baseline = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
 Console.WriteLine(baseline.CompactionPercentage);
 // Observed on .NET 10: 0.05
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
+    return object.Equals(active.CompactionPercentage, fresh.CompactionPercentage);
+}
 ```
 
-Compare `CompactionPercentage` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `CompactionPercentage`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -134,9 +155,16 @@ The constructor baseline for `MemoryCacheOptions.TrackLinkedCacheEntries` is `Fa
 var baseline = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
 Console.WriteLine(baseline.TrackLinkedCacheEntries);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
+    return object.Equals(active.TrackLinkedCacheEntries, fresh.TrackLinkedCacheEntries);
+}
 ```
 
-Compare `TrackLinkedCacheEntries` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `TrackLinkedCacheEntries`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -171,9 +199,16 @@ The constructor baseline for `MemoryCacheOptions.TrackStatistics` is `False` (ty
 var baseline = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
 Console.WriteLine(baseline.TrackStatistics);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Caching.Memory.MemoryCacheOptions();
+    return object.Equals(active.TrackStatistics, fresh.TrackStatistics);
+}
 ```
 
-Compare `TrackStatistics` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `TrackStatistics`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -208,9 +243,16 @@ The constructor baseline for `ResponseCompressionOptions.EnableForHttps` is `Fal
 var baseline = new global::Microsoft.AspNetCore.ResponseCompression.ResponseCompressionOptions();
 Console.WriteLine(baseline.EnableForHttps);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.ResponseCompression.ResponseCompressionOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.ResponseCompression.ResponseCompressionOptions();
+    return object.Equals(active.EnableForHttps, fresh.EnableForHttps);
+}
 ```
 
-Compare `EnableForHttps` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `EnableForHttps`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -245,9 +287,16 @@ The constructor baseline for `OutputCacheOptions.SizeLimit` is `104857600` (type
 var baseline = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
 Console.WriteLine(baseline.SizeLimit);
 // Observed on .NET 10: 104857600
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
+    return object.Equals(active.SizeLimit, fresh.SizeLimit);
+}
 ```
 
-Compare `SizeLimit` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 102400 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `SizeLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -282,9 +331,16 @@ The constructor baseline for `OutputCacheOptions.MaximumBodySize` is `67108864` 
 var baseline = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
 Console.WriteLine(baseline.MaximumBodySize);
 // Observed on .NET 10: 67108864
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
+    return object.Equals(active.MaximumBodySize, fresh.MaximumBodySize);
+}
 ```
 
-Compare `MaximumBodySize` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 65536 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `MaximumBodySize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -319,9 +375,16 @@ The constructor baseline for `OutputCacheOptions.DefaultExpirationTimeSpan` is `
 var baseline = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
 Console.WriteLine(baseline.DefaultExpirationTimeSpan);
 // Observed on .NET 10: 00:01:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
+    return object.Equals(active.DefaultExpirationTimeSpan, fresh.DefaultExpirationTimeSpan);
+}
 ```
 
-Compare `DefaultExpirationTimeSpan` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** The formatted duration represents 60 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `DefaultExpirationTimeSpan`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -356,9 +419,16 @@ The constructor baseline for `OutputCacheOptions.UseCaseSensitivePaths` is `Fals
 var baseline = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
 Console.WriteLine(baseline.UseCaseSensitivePaths);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.OutputCaching.OutputCacheOptions();
+    return object.Equals(active.UseCaseSensitivePaths, fresh.UseCaseSensitivePaths);
+}
 ```
 
-Compare `UseCaseSensitivePaths` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `UseCaseSensitivePaths`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -393,9 +463,16 @@ The constructor baseline for `ResponseCachingOptions.SizeLimit` is `104857600` (
 var baseline = new global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions();
 Console.WriteLine(baseline.SizeLimit);
 // Observed on .NET 10: 104857600
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions();
+    return object.Equals(active.SizeLimit, fresh.SizeLimit);
+}
 ```
 
-Compare `SizeLimit` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 102400 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `SizeLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -430,9 +507,16 @@ The constructor baseline for `ResponseCachingOptions.MaximumBodySize` is `671088
 var baseline = new global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions();
 Console.WriteLine(baseline.MaximumBodySize);
 // Observed on .NET 10: 67108864
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions();
+    return object.Equals(active.MaximumBodySize, fresh.MaximumBodySize);
+}
 ```
 
-Compare `MaximumBodySize` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 65536 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `MaximumBodySize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -467,9 +551,16 @@ The constructor baseline for `ResponseCachingOptions.UseCaseSensitivePaths` is `
 var baseline = new global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions();
 Console.WriteLine(baseline.UseCaseSensitivePaths);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.ResponseCaching.ResponseCachingOptions();
+    return object.Equals(active.UseCaseSensitivePaths, fresh.UseCaseSensitivePaths);
+}
 ```
 
-Compare `UseCaseSensitivePaths` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `UseCaseSensitivePaths`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -504,9 +595,16 @@ The constructor baseline for `SessionOptions.IdleTimeout` is `00:20:00` (type `T
 var baseline = new global::Microsoft.AspNetCore.Builder.SessionOptions();
 Console.WriteLine(baseline.IdleTimeout);
 // Observed on .NET 10: 00:20:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.SessionOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.SessionOptions();
+    return object.Equals(active.IdleTimeout, fresh.IdleTimeout);
+}
 ```
 
-Compare `IdleTimeout` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** The formatted duration represents 1200 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `IdleTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -541,9 +639,16 @@ The constructor baseline for `SessionOptions.IOTimeout` is `00:01:00` (type `Tim
 var baseline = new global::Microsoft.AspNetCore.Builder.SessionOptions();
 Console.WriteLine(baseline.IOTimeout);
 // Observed on .NET 10: 00:01:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.SessionOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.SessionOptions();
+    return object.Equals(active.IOTimeout, fresh.IOTimeout);
+}
 ```
 
-Compare `IOTimeout` on the instance actually consumed by the service. Compare a cold request with a repeated request using the same headers. Record status, headers and body size so a change at a proxy is distinguishable from an application change.
+**Interpret the comparison.** The formatted duration represents 60 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `IOTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -575,9 +680,11 @@ entry.SlidingExpiration=TimeSpan.FromMinutes(5);
 
 **Answer**
 
-Frequent reads keep extending the idle timeout. Add a maximum lifetime for cached data.
+**Cause.** Frequent reads keep extending the idle timeout.
 
-**Real-world example**
+**Correction.** Add a maximum lifetime for cached data.
+
+**Real-world example** — corrected fragment
 
 ```text
 entry.AbsoluteExpirationRelativeToNow=TimeSpan.FromHours(1);
@@ -621,9 +728,16 @@ The constructor baseline for `RemoteAuthenticationOptions.BackchannelTimeout` is
 var baseline = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
 Console.WriteLine(baseline.BackchannelTimeout);
 // Observed on .NET 10: 00:01:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
+    return object.Equals(active.BackchannelTimeout, fresh.BackchannelTimeout);
+}
 ```
 
-Compare `BackchannelTimeout` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 60 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `BackchannelTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -658,9 +772,16 @@ The constructor baseline for `RemoteAuthenticationOptions.ReturnUrlParameter` is
 var baseline = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
 Console.WriteLine(baseline.ReturnUrlParameter);
 // Observed on .NET 10: ReturnUrl
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
+    return object.Equals(active.ReturnUrlParameter, fresh.ReturnUrlParameter);
+}
 ```
 
-Compare `ReturnUrlParameter` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ReturnUrlParameter`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -695,9 +816,16 @@ The constructor baseline for `RemoteAuthenticationOptions.RemoteAuthenticationTi
 var baseline = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
 Console.WriteLine(baseline.RemoteAuthenticationTimeout);
 // Observed on .NET 10: 00:15:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
+    return object.Equals(active.RemoteAuthenticationTimeout, fresh.RemoteAuthenticationTimeout);
+}
 ```
 
-Compare `RemoteAuthenticationTimeout` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 900 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `RemoteAuthenticationTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -732,9 +860,16 @@ The constructor baseline for `RemoteAuthenticationOptions.SaveTokens` is `False`
 var baseline = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
 Console.WriteLine(baseline.SaveTokens);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.RemoteAuthenticationOptions();
+    return object.Equals(active.SaveTokens, fresh.SaveTokens);
+}
 ```
 
-Compare `SaveTokens` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `SaveTokens`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -769,9 +904,16 @@ The constructor baseline for `BearerTokenOptions.BearerTokenExpiration` is `01:0
 var baseline = new global::Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions();
 Console.WriteLine(baseline.BearerTokenExpiration);
 // Observed on .NET 10: 01:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions();
+    return object.Equals(active.BearerTokenExpiration, fresh.BearerTokenExpiration);
+}
 ```
 
-Compare `BearerTokenExpiration` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 3600 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `BearerTokenExpiration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -806,9 +948,16 @@ The constructor baseline for `BearerTokenOptions.RefreshTokenExpiration` is `14.
 var baseline = new global::Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions();
 Console.WriteLine(baseline.RefreshTokenExpiration);
 // Observed on .NET 10: 14.00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.BearerToken.BearerTokenOptions();
+    return object.Equals(active.RefreshTokenExpiration, fresh.RefreshTokenExpiration);
+}
 ```
 
-Compare `RefreshTokenExpiration` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 1.2096e+06 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `RefreshTokenExpiration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -843,9 +992,16 @@ The constructor baseline for `AntiforgeryOptions.FormFieldName` is `__RequestVer
 var baseline = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
 Console.WriteLine(baseline.FormFieldName);
 // Observed on .NET 10: __RequestVerificationToken
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
+    return object.Equals(active.FormFieldName, fresh.FormFieldName);
+}
 ```
 
-Compare `FormFieldName` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `FormFieldName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -880,9 +1036,16 @@ The constructor baseline for `AntiforgeryOptions.HeaderName` is `RequestVerifica
 var baseline = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
 Console.WriteLine(baseline.HeaderName);
 // Observed on .NET 10: RequestVerificationToken
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
+    return object.Equals(active.HeaderName, fresh.HeaderName);
+}
 ```
 
-Compare `HeaderName` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `HeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -917,9 +1080,16 @@ The constructor baseline for `AntiforgeryOptions.SuppressXFrameOptionsHeader` is
 var baseline = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
 Console.WriteLine(baseline.SuppressXFrameOptionsHeader);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
+    return object.Equals(active.SuppressXFrameOptionsHeader, fresh.SuppressXFrameOptionsHeader);
+}
 ```
 
-Compare `SuppressXFrameOptionsHeader` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressXFrameOptionsHeader`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -954,9 +1124,16 @@ The constructor baseline for `AntiforgeryOptions.SuppressReadingTokenFromFormBod
 var baseline = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
 Console.WriteLine(baseline.SuppressReadingTokenFromFormBody);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions();
+    return object.Equals(active.SuppressReadingTokenFromFormBody, fresh.SuppressReadingTokenFromFormBody);
+}
 ```
 
-Compare `SuppressReadingTokenFromFormBody` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressReadingTokenFromFormBody`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -991,9 +1168,16 @@ The constructor baseline for `OAuthOptions.UsePkce` is `False` (type `Boolean`).
 var baseline = new global::Microsoft.AspNetCore.Authentication.OAuth.OAuthOptions();
 Console.WriteLine(baseline.UsePkce);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.OAuth.OAuthOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.OAuth.OAuthOptions();
+    return object.Equals(active.UsePkce, fresh.UsePkce);
+}
 ```
 
-Compare `UsePkce` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `UsePkce`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1028,9 +1212,16 @@ The constructor baseline for `AuthenticationOptions.RequireAuthenticatedSignIn` 
 var baseline = new global::Microsoft.AspNetCore.Authentication.AuthenticationOptions();
 Console.WriteLine(baseline.RequireAuthenticatedSignIn);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.AuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.AuthenticationOptions();
+    return object.Equals(active.RequireAuthenticatedSignIn, fresh.RequireAuthenticatedSignIn);
+}
 ```
 
-Compare `RequireAuthenticatedSignIn` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `RequireAuthenticatedSignIn`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1065,9 +1256,16 @@ The constructor baseline for `CookieAuthenticationOptions.SlidingExpiration` is 
 var baseline = new global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions();
 Console.WriteLine(baseline.SlidingExpiration);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions();
+    return object.Equals(active.SlidingExpiration, fresh.SlidingExpiration);
+}
 ```
 
-Compare `SlidingExpiration` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `SlidingExpiration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1102,9 +1300,16 @@ The constructor baseline for `CookieAuthenticationOptions.ReturnUrlParameter` is
 var baseline = new global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions();
 Console.WriteLine(baseline.ReturnUrlParameter);
 // Observed on .NET 10: ReturnUrl
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions();
+    return object.Equals(active.ReturnUrlParameter, fresh.ReturnUrlParameter);
+}
 ```
 
-Compare `ReturnUrlParameter` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ReturnUrlParameter`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1139,9 +1344,16 @@ The constructor baseline for `CookieAuthenticationOptions.ExpireTimeSpan` is `14
 var baseline = new global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions();
 Console.WriteLine(baseline.ExpireTimeSpan);
 // Observed on .NET 10: 14.00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions();
+    return object.Equals(active.ExpireTimeSpan, fresh.ExpireTimeSpan);
+}
 ```
 
-Compare `ExpireTimeSpan` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 1.2096e+06 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `ExpireTimeSpan`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1176,9 +1388,16 @@ The constructor baseline for `CorsOptions.DefaultPolicyName` is `__DefaultCorsPo
 var baseline = new global::Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions();
 Console.WriteLine(baseline.DefaultPolicyName);
 // Observed on .NET 10: __DefaultCorsPolicy
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions();
+    return object.Equals(active.DefaultPolicyName, fresh.DefaultPolicyName);
+}
 ```
 
-Compare `DefaultPolicyName` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `DefaultPolicyName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1213,9 +1432,16 @@ The constructor baseline for `AuthorizationOptions.InvokeHandlersAfterFailure` i
 var baseline = new global::Microsoft.AspNetCore.Authorization.AuthorizationOptions();
 Console.WriteLine(baseline.InvokeHandlersAfterFailure);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Authorization.AuthorizationOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Authorization.AuthorizationOptions();
+    return object.Equals(active.InvokeHandlersAfterFailure, fresh.InvokeHandlersAfterFailure);
+}
 ```
 
-Compare `InvokeHandlersAfterFailure` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `InvokeHandlersAfterFailure`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1250,9 +1476,16 @@ The constructor baseline for `IdentityPasskeyOptions.AuthenticatorTimeout` is `0
 var baseline = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
 Console.WriteLine(baseline.AuthenticatorTimeout);
 // Observed on .NET 10: 00:05:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
+    return object.Equals(active.AuthenticatorTimeout, fresh.AuthenticatorTimeout);
+}
 ```
 
-Compare `AuthenticatorTimeout` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 300 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `AuthenticatorTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1287,9 +1520,16 @@ The constructor baseline for `IdentityPasskeyOptions.ChallengeSize` is `32` (typ
 var baseline = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
 Console.WriteLine(baseline.ChallengeSize);
 // Observed on .NET 10: 32
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
+    return object.Equals(active.ChallengeSize, fresh.ChallengeSize);
+}
 ```
 
-Compare `ChallengeSize` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `ChallengeSize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1324,9 +1564,16 @@ The constructor baseline for `IdentityPasskeyOptions.UserVerificationRequirement
 var baseline = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
 Console.WriteLine(baseline.UserVerificationRequirement);
 // Observed on .NET 10: required
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
+    return object.Equals(active.UserVerificationRequirement, fresh.UserVerificationRequirement);
+}
 ```
 
-Compare `UserVerificationRequirement` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `UserVerificationRequirement`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1361,9 +1608,16 @@ The constructor baseline for `IdentityPasskeyOptions.ResidentKeyRequirement` is 
 var baseline = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
 Console.WriteLine(baseline.ResidentKeyRequirement);
 // Observed on .NET 10: preferred
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.IdentityPasskeyOptions();
+    return object.Equals(active.ResidentKeyRequirement, fresh.ResidentKeyRequirement);
+}
 ```
 
-Compare `ResidentKeyRequirement` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ResidentKeyRequirement`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1398,9 +1652,16 @@ The constructor baseline for `SecurityStampValidatorOptions.ValidationInterval` 
 var baseline = new global::Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions();
 Console.WriteLine(baseline.ValidationInterval);
 // Observed on .NET 10: 00:30:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions();
+    return object.Equals(active.ValidationInterval, fresh.ValidationInterval);
+}
 ```
 
-Compare `ValidationInterval` on the instance actually consumed by the service. Use a test account and capture both an accepted and a rejected request. Check the scheme or policy selected for that endpoint before attributing a result to a global setting.
+**Interpret the comparison.** The formatted duration represents 1800 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `ValidationInterval`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1432,9 +1693,11 @@ options.SaveTokens=true;
 
 **Answer**
 
-Remote tokens enlarge the authentication ticket stored in the cookie. Disable token persistence if downstream access is unnecessary.
+**Cause.** Remote tokens enlarge the authentication ticket stored in the cookie.
 
-**Real-world example**
+**Correction.** Disable token persistence if downstream access is unnecessary.
+
+**Real-world example** — corrected fragment
 
 ```text
 options.SaveTokens=false;
@@ -1478,9 +1741,16 @@ The constructor baseline for `BinderOptions.BindNonPublicProperties` is `False` 
 var baseline = new global::Microsoft.Extensions.Configuration.BinderOptions();
 Console.WriteLine(baseline.BindNonPublicProperties);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Configuration.BinderOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Configuration.BinderOptions();
+    return object.Equals(active.BindNonPublicProperties, fresh.BindNonPublicProperties);
+}
 ```
 
-Compare `BindNonPublicProperties` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `BindNonPublicProperties`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1515,9 +1785,16 @@ The constructor baseline for `BinderOptions.ErrorOnUnknownConfiguration` is `Fal
 var baseline = new global::Microsoft.Extensions.Configuration.BinderOptions();
 Console.WriteLine(baseline.ErrorOnUnknownConfiguration);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Configuration.BinderOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Configuration.BinderOptions();
+    return object.Equals(active.ErrorOnUnknownConfiguration, fresh.ErrorOnUnknownConfiguration);
+}
 ```
 
-Compare `ErrorOnUnknownConfiguration` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ErrorOnUnknownConfiguration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1552,9 +1829,16 @@ The constructor baseline for `ConsoleLifetimeOptions.SuppressStatusMessages` is 
 var baseline = new global::Microsoft.Extensions.Hosting.ConsoleLifetimeOptions();
 Console.WriteLine(baseline.SuppressStatusMessages);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.ConsoleLifetimeOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.ConsoleLifetimeOptions();
+    return object.Equals(active.SuppressStatusMessages, fresh.SuppressStatusMessages);
+}
 ```
 
-Compare `SuppressStatusMessages` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressStatusMessages`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1589,9 +1873,16 @@ The constructor baseline for `HostOptions.ShutdownTimeout` is `00:00:30` (type `
 var baseline = new global::Microsoft.Extensions.Hosting.HostOptions();
 Console.WriteLine(baseline.ShutdownTimeout);
 // Observed on .NET 10: 00:00:30
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.HostOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.HostOptions();
+    return object.Equals(active.ShutdownTimeout, fresh.ShutdownTimeout);
+}
 ```
 
-Compare `ShutdownTimeout` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** The formatted duration represents 30 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `ShutdownTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1626,9 +1917,16 @@ The constructor baseline for `HostOptions.StartupTimeout` is `-00:00:00.0010000`
 var baseline = new global::Microsoft.Extensions.Hosting.HostOptions();
 Console.WriteLine(baseline.StartupTimeout);
 // Observed on .NET 10: -00:00:00.0010000
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.HostOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.HostOptions();
+    return object.Equals(active.StartupTimeout, fresh.StartupTimeout);
+}
 ```
 
-Compare `StartupTimeout` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** A match only establishes equality for `StartupTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1663,9 +1961,16 @@ The constructor baseline for `HostOptions.ServicesStartConcurrently` is `False` 
 var baseline = new global::Microsoft.Extensions.Hosting.HostOptions();
 Console.WriteLine(baseline.ServicesStartConcurrently);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.HostOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.HostOptions();
+    return object.Equals(active.ServicesStartConcurrently, fresh.ServicesStartConcurrently);
+}
 ```
 
-Compare `ServicesStartConcurrently` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ServicesStartConcurrently`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1700,9 +2005,16 @@ The constructor baseline for `HostOptions.ServicesStopConcurrently` is `False` (
 var baseline = new global::Microsoft.Extensions.Hosting.HostOptions();
 Console.WriteLine(baseline.ServicesStopConcurrently);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.HostOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.HostOptions();
+    return object.Equals(active.ServicesStopConcurrently, fresh.ServicesStopConcurrently);
+}
 ```
 
-Compare `ServicesStopConcurrently` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ServicesStopConcurrently`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1737,9 +2049,16 @@ The constructor baseline for `HostOptions.BackgroundServiceExceptionBehavior` is
 var baseline = new global::Microsoft.Extensions.Hosting.HostOptions();
 Console.WriteLine(baseline.BackgroundServiceExceptionBehavior);
 // Observed on .NET 10: StopHost
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.HostOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.HostOptions();
+    return object.Equals(active.BackgroundServiceExceptionBehavior, fresh.BackgroundServiceExceptionBehavior);
+}
 ```
 
-Compare `BackgroundServiceExceptionBehavior` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `StopHost` is the displayed `BackgroundServiceExceptionBehavior` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `BackgroundServiceExceptionBehavior`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1774,9 +2093,16 @@ The constructor baseline for `ServiceProviderOptions.ValidateScopes` is `False` 
 var baseline = new global::Microsoft.Extensions.DependencyInjection.ServiceProviderOptions();
 Console.WriteLine(baseline.ValidateScopes);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.DependencyInjection.ServiceProviderOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.DependencyInjection.ServiceProviderOptions();
+    return object.Equals(active.ValidateScopes, fresh.ValidateScopes);
+}
 ```
 
-Compare `ValidateScopes` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ValidateScopes`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1811,9 +2137,16 @@ The constructor baseline for `ServiceProviderOptions.ValidateOnBuild` is `False`
 var baseline = new global::Microsoft.Extensions.DependencyInjection.ServiceProviderOptions();
 Console.WriteLine(baseline.ValidateOnBuild);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.DependencyInjection.ServiceProviderOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.DependencyInjection.ServiceProviderOptions();
+    return object.Equals(active.ValidateOnBuild, fresh.ValidateOnBuild);
+}
 ```
 
-Compare `ValidateOnBuild` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ValidateOnBuild`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1848,9 +2181,16 @@ The constructor baseline for `HttpClientFactoryOptions.HandlerLifetime` is `00:0
 var baseline = new global::Microsoft.Extensions.Http.HttpClientFactoryOptions();
 Console.WriteLine(baseline.HandlerLifetime);
 // Observed on .NET 10: 00:02:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Http.HttpClientFactoryOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Http.HttpClientFactoryOptions();
+    return object.Equals(active.HandlerLifetime, fresh.HandlerLifetime);
+}
 ```
 
-Compare `HandlerLifetime` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** The formatted duration represents 120 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `HandlerLifetime`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1885,9 +2225,16 @@ The constructor baseline for `HttpClientFactoryOptions.SuppressHandlerScope` is 
 var baseline = new global::Microsoft.Extensions.Http.HttpClientFactoryOptions();
 Console.WriteLine(baseline.SuppressHandlerScope);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Http.HttpClientFactoryOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Http.HttpClientFactoryOptions();
+    return object.Equals(active.SuppressHandlerScope, fresh.SuppressHandlerScope);
+}
 ```
 
-Compare `SuppressHandlerScope` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressHandlerScope`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1922,9 +2269,16 @@ The constructor baseline for `LoggerFactoryOptions.ActivityTrackingOptions` is `
 var baseline = new global::Microsoft.Extensions.Logging.LoggerFactoryOptions();
 Console.WriteLine(baseline.ActivityTrackingOptions);
 // Observed on .NET 10: None
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.LoggerFactoryOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.LoggerFactoryOptions();
+    return object.Equals(active.ActivityTrackingOptions, fresh.ActivityTrackingOptions);
+}
 ```
 
-Compare `ActivityTrackingOptions` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `None` is the displayed `ActivityTrackingOptions` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `ActivityTrackingOptions`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1959,9 +2313,16 @@ The constructor baseline for `LoggerFilterOptions.CaptureScopes` is `True` (type
 var baseline = new global::Microsoft.Extensions.Logging.LoggerFilterOptions();
 Console.WriteLine(baseline.CaptureScopes);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.LoggerFilterOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.LoggerFilterOptions();
+    return object.Equals(active.CaptureScopes, fresh.CaptureScopes);
+}
 ```
 
-Compare `CaptureScopes` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `CaptureScopes`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -1996,9 +2357,16 @@ The constructor baseline for `LoggerFilterOptions.MinLevel` is `Trace` (type `Lo
 var baseline = new global::Microsoft.Extensions.Logging.LoggerFilterOptions();
 Console.WriteLine(baseline.MinLevel);
 // Observed on .NET 10: Trace
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.LoggerFilterOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.LoggerFilterOptions();
+    return object.Equals(active.MinLevel, fresh.MinLevel);
+}
 ```
 
-Compare `MinLevel` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `Trace` is the displayed `LogLevel` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `MinLevel`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2033,9 +2401,16 @@ The constructor baseline for `LogDefineOptions.SkipEnabledCheck` is `False` (typ
 var baseline = new global::Microsoft.Extensions.Logging.LogDefineOptions();
 Console.WriteLine(baseline.SkipEnabledCheck);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.LogDefineOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.LogDefineOptions();
+    return object.Equals(active.SkipEnabledCheck, fresh.SkipEnabledCheck);
+}
 ```
 
-Compare `SkipEnabledCheck` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `SkipEnabledCheck`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2070,9 +2445,16 @@ The constructor baseline for `ConsoleFormatterOptions.IncludeScopes` is `False` 
 var baseline = new global::Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions();
 Console.WriteLine(baseline.IncludeScopes);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions();
+    return object.Equals(active.IncludeScopes, fresh.IncludeScopes);
+}
 ```
 
-Compare `IncludeScopes` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `IncludeScopes`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2107,9 +2489,16 @@ The constructor baseline for `ConsoleFormatterOptions.UseUtcTimestamp` is `False
 var baseline = new global::Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions();
 Console.WriteLine(baseline.UseUtcTimestamp);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.ConsoleFormatterOptions();
+    return object.Equals(active.UseUtcTimestamp, fresh.UseUtcTimestamp);
+}
 ```
 
-Compare `UseUtcTimestamp` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `UseUtcTimestamp`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2144,9 +2533,16 @@ The constructor baseline for `ConsoleLoggerOptions.LogToStandardErrorThreshold` 
 var baseline = new global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions();
 Console.WriteLine(baseline.LogToStandardErrorThreshold);
 // Observed on .NET 10: None
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions();
+    return object.Equals(active.LogToStandardErrorThreshold, fresh.LogToStandardErrorThreshold);
+}
 ```
 
-Compare `LogToStandardErrorThreshold` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `None` is the displayed `LogLevel` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `LogToStandardErrorThreshold`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2181,9 +2577,16 @@ The constructor baseline for `ConsoleLoggerOptions.QueueFullMode` is `Wait` (typ
 var baseline = new global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions();
 Console.WriteLine(baseline.QueueFullMode);
 // Observed on .NET 10: Wait
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions();
+    return object.Equals(active.QueueFullMode, fresh.QueueFullMode);
+}
 ```
 
-Compare `QueueFullMode` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `Wait` is the displayed `ConsoleLoggerQueueFullMode` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `QueueFullMode`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2218,9 +2621,16 @@ The constructor baseline for `ConsoleLoggerOptions.MaxQueueLength` is `2500` (ty
 var baseline = new global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions();
 Console.WriteLine(baseline.MaxQueueLength);
 // Observed on .NET 10: 2500
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.ConsoleLoggerOptions();
+    return object.Equals(active.MaxQueueLength, fresh.MaxQueueLength);
+}
 ```
 
-Compare `MaxQueueLength` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MaxQueueLength`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2255,9 +2665,16 @@ The constructor baseline for `SimpleConsoleFormatterOptions.ColorBehavior` is `D
 var baseline = new global::Microsoft.Extensions.Logging.Console.SimpleConsoleFormatterOptions();
 Console.WriteLine(baseline.ColorBehavior);
 // Observed on .NET 10: Default
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.SimpleConsoleFormatterOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.SimpleConsoleFormatterOptions();
+    return object.Equals(active.ColorBehavior, fresh.ColorBehavior);
+}
 ```
 
-Compare `ColorBehavior` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `Default` is the displayed `LoggerColorBehavior` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `ColorBehavior`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2292,9 +2709,16 @@ The constructor baseline for `SimpleConsoleFormatterOptions.SingleLine` is `Fals
 var baseline = new global::Microsoft.Extensions.Logging.Console.SimpleConsoleFormatterOptions();
 Console.WriteLine(baseline.SingleLine);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Logging.Console.SimpleConsoleFormatterOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Logging.Console.SimpleConsoleFormatterOptions();
+    return object.Equals(active.SingleLine, fresh.SingleLine);
+}
 ```
 
-Compare `SingleLine` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `SingleLine`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2329,9 +2753,16 @@ The constructor baseline for `BrotliCompressionProviderOptions.Level` is `Fastes
 var baseline = new global::Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions();
 Console.WriteLine(baseline.Level);
 // Observed on .NET 10: Fastest
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions();
+    return object.Equals(active.Level, fresh.Level);
+}
 ```
 
-Compare `Level` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `Fastest` is the displayed `CompressionLevel` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `Level`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2366,9 +2797,16 @@ The constructor baseline for `GzipCompressionProviderOptions.Level` is `Fastest`
 var baseline = new global::Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions();
 Console.WriteLine(baseline.Level);
 // Observed on .NET 10: Fastest
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions();
+    return object.Equals(active.Level, fresh.Level);
+}
 ```
 
-Compare `Level` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `Fastest` is the displayed `CompressionLevel` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `Level`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2403,9 +2841,16 @@ The constructor baseline for `HealthCheckOptions.AllowCachingResponses` is `Fals
 var baseline = new global::Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions();
 Console.WriteLine(baseline.AllowCachingResponses);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions();
+    return object.Equals(active.AllowCachingResponses, fresh.AllowCachingResponses);
+}
 ```
 
-Compare `AllowCachingResponses` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `AllowCachingResponses`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2440,9 +2885,16 @@ The constructor baseline for `HostFilteringOptions.AllowEmptyHosts` is `True` (t
 var baseline = new global::Microsoft.AspNetCore.HostFiltering.HostFilteringOptions();
 Console.WriteLine(baseline.AllowEmptyHosts);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HostFiltering.HostFilteringOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HostFiltering.HostFilteringOptions();
+    return object.Equals(active.AllowEmptyHosts, fresh.AllowEmptyHosts);
+}
 ```
 
-Compare `AllowEmptyHosts` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `AllowEmptyHosts`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2477,9 +2929,16 @@ The constructor baseline for `HostFilteringOptions.IncludeFailureMessage` is `Tr
 var baseline = new global::Microsoft.AspNetCore.HostFiltering.HostFilteringOptions();
 Console.WriteLine(baseline.IncludeFailureMessage);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HostFiltering.HostFilteringOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HostFiltering.HostFilteringOptions();
+    return object.Equals(active.IncludeFailureMessage, fresh.IncludeFailureMessage);
+}
 ```
 
-Compare `IncludeFailureMessage` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `IncludeFailureMessage`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2514,9 +2973,16 @@ The constructor baseline for `WebHostBuilderOptions.SuppressEnvironmentConfigura
 var baseline = new global::Microsoft.Extensions.Hosting.WebHostBuilderOptions();
 Console.WriteLine(baseline.SuppressEnvironmentConfiguration);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.Extensions.Hosting.WebHostBuilderOptions active)
+{
+    var fresh = new global::Microsoft.Extensions.Hosting.WebHostBuilderOptions();
+    return object.Equals(active.SuppressEnvironmentConfiguration, fresh.SuppressEnvironmentConfiguration);
+}
 ```
 
-Compare `SuppressEnvironmentConfiguration` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressEnvironmentConfiguration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2551,9 +3017,16 @@ The constructor baseline for `W3CLoggerOptions.FileName` is `w3clog-` (type `Str
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
 Console.WriteLine(baseline.FileName);
 // Observed on .NET 10: w3clog-
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
+    return object.Equals(active.FileName, fresh.FileName);
+}
 ```
 
-Compare `FileName` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `FileName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2580,7 +3053,9 @@ During a .NET 10 upgrade, how would you establish the initial value of `W3CLogge
 
 **Answer**
 
-The constructor baseline for `W3CLoggerOptions.LogDirectory` is an empty string (type `String`). An empty value is not "no logging": the W3C logger then writes `w3clog-*.txt` files to a `logs` folder under the content root, so a read-only container file system needs an explicit writable directory. A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
+The constructor baseline for `W3CLoggerOptions.LogDirectory` is an empty string (type `String`). An empty value is not "no logging": the W3C logger then writes `w3clog-*.txt` files to a `logs` folder under the content root, so a read-only container file system needs an explicit writable directory.
+
+A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
 
 **Real-world example** — add a baseline probe to a console project referencing Microsoft.AspNetCore.App.
 
@@ -2625,9 +3100,16 @@ The constructor baseline for `W3CLoggerOptions.FlushInterval` is `00:00:01` (typ
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
 Console.WriteLine(baseline.FlushInterval);
 // Observed on .NET 10: 00:00:01
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
+    return object.Equals(active.FlushInterval, fresh.FlushInterval);
+}
 ```
 
-Compare `FlushInterval` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** The formatted duration represents 1 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `FlushInterval`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2662,9 +3144,16 @@ The constructor baseline for `W3CLoggerOptions.LoggingFields` is `Date, Time, Se
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
 Console.WriteLine(baseline.LoggingFields);
 // Observed on .NET 10: Date, Time, ServerName, ConnectionInfoFields, ProtocolStatus, TimeTaken, Request
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.W3CLoggerOptions();
+    return object.Equals(active.LoggingFields, fresh.LoggingFields);
+}
 ```
 
-Compare `LoggingFields` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** `Date, Time, ServerName, ConnectionInfoFields, ProtocolStatus, TimeTaken, Request` is the displayed `W3CLoggingFields` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `LoggingFields`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2699,9 +3188,16 @@ The constructor baseline for `DataProtectionTokenProviderOptions.Name` is `DataP
 var baseline = new global::Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions();
 Console.WriteLine(baseline.Name);
 // Observed on .NET 10: DataProtectorTokenProvider
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions();
+    return object.Equals(active.Name, fresh.Name);
+}
 ```
 
-Compare `Name` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `Name`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2736,9 +3232,16 @@ The constructor baseline for `DataProtectionTokenProviderOptions.TokenLifespan` 
 var baseline = new global::Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions();
 Console.WriteLine(baseline.TokenLifespan);
 // Observed on .NET 10: 1.00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Identity.DataProtectionTokenProviderOptions();
+    return object.Equals(active.TokenLifespan, fresh.TokenLifespan);
+}
 ```
 
-Compare `TokenLifespan` on the instance actually consumed by the service. Compare startup logs from an isolated test host with production registration order. A later options delegate can replace the earlier value before the first consumer resolves it.
+**Interpret the comparison.** The formatted duration represents 86400 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `TokenLifespan`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2770,9 +3273,11 @@ options.ShutdownTimeout=TimeSpan.FromSeconds(2);
 
 **Answer**
 
-A five-second cooperative drain exceeds the host budget. Allow drain time within the external termination grace period.
+**Cause.** A five-second cooperative drain exceeds the host budget.
 
-**Real-world example**
+**Correction.** Allow drain time within the external termination grace period.
+
+**Real-world example** — corrected fragment
 
 ```text
 options.ShutdownTimeout=TimeSpan.FromSeconds(10);
@@ -2816,9 +3321,16 @@ The constructor baseline for `HttpConnectionDispatcherOptions.Transports` is `We
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
 Console.WriteLine(baseline.Transports);
 // Observed on .NET 10: WebSockets, ServerSentEvents, LongPolling
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
+    return object.Equals(active.Transports, fresh.Transports);
+}
 ```
 
-Compare `Transports` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** `WebSockets, ServerSentEvents, LongPolling` is the displayed `HttpTransportType` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `Transports`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2853,9 +3365,16 @@ The constructor baseline for `HttpConnectionDispatcherOptions.TransportMaxBuffer
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
 Console.WriteLine(baseline.TransportMaxBufferSize);
 // Observed on .NET 10: 65536
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
+    return object.Equals(active.TransportMaxBufferSize, fresh.TransportMaxBufferSize);
+}
 ```
 
-Compare `TransportMaxBufferSize` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 64 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `TransportMaxBufferSize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2890,9 +3409,16 @@ The constructor baseline for `HttpConnectionDispatcherOptions.ApplicationMaxBuff
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
 Console.WriteLine(baseline.ApplicationMaxBufferSize);
 // Observed on .NET 10: 65536
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
+    return object.Equals(active.ApplicationMaxBufferSize, fresh.ApplicationMaxBufferSize);
+}
 ```
 
-Compare `ApplicationMaxBufferSize` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 64 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `ApplicationMaxBufferSize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2927,9 +3453,16 @@ The constructor baseline for `HttpConnectionDispatcherOptions.MinimumProtocolVer
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
 Console.WriteLine(baseline.MinimumProtocolVersion);
 // Observed on .NET 10: 0
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
+    return object.Equals(active.MinimumProtocolVersion, fresh.MinimumProtocolVersion);
+}
 ```
 
-Compare `MinimumProtocolVersion` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MinimumProtocolVersion`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -2964,9 +3497,16 @@ The constructor baseline for `HttpConnectionDispatcherOptions.TransportSendTimeo
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
 Console.WriteLine(baseline.TransportSendTimeout);
 // Observed on .NET 10: 00:00:10
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
+    return object.Equals(active.TransportSendTimeout, fresh.TransportSendTimeout);
+}
 ```
 
-Compare `TransportSendTimeout` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 10 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `TransportSendTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3001,9 +3541,16 @@ The constructor baseline for `HttpConnectionDispatcherOptions.CloseOnAuthenticat
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
 Console.WriteLine(baseline.CloseOnAuthenticationExpiration);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.HttpConnectionDispatcherOptions();
+    return object.Equals(active.CloseOnAuthenticationExpiration, fresh.CloseOnAuthenticationExpiration);
+}
 ```
 
-Compare `CloseOnAuthenticationExpiration` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `CloseOnAuthenticationExpiration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3038,9 +3585,16 @@ The constructor baseline for `LongPollingOptions.PollTimeout` is `00:01:30` (typ
 var baseline = new global::Microsoft.AspNetCore.Http.Connections.LongPollingOptions();
 Console.WriteLine(baseline.PollTimeout);
 // Observed on .NET 10: 00:01:30
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Connections.LongPollingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Connections.LongPollingOptions();
+    return object.Equals(active.PollTimeout, fresh.PollTimeout);
+}
 ```
 
-Compare `PollTimeout` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 90 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `PollTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3075,9 +3629,16 @@ The constructor baseline for `CircuitOptions.DisconnectedCircuitMaxRetained` is 
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
 Console.WriteLine(baseline.DisconnectedCircuitMaxRetained);
 // Observed on .NET 10: 100
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
+    return object.Equals(active.DisconnectedCircuitMaxRetained, fresh.DisconnectedCircuitMaxRetained);
+}
 ```
 
-Compare `DisconnectedCircuitMaxRetained` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `DisconnectedCircuitMaxRetained`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3112,9 +3673,16 @@ The constructor baseline for `CircuitOptions.DisconnectedCircuitRetentionPeriod`
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
 Console.WriteLine(baseline.DisconnectedCircuitRetentionPeriod);
 // Observed on .NET 10: 00:03:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
+    return object.Equals(active.DisconnectedCircuitRetentionPeriod, fresh.DisconnectedCircuitRetentionPeriod);
+}
 ```
 
-Compare `DisconnectedCircuitRetentionPeriod` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 180 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `DisconnectedCircuitRetentionPeriod`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3149,9 +3717,16 @@ The constructor baseline for `CircuitOptions.PersistedCircuitInMemoryMaxRetained
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
 Console.WriteLine(baseline.PersistedCircuitInMemoryMaxRetained);
 // Observed on .NET 10: 1000
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
+    return object.Equals(active.PersistedCircuitInMemoryMaxRetained, fresh.PersistedCircuitInMemoryMaxRetained);
+}
 ```
 
-Compare `PersistedCircuitInMemoryMaxRetained` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `PersistedCircuitInMemoryMaxRetained`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3186,9 +3761,16 @@ The constructor baseline for `CircuitOptions.PersistedCircuitInMemoryRetentionPe
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
 Console.WriteLine(baseline.PersistedCircuitInMemoryRetentionPeriod);
 // Observed on .NET 10: 02:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
+    return object.Equals(active.PersistedCircuitInMemoryRetentionPeriod, fresh.PersistedCircuitInMemoryRetentionPeriod);
+}
 ```
 
-Compare `PersistedCircuitInMemoryRetentionPeriod` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 7200 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `PersistedCircuitInMemoryRetentionPeriod`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3223,9 +3805,16 @@ The constructor baseline for `CircuitOptions.DetailedErrors` is `False` (type `B
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
 Console.WriteLine(baseline.DetailedErrors);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
+    return object.Equals(active.DetailedErrors, fresh.DetailedErrors);
+}
 ```
 
-Compare `DetailedErrors` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `DetailedErrors`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3260,9 +3849,16 @@ The constructor baseline for `CircuitOptions.JSInteropDefaultCallTimeout` is `00
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
 Console.WriteLine(baseline.JSInteropDefaultCallTimeout);
 // Observed on .NET 10: 00:01:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitOptions();
+    return object.Equals(active.JSInteropDefaultCallTimeout, fresh.JSInteropDefaultCallTimeout);
+}
 ```
 
-Compare `JSInteropDefaultCallTimeout` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 60 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `JSInteropDefaultCallTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3297,9 +3893,16 @@ The constructor baseline for `CircuitRootComponentOptions.MaxJSRootComponents` i
 var baseline = new global::Microsoft.AspNetCore.Components.Server.CircuitRootComponentOptions();
 Console.WriteLine(baseline.MaxJSRootComponents);
 // Observed on .NET 10: 100
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.CircuitRootComponentOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.CircuitRootComponentOptions();
+    return object.Equals(active.MaxJSRootComponents, fresh.MaxJSRootComponents);
+}
 ```
 
-Compare `MaxJSRootComponents` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MaxJSRootComponents`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3334,9 +3937,16 @@ The constructor baseline for `HttpsConnectionAdapterOptions.ClientCertificateMod
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions();
 Console.WriteLine(baseline.ClientCertificateMode);
 // Observed on .NET 10: NoCertificate
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions();
+    return object.Equals(active.ClientCertificateMode, fresh.ClientCertificateMode);
+}
 ```
 
-Compare `ClientCertificateMode` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** `NoCertificate` is the displayed `ClientCertificateMode` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `ClientCertificateMode`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3371,9 +3981,16 @@ The constructor baseline for `HttpsConnectionAdapterOptions.CheckCertificateRevo
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions();
 Console.WriteLine(baseline.CheckCertificateRevocation);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions();
+    return object.Equals(active.CheckCertificateRevocation, fresh.CheckCertificateRevocation);
+}
 ```
 
-Compare `CheckCertificateRevocation` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `CheckCertificateRevocation`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3408,9 +4025,16 @@ The constructor baseline for `HttpsConnectionAdapterOptions.HandshakeTimeout` is
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions();
 Console.WriteLine(baseline.HandshakeTimeout);
 // Observed on .NET 10: 00:00:10
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Https.HttpsConnectionAdapterOptions();
+    return object.Equals(active.HandshakeTimeout, fresh.HandshakeTimeout);
+}
 ```
 
-Compare `HandshakeTimeout` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 10 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `HandshakeTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3445,9 +4069,16 @@ The constructor baseline for `SocketTransportOptions.WaitForDataBeforeAllocating
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions();
 Console.WriteLine(baseline.WaitForDataBeforeAllocatingBuffer);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions();
+    return object.Equals(active.WaitForDataBeforeAllocatingBuffer, fresh.WaitForDataBeforeAllocatingBuffer);
+}
 ```
 
-Compare `WaitForDataBeforeAllocatingBuffer` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `WaitForDataBeforeAllocatingBuffer`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3482,9 +4113,16 @@ The constructor baseline for `SocketTransportOptions.NoDelay` is `True` (type `B
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions();
 Console.WriteLine(baseline.NoDelay);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions();
+    return object.Equals(active.NoDelay, fresh.NoDelay);
+}
 ```
 
-Compare `NoDelay` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `NoDelay`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3519,9 +4157,16 @@ The constructor baseline for `SocketTransportOptions.Backlog` is `512` (type `In
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions();
 Console.WriteLine(baseline.Backlog);
 // Observed on .NET 10: 512
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.SocketTransportOptions();
+    return object.Equals(active.Backlog, fresh.Backlog);
+}
 ```
 
-Compare `Backlog` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `Backlog`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3556,9 +4201,16 @@ The constructor baseline for `HubConnectionContextOptions.KeepAliveInterval` is 
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
 Console.WriteLine(baseline.KeepAliveInterval);
 // Observed on .NET 10: 00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
+    return object.Equals(active.KeepAliveInterval, fresh.KeepAliveInterval);
+}
 ```
 
-Compare `KeepAliveInterval` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 0 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `KeepAliveInterval`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3593,9 +4245,16 @@ The constructor baseline for `HubConnectionContextOptions.ClientTimeoutInterval`
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
 Console.WriteLine(baseline.ClientTimeoutInterval);
 // Observed on .NET 10: 00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
+    return object.Equals(active.ClientTimeoutInterval, fresh.ClientTimeoutInterval);
+}
 ```
 
-Compare `ClientTimeoutInterval` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** The formatted duration represents 0 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `ClientTimeoutInterval`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3630,9 +4289,16 @@ The constructor baseline for `HubConnectionContextOptions.StreamBufferCapacity` 
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
 Console.WriteLine(baseline.StreamBufferCapacity);
 // Observed on .NET 10: 0
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
+    return object.Equals(active.StreamBufferCapacity, fresh.StreamBufferCapacity);
+}
 ```
 
-Compare `StreamBufferCapacity` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `StreamBufferCapacity`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3667,9 +4333,16 @@ The constructor baseline for `HubConnectionContextOptions.MaximumParallelInvocat
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
 Console.WriteLine(baseline.MaximumParallelInvocations);
 // Observed on .NET 10: 1
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubConnectionContextOptions();
+    return object.Equals(active.MaximumParallelInvocations, fresh.MaximumParallelInvocations);
+}
 ```
 
-Compare `MaximumParallelInvocations` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MaximumParallelInvocations`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3704,9 +4377,16 @@ The constructor baseline for `HubOptions.MaximumParallelInvocationsPerClient` is
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubOptions();
 Console.WriteLine(baseline.MaximumParallelInvocationsPerClient);
 // Observed on .NET 10: 1
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubOptions();
+    return object.Equals(active.MaximumParallelInvocationsPerClient, fresh.MaximumParallelInvocationsPerClient);
+}
 ```
 
-Compare `MaximumParallelInvocationsPerClient` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MaximumParallelInvocationsPerClient`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3741,9 +4421,16 @@ The constructor baseline for `HubOptions.DisableImplicitFromServicesParameters` 
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubOptions();
 Console.WriteLine(baseline.DisableImplicitFromServicesParameters);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubOptions();
+    return object.Equals(active.DisableImplicitFromServicesParameters, fresh.DisableImplicitFromServicesParameters);
+}
 ```
 
-Compare `DisableImplicitFromServicesParameters` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `DisableImplicitFromServicesParameters`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3778,9 +4465,16 @@ The constructor baseline for `HubOptions.StatefulReconnectBufferSize` is `100000
 var baseline = new global::Microsoft.AspNetCore.SignalR.HubOptions();
 Console.WriteLine(baseline.StatefulReconnectBufferSize);
 // Observed on .NET 10: 100000
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.SignalR.HubOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.SignalR.HubOptions();
+    return object.Equals(active.StatefulReconnectBufferSize, fresh.StatefulReconnectBufferSize);
+}
 ```
 
-Compare `StatefulReconnectBufferSize` on the instance actually consumed by the service. Exercise a real connection with a slow client and record disconnects, latency and queued bytes. An in-memory handler can bypass transport behavior entirely.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `StatefulReconnectBufferSize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3812,9 +4506,11 @@ await response.WriteAsync(chunk,ct);
 
 **Answer**
 
-Application or proxy buffering can delay visible chunks. Flush at meaningful boundaries and verify intermediary buffering separately.
+**Cause.** Application or proxy buffering can delay visible chunks.
 
-**Real-world example**
+**Correction.** Flush at meaningful boundaries and verify intermediary buffering separately.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await response.Body.FlushAsync(ct);
@@ -3858,9 +4554,16 @@ The constructor baseline for `RazorComponentsServiceOptions.DetailedErrors` is `
 var baseline = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
 Console.WriteLine(baseline.DetailedErrors);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
+    return object.Equals(active.DetailedErrors, fresh.DetailedErrors);
+}
 ```
 
-Compare `DetailedErrors` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `DetailedErrors`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3895,9 +4598,16 @@ The constructor baseline for `RazorComponentsServiceOptions.MaxFormMappingCollec
 var baseline = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
 Console.WriteLine(baseline.MaxFormMappingCollectionSize);
 // Observed on .NET 10: 1024
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
+    return object.Equals(active.MaxFormMappingCollectionSize, fresh.MaxFormMappingCollectionSize);
+}
 ```
 
-Compare `MaxFormMappingCollectionSize` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 1 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `MaxFormMappingCollectionSize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3932,9 +4642,16 @@ The constructor baseline for `RazorComponentsServiceOptions.MaxFormMappingRecurs
 var baseline = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
 Console.WriteLine(baseline.MaxFormMappingRecursionDepth);
 // Observed on .NET 10: 64
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
+    return object.Equals(active.MaxFormMappingRecursionDepth, fresh.MaxFormMappingRecursionDepth);
+}
 ```
 
-Compare `MaxFormMappingRecursionDepth` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MaxFormMappingRecursionDepth`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -3969,9 +4686,16 @@ The constructor baseline for `RazorComponentsServiceOptions.MaxFormMappingErrorC
 var baseline = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
 Console.WriteLine(baseline.MaxFormMappingErrorCount);
 // Observed on .NET 10: 200
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
+    return object.Equals(active.MaxFormMappingErrorCount, fresh.MaxFormMappingErrorCount);
+}
 ```
 
-Compare `MaxFormMappingErrorCount` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `MaxFormMappingErrorCount`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4006,9 +4730,16 @@ The constructor baseline for `RazorComponentsServiceOptions.MaxFormMappingKeySiz
 var baseline = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
 Console.WriteLine(baseline.MaxFormMappingKeySize);
 // Observed on .NET 10: 2048
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
+    return object.Equals(active.MaxFormMappingKeySize, fresh.MaxFormMappingKeySize);
+}
 ```
 
-Compare `MaxFormMappingKeySize` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 2 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `MaxFormMappingKeySize`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4043,9 +4774,16 @@ The constructor baseline for `RazorComponentsServiceOptions.TemporaryRedirection
 var baseline = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
 Console.WriteLine(baseline.TemporaryRedirectionUrlValidityDuration);
 // Observed on .NET 10: 00:05:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Endpoints.RazorComponentsServiceOptions();
+    return object.Equals(active.TemporaryRedirectionUrlValidityDuration, fresh.TemporaryRedirectionUrlValidityDuration);
+}
 ```
 
-Compare `TemporaryRedirectionUrlValidityDuration` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** The formatted duration represents 300 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `TemporaryRedirectionUrlValidityDuration`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4080,9 +4818,16 @@ The constructor baseline for `ServerComponentsEndpointOptions.ContentSecurityFra
 var baseline = new global::Microsoft.AspNetCore.Components.Server.ServerComponentsEndpointOptions();
 Console.WriteLine(baseline.ContentSecurityFrameAncestorsPolicy);
 // Observed on .NET 10: 'self'
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.ServerComponentsEndpointOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.ServerComponentsEndpointOptions();
+    return object.Equals(active.ContentSecurityFrameAncestorsPolicy, fresh.ContentSecurityFrameAncestorsPolicy);
+}
 ```
 
-Compare `ContentSecurityFrameAncestorsPolicy` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ContentSecurityFrameAncestorsPolicy`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4117,9 +4862,16 @@ The constructor baseline for `ServerComponentsEndpointOptions.DisableWebSocketCo
 var baseline = new global::Microsoft.AspNetCore.Components.Server.ServerComponentsEndpointOptions();
 Console.WriteLine(baseline.DisableWebSocketCompression);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Components.Server.ServerComponentsEndpointOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Components.Server.ServerComponentsEndpointOptions();
+    return object.Equals(active.DisableWebSocketCompression, fresh.DisableWebSocketCompression);
+}
 ```
 
-Compare `DisableWebSocketCompression` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `DisableWebSocketCompression`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4154,9 +4906,16 @@ The constructor baseline for `ApiBehaviorOptions.SuppressModelStateInvalidFilter
 var baseline = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
 Console.WriteLine(baseline.SuppressModelStateInvalidFilter);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
+    return object.Equals(active.SuppressModelStateInvalidFilter, fresh.SuppressModelStateInvalidFilter);
+}
 ```
 
-Compare `SuppressModelStateInvalidFilter` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressModelStateInvalidFilter`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4191,9 +4950,16 @@ The constructor baseline for `ApiBehaviorOptions.SuppressInferBindingSourcesForP
 var baseline = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
 Console.WriteLine(baseline.SuppressInferBindingSourcesForParameters);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
+    return object.Equals(active.SuppressInferBindingSourcesForParameters, fresh.SuppressInferBindingSourcesForParameters);
+}
 ```
 
-Compare `SuppressInferBindingSourcesForParameters` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressInferBindingSourcesForParameters`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4228,9 +4994,16 @@ The constructor baseline for `ApiBehaviorOptions.DisableImplicitFromServicesPara
 var baseline = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
 Console.WriteLine(baseline.DisableImplicitFromServicesParameters);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
+    return object.Equals(active.DisableImplicitFromServicesParameters, fresh.DisableImplicitFromServicesParameters);
+}
 ```
 
-Compare `DisableImplicitFromServicesParameters` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `DisableImplicitFromServicesParameters`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4265,9 +5038,16 @@ The constructor baseline for `ApiBehaviorOptions.SuppressConsumesConstraintForFo
 var baseline = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
 Console.WriteLine(baseline.SuppressConsumesConstraintForFormFileParameters);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
+    return object.Equals(active.SuppressConsumesConstraintForFormFileParameters, fresh.SuppressConsumesConstraintForFormFileParameters);
+}
 ```
 
-Compare `SuppressConsumesConstraintForFormFileParameters` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressConsumesConstraintForFormFileParameters`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4302,9 +5082,16 @@ The constructor baseline for `ApiBehaviorOptions.SuppressMapClientErrors` is `Fa
 var baseline = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
 Console.WriteLine(baseline.SuppressMapClientErrors);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ApiBehaviorOptions();
+    return object.Equals(active.SuppressMapClientErrors, fresh.SuppressMapClientErrors);
+}
 ```
 
-Compare `SuppressMapClientErrors` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressMapClientErrors`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4339,9 +5126,16 @@ The constructor baseline for `JsonOptions.AllowInputFormatterExceptionMessages` 
 var baseline = new global::Microsoft.AspNetCore.Mvc.JsonOptions();
 Console.WriteLine(baseline.AllowInputFormatterExceptionMessages);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.JsonOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.JsonOptions();
+    return object.Equals(active.AllowInputFormatterExceptionMessages, fresh.AllowInputFormatterExceptionMessages);
+}
 ```
 
-Compare `AllowInputFormatterExceptionMessages` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `AllowInputFormatterExceptionMessages`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4376,9 +5170,16 @@ The constructor baseline for `MvcOptions.EnableEndpointRouting` is `True` (type 
 var baseline = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
 Console.WriteLine(baseline.EnableEndpointRouting);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.MvcOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
+    return object.Equals(active.EnableEndpointRouting, fresh.EnableEndpointRouting);
+}
 ```
 
-Compare `EnableEndpointRouting` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `EnableEndpointRouting`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4413,9 +5214,16 @@ The constructor baseline for `MvcOptions.AllowEmptyInputInBodyModelBinding` is `
 var baseline = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
 Console.WriteLine(baseline.AllowEmptyInputInBodyModelBinding);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.MvcOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
+    return object.Equals(active.AllowEmptyInputInBodyModelBinding, fresh.AllowEmptyInputInBodyModelBinding);
+}
 ```
 
-Compare `AllowEmptyInputInBodyModelBinding` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `AllowEmptyInputInBodyModelBinding`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4450,9 +5258,16 @@ The constructor baseline for `MvcOptions.SuppressImplicitRequiredAttributeForNon
 var baseline = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
 Console.WriteLine(baseline.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.MvcOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
+    return object.Equals(active.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes, fresh.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes);
+}
 ```
 
-Compare `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressImplicitRequiredAttributeForNonNullableReferenceTypes`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4487,9 +5302,16 @@ The constructor baseline for `MvcOptions.SuppressInputFormatterBuffering` is `Fa
 var baseline = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
 Console.WriteLine(baseline.SuppressInputFormatterBuffering);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.MvcOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
+    return object.Equals(active.SuppressInputFormatterBuffering, fresh.SuppressInputFormatterBuffering);
+}
 ```
 
-Compare `SuppressInputFormatterBuffering` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressInputFormatterBuffering`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4524,9 +5346,16 @@ The constructor baseline for `MvcOptions.SuppressOutputFormatterBuffering` is `F
 var baseline = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
 Console.WriteLine(baseline.SuppressOutputFormatterBuffering);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.MvcOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
+    return object.Equals(active.SuppressOutputFormatterBuffering, fresh.SuppressOutputFormatterBuffering);
+}
 ```
 
-Compare `SuppressOutputFormatterBuffering` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressOutputFormatterBuffering`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4561,9 +5390,16 @@ The constructor baseline for `MvcOptions.EnableActionInvokers` is `False` (type 
 var baseline = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
 Console.WriteLine(baseline.EnableActionInvokers);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.MvcOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.MvcOptions();
+    return object.Equals(active.EnableActionInvokers, fresh.EnableActionInvokers);
+}
 ```
 
-Compare `EnableActionInvokers` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `EnableActionInvokers`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4598,9 +5434,16 @@ The constructor baseline for `RazorPagesOptions.RootDirectory` is `/Pages` (type
 var baseline = new global::Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions();
 Console.WriteLine(baseline.RootDirectory);
 // Observed on .NET 10: /Pages
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions();
+    return object.Equals(active.RootDirectory, fresh.RootDirectory);
+}
 ```
 
-Compare `RootDirectory` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `RootDirectory`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4635,9 +5478,16 @@ The constructor baseline for `CacheTagHelperOptions.SizeLimit` is `104857600` (t
 var baseline = new global::Microsoft.AspNetCore.Mvc.TagHelpers.CacheTagHelperOptions();
 Console.WriteLine(baseline.SizeLimit);
 // Observed on .NET 10: 104857600
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.TagHelpers.CacheTagHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.TagHelpers.CacheTagHelperOptions();
+    return object.Equals(active.SizeLimit, fresh.SizeLimit);
+}
 ```
 
-Compare `SizeLimit` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 102400 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `SizeLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4672,9 +5522,16 @@ The constructor baseline for `HtmlHelperOptions.Html5DateRenderingMode` is `Rfc3
 var baseline = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
 Console.WriteLine(baseline.Html5DateRenderingMode);
 // Observed on .NET 10: Rfc3339
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
+    return object.Equals(active.Html5DateRenderingMode, fresh.Html5DateRenderingMode);
+}
 ```
 
-Compare `Html5DateRenderingMode` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** `Rfc3339` is the displayed `Html5DateRenderingMode` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `Html5DateRenderingMode`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4709,9 +5566,16 @@ The constructor baseline for `HtmlHelperOptions.IdAttributeDotReplacement` is `_
 var baseline = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
 Console.WriteLine(baseline.IdAttributeDotReplacement);
 // Observed on .NET 10: _
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
+    return object.Equals(active.IdAttributeDotReplacement, fresh.IdAttributeDotReplacement);
+}
 ```
 
-Compare `IdAttributeDotReplacement` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `IdAttributeDotReplacement`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4746,9 +5610,16 @@ The constructor baseline for `HtmlHelperOptions.ClientValidationEnabled` is `Tru
 var baseline = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
 Console.WriteLine(baseline.ClientValidationEnabled);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
+    return object.Equals(active.ClientValidationEnabled, fresh.ClientValidationEnabled);
+}
 ```
 
-Compare `ClientValidationEnabled` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `ClientValidationEnabled`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4783,9 +5654,16 @@ The constructor baseline for `HtmlHelperOptions.ValidationMessageElement` is `sp
 var baseline = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
 Console.WriteLine(baseline.ValidationMessageElement);
 // Observed on .NET 10: span
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
+    return object.Equals(active.ValidationMessageElement, fresh.ValidationMessageElement);
+}
 ```
 
-Compare `ValidationMessageElement` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ValidationMessageElement`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4820,9 +5698,16 @@ The constructor baseline for `HtmlHelperOptions.ValidationSummaryMessageElement`
 var baseline = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
 Console.WriteLine(baseline.ValidationSummaryMessageElement);
 // Observed on .NET 10: span
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
+    return object.Equals(active.ValidationSummaryMessageElement, fresh.ValidationSummaryMessageElement);
+}
 ```
 
-Compare `ValidationSummaryMessageElement` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ValidationSummaryMessageElement`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4857,9 +5742,16 @@ The constructor baseline for `HtmlHelperOptions.CheckBoxHiddenInputRenderMode` i
 var baseline = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
 Console.WriteLine(baseline.CheckBoxHiddenInputRenderMode);
 // Observed on .NET 10: EndOfForm
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions();
+    return object.Equals(active.CheckBoxHiddenInputRenderMode, fresh.CheckBoxHiddenInputRenderMode);
+}
 ```
 
-Compare `CheckBoxHiddenInputRenderMode` on the instance actually consumed by the service. Exercise the endpoint with representative input and a boundary case. Capture the selected endpoint, response and validation errors to separate binding behavior from rendering.
+**Interpret the comparison.** `EndOfForm` is the displayed `CheckBoxHiddenInputRenderMode` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `CheckBoxHiddenInputRenderMode`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4891,9 +5783,11 @@ options.JsonSerializerOptions.PropertyNamingPolicy=null;
 
 **Answer**
 
-The serializer preserves CLR member names. Set the MVC JSON naming contract explicitly.
+**Cause.** The serializer preserves CLR member names.
 
-**Real-world example**
+**Correction.** Set the MVC JSON naming contract explicitly.
+
+**Real-world example** — corrected fragment
 
 ```text
 options.JsonSerializerOptions.PropertyNamingPolicy=JsonNamingPolicy.CamelCase;
@@ -4937,9 +5831,16 @@ The constructor baseline for `CookiePolicyOptions.MinimumSameSitePolicy` is `Uns
 var baseline = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
 Console.WriteLine(baseline.MinimumSameSitePolicy);
 // Observed on .NET 10: Unspecified
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.CookiePolicyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
+    return object.Equals(active.MinimumSameSitePolicy, fresh.MinimumSameSitePolicy);
+}
 ```
 
-Compare `MinimumSameSitePolicy` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** `Unspecified` is the displayed `SameSiteMode` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `MinimumSameSitePolicy`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -4974,9 +5875,16 @@ The constructor baseline for `CookiePolicyOptions.HttpOnly` is `None` (type `Htt
 var baseline = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
 Console.WriteLine(baseline.HttpOnly);
 // Observed on .NET 10: None
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.CookiePolicyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
+    return object.Equals(active.HttpOnly, fresh.HttpOnly);
+}
 ```
 
-Compare `HttpOnly` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** `None` is the displayed `HttpOnlyPolicy` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `HttpOnly`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5011,9 +5919,16 @@ The constructor baseline for `CookiePolicyOptions.Secure` is `None` (type `Cooki
 var baseline = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
 Console.WriteLine(baseline.Secure);
 // Observed on .NET 10: None
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.CookiePolicyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
+    return object.Equals(active.Secure, fresh.Secure);
+}
 ```
 
-Compare `Secure` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** `None` is the displayed `CookieSecurePolicy` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `Secure`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5048,9 +5963,16 @@ The constructor baseline for `CookiePolicyOptions.ConsentCookieValue` is `yes` (
 var baseline = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
 Console.WriteLine(baseline.ConsentCookieValue);
 // Observed on .NET 10: yes
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.CookiePolicyOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.CookiePolicyOptions();
+    return object.Equals(active.ConsentCookieValue, fresh.ConsentCookieValue);
+}
 ```
 
-Compare `ConsentCookieValue` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ConsentCookieValue`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5085,9 +6007,16 @@ The constructor baseline for `KeyManagementOptions.AutoGenerateKeys` is `True` (
 var baseline = new global::Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions();
 Console.WriteLine(baseline.AutoGenerateKeys);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions();
+    return object.Equals(active.AutoGenerateKeys, fresh.AutoGenerateKeys);
+}
 ```
 
-Compare `AutoGenerateKeys` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `AutoGenerateKeys`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5122,9 +6051,16 @@ The constructor baseline for `KeyManagementOptions.NewKeyLifetime` is `90.00:00:
 var baseline = new global::Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions();
 Console.WriteLine(baseline.NewKeyLifetime);
 // Observed on .NET 10: 90.00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions();
+    return object.Equals(active.NewKeyLifetime, fresh.NewKeyLifetime);
+}
 ```
 
-Compare `NewKeyLifetime` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** The formatted duration represents 7.776e+06 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `NewKeyLifetime`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5159,9 +6095,16 @@ The constructor baseline for `DeveloperExceptionPageOptions.SourceCodeLineCount`
 var baseline = new global::Microsoft.AspNetCore.Builder.DeveloperExceptionPageOptions();
 Console.WriteLine(baseline.SourceCodeLineCount);
 // Observed on .NET 10: 6
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.DeveloperExceptionPageOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.DeveloperExceptionPageOptions();
+    return object.Equals(active.SourceCodeLineCount, fresh.SourceCodeLineCount);
+}
 ```
 
-Compare `SourceCodeLineCount` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `SourceCodeLineCount`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5196,9 +6139,16 @@ The constructor baseline for `ExceptionHandlerOptions.CreateScopeForErrors` is `
 var baseline = new global::Microsoft.AspNetCore.Builder.ExceptionHandlerOptions();
 Console.WriteLine(baseline.CreateScopeForErrors);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ExceptionHandlerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ExceptionHandlerOptions();
+    return object.Equals(active.CreateScopeForErrors, fresh.CreateScopeForErrors);
+}
 ```
 
-Compare `CreateScopeForErrors` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `CreateScopeForErrors`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5233,9 +6183,16 @@ The constructor baseline for `ExceptionHandlerOptions.AllowStatusCode404Response
 var baseline = new global::Microsoft.AspNetCore.Builder.ExceptionHandlerOptions();
 Console.WriteLine(baseline.AllowStatusCode404Response);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ExceptionHandlerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ExceptionHandlerOptions();
+    return object.Equals(active.AllowStatusCode404Response, fresh.AllowStatusCode404Response);
+}
 ```
 
-Compare `AllowStatusCode404Response` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `AllowStatusCode404Response`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5270,9 +6227,16 @@ The constructor baseline for `StatusCodePagesOptions.CreateScopeForStatusCodePag
 var baseline = new global::Microsoft.AspNetCore.Builder.StatusCodePagesOptions();
 Console.WriteLine(baseline.CreateScopeForStatusCodePages);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.StatusCodePagesOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.StatusCodePagesOptions();
+    return object.Equals(active.CreateScopeForStatusCodePages, fresh.CreateScopeForStatusCodePages);
+}
 ```
 
-Compare `CreateScopeForStatusCodePages` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `CreateScopeForStatusCodePages`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5299,7 +6263,9 @@ During a .NET 10 upgrade, how would you establish the initial value of `NamedPip
 
 **Answer**
 
-The constructor baseline for `NamedPipeTransportOptions.ListenerQueueCount` is machine-dependent: `Math.Min(Environment.ProcessorCount, 16)` (type `Int32`). A 12-core host reports `12` and a 4-core container reports `4`, so record the value on the hardware that runs the service rather than copying a number from a developer workstation. A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
+The constructor baseline for `NamedPipeTransportOptions.ListenerQueueCount` is machine-dependent: `Math.Min(Environment.ProcessorCount, 16)` (type `Int32`). A 12-core host reports `12` and a 4-core container reports `4`, so record the value on the hardware that runs the service rather than copying a number from a developer workstation.
+
+A fresh instance isolates framework initialization. It cannot tell you which overrides the application applies.
 
 **Real-world example** — add a baseline probe to a console project referencing Microsoft.AspNetCore.App.
 
@@ -5344,9 +6310,16 @@ The constructor baseline for `NamedPipeTransportOptions.CurrentUserOnly` is `Tru
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes.NamedPipeTransportOptions();
 Console.WriteLine(baseline.CurrentUserOnly);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes.NamedPipeTransportOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes.NamedPipeTransportOptions();
+    return object.Equals(active.CurrentUserOnly, fresh.CurrentUserOnly);
+}
 ```
 
-Compare `CurrentUserOnly` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `CurrentUserOnly`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5381,9 +6354,16 @@ The constructor baseline for `MapOptions.PreserveMatchedPathSegment` is `False` 
 var baseline = new global::Microsoft.AspNetCore.Builder.Extensions.MapOptions();
 Console.WriteLine(baseline.PreserveMatchedPathSegment);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.Extensions.MapOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.Extensions.MapOptions();
+    return object.Equals(active.PreserveMatchedPathSegment, fresh.PreserveMatchedPathSegment);
+}
 ```
 
-Compare `PreserveMatchedPathSegment` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `PreserveMatchedPathSegment`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5418,9 +6398,16 @@ The constructor baseline for `FormOptions.BufferBody` is `False` (type `Boolean`
 var baseline = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
 Console.WriteLine(baseline.BufferBody);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Features.FormOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
+    return object.Equals(active.BufferBody, fresh.BufferBody);
+}
 ```
 
-Compare `BufferBody` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `BufferBody`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5455,9 +6442,16 @@ The constructor baseline for `FormOptions.MemoryBufferThreshold` is `65536` (typ
 var baseline = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
 Console.WriteLine(baseline.MemoryBufferThreshold);
 // Observed on .NET 10: 65536
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Features.FormOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
+    return object.Equals(active.MemoryBufferThreshold, fresh.MemoryBufferThreshold);
+}
 ```
 
-Compare `MemoryBufferThreshold` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 64 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `MemoryBufferThreshold`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5492,9 +6486,16 @@ The constructor baseline for `FormOptions.BufferBodyLengthLimit` is `134217728` 
 var baseline = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
 Console.WriteLine(baseline.BufferBodyLengthLimit);
 // Observed on .NET 10: 134217728
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Features.FormOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
+    return object.Equals(active.BufferBodyLengthLimit, fresh.BufferBodyLengthLimit);
+}
 ```
 
-Compare `BufferBodyLengthLimit` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 131072 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `BufferBodyLengthLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5529,9 +6530,16 @@ The constructor baseline for `FormOptions.ValueCountLimit` is `1024` (type `Int3
 var baseline = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
 Console.WriteLine(baseline.ValueCountLimit);
 // Observed on .NET 10: 1024
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Features.FormOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
+    return object.Equals(active.ValueCountLimit, fresh.ValueCountLimit);
+}
 ```
 
-Compare `ValueCountLimit` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 1 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `ValueCountLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5566,9 +6574,16 @@ The constructor baseline for `FormOptions.KeyLengthLimit` is `2048` (type `Int32
 var baseline = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
 Console.WriteLine(baseline.KeyLengthLimit);
 // Observed on .NET 10: 2048
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Features.FormOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
+    return object.Equals(active.KeyLengthLimit, fresh.KeyLengthLimit);
+}
 ```
 
-Compare `KeyLengthLimit` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 2 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `KeyLengthLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5603,9 +6618,16 @@ The constructor baseline for `FormOptions.ValueLengthLimit` is `4194304` (type `
 var baseline = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
 Console.WriteLine(baseline.ValueLengthLimit);
 // Observed on .NET 10: 4194304
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.Features.FormOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.Features.FormOptions();
+    return object.Equals(active.ValueLengthLimit, fresh.ValueLengthLimit);
+}
 ```
 
-Compare `ValueLengthLimit` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 4096 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `ValueLengthLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5640,9 +6662,16 @@ The constructor baseline for `RequestDelegateFactoryOptions.ThrowOnBadRequest` i
 var baseline = new global::Microsoft.AspNetCore.Http.RequestDelegateFactoryOptions();
 Console.WriteLine(baseline.ThrowOnBadRequest);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.RequestDelegateFactoryOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.RequestDelegateFactoryOptions();
+    return object.Equals(active.ThrowOnBadRequest, fresh.ThrowOnBadRequest);
+}
 ```
 
-Compare `ThrowOnBadRequest` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ThrowOnBadRequest`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5677,9 +6706,16 @@ The constructor baseline for `RequestDelegateFactoryOptions.DisableInferBodyFrom
 var baseline = new global::Microsoft.AspNetCore.Http.RequestDelegateFactoryOptions();
 Console.WriteLine(baseline.DisableInferBodyFromParameters);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.RequestDelegateFactoryOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.RequestDelegateFactoryOptions();
+    return object.Equals(active.DisableInferBodyFromParameters, fresh.DisableInferBodyFromParameters);
+}
 ```
 
-Compare `DisableInferBodyFromParameters` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `DisableInferBodyFromParameters`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5714,9 +6750,16 @@ The constructor baseline for `CookieOptions.Path` is `/` (type `String`). A fres
 var baseline = new global::Microsoft.AspNetCore.Http.CookieOptions();
 Console.WriteLine(baseline.Path);
 // Observed on .NET 10: /
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.CookieOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.CookieOptions();
+    return object.Equals(active.Path, fresh.Path);
+}
 ```
 
-Compare `Path` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `Path`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5751,9 +6794,16 @@ The constructor baseline for `CookieOptions.Secure` is `False` (type `Boolean`).
 var baseline = new global::Microsoft.AspNetCore.Http.CookieOptions();
 Console.WriteLine(baseline.Secure);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.CookieOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.CookieOptions();
+    return object.Equals(active.Secure, fresh.Secure);
+}
 ```
 
-Compare `Secure` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `Secure`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5788,9 +6838,16 @@ The constructor baseline for `CookieOptions.SameSite` is `Unspecified` (type `Sa
 var baseline = new global::Microsoft.AspNetCore.Http.CookieOptions();
 Console.WriteLine(baseline.SameSite);
 // Observed on .NET 10: Unspecified
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.CookieOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.CookieOptions();
+    return object.Equals(active.SameSite, fresh.SameSite);
+}
 ```
 
-Compare `SameSite` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** `Unspecified` is the displayed `SameSiteMode` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `SameSite`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5825,9 +6882,16 @@ The constructor baseline for `CookieOptions.HttpOnly` is `False` (type `Boolean`
 var baseline = new global::Microsoft.AspNetCore.Http.CookieOptions();
 Console.WriteLine(baseline.HttpOnly);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.CookieOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.CookieOptions();
+    return object.Equals(active.HttpOnly, fresh.HttpOnly);
+}
 ```
 
-Compare `HttpOnly` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `HttpOnly`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5862,9 +6926,16 @@ The constructor baseline for `CookieOptions.IsEssential` is `False` (type `Boole
 var baseline = new global::Microsoft.AspNetCore.Http.CookieOptions();
 Console.WriteLine(baseline.IsEssential);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Http.CookieOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Http.CookieOptions();
+    return object.Equals(active.IsEssential, fresh.IsEssential);
+}
 ```
 
-Compare `IsEssential` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `IsEssential`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5899,9 +6970,16 @@ The constructor baseline for `HttpLoggingOptions.LoggingFields` is `RequestPrope
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
 Console.WriteLine(baseline.LoggingFields);
 // Observed on .NET 10: RequestPropertiesAndHeaders, ResponsePropertiesAndHeaders
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
+    return object.Equals(active.LoggingFields, fresh.LoggingFields);
+}
 ```
 
-Compare `LoggingFields` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** `RequestPropertiesAndHeaders, ResponsePropertiesAndHeaders` is the displayed `HttpLoggingFields` value. Compare the typed values so a change in display formatting cannot cause a false alarm. A match only establishes equality for `LoggingFields`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5936,9 +7014,16 @@ The constructor baseline for `HttpLoggingOptions.RequestBodyLogLimit` is `32768`
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
 Console.WriteLine(baseline.RequestBodyLogLimit);
 // Observed on .NET 10: 32768
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
+    return object.Equals(active.RequestBodyLogLimit, fresh.RequestBodyLogLimit);
+}
 ```
 
-Compare `RequestBodyLogLimit` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 32 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `RequestBodyLogLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -5973,9 +7058,16 @@ The constructor baseline for `HttpLoggingOptions.ResponseBodyLogLimit` is `32768
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
 Console.WriteLine(baseline.ResponseBodyLogLimit);
 // Observed on .NET 10: 32768
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
+    return object.Equals(active.ResponseBodyLogLimit, fresh.ResponseBodyLogLimit);
+}
 ```
 
-Compare `ResponseBodyLogLimit` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. The raw number is 32 times 1024. Check the unit before treating that as a byte limit. A match only establishes equality for `ResponseBodyLogLimit`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6010,9 +7102,16 @@ The constructor baseline for `HttpLoggingOptions.CombineLogs` is `False` (type `
 var baseline = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
 Console.WriteLine(baseline.CombineLogs);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpLogging.HttpLoggingOptions();
+    return object.Equals(active.CombineLogs, fresh.CombineLogs);
+}
 ```
 
-Compare `CombineLogs` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `CombineLogs`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6047,9 +7146,16 @@ The constructor baseline for `CertificateForwardingOptions.CertificateHeader` is
 var baseline = new global::Microsoft.AspNetCore.HttpOverrides.CertificateForwardingOptions();
 Console.WriteLine(baseline.CertificateHeader);
 // Observed on .NET 10: X-Client-Cert
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpOverrides.CertificateForwardingOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpOverrides.CertificateForwardingOptions();
+    return object.Equals(active.CertificateHeader, fresh.CertificateHeader);
+}
 ```
 
-Compare `CertificateHeader` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `CertificateHeader`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6084,9 +7190,16 @@ The constructor baseline for `ForwardedHeadersOptions.ForwardedForHeaderName` is
 var baseline = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
 Console.WriteLine(baseline.ForwardedForHeaderName);
 // Observed on .NET 10: X-Forwarded-For
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+    return object.Equals(active.ForwardedForHeaderName, fresh.ForwardedForHeaderName);
+}
 ```
 
-Compare `ForwardedForHeaderName` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ForwardedForHeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6121,9 +7234,16 @@ The constructor baseline for `ForwardedHeadersOptions.ForwardedHostHeaderName` i
 var baseline = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
 Console.WriteLine(baseline.ForwardedHostHeaderName);
 // Observed on .NET 10: X-Forwarded-Host
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+    return object.Equals(active.ForwardedHostHeaderName, fresh.ForwardedHostHeaderName);
+}
 ```
 
-Compare `ForwardedHostHeaderName` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ForwardedHostHeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6158,9 +7278,16 @@ The constructor baseline for `ForwardedHeadersOptions.ForwardedProtoHeaderName` 
 var baseline = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
 Console.WriteLine(baseline.ForwardedProtoHeaderName);
 // Observed on .NET 10: X-Forwarded-Proto
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+    return object.Equals(active.ForwardedProtoHeaderName, fresh.ForwardedProtoHeaderName);
+}
 ```
 
-Compare `ForwardedProtoHeaderName` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ForwardedProtoHeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6195,9 +7322,16 @@ The constructor baseline for `ForwardedHeadersOptions.ForwardedPrefixHeaderName`
 var baseline = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
 Console.WriteLine(baseline.ForwardedPrefixHeaderName);
 // Observed on .NET 10: X-Forwarded-Prefix
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+    return object.Equals(active.ForwardedPrefixHeaderName, fresh.ForwardedPrefixHeaderName);
+}
 ```
 
-Compare `ForwardedPrefixHeaderName` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `ForwardedPrefixHeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6232,9 +7366,16 @@ The constructor baseline for `ForwardedHeadersOptions.OriginalForHeaderName` is 
 var baseline = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
 Console.WriteLine(baseline.OriginalForHeaderName);
 // Observed on .NET 10: X-Original-For
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+    return object.Equals(active.OriginalForHeaderName, fresh.OriginalForHeaderName);
+}
 ```
 
-Compare `OriginalForHeaderName` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `OriginalForHeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6269,9 +7410,16 @@ The constructor baseline for `ForwardedHeadersOptions.OriginalHostHeaderName` is
 var baseline = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
 Console.WriteLine(baseline.OriginalHostHeaderName);
 // Observed on .NET 10: X-Original-Host
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+    return object.Equals(active.OriginalHostHeaderName, fresh.OriginalHostHeaderName);
+}
 ```
 
-Compare `OriginalHostHeaderName` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the literal text, including punctuation and casing. A blank console line alone cannot distinguish null from an empty string. A match only establishes equality for `OriginalHostHeaderName`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6306,9 +7454,16 @@ The constructor baseline for `HstsOptions.MaxAge` is `30.00:00:00` (type `TimeSp
 var baseline = new global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions();
 Console.WriteLine(baseline.MaxAge);
 // Observed on .NET 10: 30.00:00:00
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions();
+    return object.Equals(active.MaxAge, fresh.MaxAge);
+}
 ```
 
-Compare `MaxAge` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** The formatted duration represents 2.592e+06 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `MaxAge`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6343,9 +7498,16 @@ The constructor baseline for `HstsOptions.IncludeSubDomains` is `False` (type `B
 var baseline = new global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions();
 Console.WriteLine(baseline.IncludeSubDomains);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions();
+    return object.Equals(active.IncludeSubDomains, fresh.IncludeSubDomains);
+}
 ```
 
-Compare `IncludeSubDomains` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `IncludeSubDomains`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6380,9 +7542,16 @@ The constructor baseline for `HstsOptions.Preload` is `False` (type `Boolean`). 
 var baseline = new global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions();
 Console.WriteLine(baseline.Preload);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpsPolicy.HstsOptions();
+    return object.Equals(active.Preload, fresh.Preload);
+}
 ```
 
-Compare `Preload` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `Preload`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6417,9 +7586,16 @@ The constructor baseline for `HttpsRedirectionOptions.RedirectStatusCode` is `30
 var baseline = new global::Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionOptions();
 Console.WriteLine(baseline.RedirectStatusCode);
 // Observed on .NET 10: 307
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionOptions();
+    return object.Equals(active.RedirectStatusCode, fresh.RedirectStatusCode);
+}
 ```
 
-Compare `RedirectStatusCode` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `RedirectStatusCode`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6454,9 +7630,16 @@ The constructor baseline for `RateLimiterOptions.RejectionStatusCode` is `503` (
 var baseline = new global::Microsoft.AspNetCore.RateLimiting.RateLimiterOptions();
 Console.WriteLine(baseline.RejectionStatusCode);
 // Observed on .NET 10: 503
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.RateLimiting.RateLimiterOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.RateLimiting.RateLimiterOptions();
+    return object.Equals(active.RejectionStatusCode, fresh.RejectionStatusCode);
+}
 ```
 
-Compare `RejectionStatusCode` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** Compare the numeric value before formatting it. A match only establishes equality for `RejectionStatusCode`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6491,9 +7674,16 @@ The constructor baseline for `RouteHandlerOptions.ThrowOnBadRequest` is `False` 
 var baseline = new global::Microsoft.AspNetCore.Routing.RouteHandlerOptions();
 Console.WriteLine(baseline.ThrowOnBadRequest);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Routing.RouteHandlerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Routing.RouteHandlerOptions();
+    return object.Equals(active.ThrowOnBadRequest, fresh.ThrowOnBadRequest);
+}
 ```
 
-Compare `ThrowOnBadRequest` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `ThrowOnBadRequest`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6528,9 +7718,16 @@ The constructor baseline for `RouteOptions.LowercaseUrls` is `False` (type `Bool
 var baseline = new global::Microsoft.AspNetCore.Routing.RouteOptions();
 Console.WriteLine(baseline.LowercaseUrls);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Routing.RouteOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Routing.RouteOptions();
+    return object.Equals(active.LowercaseUrls, fresh.LowercaseUrls);
+}
 ```
 
-Compare `LowercaseUrls` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `LowercaseUrls`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6565,9 +7762,16 @@ The constructor baseline for `RouteOptions.LowercaseQueryStrings` is `False` (ty
 var baseline = new global::Microsoft.AspNetCore.Routing.RouteOptions();
 Console.WriteLine(baseline.LowercaseQueryStrings);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Routing.RouteOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Routing.RouteOptions();
+    return object.Equals(active.LowercaseQueryStrings, fresh.LowercaseQueryStrings);
+}
 ```
 
-Compare `LowercaseQueryStrings` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `LowercaseQueryStrings`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6602,9 +7806,16 @@ The constructor baseline for `RouteOptions.AppendTrailingSlash` is `False` (type
 var baseline = new global::Microsoft.AspNetCore.Routing.RouteOptions();
 Console.WriteLine(baseline.AppendTrailingSlash);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Routing.RouteOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Routing.RouteOptions();
+    return object.Equals(active.AppendTrailingSlash, fresh.AppendTrailingSlash);
+}
 ```
 
-Compare `AppendTrailingSlash` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `AppendTrailingSlash`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6639,9 +7850,16 @@ The constructor baseline for `RouteOptions.SuppressCheckForUnhandledSecurityMeta
 var baseline = new global::Microsoft.AspNetCore.Routing.RouteOptions();
 Console.WriteLine(baseline.SuppressCheckForUnhandledSecurityMetadata);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Routing.RouteOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Routing.RouteOptions();
+    return object.Equals(active.SuppressCheckForUnhandledSecurityMetadata, fresh.SuppressCheckForUnhandledSecurityMetadata);
+}
 ```
 
-Compare `SuppressCheckForUnhandledSecurityMetadata` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `SuppressCheckForUnhandledSecurityMetadata`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6676,9 +7894,16 @@ The constructor baseline for `TlsHandshakeCallbackOptions.HandshakeTimeout` is `
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Https.TlsHandshakeCallbackOptions();
 Console.WriteLine(baseline.HandshakeTimeout);
 // Observed on .NET 10: 00:00:10
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Https.TlsHandshakeCallbackOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Https.TlsHandshakeCallbackOptions();
+    return object.Equals(active.HandshakeTimeout, fresh.HandshakeTimeout);
+}
 ```
 
-Compare `HandshakeTimeout` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** The formatted duration represents 10 seconds. Compare durations directly so formatting differences cannot look like configuration changes. A match only establishes equality for `HandshakeTimeout`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6713,9 +7938,16 @@ The constructor baseline for `KestrelServerOptions.AllowHostHeaderOverride` is `
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
 Console.WriteLine(baseline.AllowHostHeaderOverride);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
+    return object.Equals(active.AllowHostHeaderOverride, fresh.AllowHostHeaderOverride);
+}
 ```
 
-Compare `AllowHostHeaderOverride` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `AllowHostHeaderOverride`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6750,9 +7982,16 @@ The constructor baseline for `KestrelServerOptions.AddServerHeader` is `True` (t
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
 Console.WriteLine(baseline.AddServerHeader);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
+    return object.Equals(active.AddServerHeader, fresh.AddServerHeader);
+}
 ```
 
-Compare `AddServerHeader` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `AddServerHeader`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6787,9 +8026,16 @@ The constructor baseline for `KestrelServerOptions.AllowResponseHeaderCompressio
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
 Console.WriteLine(baseline.AllowResponseHeaderCompression);
 // Observed on .NET 10: True
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
+    return object.Equals(active.AllowResponseHeaderCompression, fresh.AllowResponseHeaderCompression);
+}
 ```
 
-Compare `AllowResponseHeaderCompression` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `false`, the value differs from construction. A match only establishes equality for `AllowResponseHeaderCompression`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6824,9 +8070,16 @@ The constructor baseline for `KestrelServerOptions.AllowSynchronousIO` is `False
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
 Console.WriteLine(baseline.AllowSynchronousIO);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
+    return object.Equals(active.AllowSynchronousIO, fresh.AllowSynchronousIO);
+}
 ```
 
-Compare `AllowSynchronousIO` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. A match only establishes equality for `AllowSynchronousIO`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6861,9 +8114,16 @@ The constructor baseline for `KestrelServerOptions.DisableStringReuse` is `False
 var baseline = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
 Console.WriteLine(baseline.DisableStringReuse);
 // Observed on .NET 10: False
+
+// Call this with the instance used by the application.
+static bool MatchesConstructor(global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions active)
+{
+    var fresh = new global::Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions();
+    return object.Equals(active.DisableStringReuse, fresh.DisableStringReuse);
+}
 ```
 
-Compare `DisableStringReuse` on the instance actually consumed by the service. Replay a single request against the configured server and then through the proxy. Compare the response and server logs to locate which hop actually applied the policy.
+**Interpret the comparison.** If a running instance reports `true`, the value differs from construction. Read the negative name carefully. Setting this switch to true turns the named behavior off. A match only establishes equality for `DisableStringReuse`. An explicit assignment of the default also returns `true`. To locate a difference, compare the value after configuration binding and again at the point of use.
 
 **Official documentation**
 
@@ -6894,9 +8154,11 @@ options.MultipartBodyLengthLimit=1024;
 
 **Answer**
 
-The form reader rejects a 2 MiB section before the action executes. Set a bounded section limit consistent with server and proxy limits.
+**Cause.** The form reader rejects a 2 MiB section before the action executes.
 
-**Real-world example**
+**Correction.** Set a bounded section limit consistent with server and proxy limits.
+
+**Real-world example** — corrected fragment
 
 ```text
 options.MultipartBodyLengthLimit=3*1024*1024;

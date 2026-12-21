@@ -15,9 +15,11 @@ What are standalone components, and how do signal-based `input()`, `output()` an
 
 **Answer**
 
-Standalone components declare their own `imports` (other components, directives, pipes) and no longer need an `NgModule`, which simplifies lazy loading and tree shaking and is the default in current Angular. `input()` and `input.required()` expose inputs as read-only **signals**, `output()` replaces `@Output` with an `OutputEmitterRef`, and `model()` creates a two-way bindable signal (`[(value)]`). Signal inputs compose naturally with `computed()` and remove the need for `ngOnChanges` in most cases. Keep components presentational where possible (data in through inputs, events out), and keep orchestration in a container.
+Standalone components declare their own `imports` (other components, directives, pipes) and no longer need an `NgModule`, which simplifies lazy loading and tree shaking and is the default in current Angular. `input()` and `input.required()` expose inputs as read-only **signals**, `output()` replaces `@Output` with an `OutputEmitterRef`, and `model()` creates a two-way bindable signal (`[(value)]`).
 
-Real-world example: a reusable claim status badge and a rating control.
+Signal inputs compose naturally with `computed()` and remove the need for `ngOnChanges` in most cases. Keep components presentational where possible (data in through inputs, events out), and keep orchestration in a container.
+
+**Real-world example** — a reusable claim status badge and a rating control.
 
 ```ts
 import { ChangeDetectionStrategy, Component, computed, input, model, output } from "@angular/core";
@@ -51,6 +53,8 @@ export class RatingComponent {
 }
 ```
 
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
+
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -76,9 +80,11 @@ How does the built-in control flow (`@if`, `@for`, `@switch`) differ from `*ngIf
 
 **Answer**
 
-The built-in blocks are part of the template compiler, need no imports, support `@else`/`@empty` and are faster and smaller than the structural directives. `@for` **requires** a `track` expression, so Angular can reuse DOM nodes when the collection changes; tracking by a stable id (not by index or object identity of freshly created objects) prevents re-creating rows, losing focus and re-running animations. Contextual variables (`$index`, `$first`, `$last`, `$count`) are available. Use `@let` for template-local values.
+The built-in blocks are part of the template compiler, need no imports, support `@else`/`@empty` and are faster and smaller than the structural directives. `@for` **requires** a `track` expression, so Angular can reuse DOM nodes when the collection changes; tracking by a stable id (not by index or object identity of freshly created objects) prevents re-creating rows, losing focus and re-running animations.
 
-Real-world example: a claims table with empty state and error state.
+Contextual variables (`$index`, `$first`, `$last`, `$count`) are available. Use `@let` for template-local values.
+
+**Real-world example** — a claims table with empty state and error state.
 
 ```ts
 @Component({
@@ -110,6 +116,8 @@ Real-world example: a claims table with empty state and error state.
 export class ClaimsTableComponent { vm = inject(ClaimsViewModel); }
 ```
 
+**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
+
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -135,9 +143,11 @@ How do content projection (`ng-content`), template references and `viewChild`/`c
 
 **Answer**
 
-Content projection lets a component render markup supplied by its parent, using `<ng-content>` with optional `select` slots, which keeps layout components (card, dialog, table shell) reusable. `ng-template` with `ngTemplateOutlet` lets the parent supply a **template** that the child renders with a context (a render-prop equivalent). Signal queries `viewChild()`, `viewChildren()`, `contentChild()` and `contentChildren()` return signals that resolve after view initialisation; use them sparingly and prefer inputs/outputs for communication.
+Content projection lets a component render markup supplied by its parent, using `<ng-content>` with optional `select` slots, which keeps layout components (card, dialog, table shell) reusable. `ng-template` with `ngTemplateOutlet` lets the parent supply a **template** that the child renders with a context (a render-prop equivalent).
 
-Real-world example: a reusable card with header/footer slots and a customizable list row.
+Signal queries `viewChild()`, `viewChildren()`, `contentChild()` and `contentChildren()` return signals that resolve after view initialisation; use them sparingly and prefer inputs/outputs for communication.
+
+**Real-world example** — a reusable card with header/footer slots and a customizable list row.
 
 ```ts
 @Component({
@@ -178,6 +188,8 @@ export class SearchBoxComponent {
 }
 ```
 
+**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
+
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -203,9 +215,11 @@ Explain the Angular component lifecycle hooks and which ones you actually use.
 
 **Answer**
 
-Order: constructor, `ngOnChanges`, `ngOnInit`, `ngDoCheck`, `ngAfterContentInit`/`Checked`, `ngAfterViewInit`/`Checked`, `ngOnDestroy`. In current code: use the constructor (or field initialisers) for dependency injection and wiring signals/effects, `ngOnInit` for initial work that needs resolved inputs, `ngAfterViewInit` for DOM measurements and third-party widget setup, and `ngOnDestroy` (or `DestroyRef.onDestroy`) for cleanup. `afterNextRender` and `afterRender` run only in the browser, so they are the safe place for DOM code in SSR apps. Avoid heavy logic in `ngDoCheck`/`ngAfterViewChecked`, which run on every change detection pass.
+Order: constructor, `ngOnChanges`, `ngOnInit`, `ngDoCheck`, `ngAfterContentInit`/`Checked`, `ngAfterViewInit`/`Checked`, `ngOnDestroy`. In current code: use the constructor (or field initialisers) for dependency injection and wiring signals/effects, `ngOnInit` for initial work that needs resolved inputs, `ngAfterViewInit` for DOM measurements and third-party widget setup, and `ngOnDestroy` (or `DestroyRef.onDestroy`) for cleanup. `afterNextRender` and `afterRender` run only in the browser, so they are the safe place for DOM code in SSR apps.
 
-Real-world example: initialising and destroying a third-party chart.
+Avoid heavy logic in `ngDoCheck`/`ngAfterViewChecked`, which run on every change detection pass.
+
+**Real-world example** — initialising and destroying a third-party chart.
 
 ```ts
 @Component({
@@ -231,6 +245,8 @@ export class RevenueChartComponent {
   }
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -262,9 +278,11 @@ this.changed.emit(id);
 
 **Answer**
 
-The template listens for change while the component exposes changed. Bind the declared output name.
+**Cause.** The template listens for change while the component exposes changed.
 
-**Real-world example**
+**Correction.** Bind the declared output name.
+
+**Real-world example** — corrected fragment
 
 ```html
 <app-row (changed)="select($event)" />
@@ -300,9 +318,11 @@ How does Angular change detection work, and how do `OnPush` and signals improve 
 
 **Answer**
 
-By default Zone.js patches async APIs and triggers change detection from the root after each event, timer or XHR, checking every component's bindings (top-down, once per tick). With `ChangeDetectionStrategy.OnPush`, a component is checked only when an input reference changes, an event originates in it, an `async` pipe/observable emits through `markForCheck`, or a **signal read in its template** changes. Signals give fine-grained reactivity (the framework knows exactly which views depend on which values) and are the basis of zoneless change detection. Use immutable updates, OnPush everywhere and avoid calling functions that do real work from templates.
+By default Zone.js patches async APIs and triggers change detection from the root after each event, timer or XHR, checking every component's bindings (top-down, once per tick). With `ChangeDetectionStrategy.OnPush`, a component is checked only when an input reference changes, an event originates in it, an `async` pipe/observable emits through `markForCheck`, or a **signal read in its template** changes.
 
-Real-world example: a rows list that was re-evaluating an expensive method on every tick, fixed with `computed`.
+Signals give fine-grained reactivity (the framework knows exactly which views depend on which values) and are the basis of zoneless change detection. Use immutable updates, OnPush everywhere and avoid calling functions that do real work from templates.
+
+**Real-world example** — a rows list that was re-evaluating an expensive method on every tick, fixed with `computed`.
 
 ```ts
 @Component({
@@ -327,6 +347,8 @@ export class ClaimsSummaryComponent {
 // main.ts: opt into zoneless change detection (no Zone.js)
 // bootstrapApplication(AppComponent, { providers: [provideZonelessChangeDetection()] });
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -353,9 +375,11 @@ What are `signal`, `computed`, `effect` and `linkedSignal`, and when should you 
 
 **Answer**
 
-`signal()` holds writable state; `computed()` derives read-only, lazily evaluated and memoized values whose dependencies are tracked automatically; `effect()` runs side effects (logging, DOM, localStorage) when dependencies change. `linkedSignal()` is a writable signal that **resets** when a source signal changes (selected item that resets when the list changes). Prefer `computed` over `effect` for derived state; effects that set other signals cause cascades and are discouraged. Signals compare with `Object.is` by default, so mutate immutably (`update(v => [...v, x])`), and `untracked()` reads a signal without creating a dependency.
+`signal()` holds writable state; `computed()` derives read-only, lazily evaluated and memoized values whose dependencies are tracked automatically; `effect()` runs side effects (logging, DOM, localStorage) when dependencies change. `linkedSignal()` is a writable signal that **resets** when a source signal changes (selected item that resets when the list changes).
 
-Real-world example: pagination state where changing the filter resets the page, plus persisting the filter.
+Prefer `computed` over `effect` for derived state; effects that set other signals cause cascades and are discouraged. Signals compare with `Object.is` by default, so mutate immutably (`update(v => [...v, x])`), and `untracked()` reads a signal without creating a dependency.
+
+**Real-world example** — pagination state where changing the filter resets the page, plus persisting the filter.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -376,6 +400,8 @@ export class ClaimsFilterStore {
   nextPage() { this.page.update(p => p + 1); }
 }
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -402,9 +428,11 @@ How do you interoperate between RxJS and signals using `toSignal`, `toObservable
 
 **Answer**
 
-`toSignal(obs$, { initialValue })` subscribes (and unsubscribes on destroy) and exposes the latest value as a signal, ideal for templates. `toObservable(signal)` emits when a signal changes (asynchronously through an effect), so you can apply debounce and `switchMap`. Keep **streams for events over time** (debounce, cancellation, websockets) and **signals for current state**. `resource()`/`rxResource()` (experimental in some versions) model async data keyed by signal parameters with loading and error state.
+`toSignal(obs$, { initialValue })` subscribes (and unsubscribes on destroy) and exposes the latest value as a signal, ideal for templates. `toObservable(signal)` emits when a signal changes (asynchronously through an effect), so you can apply debounce and `switchMap`.
 
-Real-world example: debounced typeahead search driven by a signal and rendered as a signal.
+Keep **streams for events over time** (debounce, cancellation, websockets) and **signals for current state**. `resource()`/`rxResource()` (experimental in some versions) model async data keyed by signal parameters with loading and error state.
+
+**Real-world example** — debounced typeahead search driven by a signal and rendered as a signal.
 
 ```ts
 @Component({
@@ -435,6 +463,8 @@ export class ClaimSearchComponent {
 }
 ```
 
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
+
 **Official documentation**
 
 - [RxJS](https://rxjs.dev/guide/overview)
@@ -461,9 +491,13 @@ What is `ExpressionChangedAfterItHasBeenCheckedError` and how do you fix it?
 
 **Answer**
 
-In development mode Angular runs a second pass after each change detection and throws if a bound value is different from what it rendered. It means data flowed **backwards** during a pass: a child changed state that a parent already rendered (e.g. in `ngAfterViewInit`, a setter or a service updated while the parent template was evaluated). Fix by restructuring so data flows one way (compute the value in the parent, use signals/computed, move the change into `ngOnInit`, or schedule it for the next tick as a last resort with `queueMicrotask`/`afterNextRender`). Do not suppress it with `setTimeout` everywhere or `detectChanges` in loops.
+In development mode Angular runs a second pass after each change detection and throws if a bound value is different from what it rendered. It means data flowed **backwards** during a pass: a child changed state that a parent already rendered (e.g. in `ngAfterViewInit`, a setter or a service updated while the parent template was evaluated).
 
-Real-world example: a page title bar that displays a count set by a child after the parent rendered.
+Fix by restructuring so data flows one way (compute the value in the parent, use signals/computed, move the change into `ngOnInit`, or schedule it for the next tick as a last resort with `queueMicrotask`/`afterNextRender`).
+
+Do not suppress it with `setTimeout` everywhere or `detectChanges` in loops.
+
+**Real-world example** — a page title bar that displays a count set by a child after the parent rendered.
 
 ```ts
 // BUG: child updates a plain field the parent already rendered
@@ -484,6 +518,8 @@ export class ClaimsStore {
   readonly count = computed(() => this.claims().length);
 }
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -515,9 +551,11 @@ this.items().push(item);
 
 **Answer**
 
-Mutating an array bypasses signal notification. Return a new array in update.
+**Cause.** Mutating an array bypasses signal notification.
 
-**Real-world example**
+**Correction.** Return a new array in update.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 this.items.update(xs=>[...xs,item]);
@@ -553,9 +591,11 @@ How does Angular dependency injection and its injector hierarchy work?
 
 **Answer**
 
-Angular resolves dependencies through a hierarchy: **element injectors** (component `providers`/`viewProviders`, directives) are searched first, walking up the DOM tree, then **environment injectors** (lazy-route injectors, then root, then platform). `providedIn: "root"` makes a tree-shakable singleton; providing a service in a component creates one instance per component instance, which is the right choice for per-screen state. `inject()` works in constructors, field initialisers and factory functions (an injection context). Modifiers `optional`, `self`, `skipSelf` and `host` change resolution.
+Angular resolves dependencies through a hierarchy: **element injectors** (component `providers`/`viewProviders`, directives) are searched first, walking up the DOM tree, then **environment injectors** (lazy-route injectors, then root, then platform). `providedIn: "root"` makes a tree-shakable singleton; providing a service in a component creates one instance per component instance, which is the right choice for per-screen state. `inject()` works in constructors, field initialisers and factory functions (an injection context).
 
-Real-world example: a per-form state service provided at component level, and a root-level API service.
+Modifiers `optional`, `self`, `skipSelf` and `host` change resolution.
+
+**Real-world example** — a per-form state service provided at component level, and a root-level API service.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -583,6 +623,8 @@ export class ClaimEditorComponent {
 }
 ```
 
+**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
+
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -608,9 +650,11 @@ What are `InjectionToken`, multi providers and factory providers used for?
 
 **Answer**
 
-Tokens identify non-class dependencies (config objects, interfaces, functions). `useValue`, `useClass`, `useFactory` and `useExisting` choose how the instance is created. `multi: true` collects several providers into an array (plug-in style: validators, HTTP interceptors in the old API, initialisers). Use tokens to depend on **abstractions** so tests and environments can swap implementations, and `provideAppInitializer` to run start-up work before the app renders.
+Tokens identify non-class dependencies (config objects, interfaces, functions). `useValue`, `useClass`, `useFactory` and `useExisting` choose how the instance is created. `multi: true` collects several providers into an array (plug-in style: validators, HTTP interceptors in the old API, initialisers).
 
-Real-world example: environment-based configuration and a pluggable logging sink.
+Use tokens to depend on **abstractions** so tests and environments can swap implementations, and `provideAppInitializer` to run start-up work before the app renders.
+
+**Real-world example** — environment-based configuration and a pluggable logging sink.
 
 ```ts
 export interface AppConfig { apiBaseUrl: string; featureFlags: Record<string, boolean> }
@@ -640,6 +684,8 @@ export class Logger {
 }
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -665,9 +711,11 @@ How do you structure services, and what belongs in a component versus a service?
 
 **Answer**
 
-Components own presentation and user interaction; services own data access, business rules, caching and cross-component state. A common layering: **API services** (thin HTTP wrappers returning typed observables), **facade/store services** (state plus actions exposed as signals), and **utility services** (logging, notifications). Avoid components that call `HttpClient` directly, avoid giant "god" services, and keep services free of DOM and template concerns. Services should be easy to test with fake implementations.
+Components own presentation and user interaction; services own data access, business rules, caching and cross-component state. A common layering: **API services** (thin HTTP wrappers returning typed observables), **facade/store services** (state plus actions exposed as signals), and **utility services** (logging, notifications).
 
-Real-world example: a facade that hides HTTP details and exposes signals to the component.
+Avoid components that call `HttpClient` directly, avoid giant "god" services, and keep services free of DOM and template concerns. Services should be easy to test with fake implementations.
+
+**Real-world example** — a facade that hides HTTP details and exposes signals to the component.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -699,6 +747,8 @@ export class ClaimsFacade {
 export class ClaimsPageComponent { facade = inject(ClaimsFacade); constructor() { this.facade.load(); } }
 ```
 
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
+
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -729,9 +779,11 @@ providers:[BasketService]
 
 **Answer**
 
-Each tab creates a private service instance. Remove the local providers and share the root registration.
+**Cause.** Each tab creates a private service instance.
 
-**Real-world example**
+**Correction.** Remove the local providers and share the root registration.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 @Injectable({providedIn:'root'}) export class BasketService {}
@@ -767,9 +819,11 @@ Compare `switchMap`, `mergeMap`, `concatMap` and `exhaustMap`, and when to use e
 
 **Answer**
 
-All map each outer value to an inner observable and flatten the result; they differ in how they treat overlapping inner observables. `switchMap` cancels the previous inner (typeahead, route-param loading). `mergeMap` runs all concurrently, unordered (independent parallel calls, optionally with a concurrency limit). `concatMap` queues them and preserves order (saves where order matters). `exhaustMap` ignores new triggers while one is active (submit buttons, login, preventing double posts). Choosing the wrong one produces race conditions, lost updates or duplicate requests.
+All map each outer value to an inner observable and flatten the result; they differ in how they treat overlapping inner observables. `switchMap` cancels the previous inner (typeahead, route-param loading). `mergeMap` runs all concurrently, unordered (independent parallel calls, optionally with a concurrency limit). `concatMap` queues them and preserves order (saves where order matters). `exhaustMap` ignores new triggers while one is active (submit buttons, login, preventing double posts).
 
-Real-world example: the four operators in a claims screen.
+Choosing the wrong one produces race conditions, lost updates or duplicate requests.
+
+**Real-world example** — the four operators in a claims screen.
 
 ```ts
 // typeahead: only the latest query matters
@@ -788,6 +842,8 @@ save$ = this.changes$.pipe(concatMap(patch => this.api.patch(this.id, patch)));
 // upload N files, at most 3 at a time
 uploads$ = from(files).pipe(mergeMap(f => this.api.upload(f), 3));
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -814,9 +870,11 @@ What is the difference between hot and cold observables, and how do `shareReplay
 
 **Answer**
 
-A **cold** observable creates its producer per subscriber (each `http.get` subscription sends a request). A **hot** observable shares one producer across subscribers (DOM events, WebSocket, Subjects). `share()` and `shareReplay({ bufferSize: 1, refCount: true })` turn cold into hot to avoid duplicate requests; without `refCount: true` a `shareReplay` can keep the source alive forever. `BehaviorSubject` holds the current value (state), `ReplaySubject` replays history, `Subject` is an event bus. Expose subjects as read-only observables (`asObservable()`).
+A **cold** observable creates its producer per subscriber (each `http.get` subscription sends a request). A **hot** observable shares one producer across subscribers (DOM events, WebSocket, Subjects). `share()` and `shareReplay({ bufferSize: 1, refCount: true })` turn cold into hot to avoid duplicate requests; without `refCount: true` a `shareReplay` can keep the source alive forever. `BehaviorSubject` holds the current value (state), `ReplaySubject` replays history, `Subject` is an event bus.
 
-Real-world example: a lookup list requested by many components and a refreshable cache.
+Expose subjects as read-only observables (`asObservable()`).
+
+**Real-world example** — a lookup list requested by many components and a refreshable cache.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -836,6 +894,8 @@ export class LookupService {
 // countries$ = this.http.get<Country[]>("/api/lookups/countries");
 // <li *ngFor="let c of countries$ | async"> and <p>{{ (countries$ | async)?.length }}</p>
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -862,9 +922,11 @@ How do you manage subscriptions and avoid memory leaks in Angular?
 
 **Answer**
 
-Prefer not subscribing manually: use the `async` pipe or `toSignal`, which unsubscribe automatically. When you must subscribe, use `takeUntilDestroyed()` (called in an injection context or with a `DestroyRef`), which completes the stream when the component is destroyed. HTTP observables complete by themselves, but long-lived sources (route params, store selects, intervals, WebSockets, `fromEvent`) do not. Never nest subscribes; compose with operators instead.
+Prefer not subscribing manually: use the `async` pipe or `toSignal`, which unsubscribe automatically. When you must subscribe, use `takeUntilDestroyed()` (called in an injection context or with a `DestroyRef`), which completes the stream when the component is destroyed.
 
-Real-world example: a live-updating component using SignalR and a polling fallback.
+HTTP observables complete by themselves, but long-lived sources (route params, store selects, intervals, WebSockets, `fromEvent`) do not. Never nest subscribes; compose with operators instead.
+
+**Real-world example** — a live-updating component using SignalR and a polling fallback.
 
 ```ts
 @Component({ selector: "app-live-claims", standalone: true, template: `...` })
@@ -891,6 +953,8 @@ export class LiveClaimsComponent {
 // this.route.params.subscribe(p => this.api.get(p.id).subscribe(c => (this.claim = c)));
 ```
 
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
+
 **Official documentation**
 
 - [RxJS operators](https://rxjs.dev/guide/operators)
@@ -916,9 +980,13 @@ How do you handle errors and retries in RxJS pipelines without killing the strea
 
 **Answer**
 
-An error terminates an observable, and an error in the **outer** stream of a `switchMap` ends everything, so catch errors **inside** the inner observable and return a fallback (`of(...)`, `EMPTY`) to keep the outer stream alive. Use `retry({ count, delay })` with backoff for transient failures on idempotent requests only, and convert errors into state (an `error` signal or a result type) so the UI can show messages. Use `finalize` for cleanup, and `timeout` for deadlines.
+An error terminates an observable, and an error in the **outer** stream of a `switchMap` ends everything, so catch errors **inside** the inner observable and return a fallback (`of(...)`, `EMPTY`) to keep the outer stream alive.
 
-Real-world example: a search stream that survives a failing request and retries once with backoff.
+Use `retry({ count, delay })` with backoff for transient failures on idempotent requests only, and convert errors into state (an `error` signal or a result type) so the UI can show messages.
+
+Use `finalize` for cleanup, and `timeout` for deadlines.
+
+**Real-world example** — a search stream that survives a failing request and retries once with backoff.
 
 ```ts
 type Result<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -938,6 +1006,8 @@ search$ = this.term$.pipe(
   ),
 );
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -970,9 +1040,11 @@ clicks.pipe(mergeMap(()=>submit()))
 
 **Answer**
 
-Concurrent inner subscriptions submit every click. Ignore additional clicks while the first is active and enforce server idempotency.
+**Cause.** Concurrent inner subscriptions submit every click.
 
-**Real-world example**
+**Correction.** Ignore additional clicks while the first is active and enforce server idempotency.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 clicks.pipe(exhaustMap(()=>submit()))
@@ -1008,9 +1080,11 @@ How do lazy loading, preloading strategies and `@defer` reduce the initial bundl
 
 **Answer**
 
-`loadComponent` and `loadChildren` split routes into separate chunks that download on navigation. A **preloading strategy** (`PreloadAllModules`, or a custom one that preloads only routes marked `data: { preload: true }`) fetches likely-next chunks during idle time. `@defer` lazy-loads **parts of a template** (heavy charts, below-the-fold widgets) with triggers (`on viewport`, `on interaction`, `on idle`, `when expr`), with `@placeholder`, `@loading` and `@error` blocks. Combine with route-level guards and measure with the bundle analyzer and budgets in `angular.json`.
+`loadComponent` and `loadChildren` split routes into separate chunks that download on navigation. A **preloading strategy** (`PreloadAllModules`, or a custom one that preloads only routes marked `data: { preload: true }`) fetches likely-next chunks during idle time. `@defer` lazy-loads **parts of a template** (heavy charts, below-the-fold widgets) with triggers (`on viewport`, `on interaction`, `on idle`, `when expr`), with `@placeholder`, `@loading` and `@error` blocks.
 
-Real-world example: lazy admin area and a deferred analytics widget.
+Combine with route-level guards and measure with the bundle analyzer and budgets in `angular.json`.
+
+**Real-world example** — lazy admin area and a deferred analytics widget.
 
 ```ts
 export const routes: Routes = [
@@ -1061,9 +1135,11 @@ How do functional guards, resolvers and route-input binding (`withComponentInput
 
 **Answer**
 
-Guards are plain functions (`CanActivateFn`, `CanMatchFn`, `CanDeactivateFn`) that run in an injection context, so they can `inject()` services and return a boolean, a `UrlTree` (redirect) or an observable/promise of those. A resolver (`ResolveFn`) loads data before activation. With `withComponentInputBinding()`, route params, query params, data and resolved data are bound to component `input()`s, removing `ActivatedRoute` boilerplate. **Guards are UX, not security**: the API must still authorize every request.
+Guards are plain functions (`CanActivateFn`, `CanMatchFn`, `CanDeactivateFn`) that run in an injection context, so they can `inject()` services and return a boolean, a `UrlTree` (redirect) or an observable/promise of those.
 
-Real-world example: role guard, unsaved-changes guard and a resolver with input binding.
+A resolver (`ResolveFn`) loads data before activation. With `withComponentInputBinding()`, route params, query params, data and resolved data are bound to component `input()`s, removing `ActivatedRoute` boilerplate. **Guards are UX, not security**: the API must still authorize every request.
+
+**Real-world example** — role guard, unsaved-changes guard and a resolver with input binding.
 
 ```ts
 export const authGuard: CanActivateFn = (_route, state) => {
@@ -1095,6 +1171,8 @@ export class ClaimDetailPage {
 }
 ```
 
+**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
+
 **Official documentation**
 
 - [Angular routing](https://angular.dev/guide/routing)
@@ -1120,9 +1198,11 @@ How do you handle route parameters, query parameters and navigation state robust
 
 **Answer**
 
-Put shareable view state (filters, sort, page) in **query params** so URLs are bookmarkable and the back button works, and identity in **path params**. React to changes with `paramMap`/`queryParamMap` observables (the component instance is reused when only parameters change) or with bound inputs. Update the URL with `router.navigate([], { queryParams, queryParamsHandling: "merge", replaceUrl: true })`. Validate and parse parameters defensively (they are strings from untrusted input), and use `router.navigateByUrl`/`UrlTree` for redirects.
+Put shareable view state (filters, sort, page) in **query params** so URLs are bookmarkable and the back button works, and identity in **path params**. React to changes with `paramMap`/`queryParamMap` observables (the component instance is reused when only parameters change) or with bound inputs.
 
-Real-world example: a filter bar whose state lives in the URL.
+Update the URL with `router.navigate([], { queryParams, queryParamsHandling: "merge", replaceUrl: true })`. Validate and parse parameters defensively (they are strings from untrusted input), and use `router.navigateByUrl`/`UrlTree` for redirects.
+
+**Real-world example** — a filter bar whose state lives in the URL.
 
 ```ts
 @Component({ standalone: true, template: `...` })
@@ -1149,6 +1229,8 @@ export class ClaimsPage {
   }
 }
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -1180,9 +1262,11 @@ A wildcard hides all settings pages. Reproduce the symptom, explain the behavior
 
 **Answer**
 
-First-match routing captures the URL immediately. Put the fallback last.
+**Cause.** First-match routing captures the URL immediately.
 
-**Real-world example**
+**Correction.** Put the fallback last.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 [{path:'settings',component:Settings},{path:'**',component:Missing}]
@@ -1218,9 +1302,13 @@ Template-driven versus reactive forms, and how do typed reactive forms work?
 
 **Answer**
 
-Template-driven forms (`ngModel`) are quick for trivial forms; **reactive forms** define the model in code (`FormGroup`, `FormControl`, `FormArray`), which makes validation, dynamic fields, testing and conditional logic explicit and scalable. Since Angular 14 forms are **typed**: `FormControl<string>` and `form.getRawValue()` return real types; use `nonNullable` controls (or `NonNullableFormBuilder`) so `reset()` returns to the initial value rather than `null`. Render errors only after interaction (`touched`) and disable submit while pending.
+Template-driven forms (`ngModel`) are quick for trivial forms; **reactive forms** define the model in code (`FormGroup`, `FormControl`, `FormArray`), which makes validation, dynamic fields, testing and conditional logic explicit and scalable.
 
-Real-world example: a typed claim submission form.
+Since Angular 14 forms are **typed**: `FormControl<string>` and `form.getRawValue()` return real types; use `nonNullable` controls (or `NonNullableFormBuilder`) so `reset()` returns to the initial value rather than `null`.
+
+Render errors only after interaction (`touched`) and disable submit while pending.
+
+**Real-world example** — a typed claim submission form.
 
 ```ts
 @Component({
@@ -1257,6 +1345,8 @@ export class ClaimFormComponent {
 }
 ```
 
+**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
+
 **Official documentation**
 
 - [Angular forms](https://angular.dev/guide/forms)
@@ -1282,9 +1372,11 @@ How do you write custom, cross-field and async validators?
 
 **Answer**
 
-A validator is a function `(control) => ValidationErrors | null`. **Cross-field** validators go on the parent `FormGroup`. **Async** validators return an observable/promise and run only after sync validators pass; debounce them and use `updateOn: "blur"` to avoid a request per keystroke, and map failures to `null` rather than blocking the user on network errors. Server remains the source of truth for uniqueness checks.
+A validator is a function `(control) => ValidationErrors | null`. **Cross-field** validators go on the parent `FormGroup`. **Async** validators return an observable/promise and run only after sync validators pass; debounce them and use `updateOn: "blur"` to avoid a request per keystroke, and map failures to `null` rather than blocking the user on network errors.
 
-Real-world example: date-range validation and a username-availability check.
+Server remains the source of truth for uniqueness checks.
+
+**Real-world example** — date-range validation and a username-availability check.
 
 ```ts
 export const dateRange: ValidatorFn = (group) => {
@@ -1308,6 +1400,8 @@ form = this.fb.group({
 
 // show error: form.hasError('dateRange') (group) vs form.controls.policyNumber.hasError('taken')
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -1334,9 +1428,11 @@ How do you build dynamic forms with `FormArray` and a reusable `ControlValueAcce
 
 **Answer**
 
-`FormArray` models repeating rows (line items, attachments); add and remove controls with `push`/`removeAt`, and track rows to keep DOM stable. A **ControlValueAccessor** (CVA) connects a custom component (date picker, rating, rich text) to Angular forms so it works with `formControlName`, validation, `disabled` and `touched`. Implement `writeValue`, `registerOnChange`, `registerOnTouched` and `setDisabledState`, and provide `NG_VALUE_ACCESSOR`.
+`FormArray` models repeating rows (line items, attachments); add and remove controls with `push`/`removeAt`, and track rows to keep DOM stable. A **ControlValueAccessor** (CVA) connects a custom component (date picker, rating, rich text) to Angular forms so it works with `formControlName`, validation, `disabled` and `touched`.
 
-Real-world example: invoice line items and a reusable currency input.
+Implement `writeValue`, `registerOnChange`, `registerOnTouched` and `setDisabledState`, and provide `NG_VALUE_ACCESSOR`.
+
+**Real-world example** — invoice line items and a reusable currency input.
 
 ```ts
 @Component({
@@ -1368,6 +1464,8 @@ export class InvoiceFormComponent {
 // template: @for (line of lines.controls; track line; let i = $index) { <app-money-input [formControl]="line.controls.amount" /> }
 ```
 
+**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
+
 **Official documentation**
 
 - [Angular forms](https://angular.dev/guide/forms)
@@ -1398,9 +1496,11 @@ field.setValidators(Validators.required);
 
 **Answer**
 
-Replacing validators does not recompute current errors. Revalidate immediately.
+**Cause.** Replacing validators does not recompute current errors.
 
-**Real-world example**
+**Correction.** Revalidate immediately.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 field.setValidators(Validators.required); field.updateValueAndValidity();
@@ -1436,9 +1536,13 @@ How do you use `HttpClient` and functional interceptors for cross-cutting concer
 
 **Answer**
 
-Register `provideHttpClient(withInterceptors([...]))`. An interceptor is a function `(req, next) => Observable` that can clone the request (requests are immutable) and transform the response stream. Typical uses: base URL, correlation id, credentials, global error mapping, loading indicator, retry. Keep each interceptor single-purpose and order matters (first in the array is outermost). Read errors as `HttpErrorResponse` and map ASP.NET Core `ProblemDetails` bodies into friendly messages.
+Register `provideHttpClient(withInterceptors([...]))`. An interceptor is a function `(req, next) => Observable` that can clone the request (requests are immutable) and transform the response stream.
 
-Real-world example: base URL, correlation id and error normalization.
+Typical uses: base URL, correlation id, credentials, global error mapping, loading indicator, retry. Keep each interceptor single-purpose and order matters (first in the array is outermost).
+
+Read errors as `HttpErrorResponse` and map ASP.NET Core `ProblemDetails` bodies into friendly messages.
+
+**Real-world example** — base URL, correlation id and error normalization.
 
 ```ts
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
@@ -1469,6 +1573,8 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -1494,9 +1600,15 @@ How do you implement authentication in an Angular SPA with an ASP.NET Core API, 
 
 **Answer**
 
-The most robust approach is the **backend-for-frontend (BFF)** pattern: the ASP.NET Core host performs the OIDC flow and issues an `HttpOnly; Secure; SameSite` session cookie, so the SPA never touches tokens (no XSS token theft). Because cookies are sent automatically, protect state-changing calls from CSRF with antiforgery tokens (Angular reads the `XSRF-TOKEN` cookie and sends `X-XSRF-TOKEN` automatically) and `SameSite`. If you must use bearer tokens, keep access tokens in memory with short lifetimes and rotate refresh tokens through the BFF, and serialize refresh so concurrent 401s trigger one refresh. The Angular side keeps only a **session-state signal** and guards for UX; authorization is enforced by the API.
+The most robust approach is the **backend-for-frontend (BFF)** pattern: the ASP.NET Core host performs the OIDC flow and issues an `HttpOnly; Secure; SameSite` session cookie, so the SPA never touches tokens (no XSS token theft).
 
-Real-world example: 401 handling that triggers re-login, and bootstrapping the user from `/api/me`.
+Because cookies are sent automatically, protect state-changing calls from CSRF with antiforgery tokens (Angular reads the `XSRF-TOKEN` cookie and sends `X-XSRF-TOKEN` automatically) and `SameSite`.
+
+If you must use bearer tokens, keep access tokens in memory with short lifetimes and rotate refresh tokens through the BFF, and serialize refresh so concurrent 401s trigger one refresh.
+
+The Angular side keeps only a **session-state signal** and guards for UX; authorization is enforced by the API.
+
+**Real-world example** — 401 handling that triggers re-login, and bootstrapping the user from `/api/me`.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -1524,6 +1636,8 @@ export const unauthorizedInterceptor: HttpInterceptorFn = (req, next) =>
 // provideHttpClient(withXsrfConfiguration({ cookieName: "XSRF-TOKEN", headerName: "X-XSRF-TOKEN" }), withInterceptors([unauthorizedInterceptor]))
 ```
 
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
+
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -1549,9 +1663,11 @@ How do you cache HTTP calls, retry safely and de-duplicate requests in Angular?
 
 **Answer**
 
-Cache **reference data** (countries, lookups) in a service with `shareReplay` and an expiry, or in an interceptor keyed by URL for GETs, and invalidate on mutation. De-duplicate concurrent identical GETs by sharing the in-flight observable. Retry only idempotent methods (GET, PUT, DELETE with idempotency keys) with backoff, and send an `Idempotency-Key` header on POSTs that can be retried. Respect server cache headers (`ETag`, `If-None-Match`) for large payloads and consider `HttpTransferCache` to avoid duplicate requests during SSR hydration.
+Cache **reference data** (countries, lookups) in a service with `shareReplay` and an expiry, or in an interceptor keyed by URL for GETs, and invalidate on mutation. De-duplicate concurrent identical GETs by sharing the in-flight observable.
 
-Real-world example: a small GET cache interceptor with TTL and opt-out context token.
+Retry only idempotent methods (GET, PUT, DELETE with idempotency keys) with backoff, and send an `Idempotency-Key` header on POSTs that can be retried. Respect server cache headers (`ETag`, `If-None-Match`) for large payloads and consider `HttpTransferCache` to avoid duplicate requests during SSR hydration.
+
+**Real-world example** — a small GET cache interceptor with TTL and opt-out context token.
 
 ```ts
 export const SKIP_CACHE = new HttpContextToken<boolean>(() => false);
@@ -1577,6 +1693,8 @@ this.http.get("/api/lookups/countries", { context: new HttpContext().set(SKIP_CA
 this.http.post("/api/payments", body, { headers: { "Idempotency-Key": crypto.randomUUID() } })
   .pipe(retry({ count: 2, delay: () => timer(500) }));
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -1608,9 +1726,11 @@ this.http.get('/invoice.pdf')
 
 **Answer**
 
-HttpClient defaults to JSON decoding. Request a binary response.
+**Cause.** HttpClient defaults to JSON decoding.
 
-**Real-world example**
+**Correction.** Request a binary response.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 this.http.get('/invoice.pdf',{responseType:'blob'})
@@ -1646,9 +1766,13 @@ When do you need NgRx, and how do actions, reducers, selectors and effects fit t
 
 **Answer**
 
-NgRx implements a unidirectional Redux-style store: components dispatch **actions**, pure **reducers** compute the next immutable state, **selectors** derive memoized slices, and **effects** perform side effects (HTTP, navigation) and dispatch result actions. It pays off for large apps with shared, long-lived state, complex async flows, time-travel debugging and strict team conventions. For local or modest shared state, a signal-based service is simpler. Do not put server cache concerns (loading, stale data) in NgRx if you could use a data-fetching layer instead.
+NgRx implements a unidirectional Redux-style store: components dispatch **actions**, pure **reducers** compute the next immutable state, **selectors** derive memoized slices, and **effects** perform side effects (HTTP, navigation) and dispatch result actions.
 
-Real-world example: loading and approving claims with `createFeature`.
+It pays off for large apps with shared, long-lived state, complex async flows, time-travel debugging and strict team conventions. For local or modest shared state, a signal-based service is simpler.
+
+Do not put server cache concerns (loading, stale data) in NgRx if you could use a data-fetching layer instead.
+
+**Real-world example** — loading and approving claims with `createFeature`.
 
 ```ts
 export const ClaimsActions = createActionGroup({
@@ -1685,6 +1809,8 @@ export const loadClaims = createEffect((actions$ = inject(Actions), api = inject
 // component: claims = this.store.selectSignal(claimsFeature.selectClaims); this.store.dispatch(ClaimsActions.load());
 ```
 
+**Example walkthrough.** While the first operation is active a second input is ignored. It will not be replayed automatically when the first completes.
+
 **Official documentation**
 
 - [NgRx Store](https://ngrx.io/guide/store)
@@ -1711,9 +1837,13 @@ When is a signal-based service or the NgRx Signal Store enough, and how do you s
 
 **Answer**
 
-For most feature state a service that holds `signal`s and exposes `computed` selectors plus methods for updates is enough: it has no boilerplate, is easy to test and scales to a feature module. The **NgRx Signal Store** (`signalStore`, `withState`, `withComputed`, `withMethods`, `withEntities`, `rxMethod`) standardises that structure, provides entity helpers and hooks, and integrates with RxJS for async. Keep state minimal and normalised, derive everything else, update immutably and keep side effects in methods, not in components.
+For most feature state a service that holds `signal`s and exposes `computed` selectors plus methods for updates is enough: it has no boilerplate, is easy to test and scales to a feature module.
 
-Real-world example: a feature store with entities and an async method.
+The **NgRx Signal Store** (`signalStore`, `withState`, `withComputed`, `withMethods`, `withEntities`, `rxMethod`) standardises that structure, provides entity helpers and hooks, and integrates with RxJS for async.
+
+Keep state minimal and normalised, derive everything else, update immutably and keep side effects in methods, not in components.
+
+**Real-world example** — a feature store with entities and an async method.
 
 ```ts
 export const ClaimsStore = signalStore(
@@ -1743,6 +1873,8 @@ export const ClaimsStore = signalStore(
   withHooks({ onInit: store => store.load() }),
 );
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -1775,9 +1907,11 @@ state.rows.push(row); return state;
 
 **Answer**
 
-Both snapshots share the same array and identity. Replace both changed levels.
+**Cause.** Both snapshots share the same array and identity.
 
-**Real-world example**
+**Correction.** Replace both changed levels.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 return {...state,rows:[...state.rows,row]};
@@ -1813,9 +1947,11 @@ How do you optimize rendering of large lists and data tables in Angular?
 
 **Answer**
 
-Render less: **server-side pagination or filtering**, **virtual scrolling** (`cdk-virtual-scroll-viewport`) so only visible rows exist in the DOM, `track` by a stable id, OnPush components for rows, `computed` for derived values and no function calls in templates. Debounce user input, use `@defer` for heavy off-screen widgets, avoid layout thrash in cell renderers and measure with Angular DevTools profiler and the Chrome Performance panel. For huge datasets use server-driven sorting and cursor pagination rather than loading everything.
+Render less: **server-side pagination or filtering**, **virtual scrolling** (`cdk-virtual-scroll-viewport`) so only visible rows exist in the DOM, `track` by a stable id, OnPush components for rows, `computed` for derived values and no function calls in templates.
 
-Real-world example: virtual scrolling of 100k audit rows with infinite loading.
+Debounce user input, use `@defer` for heavy off-screen widgets, avoid layout thrash in cell renderers and measure with Angular DevTools profiler and the Chrome Performance panel. For huge datasets use server-driven sorting and cursor pagination rather than loading everything.
+
+**Real-world example** — virtual scrolling of 100k audit rows with infinite loading.
 
 ```ts
 @Component({
@@ -1853,6 +1989,8 @@ export class AuditLogComponent {
 }
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Angular performance](https://angular.dev/best-practices/performance)
@@ -1878,9 +2016,13 @@ How do SSR, hydration and incremental hydration work in Angular, and what are th
 
 **Answer**
 
-SSR renders HTML on the server so users and crawlers see content immediately (better LCP and SEO). **Hydration** then attaches the client app to the existing DOM instead of re-rendering it; **incremental hydration** (with `@defer (hydrate on ...)`) hydrates parts lazily. Pitfalls: direct access to `window`, `document` or `localStorage` breaks on the server (use `isPlatformBrowser`, `afterNextRender` or injected tokens), DOM manipulation outside Angular causes hydration mismatches, duplicate HTTP calls (solved by the built-in HTTP transfer cache), and per-request state leaks if you store user data in singletons. Prerender static pages (SSG) where content does not depend on the user.
+SSR renders HTML on the server so users and crawlers see content immediately (better LCP and SEO). **Hydration** then attaches the client app to the existing DOM instead of re-rendering it; **incremental hydration** (with `@defer (hydrate on ...)`) hydrates parts lazily.
 
-Real-world example: platform-safe code and hydration-friendly setup.
+Pitfalls: direct access to `window`, `document` or `localStorage` breaks on the server (use `isPlatformBrowser`, `afterNextRender` or injected tokens), DOM manipulation outside Angular causes hydration mismatches, duplicate HTTP calls (solved by the built-in HTTP transfer cache), and per-request state leaks if you store user data in singletons.
+
+Prerender static pages (SSG) where content does not depend on the user.
+
+**Real-world example** — platform-safe code and hydration-friendly setup.
 
 ```ts
 // app.config.ts
@@ -1908,6 +2050,8 @@ export class ThemeService {
 // Never: per-user data in a root singleton on the server (shared across requests)
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Angular performance](https://angular.dev/best-practices/performance)
@@ -1933,9 +2077,11 @@ How do you unit test components, services and HTTP calls with `TestBed`, compone
 
 **Answer**
 
-Test **behaviour**, not implementation. For services use `TestBed` with `provideHttpClient()` and `provideHttpClientTesting()` and assert requests with `HttpTestingController`. For components, render with `TestBed.createComponent`, set signal inputs via `fixture.componentRef.setInput`, query by role/text and interact through **component harnesses** (Angular Material or your own) so tests survive DOM refactors. Fake dependencies with providers, flush `fixture.whenStable()` for async work, avoid `fakeAsync` overuse and keep unit tests fast; cover full flows with Playwright or Cypress.
+Test **behaviour**, not implementation. For services use `TestBed` with `provideHttpClient()` and `provideHttpClientTesting()` and assert requests with `HttpTestingController`. For components, render with `TestBed.createComponent`, set signal inputs via `fixture.componentRef.setInput`, query by role/text and interact through **component harnesses** (Angular Material or your own) so tests survive DOM refactors.
 
-Real-world example: service HTTP test and component test with a fake facade.
+Fake dependencies with providers, flush `fixture.whenStable()` for async work, avoid `fakeAsync` overuse and keep unit tests fast; cover full flows with Playwright or Cypress.
+
+**Real-world example** — service HTTP test and component test with a fake facade.
 
 ```ts
 describe("ClaimsApi", () => {
@@ -1966,6 +2112,8 @@ describe("ClaimBadgeComponent", () => {
 });
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Angular performance](https://angular.dev/best-practices/performance)
@@ -1991,9 +2139,11 @@ How do you analyze and control Angular bundle size, and what should a performanc
 
 **Answer**
 
-Build with the production configuration and inspect output with `ng build --stats-json` and `source-map-explorer` or the esbuild analyzer. The usual wins: lazy-load routes, `@defer` heavy features, import only what you use (`date-fns/format` not the whole library, Material modules per component), avoid barrel files that defeat tree shaking, replace large libraries, enable `optimization`, and serve Brotli with long-lived cache headers for hashed files. Enforce **budgets** in `angular.json` so CI fails when the initial bundle grows.
+Build with the production configuration and inspect output with `ng build --stats-json` and `source-map-explorer` or the esbuild analyzer. The usual wins: lazy-load routes, `@defer` heavy features, import only what you use (`date-fns/format` not the whole library, Material modules per component), avoid barrel files that defeat tree shaking, replace large libraries, enable `optimization`, and serve Brotli with long-lived cache headers for hashed files.
 
-Real-world example: budgets and an analysis workflow.
+Enforce **budgets** in `angular.json` so CI fails when the initial bundle grows.
+
+**Real-world example** — budgets and an analysis workflow.
 
 ```json
 {
@@ -2046,9 +2196,11 @@ Filtering a table recreates every row. Reproduce the symptom, explain the behavi
 
 **Answer**
 
-Refetching recreates objects even when IDs stay stable. Track by unique persistent identity.
+**Cause.** Refetching recreates objects even when IDs stay stable.
 
-**Real-world example**
+**Correction.** Track by unique persistent identity.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 @for(row of rows; track row.id){ {{row.name}} }

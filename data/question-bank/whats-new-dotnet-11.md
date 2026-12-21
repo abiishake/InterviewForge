@@ -16,7 +16,9 @@ What changed in the minimum hardware requirements for .NET 11, and what happens 
 
 **Answer**
 
-.NET 11 raises its baseline instruction sets to reduce maintenance complexity and match what Windows 11 and supported Windows 10 CPUs already guarantee. On x86/x64 the JIT/AOT minimum moves from x86-64-v1 to **x86-64-v2** (adding CX16, POPCNT, SSE3, SSSE3, SSE4.1, SSE4.2), and the ReadyToRun target becomes **x86-64-v3** on Windows and Linux (AVX, AVX2, BMI1/2, F16C, FMA, LZCNT, MOVBE); Apple's R2R target is unchanged. On Arm64, Windows now requires LSE, Linux and Apple keep their minimum, and R2R targets armv8.2-a + RCPC (Linux, Windows) or LSE. On hardware below the baseline, .NET 11 fails to start with "The current CPU is missing one or more of the baseline instruction sets", and R2R code on hardware below the R2R target can add start-up JIT overhead.
+.NET 11 raises its baseline instruction sets to reduce maintenance complexity and match what Windows 11 and supported Windows 10 CPUs already guarantee. On x86/x64 the JIT/AOT minimum moves from x86-64-v1 to **x86-64-v2** (adding CX16, POPCNT, SSE3, SSSE3, SSE4.1, SSE4.2), and the ReadyToRun target becomes **x86-64-v3** on Windows and Linux (AVX, AVX2, BMI1/2, F16C, FMA, LZCNT, MOVBE); Apple's R2R target is unchanged.
+
+On Arm64, Windows now requires LSE, Linux and Apple keep their minimum, and R2R targets armv8.2-a + RCPC (Linux, Windows) or LSE. On hardware below the baseline, .NET 11 fails to start with "The current CPU is missing one or more of the baseline instruction sets", and R2R code on hardware below the R2R target can add start-up JIT overhead.
 
 **Real-world example** detect the hardware tier at run time and fall back safely.
 
@@ -49,7 +51,11 @@ What is Runtime Async in .NET 11 and how does it differ from compiler-generated 
 
 **Answer**
 
-Runtime-native async (Runtime Async V2) moves suspension and resumption from compiler-generated state-machine classes to the runtime itself. Enable it with `<Features>runtime-async=on</Features>`; a `net11.0` project no longer needs `EnablePreviewFeatures`, and the runtime libraries themselves are compiled with it. Benefits: **cleaner live stack traces** (13 frames with state-machine infrastructure drop to 5 real frames in the docs' example, which helps profilers, `new StackTrace()` and debugger call stacks), better debugging (breakpoints bind inside, stepping across `await` skips infrastructure), lower overhead (continuation reuse, fewer saved locals) and support for NativeAOT and ReadyToRun. Exception stack traces already looked the same before. The old `DOTNET_RuntimeAsync` variables were removed; opt out per project with `<UseRuntimeAsync>false</UseRuntimeAsync>`.
+Runtime-native async (Runtime Async V2) moves suspension and resumption from compiler-generated state-machine classes to the runtime itself. Enable it with `<Features>runtime-async=on</Features>`; a `net11.0` project no longer needs `EnablePreviewFeatures`, and the runtime libraries themselves are compiled with it.
+
+Benefits: **cleaner live stack traces** (13 frames with state-machine infrastructure drop to 5 real frames in the docs' example, which helps profilers, `new StackTrace()` and debugger call stacks), better debugging (breakpoints bind inside, stepping across `await` skips infrastructure), lower overhead (continuation reuse, fewer saved locals) and support for NativeAOT and ReadyToRun.
+
+Exception stack traces already looked the same before. The old `DOTNET_RuntimeAsync` variables were removed; opt out per project with `<UseRuntimeAsync>false</UseRuntimeAsync>`.
 
 **Real-world example** opt in to runtime async; the source stays ordinary `async`/`await`.
 
@@ -86,7 +92,11 @@ How does .NET 11 reduce the cost of await with ExecutionContext?
 
 **Answer**
 
-`ExecutionContext` carries ambient state such as `AsyncLocal<T>` values across `await` points. Previously every continuation captured a snapshot and restored it, even when no ambient state existed. In .NET 11 the runtime detects when a continuation has nothing to restore and skips the capture/restore cycle entirely; `Task`, `Task<T>`, `ValueTask`, `ValueTask<T>` and the runtime-async path all benefit. Code that uses `AsyncLocal<T>` heavily still pays, and `ConfigureAwait(false)` remains about synchronisation context, not `ExecutionContext`.
+`ExecutionContext` carries ambient state such as `AsyncLocal<T>` values across `await` points. Previously every continuation captured a snapshot and restored it, even when no ambient state existed.
+
+In .NET 11 the runtime detects when a continuation has nothing to restore and skips the capture/restore cycle entirely; `Task`, `Task<T>`, `ValueTask`, `ValueTask<T>` and the runtime-async path all benefit.
+
+Code that uses `AsyncLocal<T>` heavily still pays, and `ConfigureAwait(false)` remains about synchronisation context, not `ExecutionContext`.
 
 **Real-world example** ambient state flows through `await`; no state means no capture cost.
 
@@ -123,7 +133,11 @@ Which JIT optimizations arrive in .NET 11 and what do they enable?
 
 **Answer**
 
-Highlights: **bounds-check elimination** for `i + cns < len` patterns, index-from-end (`values[^1]`) and after an `!span.IsEmpty` guard; **constant folding of `SequenceEqual`/`string.Equals`** when both operands are compile-time constants (after inlining, `role == "Admin"` with a literal folds to true/false); **devirtualization** of generic virtual methods, default interface methods on generic interfaces and `Activator.CreateInstance<T>()` results (exact type), which then allows inlining and constant folding; redundant branch/test elimination and switch-expression folding. Also Arm SVE2 intrinsics, hardware FP16 for `Half`, AVX-VNNI-512, a single-`MUL` `Math.BigMul`, and specialised `Comparer<T>.Default`/`EqualityComparer<T>.Default` in ReadyToRun images (up to about 20x for collections that use the default comparer). Optimizations compound after inlining.
+Highlights: **bounds-check elimination** for `i + cns < len` patterns, index-from-end (`values[^1]`) and after an `!span.IsEmpty` guard; **constant folding of `SequenceEqual`/`string.Equals`** when both operands are compile-time constants (after inlining, `role == "Admin"` with a literal folds to true/false); **devirtualization** of generic virtual methods, default interface methods on generic interfaces and `Activator.CreateInstance<T>()` results (exact type), which then allows inlining and constant folding; redundant branch/test elimination and switch-expression folding.
+
+Also Arm SVE2 intrinsics, hardware FP16 for `Half`, AVX-VNNI-512, a single-`MUL` `Math.BigMul`, and specialised `Comparer<T>.Default`/`EqualityComparer<T>.Default` in ReadyToRun images (up to about 20x for collections that use the default comparer).
+
+Optimizations compound after inlining.
 
 **Real-world example** patterns the JIT can now optimise after inlining.
 
@@ -157,7 +171,13 @@ What do the new in-process crash report and NativeAOT interface dispatch changes
 
 **Answer**
 
-In-process crash reporting captures the managed stack trace and runtime state from inside the crashing process before it terminates, rather than relying only on an out-of-process monitor that can miss state only available in-process. It began on mobile and now works on Linux and macOS; enable with `DOTNET_EnableCrashReport=1` (or `DOTNET_EnableCrashReportOnly=1`) when `DOTNET_DbgEnableMiniDump` isn't enabled, and existing `createdump` behaviour stays. NativeAOT now routes interface calls through a shared dispatch helper that is patched to the right implementation after the call site warms up, shrinking binaries and speeding interface-heavy code; generic virtual method dispatch uses the same dispatch cells. Cached interface dispatch gives up to 200x gains on platforms without a JIT such as iOS. The runtime can also initialise on machines with more than 1,024 logical processors.
+In-process crash reporting captures the managed stack trace and runtime state from inside the crashing process before it terminates, rather than relying only on an out-of-process monitor that can miss state only available in-process.
+
+It began on mobile and now works on Linux and macOS; enable with `DOTNET_EnableCrashReport=1` (or `DOTNET_EnableCrashReportOnly=1`) when `DOTNET_DbgEnableMiniDump` isn't enabled, and existing `createdump` behaviour stays.
+
+NativeAOT now routes interface calls through a shared dispatch helper that is patched to the right implementation after the call site warms up, shrinking binaries and speeding interface-heavy code; generic virtual method dispatch uses the same dispatch cells.
+
+Cached interface dispatch gives up to 200x gains on platforms without a JIT such as iOS. The runtime can also initialise on machines with more than 1,024 logical processors.
 
 **Real-world example** enable the in-process crash report.
 
@@ -192,7 +212,11 @@ What are C# union types and how does System.Text.Json serialize them in .NET 11?
 
 **Answer**
 
-C# 15 adds union types, for example `public union Reading(int, string);`, a value that holds exactly one of its case types. `System.Text.Json` writes the active case directly with no wrapper or `$type`: a string case writes `"hello"`, an int case writes `42`, and a default struct union with no case writes `null`. On deserialization the case is selected from the JSON token kind (number, string, boolean, array, object). Two object cases share a token kind, so use `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]`, which narrows cases by root-level property names and required properties; zero or multiple matches throw `JsonException`. For other rules derive from `JsonTypeClassifierFactory`. F# discriminated unions are also supported (fieldless cases are strings, others objects with `$type`), through reflection only, not source generation or Native AOT.
+C# 15 adds union types, for example `public union Reading(int, string);`, a value that holds exactly one of its case types. `System.Text.Json` writes the active case directly with no wrapper or `$type`: a string case writes `"hello"`, an int case writes `42`, and a default struct union with no case writes `null`.
+
+On deserialization the case is selected from the JSON token kind (number, string, boolean, array, object). Two object cases share a token kind, so use `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]`, which narrows cases by root-level property names and required properties; zero or multiple matches throw `JsonException`.
+
+For other rules derive from `JsonTypeClassifierFactory`. F# discriminated unions are also supported (fieldless cases are strings, others objects with `$type`), through reflection only, not source generation or Native AOT.
 
 **Real-world example** a union type and how it serialises.
 
@@ -231,7 +255,11 @@ What is JSON Lines support in System.Text.Json and how is it enabled?
 
 **Answer**
 
-Four `JsonSerializer.SerializeAsyncEnumerable` overloads serialize an `IAsyncEnumerable<T>` to a `Stream` or `PipeWriter` (one overload with `JsonSerializerOptions`, one with `JsonTypeInfo<T>` per target). By default the output is a single JSON array. Pass `topLevelValues: true` to write canonical JSON Lines: each value is written compactly and followed by LF (`\n`), including the last, regardless of `JsonSerializerOptions.NewLine` and ignoring `WriteIndented`, so one value occupies one line. The serializer streams each entry rather than buffering the whole entry and supports nested asynchronous enumerables, which suits log shippers and LLM/streaming APIs.
+Four `JsonSerializer.SerializeAsyncEnumerable` overloads serialize an `IAsyncEnumerable<T>` to a `Stream` or `PipeWriter` (one overload with `JsonSerializerOptions`, one with `JsonTypeInfo<T>` per target).
+
+By default the output is a single JSON array. Pass `topLevelValues: true` to write canonical JSON Lines: each value is written compactly and followed by LF (`\n`), including the last, regardless of `JsonSerializerOptions.NewLine` and ignoring `WriteIndented`, so one value occupies one line.
+
+The serializer streams each entry rather than buffering the whole entry and supports nested asynchronous enumerables, which suits log shippers and LLM/streaming APIs.
 
 **Real-world example** write JSON Lines from an async stream.
 
@@ -267,7 +295,13 @@ How does .NET 11 let System.Text.Json infer polymorphism from closed hierarchies
 
 **Answer**
 
-For a C# 15 `closed` hierarchy, the serializer can infer the derived types (including generic specialisations) and assign deterministic discriminators, so you need no `[JsonDerivedType]` list. Opt in at one hierarchy (`[JsonPolymorphic(InferClosedTypePolymorphism = true)]`, or `false` to opt out of a global setting), globally with `JsonSerializerOptions.InferClosedTypePolymorphism`, or for source generation with `JsonSourceGenerationOptionsAttribute.InferClosedTypePolymorphism`. Nested closed hierarchies contribute their derived types; explicit `JsonDerivedType` registrations replace, not extend, the inferred list. Opting in on a type that is not closed throws `InvalidOperationException` (or a source-generation error). Open generic registrations such as `[JsonDerivedType(typeof(Derived<>), "derived")]` on `Base<T>` resolve to exactly one closed type, supporting direct, reordered, partially concrete and nested type-argument patterns; ambiguity or constraint violations throw, and source gen reports SYSLIB1229.
+For a C# 15 `closed` hierarchy, the serializer can infer the derived types (including generic specialisations) and assign deterministic discriminators, so you need no `[JsonDerivedType]` list.
+
+Opt in at one hierarchy (`[JsonPolymorphic(InferClosedTypePolymorphism = true)]`, or `false` to opt out of a global setting), globally with `JsonSerializerOptions.InferClosedTypePolymorphism`, or for source generation with `JsonSourceGenerationOptionsAttribute.InferClosedTypePolymorphism`.
+
+Nested closed hierarchies contribute their derived types; explicit `JsonDerivedType` registrations replace, not extend, the inferred list. Opting in on a type that is not closed throws `InvalidOperationException` (or a source-generation error).
+
+Open generic registrations such as `[JsonDerivedType(typeof(Derived<>), "derived")]` on `Base<T>` resolve to exactly one closed type, supporting direct, reordered, partially concrete and nested type-argument patterns; ambiguity or constraint violations throw, and source gen reports SYSLIB1229.
 
 **Real-world example** infer derived types from a closed hierarchy.
 
@@ -305,7 +339,9 @@ What new naming, ignore and contract controls does System.Text.Json add in .NET 
 
 **Answer**
 
-`JsonNamingPolicy.PascalCase` is built in, and `JsonNamingPolicyAttribute` can be applied to a class, struct, interface, property or field. Precedence, highest to lowest: `[JsonPropertyName]`, member-level `[JsonNamingPolicy]`, type-level `[JsonNamingPolicy]`, `JsonSerializerOptions.PropertyNamingPolicy`, the original name. `[JsonIgnore(Condition = ...)]` now works on types: member-level wins over type-level, which wins over `DefaultIgnoreCondition`, and `Always` isn't valid at type level (reflection throws, source gen reports SYSLIB1226). Also: built-in converters for `BFloat16` and the IEEE decimal types, open generic converters via `[JsonConverter(typeof(OptionConverter<>))]`, `IReadOnlyDictionary` extension data, `IReadOnlySet<T>` (serialized as an array, deserialized to `HashSet<T>`), generic `GetTypeInfo<T>()`/`TryGetTypeInfo<T>()`, and `Utf8JsonWriter.Reset(...)` to reuse a writer.
+`JsonNamingPolicy.PascalCase` is built in, and `JsonNamingPolicyAttribute` can be applied to a class, struct, interface, property or field. Precedence, highest to lowest: `[JsonPropertyName]`, member-level `[JsonNamingPolicy]`, type-level `[JsonNamingPolicy]`, `JsonSerializerOptions.PropertyNamingPolicy`, the original name. `[JsonIgnore(Condition = ...)]` now works on types: member-level wins over type-level, which wins over `DefaultIgnoreCondition`, and `Always` isn't valid at type level (reflection throws, source gen reports SYSLIB1226).
+
+Also: built-in converters for `BFloat16` and the IEEE decimal types, open generic converters via `[JsonConverter(typeof(OptionConverter<>))]`, `IReadOnlyDictionary` extension data, `IReadOnlySet<T>` (serialized as an array, deserialized to `HashSet<T>`), generic `GetTypeInfo<T>()`/`TryGetTypeInfo<T>()`, and `Utf8JsonWriter.Reset(...)` to reuse a writer.
 
 **Real-world example** naming and ignore rules at type and member level.
 
@@ -345,7 +381,11 @@ What do the new LINQ join methods (LeftJoin, RightJoin, FullJoin) do?
 
 **Answer**
 
-.NET 11 completes the outer joins on `Enumerable`, `Queryable` and `AsyncEnumerable`. `LeftJoin` returns every outer element and `default` for the inner when nothing matches, `RightJoin` returns every inner element with `default` outer, and `FullJoin` returns all elements of both sides, using `default` on either side when unmatched. They return tuples that you deconstruct (`foreach (var (product, category) in ...)`), instead of the old `GroupJoin` + `SelectMany` + `DefaultIfEmpty` pattern. There are also tuple-returning overloads of `Join` and `GroupJoin`. Watch for null on the unmatched side, especially with nullable reference types.
+.NET 11 completes the outer joins on `Enumerable`, `Queryable` and `AsyncEnumerable`. `LeftJoin` returns every outer element and `default` for the inner when nothing matches, `RightJoin` returns every inner element with `default` outer, and `FullJoin` returns all elements of both sides, using `default` on either side when unmatched.
+
+They return tuples that you deconstruct (`foreach (var (product, category) in ...)`), instead of the old `GroupJoin` + `SelectMany` + `DefaultIfEmpty` pattern. There are also tuple-returning overloads of `Join` and `GroupJoin`.
+
+Watch for null on the unmatched side, especially with nullable reference types.
 
 **Real-world example** outer joins without `GroupJoin`/`DefaultIfEmpty`.
 
@@ -382,7 +422,11 @@ What are Decimal32/64/128 and why did decimal conversions change in .NET 11?
 
 **Answer**
 
-`System.Numerics` adds `Decimal32`, `Decimal64` and `Decimal128`, IEEE 754-2019 decimal floating-point types with generic-math support, infinities and NaN, for cases that need IEEE decimal semantics instead of `System.Decimal`. Their transcendental functions (`Asin`, `Acos`, logarithms, `Pow`, `RootN`, `SinPi`...) are more accurate, so last digits can differ from stored values. Conversions between `decimal` and binary floating-point, and from `BigInteger` to binary floating-point, now round the exact source value **once** to the nearest representable value; there's no compatibility switch. So `(decimal)1.23` (a double literal) now preserves the exact binary double value instead of `1.23`; use `1.23m` for decimal values. Related additions: `INumberBase<TSelf>.TryParsePartial` for delimiter-aware parsing, generic `Complex<T>`, `BFloat16` in `BitConverter`.
+`System.Numerics` adds `Decimal32`, `Decimal64` and `Decimal128`, IEEE 754-2019 decimal floating-point types with generic-math support, infinities and NaN, for cases that need IEEE decimal semantics instead of `System.Decimal`.
+
+Their transcendental functions (`Asin`, `Acos`, logarithms, `Pow`, `RootN`, `SinPi`...) are more accurate, so last digits can differ from stored values. Conversions between `decimal` and binary floating-point, and from `BigInteger` to binary floating-point, now round the exact source value **once** to the nearest representable value; there's no compatibility switch.
+
+So `(decimal)1.23` (a double literal) now preserves the exact binary double value instead of `1.23`; use `1.23m` for decimal values. Related additions: `INumberBase<TSelf>.TryParsePartial` for delimiter-aware parsing, generic `Complex<T>`, `BFloat16` in `BitConverter`.
 
 **Real-world example** decimal conversions now round once from the exact binary value.
 
@@ -429,6 +473,8 @@ ProcessExitStatus status = await process.WaitForExitStatusAsync();   // normal e
 process.Signal(PosixSignal.SIGTERM);
 ```
 
+**Worked example.** Run a child that writes both output streams and exits unsuccessfully. Collect diagnostics independently of the exit code.
+
 **Official documentation**
 
 - [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
@@ -465,6 +511,8 @@ try { using var zip = new ZipArchive(File.OpenRead(path)); zip.Entries[0].Open()
 catch (InvalidDataException) { /* CRC32 mismatch: corrupted or truncated archive */ }
 ```
 
+**Worked example.** Round-trip an archive containing an empty file and nested directories. Compare extracted bytes and paths.
+
 **Official documentation**
 
 - [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
@@ -489,7 +537,9 @@ What are the new in-memory Stream types in .NET 11?
 
 **Answer**
 
-Four stream adapters expose in-memory data without copying into a `MemoryStream`: `ReadOnlyMemoryStream` (a `ReadOnlyMemory<byte>`), `WritableMemoryStream` (a fixed-size writable `Memory<byte>`), `ReadOnlySequenceStream` (a `ReadOnlySequence<byte>`, for example buffers from `System.IO.Pipelines`, without flattening) and `StringStream` (a string or `ReadOnlyMemory<char>` read through a chosen encoding). Use them to pass buffers to APIs that require a `Stream`, such as `StreamContent` for an HTTP body or a config parser.
+Four stream adapters expose in-memory data without copying into a `MemoryStream`: `ReadOnlyMemoryStream` (a `ReadOnlyMemory<byte>`), `WritableMemoryStream` (a fixed-size writable `Memory<byte>`), `ReadOnlySequenceStream` (a `ReadOnlySequence<byte>`, for example buffers from `System.IO.Pipelines`, without flattening) and `StringStream` (a string or `ReadOnlyMemory<char>` read through a chosen encoding).
+
+Use them to pass buffers to APIs that require a `Stream`, such as `StreamContent` for an HTTP body or a config parser.
 
 **Real-world example** hand a buffer to a `Stream`-only API without copying.
 
@@ -524,7 +574,9 @@ What do RegexOptions.AnyNewLine and other regex changes do in .NET 11?
 
 **Answer**
 
-`RegexOptions.AnyNewLine` makes `^`, `$` and `.` treat all Unicode newline sequences as line terminators (`\r\n`, `\n`, `\u0085`, ` `, ` `), not just `\n`, which helps with text mixing line endings; combine with `RegexOptions.Multiline`. The release also fixes the non-backtracking engine taking super-linear time on certain nested loops, `resumeAt` handling for a conditional inside a loop in the compiler and source generator, and the SYSLIB1045 code fixer duplicating class names across partial declarations.
+`RegexOptions.AnyNewLine` makes `^`, `$` and `.` treat all Unicode newline sequences as line terminators (`\r\n`, `\n`, `\u0085`, ` `, ` `), not just `\n`, which helps with text mixing line endings; combine with `RegexOptions.Multiline`.
+
+The release also fixes the non-backtracking engine taking super-linear time on certain nested loops, `resumeAt` handling for a conditional inside a loop in the compiler and source generator, and the SYSLIB1045 code fixer duplicating class names across partial declarations.
 
 **Real-world example** match across all newline styles.
 
@@ -572,6 +624,8 @@ await Validator.ValidateObjectAsync(model, new ValidationContext(model), validat
 var cmp = EqualityComparer<User>.Create(u => u.Id);
 ```
 
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
+
 **Official documentation**
 
 - [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
@@ -607,6 +661,8 @@ What notable SDK and tooling changes ship with .NET 11?
 Console.WriteLine("hello from a file-based app");
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [What's new in .NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview)
@@ -631,7 +687,9 @@ What is new in C# 15 and where does it appear in .NET 11?
 
 **Answer**
 
-C# 15 is the default language version for projects that target .NET 11. The headline features are **collection expression arguments**, **union types**, **closed hierarchies**, **extension indexers**, **labeled `break` and `continue`**, and memory-safety improvements. The runtime backs several of them: `UnionAttribute` and `IUnion` scaffolding live in `System.Runtime.CompilerServices`, `System.Text.Json` serializes unions and infers polymorphism from closed hierarchies, and the compiler/analysers (for example updated unsafe semantics) interact with source-generated accessors.
+C# 15 is the default language version for projects that target .NET 11. The headline features are **collection expression arguments**, **union types**, **closed hierarchies**, **extension indexers**, **labeled `break` and `continue`**, and memory-safety improvements.
+
+The runtime backs several of them: `UnionAttribute` and `IUnion` scaffolding live in `System.Runtime.CompilerServices`, `System.Text.Json` serializes unions and infers polymorphism from closed hierarchies, and the compiler/analysers (for example updated unsafe semantics) interact with source-generated accessors.
 
 **Real-world example** C# 15 features together.
 
@@ -670,16 +728,18 @@ dotnet run -f net11.0
 
 **Answer**
 
-A single debug run conflates build configuration, startup and steady-state costs. Compare identical multi-targeted workloads in Release on the same host and separate warmup from measurement.
+**Cause.** A single debug run conflates build configuration, startup and steady-state costs.
 
-**Real-world example**
+**Correction.** Compare identical multi-targeted workloads in Release on the same host and separate warmup from measurement.
+
+**Real-world example** — corrected fragment
 
 ```text
 dotnet run -c Release -f net10.0
 dotnet run -c Release -f net11.0
 ```
 
-**Regression check** — Alternate runtimes and compare allocation counts and latency distributions. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
+**Regression check** — Alternate runtimes and compare allocation counts and latency distributions.
 
 **Official documentation**
 

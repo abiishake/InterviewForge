@@ -16,7 +16,9 @@ What is the support policy for .NET 10 and what are its headline areas?
 
 **Answer**
 
-.NET 10 is a long-term support (LTS) release, supported for three years, and succeeds .NET 9. Headlines: runtime/JIT work on inlining, devirtualization, stack allocation and loop optimisation, AVX10.2 intrinsics (disabled by default until hardware exists), NativeAOT improvements; libraries for cryptography (post-quantum ML-KEM, ML-DSA, SLH-DSA, Composite ML-DSA), globalization, numerics, JSON, collections, diagnostics, ZIP and WebSockets; SDK changes for `dotnet test` with Microsoft.Testing.Platform, native shell tab-completion, container images for console apps, `dotnet tool exec`/`dnx`, `--cli-schema` and file-based app publishing; and C# 14. It was released on 11 November 2025, and package feeds or distro repos may lag.
+.NET 10 is a long-term support (LTS) release, supported for three years, and succeeds .NET 9. Headlines: runtime/JIT work on inlining, devirtualization, stack allocation and loop optimisation, AVX10.2 intrinsics (disabled by default until hardware exists), NativeAOT improvements; libraries for cryptography (post-quantum ML-KEM, ML-DSA, SLH-DSA, Composite ML-DSA), globalization, numerics, JSON, collections, diagnostics, ZIP and WebSockets; SDK changes for `dotnet test` with Microsoft.Testing.Platform, native shell tab-completion, container images for console apps, `dotnet tool exec`/`dnx`, `--cli-schema` and file-based app publishing; and C# 14.
+
+It was released on 11 November 2025, and package feeds or distro repos may lag.
 
 **Real-world example** pin and check the runtime in a project.
 
@@ -50,7 +52,9 @@ Which new C# 14 features ship with .NET 10?
 
 **Answer**
 
-(1) **Field-backed properties** with the `field` contextual keyword to reach the compiler-generated backing field; (2) `nameof` on unbound generics (`nameof(List<>)`); (3) first-class implicit conversions between `Span<T>`, `ReadOnlySpan<T>` and arrays; (4) lambda parameters with `ref`, `in` or `out` modifiers without types; (5) partial instance constructors and partial events (after partial methods and properties in C# 13); (6) **extension blocks**: static extension methods plus static and instance extension properties; (7) null-conditional assignment (`obj?.Prop = value`); (8) user-defined compound assignment (`+=`) and increment/decrement operators. Note the span conversions change overload resolution, which is listed as a behavioural breaking change.
+(1) **Field-backed properties** with the `field` contextual keyword to reach the compiler-generated backing field; (2) `nameof` on unbound generics (`nameof(List<>)`); (3) first-class implicit conversions between `Span<T>`, `ReadOnlySpan<T>` and arrays; (4) lambda parameters with `ref`, `in` or `out` modifiers without types; (5) partial instance constructors and partial events (after partial methods and properties in C# 13); (6) **extension blocks**: static extension methods plus static and instance extension properties; (7) null-conditional assignment (`obj?.Prop = value`); (8) user-defined compound assignment (`+=`) and increment/decrement operators.
+
+Note the span conversions change overload resolution, which is listed as a behavioural breaking change.
 
 **Real-world example** C# 14 in a few lines.
 
@@ -86,7 +90,11 @@ What is physical promotion and how did .NET 10 improve struct argument passing?
 
 **Answer**
 
-Physical promotion places a struct's members in registers rather than on the stack, avoiding memory accesses, which matters when a calling convention passes struct members in registers. Before .NET 10, if several small members had to be packed into one register (for example a struct of two `int`s on x64, where registers are eight bytes), the JIT first stored the values to memory and then loaded the eight-byte chunk. The .NET 10 JIT can place promoted members directly into a shared register (a single `mov rdi, 0x140000000A` in the docs' example), eliminating the intermediate memory traffic. Small hot structs passed by value therefore cost less.
+Physical promotion places a struct's members in registers rather than on the stack, avoiding memory accesses, which matters when a calling convention passes struct members in registers.
+
+Before .NET 10, if several small members had to be packed into one register (for example a struct of two `int`s on x64, where registers are eight bytes), the JIT first stored the values to memory and then loaded the eight-byte chunk.
+
+The .NET 10 JIT can place promoted members directly into a shared register (a single `mov rdi, 0x140000000A` in the docs' example), eliminating the intermediate memory traffic. Small hot structs passed by value therefore cost less.
 
 **Real-world example** a small struct passed by value.
 
@@ -120,7 +128,11 @@ What is loop inversion and why did .NET 10 change how loops are recognised?
 
 **Answer**
 
-Loop inversion hoists a `while` loop's condition and rewrites the body as a `do-while` guarded by an initial `if`, so the condition is tested at the bottom and the loop needs no branch back to the top just to test it. This improves code layout and is a prerequisite shape for loop cloning, unrolling and induction-variable optimisations. .NET 10 replaces the lexical-analysis implementation with graph-based loop recognition that considers all natural loops (loops with a single entry) and ignores previously misidentified false positives, giving more precise and more frequent optimisation of `for` and `while` statements. A related change models basic-block ordering as an asymmetric Travelling Salesman problem solved with a 3-opt heuristic to improve hot-path density and shorten branches.
+Loop inversion hoists a `while` loop's condition and rewrites the body as a `do-while` guarded by an initial `if`, so the condition is tested at the bottom and the loop needs no branch back to the top just to test it.
+
+This improves code layout and is a prerequisite shape for loop cloning, unrolling and induction-variable optimisations. .NET 10 replaces the lexical-analysis implementation with graph-based loop recognition that considers all natural loops (loops with a single entry) and ignores previously misidentified false positives, giving more precise and more frequent optimisation of `for` and `while` statements.
+
+A related change models basic-block ordering as an asymmetric Travelling Salesman problem solved with a 3-opt heuristic to improve hot-path density and shorten branches.
 
 **Real-world example** a `while` loop that benefits from inversion.
 
@@ -154,7 +166,11 @@ What is "de-abstraction" in .NET 10, and how does array interface devirtualizati
 
 **Answer**
 
-De-abstraction aims to remove the run-time cost of convenient abstractions such as interfaces, enumerators, delegates and boxed values so they perform like hand-written code. A concrete case: `IEnumerable<int> temp = array; foreach (var n in temp)` previously kept its enumerator calls virtual because array interfaces are implemented differently from normal interfaces, which blocked inlining and stack allocation. In .NET 10 the JIT can devirtualize and inline array interface methods, so enumerating an array through `IEnumerable<T>` approaches the speed of a plain `for` loop, and conditional escape analysis can stack-allocate the enumerator. Inlining also gains: methods that become devirtualizable after earlier inlining, some methods with `try/finally`, better handling of small fixed-size array returns, precise return-type information, and profile-aware size tolerance (the JIT no longer marks unprofitable inlinees `NoInlining`).
+De-abstraction aims to remove the run-time cost of convenient abstractions such as interfaces, enumerators, delegates and boxed values so they perform like hand-written code. A concrete case: `IEnumerable<int> temp = array; foreach (var n in temp)` previously kept its enumerator calls virtual because array interfaces are implemented differently from normal interfaces, which blocked inlining and stack allocation.
+
+In .NET 10 the JIT can devirtualize and inline array interface methods, so enumerating an array through `IEnumerable<T>` approaches the speed of a plain `for` loop, and conditional escape analysis can stack-allocate the enumerator.
+
+Inlining also gains: methods that become devirtualizable after earlier inlining, some methods with `try/finally`, better handling of small fixed-size array returns, precise return-type information, and profile-aware size tolerance (the JIT no longer marks unprofitable inlinees `NoInlining`).
 
 **Real-world example** array enumerated through an interface.
 
@@ -189,7 +205,9 @@ What does .NET 10 stack-allocate, and how does escape analysis work?
 
 **Answer**
 
-Stack allocation reduces objects the GC must track and unlocks scalar replacement. .NET 9 stack-allocated some small objects and arrays of value types; .NET 10 adds **small fixed-size arrays of value types without GC pointers** and **small arrays of reference types** (such as `string[] words = {"Hello","World!"}`) when they cannot outlive the method. Escape analysis decides whether an object can outlive its creator: it escapes if assigned to non-local variables or passed to a callee that isn't inlined. .NET 10 extends it to **local struct fields** (an array referenced from a non-escaping struct local no longer forces a heap allocation) and **delegates**: a non-escaping `Func` delegate object can be stack-allocated, though the closure class still allocates on the heap (future work).
+Stack allocation reduces objects the GC must track and unlocks scalar replacement. .NET 9 stack-allocated some small objects and arrays of value types; .NET 10 adds **small fixed-size arrays of value types without GC pointers** and **small arrays of reference types** (such as `string[] words = {"Hello","World!"}`) when they cannot outlive the method.
+
+Escape analysis decides whether an object can outlive its creator: it escapes if assigned to non-local variables or passed to a callee that isn't inlined. .NET 10 extends it to **local struct fields** (an array referenced from a non-escaping struct local no longer forces a heap allocation) and **delegates**: a non-escaping `Func` delegate object can be stack-allocated, though the closure class still allocates on the heap (future work).
 
 **Real-world example** arrays and delegates that don't escape can live on the stack.
 
@@ -226,7 +244,11 @@ What changed for NativeAOT and the GC on Arm64 in .NET 10?
 
 **Answer**
 
-NativeAOT's type preinitializer now supports all variants of the `conv.*` and `neg` IL opcodes, so more static initialisers (those that cast or negate) run at build time. On the GC side, a write barrier is code inserted before an object-reference store so the generational GC learns that an old object now points at a younger one without scanning the old generation. On x64 the runtime can switch between write-barrier implementations to balance write speed and collection efficiency; .NET 10 brings that to Arm64, with a new default that tracks GC regions more precisely, at a small cost in barrier throughput. The docs report GC pause improvements from 8% to over 20% with the new defaults.
+NativeAOT's type preinitializer now supports all variants of the `conv.*` and `neg` IL opcodes, so more static initialisers (those that cast or negate) run at build time. On the GC side, a write barrier is code inserted before an object-reference store so the generational GC learns that an old object now points at a younger one without scanning the old generation.
+
+On x64 the runtime can switch between write-barrier implementations to balance write speed and collection efficiency; .NET 10 brings that to Arm64, with a new default that tracks GC regions more precisely, at a small cost in barrier throughput.
+
+The docs report GC pause improvements from 8% to over 20% with the new defaults.
 
 **Real-world example** the store that triggers a write barrier.
 
@@ -262,7 +284,9 @@ What JSON serialization options were added in .NET 10 for strictness and safety?
 
 **Answer**
 
-(1) `JsonSerializerOptions.AllowDuplicateProperties = false` throws `JsonException` when a payload repeats a property (the spec doesn't define the behaviour, and last-wins can hide attacks); it works for POCOs, `JsonObject`, dictionaries and `JsonDocumentOptions`. (2) `JsonSerializerOptions.Strict` is a preset that disallows unmapped members, disallows duplicates, keeps case-sensitive binding, and enables `RespectNullableAnnotations` and `RespectRequiredConstructorParameters`; it is read-compatible with `Default`, so output written by `Default` can be read by `Strict`. (3) `ReferenceHandler` can be set in `JsonSourceGenerationOptions` (for example `JsonKnownReferenceHandler.Preserve`) so source-generated contexts handle cycles instead of throwing. (4) `JsonSerializer.Deserialize` accepts a `PipeReader`, so you no longer convert to a `Stream`. Also, System.Text.Json now checks for property-name conflicts.
+(1) `JsonSerializerOptions.AllowDuplicateProperties = false` throws `JsonException` when a payload repeats a property (the spec doesn't define the behaviour, and last-wins can hide attacks); it works for POCOs, `JsonObject`, dictionaries and `JsonDocumentOptions`. (2) `JsonSerializerOptions.Strict` is a preset that disallows unmapped members, disallows duplicates, keeps case-sensitive binding, and enables `RespectNullableAnnotations` and `RespectRequiredConstructorParameters`; it is read-compatible with `Default`, so output written by `Default` can be read by `Strict`. (3) `ReferenceHandler` can be set in `JsonSourceGenerationOptions` (for example `JsonKnownReferenceHandler.Preserve`) so source-generated contexts handle cycles instead of throwing. (4) `JsonSerializer.Deserialize` accepts a `PipeReader`, so you no longer convert to a `Stream`.
+
+Also, System.Text.Json now checks for property-name conflicts.
 
 **Real-world example** strict deserialisation and duplicate handling.
 
@@ -297,7 +321,9 @@ What is numeric string ordering in .NET 10?
 
 **Answer**
 
-`CompareOptions.NumericOrdering` makes string comparison treat digit sequences as numbers instead of lexicographically, so `"2"` sorts before `"10"` and `"2"` equals `"02"`. Create a comparer with `StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.NumericOrdering)` and use it in `Order(...)`, `HashSet<string>` (so `"007"` contains check matches `"7"`) and dictionaries. It does not apply to index-based operations: `IndexOf`, `LastIndexOf`, `StartsWith`, `EndsWith`, `IsPrefix` and `IsSuffix`. Related .NET 10 additions: `ISOWeek` overloads for `DateOnly`, span-based Unicode normalization (`TryNormalize`, `IsNormalized`, `GetNormalizedLength`), UTF-8 hex conversion in `Convert`, and a single-parameter `TimeSpan.FromMilliseconds` (so it works inside LINQ expression trees, which can't use optional parameters).
+`CompareOptions.NumericOrdering` makes string comparison treat digit sequences as numbers instead of lexicographically, so `"2"` sorts before `"10"` and `"2"` equals `"02"`. Create a comparer with `StringComparer.Create(CultureInfo.CurrentCulture, CompareOptions.NumericOrdering)` and use it in `Order(...)`, `HashSet<string>` (so `"007"` contains check matches `"7"`) and dictionaries.
+
+It does not apply to index-based operations: `IndexOf`, `LastIndexOf`, `StartsWith`, `EndsWith`, `IsPrefix` and `IsSuffix`. Related .NET 10 additions: `ISOWeek` overloads for `DateOnly`, span-based Unicode normalization (`TryNormalize`, `IsNormalized`, `GetNormalizedLength`), UTF-8 hex conversion in `Convert`, and a single-parameter `TimeSpan.FromMilliseconds` (so it works inside LINQ expression trees, which can't use optional parameters).
 
 **Real-world example** numeric string ordering.
 
@@ -332,7 +358,11 @@ What does WebSocketStream add and which collection and ZIP APIs changed in .NET 
 
 **Answer**
 
-`WebSocketStream.Create(webSocket, WebSocketMessageType.Text, ownsWebSocket: true)` wraps a `WebSocket` as a `Stream`, so you can use `StreamReader`, `StreamWriter`, `System.Text.Json` and pipeline code instead of hand-written buffering, framing, message reassembly and encoding for text or binary protocols (for example STOMP). `OrderedDictionary<TKey,TValue>.TryAdd`/`TryGetValue` gain overloads that return the entry index for `GetAt`/`SetAt` (already used in `JsonObject` for a 10–20% update speed-up). ZIP gets async APIs (`ZipFile.CreateFromDirectoryAsync`, `ExtractToDirectoryAsync`, `OpenAsync`, `ZipFileExtensions.CreateEntryFromFileAsync`) and memory/performance improvements, and `GZipStream` is faster on concatenated streams. Other: Windows process groups for signal isolation, TLS 1.3 for macOS clients via Network.framework.
+`WebSocketStream.Create(webSocket, WebSocketMessageType.Text, ownsWebSocket: true)` wraps a `WebSocket` as a `Stream`, so you can use `StreamReader`, `StreamWriter`, `System.Text.Json` and pipeline code instead of hand-written buffering, framing, message reassembly and encoding for text or binary protocols (for example STOMP). `OrderedDictionary<TKey,TValue>.TryAdd`/`TryGetValue` gain overloads that return the entry index for `GetAt`/`SetAt` (already used in `JsonObject` for a 10–20% update speed-up).
+
+ZIP gets async APIs (`ZipFile.CreateFromDirectoryAsync`, `ExtractToDirectoryAsync`, `OpenAsync`, `ZipFileExtensions.CreateEntryFromFileAsync`) and memory/performance improvements, and `GZipStream` is faster on concatenated streams.
+
+Other: Windows process groups for signal isolation, TLS 1.3 for macOS clients via Network.framework.
 
 **Real-world example** treat a WebSocket as a Stream.
 
@@ -367,7 +397,11 @@ What post-quantum and cryptography features arrived in .NET 10?
 
 **Answer**
 
-Post-quantum cryptography expanded: `MLKem` (key encapsulation), `MLDsa` and `SlhDsa` (signatures), Windows CNG support, simplified ML-DSA APIs, HashML-DSA support and Composite ML-DSA (a classical plus post-quantum signature combined, updated to draft-08 in a later breaking change). Others: find certificates by thumbprints other than SHA-1, `PemEncoding` that works on ASCII/UTF-8 bytes, a choice of encryption algorithm for PKCS#12/PFX export, and AES Key Wrap with Padding. Later changes also rename `MLDsa`/`SlhDsa` `SecretKey` members, require OpenSSL 1.1.1+ on Unix, make `X500DistinguishedName` validation stricter and allow some certificate key parameters to be null.
+Post-quantum cryptography expanded: `MLKem` (key encapsulation), `MLDsa` and `SlhDsa` (signatures), Windows CNG support, simplified ML-DSA APIs, HashML-DSA support and Composite ML-DSA (a classical plus post-quantum signature combined, updated to draft-08 in a later breaking change).
+
+Others: find certificates by thumbprints other than SHA-1, `PemEncoding` that works on ASCII/UTF-8 bytes, a choice of encryption algorithm for PKCS#12/PFX export, and AES Key Wrap with Padding.
+
+Later changes also rename `MLDsa`/`SlhDsa` `SecretKey` members, require OpenSSL 1.1.1+ on Unix, make `X500DistinguishedName` validation stricter and allow some certificate key parameters to be null.
 
 **Real-world example** ML-KEM key encapsulation.
 
@@ -404,7 +438,11 @@ What are the main .NET 10 SDK and tooling changes?
 
 **Answer**
 
-`dotnet test` supports Microsoft.Testing.Platform. CLI command order is standardised to noun-first forms (with aliases for the old ones) and the CLI generates native tab-completion scripts for popular shells. Tools: platform-specific .NET tools with the `any` RuntimeIdentifier, one-shot execution with `dotnet tool exec` and the new `dnx` script, and `--cli-schema` for CLI introspection. Containers: console apps can natively create container images and a property sets the image format explicitly. File-based apps gain publish support and Native AOT, project references and better shebang support. Other: .NET MSBuild tasks can be used with the .NET Framework MSBuild, framework-provided package references are pruned, and `dotnet new sln` now defaults to the SLNX format.
+`dotnet test` supports Microsoft.Testing.Platform. CLI command order is standardised to noun-first forms (with aliases for the old ones) and the CLI generates native tab-completion scripts for popular shells.
+
+Tools: platform-specific .NET tools with the `any` RuntimeIdentifier, one-shot execution with `dotnet tool exec` and the new `dnx` script, and `--cli-schema` for CLI introspection. Containers: console apps can natively create container images and a property sets the image format explicitly.
+
+File-based apps gain publish support and Native AOT, project references and better shebang support. Other: .NET MSBuild tasks can be used with the .NET Framework MSBuild, framework-provided package references are pruned, and `dotnet new sln` now defaults to the SLNX format.
 
 **Real-world example** new CLI features.
 
@@ -415,6 +453,8 @@ What are the main .NET 10 SDK and tooling changes?
 // app.cs with "#!/usr/bin/env dotnet" shebang:  dotnet publish app.cs
 Console.WriteLine("file-based app");
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -440,7 +480,9 @@ Which .NET 10 breaking changes affect hosting, configuration and DI code?
 
 **Answer**
 
-(1) **`BackgroundService` now runs all of `ExecuteAsync` as a `Task`**; previously the synchronous part before the first `await` ran on the host start-up path, blocking other hosted services. (2) **Null values are preserved in configuration** (not dropped). (3) `GetKeyedService()` (singular) with `KeyedService.AnyKey` now throws `InvalidOperationException`. (4) Console logger output no longer duplicates the message, `ProviderAliasAttribute` moved to `Microsoft.Extensions.Logging.Abstractions`, and a trim annotation was removed from configuration code. Also: the .NET runtime no longer provides default termination signal handlers, named mutexes default to user scope on Unix, and `BufferedStream.WriteByte` no longer flushes implicitly.
+(1) **`BackgroundService` now runs all of `ExecuteAsync` as a `Task`**; previously the synchronous part before the first `await` ran on the host start-up path, blocking other hosted services. (2) **Null values are preserved in configuration** (not dropped). (3) `GetKeyedService()` (singular) with `KeyedService.AnyKey` now throws `InvalidOperationException`. (4) Console logger output no longer duplicates the message, `ProviderAliasAttribute` moved to `Microsoft.Extensions.Logging.Abstractions`, and a trim annotation was removed from configuration code.
+
+Also: the .NET runtime no longer provides default termination signal handlers, named mutexes default to user scope on Unix, and `BufferedStream.WriteByte` no longer flushes implicitly.
 
 **Real-world example** `ExecuteAsync` now runs entirely as a Task.
 
@@ -454,6 +496,8 @@ public class Worker : BackgroundService
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -489,6 +533,8 @@ ReadOnlySpan<int> a = new[] { 1, 2 };   // overload resolution may now pick a Re
 await foreach (var x in source.ToAsyncEnumerable()) { }   // System.Linq.AsyncEnumerable is now in the BCL
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [What's new in .NET 10](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/overview)
@@ -517,9 +563,11 @@ categories.Join(items,c=>c.Id,i=>i.CategoryId,(c,i)=>c.Name)
 
 **Answer**
 
-An inner join emits no row for missing items. Use the .NET 10 LINQ left join and handle a missing right element.
+**Cause.** An inner join emits no row for missing items.
 
-**Real-world example**
+**Correction.** Use the .NET 10 LINQ left join and handle a missing right element.
+
+**Real-world example** — corrected fragment
 
 ```text
 categories.LeftJoin(items,c=>c.Id,i=>i.CategoryId,(c,i)=>new {c.Name, Item=i?.Name})

@@ -26,14 +26,15 @@ The observed value is `null`. The nullable control uses null as its reset value 
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("draft");
+c.setValue("sent");
+c.reset();
 const actual = c.value;
 expect(actual).toEqual(null);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `c.value` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -70,14 +71,15 @@ The observed value is `"draft"`. The nonNullable option captures the constructor
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("draft",{nonNullable:true});
+c.setValue("sent");
+c.reset();
 const actual = c.value;
 expect(actual).toEqual("draft");
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `c.value` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -113,12 +115,14 @@ The observed value is `["Ana",false,false]`. Programmatic writes update the mode
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("");
+c.setValue("Ana");
 const actual = [c.value,c.dirty,c.touched];
 expect(actual).toEqual(["Ana",false,false]);
 ```
+
+**Reading the assertion.** The expression `[c.value,c.dirty,c.touched]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -157,9 +161,12 @@ The observed value is `[2,[2]]`. Suppressing event emission affects that operati
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl(0);
+const seen=[];
+c.valueChanges.subscribe(n=>seen.push(n));
+c.setValue(1,{emitEvent:false});
+c.setValue(2);
 const actual = [c.value,seen];
 expect(actual).toEqual([2,[2]]);
 ```
@@ -199,12 +206,15 @@ The observed value is `["VALID",null]`. An ordinary validation pass replaces man
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("A");
+c.setErrors({taken:true});
+c.setValue("B");
 const actual = [c.status,c.errors];
 expect(actual).toEqual(["VALID",null]);
 ```
+
+**Reading the assertion.** The expression `[c.status,c.errors]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -240,12 +250,14 @@ The observed value is `["DISABLED",false,false]`. A disabled control has a separ
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("",Validators.required);
+c.disable();
 const actual = [c.status,c.valid,c.invalid];
 expect(actual).toEqual(["DISABLED",false,false]);
 ```
+
+**Reading the assertion.** The expression `[c.status,c.valid,c.invalid]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -283,12 +295,16 @@ The observed value is `["VALID","INVALID"]`. Changing the validator collection r
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("");
+c.addValidators(Validators.required);
+const before=c.status;
+c.updateValueAndValidity();
 const actual = [before,c.status];
 expect(actual).toEqual(["VALID","INVALID"]);
 ```
+
+**Reading the assertion.** The expression `[before,c.status]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -326,9 +342,11 @@ The observed value is `[true,true]`. Each factory call creates a separate functi
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const v=Validators.min(4);
+const c=new FormControl(2,v);
+c.removeValidators(Validators.min(4));
+c.updateValueAndValidity();
 const actual = [c.hasValidator(v),c.invalid];
 expect(actual).toEqual([true,true]);
 ```
@@ -367,14 +385,14 @@ The observed value is `["blur","b"]`. The update strategy defers changes from th
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("a",{updateOn:"blur"});
+c.setValue("b");
 const actual = [c.updateOn,c.value];
 expect(actual).toEqual(["blur","b"]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[c.updateOn,c.value]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -410,12 +428,14 @@ The observed value is `["locked","DISABLED",true]`. A form-state object supplies
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("a");
+c.reset({value:"locked",disabled:true});
 const actual = [c.value,c.status,c.pristine];
 expect(actual).toEqual(["locked","DISABLED",true]);
 ```
+
+**Reading the assertion.** The expression `[c.value,c.status,c.pristine]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -450,12 +470,13 @@ The observed value is `[{"a":1},{"a":1,"b":2}]`. An enabled group excludes disab
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({a:new FormControl(1),b:new FormControl({value:2,disabled:true})});
 const actual = [g.value,g.getRawValue()];
 expect(actual).toEqual([{"a":1},{"a":1,"b":2}]);
 ```
+
+**Reading the assertion.** The expression `[g.value,g.getRawValue()]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -490,12 +511,13 @@ The observed value is `[false,true]`. The contains method reports enabled member
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({a:new FormControl({value:1,disabled:true})});
 const actual = [g.contains("a"),g.get("a")!==null];
 expect(actual).toEqual([false,true]);
 ```
+
+**Reading the assertion.** The expression `[g.contains("a"),g.get("a")!==null]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -531,9 +553,9 @@ The observed value is `{"prefs":{"theme":"dark","size":3}}`. Patching recurses t
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({prefs:new FormGroup({theme:new FormControl("dark"),size:new FormControl(2)})});
+g.patchValue({prefs:{size:3}});
 const actual = g.value;
 expect(actual).toEqual({"prefs":{"theme":"dark","size":3}});
 ```
@@ -574,9 +596,11 @@ The observed value is `[[1],2]`. The child value event runs before the parent fi
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({n:new FormControl(1)});
+const seen=[];
+g.controls.n.valueChanges.subscribe(()=>seen.push(g.value.n));
+g.controls.n.setValue(2);
 const actual = [seen,g.value.n];
 expect(actual).toEqual([[1],2]);
 ```
@@ -615,12 +639,14 @@ The observed value is `[{"v":1},{"v":9}]`. The isolated update skips parent reco
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({v:new FormControl(1)});
+g.controls.v.setValue(9,{onlySelf:true});
 const actual = [g.value,g.getRawValue()];
 expect(actual).toEqual([{"v":1},{"v":9}]);
 ```
+
+**Reading the assertion.** The expression `[g.value,g.getRawValue()]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -656,12 +682,14 @@ The observed value is `{"a":8,"b":null}`. Reset visits every child and any omitt
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({a:new FormControl(1),b:new FormControl(2)});
+g.reset({a:8});
 const actual = g.value;
 expect(actual).toEqual({"a":8,"b":null});
 ```
+
+**Reading the assertion.** The expression `g.value` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -699,9 +727,11 @@ The observed value is `["first","third"]`. Adding a duplicate name preserves the
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({a:new FormControl("first")});
+g.addControl("a",new FormControl("second"));
+const old=g.value.a;
+g.setControl("a",new FormControl("third"));
 const actual = [old,g.value.a];
 expect(actual).toEqual(["first","third"]);
 ```
@@ -740,12 +770,14 @@ The observed value is `[true,true,false]`. Touch propagation descends into the n
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const g=new FormGroup({user:new FormGroup({name:new FormControl("")})});
+g.markAllAsTouched();
 const actual = [g.touched,g.get(["user","name"]).touched,g.dirty];
 expect(actual).toEqual([true,true,false]);
 ```
+
+**Reading the assertion.** The expression `[g.touched,g.get(["user","name"]).touched,g.dirty]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -781,12 +813,14 @@ The observed value is `[1,false]`. Changing the structure programmatically updat
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const a=new FormArray([]);
+a.push(new FormControl("added"));
 const actual = [a.length,a.dirty];
 expect(actual).toEqual([1,false]);
 ```
+
+**Reading the assertion.** The expression `[a.length,a.dirty]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -821,14 +855,13 @@ The observed value is `["y",true]`. Negative indices wrap from the end and a pos
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const a=new FormArray([new FormControl("x"),new FormControl("y")]);
 const actual = [a.at(-1).value,a.at(-3)===undefined];
 expect(actual).toEqual(["y",true]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[a.at(-1).value,a.at(-3)===undefined]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -864,14 +897,14 @@ The observed value is `[1,[2]]`. Patching writes only to existing indices and ne
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const a=new FormArray([new FormControl(1)]);
+a.patchValue([2,3,4]);
 const actual = [a.length,a.value];
 expect(actual).toEqual([1,[2]]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[a.length,a.value]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -908,9 +941,10 @@ The observed value is `["B","C"]`. Removing an earlier row shifts subsequent pos
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const a=new FormArray([new FormControl("A"),new FormControl("B"),new FormControl("C")]);
+const chosen=a.at(1);
+a.removeAt(0);
 const actual = [chosen.value,a.at(1).value];
 expect(actual).toEqual(["B","C"]);
 ```
@@ -951,14 +985,16 @@ The observed value is `[0,[]]`. Bulk removal empties the controls collection whi
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const a=new FormArray([new FormControl(1),new FormControl(2)]);
+const seen=[];
+a.valueChanges.subscribe(v=>seen.push(v));
+a.clear({emitEvent:false});
 const actual = [a.length,seen];
 expect(actual).toEqual([0,[]]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[a.length,seen]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -993,9 +1029,8 @@ The observed value is `[null,{"minlength":{"requiredLength":3,"actualLength":2}}
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const v=Validators.minLength(3);
 const actual = ["","ab","abc"].map(s=>v(new FormControl(s)));
 expect(actual).toEqual([null,{"minlength":{"requiredLength":3,"actualLength":2}},null]);
 ```
@@ -1033,9 +1068,8 @@ The observed value is `[{"required":true},null,{"required":true},{"required":tru
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const v=Validators.requiredTrue;
 const actual = [false,true,1,"true"].map(x=>v(new FormControl(x)));
 expect(actual).toEqual([{"required":true},null,{"required":true},{"required":true}]);
 ```
@@ -1073,9 +1107,8 @@ The observed value is `[{"pattern":{"requiredPattern":"^[0-9]+$","actualValue":"
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("x12y");
 const actual = [Validators.pattern("[0-9]+")(c),Validators.pattern(/[0-9]+/)(c)];
 expect(actual).toEqual([{"pattern":{"requiredPattern":"^[0-9]+$","actualValue":"x12y"}},null]);
 ```
@@ -1114,9 +1147,9 @@ The observed value is `{"minlength":{"requiredLength":3,"actualLength":1},"patte
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("x");
+const v=Validators.compose([Validators.minLength(3),Validators.pattern("[0-9]+")]);
 const actual = v(c);
 expect(actual).toEqual({"minlength":{"requiredLength":3,"actualLength":1},"pattern":{"requiredPattern":"^[0-9]+$","actualValue":"x"}});
 ```
@@ -1154,12 +1187,13 @@ The observed value is `null`. Required checks whether the value is empty rather 
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const c=new FormControl("   ");
 const actual = Validators.required(c);
 expect(actual).toEqual(null);
 ```
+
+**Reading the assertion.** The expression `Validators.required(c)` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1190,9 +1224,11 @@ new FormControl('guest')
 
 **Answer**
 
-Nullable controls reset to null by default. Choose a non-nullable control with an initial default.
+**Cause.** Nullable controls reset to null by default.
 
-**Real-world example**
+**Correction.** Choose a non-nullable control with an initial default.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 new FormControl('guest',{nonNullable:true})
@@ -1237,14 +1273,13 @@ The observed value is `""`. The original parameter object remains unchanged unle
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new HttpParams(); p.append("tag","blue");
 const actual = p.toString();
 expect(actual).toEqual("");
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `p.toString()` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1279,12 +1314,13 @@ The observed value is `[["1","2"],["3"]]`. Appending retains multiple values whi
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new HttpParams().append("a","1").append("a","2");
 const actual = [p.getAll("a"),p.set("a","3").getAll("a")];
 expect(actual).toEqual([["1","2"],["3"]]);
 ```
+
+**Reading the assertion.** The expression `[p.getAll("a"),p.set("a","3").getAll("a")]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1319,12 +1355,13 @@ The observed value is `["b","a"]`. Deleting by key and value removes one matchin
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new HttpParams({fromString:"tag=a&tag=b&tag=a"});
 const actual = p.delete("tag","a").getAll("tag");
 expect(actual).toEqual(["b","a"]);
 ```
+
+**Reading the assertion.** The expression `p.delete("tag","a").getAll("tag")` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1359,12 +1396,13 @@ The observed value is `["archived=false&page=2","string"]`. Construction accepts
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new HttpParams({fromObject:{archived:false,page:2}});
 const actual = [p.toString(),typeof p.get("page")];
 expect(actual).toEqual(["archived=false&page=2","string"]);
 ```
+
+**Reading the assertion.** The expression `[p.toString(),typeof p.get("page")]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1399,12 +1437,13 @@ The observed value is `["q=a%2Bb%20c","a+b c"]`. The parameter encoder distingui
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new HttpParams().set("q","a+b c");
 const actual = [p.toString(),new HttpParams({fromString:p.toString()}).get("q")];
 expect(actual).toEqual(["q=a%2Bb%20c","a+b c"]);
 ```
+
+**Reading the assertion.** The expression `[p.toString(),new HttpParams({fromString:p.toString()}).get("q")]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1439,12 +1478,13 @@ The observed value is `["one",["one","two"]]`. Lookup normalizes the header name
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const h=new HttpHeaders().append("X-Mode","one").append("x-mode","two");
 const actual = [h.get("X-MODE"),h.getAll("x-mode")];
 expect(actual).toEqual(["one",["one","two"]]);
 ```
+
+**Reading the assertion.** The expression `[h.get("X-MODE"),h.getAll("x-mode")]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1479,12 +1519,13 @@ The observed value is `[false,null]`. Removing a complete header makes it absent
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const h=new HttpHeaders({"X":"a"}).delete("x");
 const actual = [h.has("X"),h.getAll("X")];
 expect(actual).toEqual([false,null]);
 ```
+
+**Reading the assertion.** The expression `[h.has("X"),h.getAll("X")]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1520,9 +1561,9 @@ The observed value is `["/api?page=2","/api?page=2&sort=asc"]`. The base URL sta
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const r=new HttpRequest("GET","/api?page=2");
+const c=r.clone({setParams:{sort:"asc"}});
 const actual = [c.url,c.urlWithParams];
 expect(actual).toEqual(["/api?page=2","/api?page=2&sort=asc"]);
 ```
@@ -1562,14 +1603,15 @@ The observed value is `["a","b"]`. Cloning copies request metadata but shares th
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const r=new HttpRequest("POST","/api",{tags:["a"]});
+const c=r.clone();
+c.body.tags.push("b");
 const actual = r.body.tags;
 expect(actual).toEqual(["a","b"]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `r.body.tags` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1604,12 +1646,13 @@ The observed value is `["application/json","{\"ok\":true}"]`. An ordinary object
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const r=new HttpRequest("POST","/api",{ok:true});
 const actual = [r.detectContentTypeHeader(),r.serializeBody()];
 expect(actual).toEqual(["application/json","{\"ok\":true}"]);
 ```
+
+**Reading the assertion.** The expression `[r.detectContentTypeHeader(),r.serializeBody()]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1644,12 +1687,13 @@ The observed value is `[null,"payload"]`. Null requests an empty body while unde
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const r=new HttpRequest("POST","/api","payload");
 const actual = [r.clone({body:null}).body,r.clone({body:undefined}).body];
 expect(actual).toEqual([null,"payload"]);
 ```
+
+**Reading the assertion.** The expression `[r.clone({body:null}).body,r.clone({body:undefined}).body]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1685,14 +1729,14 @@ The observed value is `2`. Context is mutable and shared across a clone by defau
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const token=new HttpContextToken(()=>0);
+const r=new HttpRequest("GET","/"); r.clone().context.set(token,2);
 const actual = r.context.get(token);
 expect(actual).toEqual(2);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `r.context.get(token)` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1729,12 +1773,15 @@ The observed value is `[false,1,1,1]`. A first get initializes an absent entry a
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+let calls=0;
+const token=new HttpContextToken(()=>++calls);
+const c=new HttpContext();
 const actual = [c.has(token),c.get(token),c.get(token),calls];
 expect(actual).toEqual([false,1,1,1]);
 ```
+
+**Reading the assertion.** The expression `[c.has(token),c.get(token),c.get(token),calls]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1765,9 +1812,11 @@ this.http.post('/save',dto);
 
 **Answer**
 
-Creating a cold Observable performs no work. Subscribe once and surface errors.
+**Cause.** Creating a cold Observable performs no work.
 
-**Real-world example**
+**Correction.** Subscribe once and surface errors.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 this.http.post('/save',dto).subscribe({next:done,error:showError});
@@ -1813,14 +1862,14 @@ The observed value is `[4,1]`. The default equality check suppresses an unchange
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const s=signal(2); let n=0;
+const d=computed(()=>{n++;return s()*2}); d(); s.set(2);
 const actual = [d(),n];
 expect(actual).toEqual([4,1]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[d(),n]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1856,14 +1905,14 @@ The observed value is `[4,2]`. Direct object mutation bypasses the signal update
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const s=signal({n:1});
+const d=computed(()=>s().n*2); d(); s().n=4;
 const actual = [s().n,d()];
 expect(actual).toEqual([4,2]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[s().n,d()]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1898,14 +1947,13 @@ The observed value is `"A"`. Equality determines whether to store the new value 
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const s=signal({id:1,label:"A"},{equal:(a,b)=>a.id===b.id}); s.set({id:1,label:"B"});
 const actual = s().label;
 expect(actual).toEqual("A");
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `s().label` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1941,12 +1989,14 @@ The observed value is `[4,"undefined"]`. The read-only view exposes the current 
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const s=signal(1);
+const r=s.asReadonly(); s.update(n=>n+3);
 const actual = [r(),typeof r.set];
 expect(actual).toEqual([4,"undefined"]);
 ```
+
+**Reading the assertion.** The expression `[r(),typeof r.set]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -1982,14 +2032,14 @@ The observed value is `[0,3,1]`. Computed evaluation is lazy and pending changes
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const s=signal(1); let n=0;
+const d=computed(()=>{n++;return s()}); s.set(2); s.set(3);
 const actual = [n,d(),n];
 expect(actual).toEqual([0,3,1]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[n,d(),n]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2026,14 +2076,15 @@ The observed value is `[0,2]`. Each reevaluation rebuilds dependencies from the 
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const on=signal(true),a=signal(1); let n=0;
+const d=computed(()=>{n++;return on()?a():0}); d(); on.set(false); d();
+a.set(9);
 const actual = [d(),n];
 expect(actual).toEqual([0,2]);
 ```
 
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
+**Reading the assertion.** The expression `[d(),n]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2071,12 +2122,16 @@ The observed value is `[3,10]`. An untracked value does not trigger recomputatio
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const a=signal(1),b=signal(2);
+const d=computed(()=>a()+untracked(b)); d(); b.set(8);
+const before=d();
+a.set(2);
 const actual = [before,d()];
 expect(actual).toEqual([3,10]);
 ```
+
+**Reading the assertion.** The expression `[before,d()]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2112,14 +2167,12 @@ The observed value is `[1,5,2]`. A failed computation caches the error until a t
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const s=signal(0); let calls=0;
+const d=computed(()=>{calls++;if(!s())throw Error("missing");return s()}); for(let i=0;i<2;i++){try{d()}catch{}} s.set(5);
 const actual = [calls,d(),calls];
 expect(actual).toEqual([1,5,2]);
 ```
-
-This check captures the synchronous result directly. An assertion on rendered HTML would also need to account for the view update cycle.
 
 **Official documentation**
 
@@ -2150,9 +2203,11 @@ total=computed(()=>this.count()*this.factor);
 
 **Answer**
 
-Reading an ordinary mutable property adds no reactive dependency. Store the multiplier in a signal too.
+**Cause.** Reading an ordinary mutable property adds no reactive dependency.
 
-**Real-world example**
+**Correction.** Store the multiplier in a signal too.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 factor=signal(2); total=computed(()=>this.count()*this.factor());
@@ -2197,9 +2252,8 @@ The observed value is `[["items",{"mode":"grid"}],["5",{"tab":"info"}]]`. Semico
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const t=new DefaultUrlSerializer().parse("/items;mode=grid/5;tab=info?q=1");
 const actual = t.root.children.primary.segments.map(s=>[s.path,s.parameters]);
 expect(actual).toEqual([["items",{"mode":"grid"}],["5",{"tab":"info"}]]);
 ```
@@ -2237,12 +2291,13 @@ The observed value is `[["a","b"],"end"]`. The parameter map retains repeated na
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const t=new DefaultUrlSerializer().parse("/list?tag=a&tag=b#end");
 const actual = [t.queryParamMap.getAll("tag"),t.fragment];
 expect(actual).toEqual([["a","b"],"end"]);
 ```
+
+**Reading the assertion.** The expression `[t.queryParamMap.getAll("tag"),t.fragment]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2277,12 +2332,13 @@ The observed value is `["aux","primary"]`. A named auxiliary outlet produces a s
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const t=new DefaultUrlSerializer().parse("/inbox(aux:chat)");
 const actual = Object.keys(t.root.children).sort();
 expect(actual).toEqual(["aux","primary"]);
 ```
+
+**Reading the assertion.** The expression `Object.keys(t.root.children).sort()` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2317,12 +2373,13 @@ The observed value is `["docs","a/b"]`. The parser recognizes structural separat
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const t=new DefaultUrlSerializer().parse("/docs/a%2Fb");
 const actual = t.root.children.primary.segments.map(s=>s.path);
 expect(actual).toEqual(["docs","a/b"]);
 ```
+
+**Reading the assertion.** The expression `t.root.children.primary.segments.map(s=>s.path)` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2353,9 +2410,11 @@ A redirect loops on nested paths. Reproduce the symptom, explain the behavior an
 
 **Answer**
 
-Empty prefix matches even nonempty paths. Limit the redirect to a full empty match.
+**Cause.** Empty prefix matches even nonempty paths.
 
-**Real-world example**
+**Correction.** Limit the redirect to a full empty match.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 {path:'',pathMatch:'full',redirectTo:'home'}
@@ -2400,12 +2459,13 @@ The observed value is `"004.20"`. The first digit requirement pads the integer p
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new DecimalPipe("en-US");
 const actual = p.transform(4.2,"3.2-3");
 expect(actual).toEqual("004.20");
 ```
+
+**Reading the assertion.** The expression `p.transform(4.2,"3.2-3")` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2440,12 +2500,13 @@ The observed value is `"-3"`. The decimal formatter rounds to the requested disp
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new DecimalPipe("en-US");
 const actual = p.transform(-2.5,"1.0-0");
 expect(actual).toEqual("-3");
 ```
+
+**Reading the assertion.** The expression `p.transform(-2.5,"1.0-0")` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2480,12 +2541,13 @@ The observed value is `["25%","2,500%"]`. The formatter expects a ratio and scal
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new PercentPipe("en-US");
 const actual = [p.transform(0.25),p.transform(25)];
 expect(actual).toEqual(["25%","2,500%"]);
 ```
+
+**Reading the assertion.** The expression `[p.transform(0.25),p.transform(25)]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2520,12 +2582,13 @@ The observed value is `["JPY12","USD12.30"]`. Without digit overrides the curren
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new CurrencyPipe("en-US");
 const actual = [p.transform(12.3,"JPY","code"),p.transform(12.3,"USD","code")];
 expect(actual).toEqual(["JPY12","USD12.30"]);
 ```
+
+**Reading the assertion.** The expression `[p.transform(12.3,"JPY","code"),p.transform(12.3,"USD","code")]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2560,12 +2623,13 @@ The observed value is `"Api-first Design"`. The pipe treats whitespace as a word
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new TitleCasePipe();
 const actual = p.transform("aPI-FIRST design");
 expect(actual).toEqual("Api-first Design");
 ```
+
+**Reading the assertion.** The expression `p.transform("aPI-FIRST design")` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2600,12 +2664,13 @@ The observed value is `[false,[2]]`. Even a full array slice creates a new refer
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new SlicePipe(), a=[1,2];
 const actual = [p.transform(a,0)===a,p.transform(a,-1)];
 expect(actual).toEqual([false,[2]]);
 ```
+
+**Reading the assertion.** The expression `[p.transform(a,0)===a,p.transform(a,-1)]` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2640,12 +2705,13 @@ The observed value is `"2024-12-31 20:00"`. The offset changes the display clock
 
 **Real-world example**
 
-To reproduce this in a component test, keep the setup above inside a fresh test and check the observable result rather than implementation details.
-
 ```javascript
+const p=new DatePipe("en-US");
 const actual = p.transform("2025-01-01T01:00:00Z","yyyy-MM-dd HH:mm","-0500");
 expect(actual).toEqual("2024-12-31 20:00");
 ```
+
+**Reading the assertion.** The expression `p.transform("2025-01-01T01:00:00Z","yyyy-MM-dd HH:mm","-0500")` captures the value at this point in the test. Run the setup in a fresh test with the APIs from the question imported. The assertion compares the result directly, so it can pass before any corresponding DOM update. A rendered view needs a separate check after change detection.
 
 **Official documentation**
 
@@ -2675,9 +2741,11 @@ A child receives the literal word selectedId. Reproduce the symptom, explain the
 
 **Answer**
 
-Static attributes supply text. Bind the component expression.
+**Cause.** Static attributes supply text.
 
-**Real-world example**
+**Correction.** Bind the component expression.
+
+**Real-world example** — corrected fragment
 
 ```html
 <app-card [id]="selectedId" />

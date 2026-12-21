@@ -33,6 +33,8 @@ public class Query
 }
 ```
 
+**Worked example.** Request a single field and inspect the resolver execution. The schema defines the selection while the resolver supplies its data.
+
 **Official documentation**
 
 - [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
@@ -58,7 +60,13 @@ How do you solve the N+1 problem in Hot Chocolate with DataLoaders?
 
 **Answer**
 
-Because each field is resolved independently, a query for 50 orders with their customers can fire 1 query for orders plus 50 for customers. A **DataLoader** collects all keys requested during one execution tick and fetches them in **one batch**, then hands each resolver its result, and also caches within the request. Hot Chocolate offers `[DataLoader]` source-generated methods and base classes: `BatchDataLoader` (one value per key), `GroupedDataLoader` (many values per key, like orders per customer) and `CacheDataLoader`. The batch function runs a single `WHERE Id IN (...)` query. Alternatively, `UseProjection` translates the selection set into one EF Core query with only the requested columns, which avoids both over-fetching and N+1 for simple graph shapes. Remember a `DbContext` is not thread-safe, so use `IDbContextFactory` inside DataLoaders and parallel resolvers.
+Because each field is resolved independently, a query for 50 orders with their customers can fire 1 query for orders plus 50 for customers. A **DataLoader** collects all keys requested during one execution tick and fetches them in **one batch**, then hands each resolver its result, and also caches within the request.
+
+Hot Chocolate offers `[DataLoader]` source-generated methods and base classes: `BatchDataLoader` (one value per key), `GroupedDataLoader` (many values per key, like orders per customer) and `CacheDataLoader`.
+
+The batch function runs a single `WHERE Id IN (...)` query. Alternatively, `UseProjection` translates the selection set into one EF Core query with only the requested columns, which avoids both over-fetching and N+1 for simple graph shapes.
+
+Remember a `DbContext` is not thread-safe, so use `IDbContextFactory` inside DataLoaders and parallel resolvers.
 
 **Real-world example**
 
@@ -71,6 +79,8 @@ internal static async Task<IReadOnlyDictionary<int, Customer>> GetCustomerByIdAs
     return await db.Customers.Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
 }
 ```
+
+**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
 
 **Official documentation**
 
@@ -97,7 +107,11 @@ How do paging, filtering, sorting and projection work with EF Core in Hot Chocol
 
 **Answer**
 
-When a resolver returns `IQueryable<T>`, Hot Chocolate's middleware **rewrites the expression tree** before execution so the database does the work. `[UsePaging]` implements the Relay **cursor connection** spec (`first`, `after`, `edges`, `pageInfo`, `totalCount` if enabled) using keyset-style cursors; `[UseFiltering]` generates a typed `where` argument (`eq`, `contains`, `gt`, `and`/`or`); `[UseSorting]` generates `order`; `[UseProjection]` selects only the requested columns. The attributes are applied as a pipeline, so the documented order is paging, projection, filtering, sorting. Risks: clients can build expensive filters, so restrict the filterable fields explicitly (bind only the properties you want), index the columns that are allowed, enforce a **maximum page size**, and return an `IQueryable` only from a trusted data layer. Do not enable `totalCount` on huge tables unless you need it.
+When a resolver returns `IQueryable<T>`, Hot Chocolate's middleware **rewrites the expression tree** before execution so the database does the work. `[UsePaging]` implements the Relay **cursor connection** spec (`first`, `after`, `edges`, `pageInfo`, `totalCount` if enabled) using keyset-style cursors; `[UseFiltering]` generates a typed `where` argument (`eq`, `contains`, `gt`, `and`/`or`); `[UseSorting]` generates `order`; `[UseProjection]` selects only the requested columns.
+
+The attributes are applied as a pipeline, so the documented order is paging, projection, filtering, sorting. Risks: clients can build expensive filters, so restrict the filterable fields explicitly (bind only the properties you want), index the columns that are allowed, enforce a **maximum page size**, and return an `IQueryable` only from a trusted data layer.
+
+Do not enable `totalCount` on huge tables unless you need it.
 
 **Real-world example**
 
@@ -159,6 +173,8 @@ public class Mutation
 }
 ```
 
+**Worked example.** Issue a mutation while two clients subscribe. Check the persisted result separately from the notifications each client receives.
+
 **Official documentation**
 
 - [Hot Chocolate](https://chillicream.com/docs/hotchocolate)
@@ -184,7 +200,11 @@ How do you consume a Hot Chocolate API from Angular, and when would you use fede
 
 **Answer**
 
-From Angular, either use **Apollo Angular** (normalised cache, watch queries, cache policies) or a lightweight typed client. Use **GraphQL Code Generator** to generate TypeScript types and typed services from the schema and your operations, so a schema change fails the build instead of the user. Send the auth cookie or bearer token through the HTTP link, handle partial results (`data` plus `errors`) and error codes, and reuse fragments for shared selections. In a microservice setup, **federation** (Hot Chocolate Fusion, or Apollo Federation) composes several subgraphs, each owned by a team, into one gateway schema, so clients see a single graph while services stay independent; **schema stitching** was the earlier approach of merging remote schemas in a gateway and is now generally replaced by Fusion. Use a single schema when one team owns one service, and a federated gateway when many domain services need a unified API. Keep the gateway thin and watch latency from extra hops.
+From Angular, either use **Apollo Angular** (normalised cache, watch queries, cache policies) or a lightweight typed client. Use **GraphQL Code Generator** to generate TypeScript types and typed services from the schema and your operations, so a schema change fails the build instead of the user.
+
+Send the auth cookie or bearer token through the HTTP link, handle partial results (`data` plus `errors`) and error codes, and reuse fragments for shared selections. In a microservice setup, **federation** (Hot Chocolate Fusion, or Apollo Federation) composes several subgraphs, each owned by a team, into one gateway schema, so clients see a single graph while services stay independent; **schema stitching** was the earlier approach of merging remote schemas in a gateway and is now generally replaced by Fusion.
+
+Use a single schema when one team owns one service, and a federated gateway when many domain services need a unified API. Keep the gateway thin and watch latency from extra hops.
 
 **Real-world example**
 
@@ -228,9 +248,11 @@ descriptor.BindFieldsImplicitly();
 
 **Answer**
 
-Adding a public CLR property expands the exposed schema. Explicitly allow the fields intended for clients.
+**Cause.** Adding a public CLR property expands the exposed schema.
 
-**Real-world example**
+**Correction.** Explicitly allow the fields intended for clients.
+
+**Real-world example** — corrected fragment
 
 ```text
 descriptor.BindFieldsExplicitly(); descriptor.Field(x=>x.Name);
@@ -281,6 +303,8 @@ export default class HelloWebPart extends BaseClientSideWebPart<IHelloProps> {
 // Extensions: Application Customizer (header/footer), Field Customizer, Command Set (toolbar buttons).
 ```
 
+**Worked example.** Mount two web parts on the same page. Removing one should leave the other instance’s event handlers intact.
+
 **Official documentation**
 
 - [SharePoint Framework](https://learn.microsoft.com/en-us/sharepoint/dev/spfx/sharepoint-framework-overview)
@@ -306,7 +330,9 @@ How do you plan a migration from SharePoint on-premises server-side web parts to
 
 **Answer**
 
-Treat it as **assessment, redesign, then move**. (1) **Inventory**: scan the farm and sites (the PnP scanner or SharePoint Migration Assessment tooling) for custom solutions, web parts, workflows, InfoPath forms, master pages and usage. (2) **Decide per item**: retire (unused), replace with an out-of-the-box modern feature, rebuild as an SPFx web part or extension, or move the logic into an API (Azure Functions or ASP.NET Core) and keep the UI thin. (3) **Re-implement**: server-side code that read lists or wrote files becomes client code calling SharePoint REST, Microsoft Graph or PnPjs, and heavy server logic moves to an Azure service secured with Entra ID. (4) **Migrate content** with the SharePoint Migration Tool or Migration Manager, preserving metadata, permissions and versions, and map classic pages to modern pages. (5) Pilot with one site, run in parallel, train users, then cut over by wave with a rollback plan. Typical issues: custom field types, event receivers (replace with webhooks, Power Automate or Azure Functions), full-trust code and hard-coded URLs.
+Treat it as **assessment, redesign, then move**. (1) **Inventory**: scan the farm and sites (the PnP scanner or SharePoint Migration Assessment tooling) for custom solutions, web parts, workflows, InfoPath forms, master pages and usage. (2) **Decide per item**: retire (unused), replace with an out-of-the-box modern feature, rebuild as an SPFx web part or extension, or move the logic into an API (Azure Functions or ASP.NET Core) and keep the UI thin. (3) **Re-implement**: server-side code that read lists or wrote files becomes client code calling SharePoint REST, Microsoft Graph or PnPjs, and heavy server logic moves to an Azure service secured with Entra ID. (4) **Migrate content** with the SharePoint Migration Tool or Migration Manager, preserving metadata, permissions and versions, and map classic pages to modern pages. (5) Pilot with one site, run in parallel, train users, then cut over by wave with a rollback plan.
+
+Typical issues: custom field types, event receivers (replace with webhooks, Power Automate or Azure Functions), full-trust code and hard-coded URLs.
 
 **Real-world example**
 
@@ -343,7 +369,11 @@ How do you build an SPFx web part with React, including the property pane and li
 
 **Answer**
 
-Generate the project with the Yeoman SPFx generator and choose React. The web part class (`BaseClientSideWebPart<IProps>`) is the host: `render()` creates a React element and calls `ReactDom.render`, `onInit()` runs once for setup (initialise PnPjs, get context), `onDispose()` unmounts the React tree, and `getPropertyPaneConfiguration()` defines the configurable properties (text boxes, toggles, dropdowns, list pickers) edited by authors in the page editor. `this.context` supplies the site URL, the current user, the page context, `spHttpClient` and `msGraphClientFactory`. Pass context and properties as props to a functional React component, use hooks for state and data loading, use Fluent UI components for a native look, localise with the generated `strings` files, and test locally with the hosted workbench (`gulp serve`) before packaging. Keep bundles small (externalise shared libraries), and handle loading, empty and error states.
+Generate the project with the Yeoman SPFx generator and choose React. The web part class (`BaseClientSideWebPart<IProps>`) is the host: `render()` creates a React element and calls `ReactDom.render`, `onInit()` runs once for setup (initialise PnPjs, get context), `onDispose()` unmounts the React tree, and `getPropertyPaneConfiguration()` defines the configurable properties (text boxes, toggles, dropdowns, list pickers) edited by authors in the page editor. `this.context` supplies the site URL, the current user, the page context, `spHttpClient` and `msGraphClientFactory`.
+
+Pass context and properties as props to a functional React component, use hooks for state and data loading, use Fluent UI components for a native look, localise with the generated `strings` files, and test locally with the hosted workbench (`gulp serve`) before packaging.
+
+Keep bundles small (externalise shared libraries), and handle loading, empty and error states.
 
 **Real-world example**
 
@@ -380,7 +410,13 @@ How do you access SharePoint and Microsoft 365 data from client-side code: REST,
 
 **Answer**
 
-For SharePoint data use the **SharePoint REST API** (`/_api/web/lists/getbytitle('Cases')/items`) through `spHttpClient`, or the **PnPjs** library, a fluent typed wrapper with batching, caching and paging. For Microsoft 365 data (users, mail, calendar, Teams, OneDrive, groups) use **Microsoft Graph** through `msGraphClientFactory`. For your own backend APIs secured with Entra ID use `AadHttpClient`, which gets tokens for the API's app registration; the tenant admin must approve the requested **API permissions** in the SharePoint admin centre. Good practice: ask for the least scope, select only needed fields (`$select`, `$expand`, `$filter`, `$top`), page results, batch requests to cut round trips, cache stable data, and handle throttling (HTTP 429 with `Retry-After`). The code runs as the signed-in user, so delegated permissions apply and you cannot hide secrets in client code: anything needing a secret or elevated rights must go through a backend.
+For SharePoint data use the **SharePoint REST API** (`/_api/web/lists/getbytitle('Cases')/items`) through `spHttpClient`, or the **PnPjs** library, a fluent typed wrapper with batching, caching and paging.
+
+For Microsoft 365 data (users, mail, calendar, Teams, OneDrive, groups) use **Microsoft Graph** through `msGraphClientFactory`. For your own backend APIs secured with Entra ID use `AadHttpClient`, which gets tokens for the API's app registration; the tenant admin must approve the requested **API permissions** in the SharePoint admin centre.
+
+Good practice: ask for the least scope, select only needed fields (`$select`, `$expand`, `$filter`, `$top`), page results, batch requests to cut round trips, cache stable data, and handle throttling (HTTP 429 with `Retry-After`).
+
+The code runs as the signed-in user, so delegated permissions apply and you cannot hide secrets in client code: anything needing a secret or elevated rights must go through a backend.
 
 **Real-world example**
 
@@ -424,7 +460,11 @@ How are SPFx solutions packaged, deployed and versioned through the app catalog?
 
 **Answer**
 
-Build in release mode (`gulp bundle --ship` then `gulp package-solution --ship`) to create a `.sppkg` package; upload it to the **tenant app catalog** (available to all sites, optionally with "make this solution available to all sites" so no per-site install) or to a **site collection app catalog** (limited scope and a good way to pilot). The assets (JavaScript bundles) are hosted either inside the package (default, served from Microsoft 365 CDN-backed storage) or on your own CDN or Azure Storage. Versions are controlled by `package-solution.json`: increment the version to push an update, and users get the new code on the next page load, so a bad release affects everyone at once. Use environments (dev, test, prod tenants or app catalogs), automate the build and deploy with a pipeline and the **CLI for Microsoft 365**, review required permission requests, and keep the ability to roll back by redeploying the previous package.
+Build in release mode (`gulp bundle --ship` then `gulp package-solution --ship`) to create a `.sppkg` package; upload it to the **tenant app catalog** (available to all sites, optionally with "make this solution available to all sites" so no per-site install) or to a **site collection app catalog** (limited scope and a good way to pilot).
+
+The assets (JavaScript bundles) are hosted either inside the package (default, served from Microsoft 365 CDN-backed storage) or on your own CDN or Azure Storage. Versions are controlled by `package-solution.json`: increment the version to push an update, and users get the new code on the next page load, so a bad release affects everyone at once.
+
+Use environments (dev, test, prod tenants or app catalogs), automate the build and deploy with a pipeline and the **CLI for Microsoft 365**, review required permission requests, and keep the ability to roll back by redeploying the previous package.
 
 **Real-world example**
 
@@ -462,7 +502,13 @@ What limits and throttling rules apply to SharePoint Online, and how do you desi
 
 **Answer**
 
-SharePoint Online and Microsoft Graph protect the service by **throttling** (HTTP 429 or 503 with a `Retry-After` header) when an app, user or tenant makes too many requests; limits depend on tenant size and licence. The most known list limit is the **list view threshold** of 5,000 items: queries and sorts that touch more than that without a suitable **index** fail or are blocked, although the list itself can store millions of items. Design guidance: index columns used for filtering and sorting, filter with indexed columns first, page with `$top` and `nextLink`, use `$select` to limit payload, batch calls, use delta queries or webhooks instead of polling, and spread large jobs over time. Honour `Retry-After` with exponential backoff, identify your traffic with a decorated `User-Agent` (`ISV|Company|App/1.0`), and avoid per-item loops. For big data volumes consider moving data to Azure SQL or Dataverse and keeping SharePoint as the document and collaboration layer.
+SharePoint Online and Microsoft Graph protect the service by **throttling** (HTTP 429 or 503 with a `Retry-After` header) when an app, user or tenant makes too many requests; limits depend on tenant size and licence.
+
+The most known list limit is the **list view threshold** of 5,000 items: queries and sorts that touch more than that without a suitable **index** fail or are blocked, although the list itself can store millions of items.
+
+Design guidance: index columns used for filtering and sorting, filter with indexed columns first, page with `$top` and `nextLink`, use `$select` to limit payload, batch calls, use delta queries or webhooks instead of polling, and spread large jobs over time.
+
+Honour `Retry-After` with exponential backoff, identify your traffic with a decorated `User-Agent` (`ISV|Company|App/1.0`), and avoid per-item loops. For big data volumes consider moving data to Azure SQL or Dataverse and keeping SharePoint as the document and collaboration layer.
 
 **Real-world example**
 
@@ -509,15 +555,17 @@ window.addEventListener("resize",this.resize.bind(this));
 
 **Answer**
 
-Binding inline creates an identity that disposal cannot reproduce. Store a stable bound function for registration and removal.
+**Cause.** Binding inline creates an identity that disposal cannot reproduce.
 
-**Real-world example**
+**Correction.** Store a stable bound function for registration and removal.
+
+**Real-world example** — corrected fragment
 
 ```text
 private readonly handler=this.resize.bind(this); protected onDispose(){window.removeEventListener("resize",this.handler)}
 ```
 
-**Regression check** — Mount twice with disposal between and dispatch resize. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+**Regression check** — Mount twice with disposal between and dispatch resize.
 
 **Official documentation**
 

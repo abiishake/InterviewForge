@@ -35,6 +35,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 3, the source has reached values `1, 1`. The first recorded notification is `[1,1]`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `3 → [1,1], 5 → [1,2], 9 → [2,3], 11 → [3,4], 12 → "done"`.
@@ -85,6 +87,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `[1,1,2]`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -137,6 +141,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `[1,1,2]`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `5 → [1,1,2], 9 → [1,2,3], 11 → [2,3,4], 12 → [3,4], 12 → [4], 12 → "done"`.
@@ -187,6 +193,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `[1,1]`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -239,6 +247,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `[1,1]`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `4 → [1,1], 9 → [2,3], 12 → [4], 12 → "done"`.
@@ -289,6 +299,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 3, the source has reached values `1, 1`. The first recorded notification is `2`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -341,6 +353,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 6, the source has reached values `1, 1, 2`. The first recorded notification is `[1,1,2]`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `6 → [1,1,2], 12 → [3,4], 12 → "done"`.
@@ -391,6 +405,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `11`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -443,6 +459,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `21`. Frame 12 is the completion marker, one frame after the last value.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `12 → 21, 12 → "done"`.
@@ -493,6 +511,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `2`. Frame 12 is the completion marker, one frame after the last value.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -545,6 +565,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `1`. Frame 12 is the completion marker, one frame after the last value.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `12 → 1, 12 → "done"`.
@@ -595,6 +617,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `1`. Frame 12 is the completion marker, one frame after the last value.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -647,6 +671,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
@@ -697,6 +723,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -749,6 +777,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 5 → 2, 12 → "done"`.
@@ -799,6 +829,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -851,6 +883,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 5 → 2, 11 → 4, 12 → "done"`.
@@ -901,6 +935,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `0`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -953,6 +989,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `{"id":1,"value":1}`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → {"id":1,"value":1}, 5 → {"id":0,"value":2}, 9 → {"id":1,"value":3}, 11 → {"id":0,"value":4}, 12 → "done"`.
@@ -1003,6 +1041,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1055,6 +1095,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `3`. Frame 12 is the completion marker, one frame after the last value.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `12 → 3, 12 → 4, 12 → "done"`.
@@ -1105,6 +1147,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1157,6 +1201,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 3 → 1, 5 → 2, 6 → "done"`.
@@ -1207,6 +1253,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 9, the source has reached values `1, 1, 2, 3`. The first recorded notification is `3`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1259,6 +1307,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `5 → 1, 9 → 1, 11 → 2, 12 → "done"`.
@@ -1309,6 +1359,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `2`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1361,6 +1413,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 11, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `4`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `11 → 4, 11 → "done"`.
@@ -1411,6 +1465,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `2`. Frame 12 is the completion marker, one frame after the last value.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1463,6 +1519,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 3, the source has reached values `1, 1`. The first recorded notification is `"error SequenceError"`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `3 → "error SequenceError"`.
@@ -1513,6 +1571,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 9, the source has reached values `1, 1, 2, 3`. The first recorded notification is `3`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1565,6 +1625,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 9, the source has reached values `1, 1, 2, 3`. The first recorded notification is `3`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `9 → 3, 9 → "done"`.
@@ -1615,6 +1677,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 9, the source has reached values `1, 1, 2, 3`. The first recorded notification is `3`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1667,6 +1731,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 11, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `false`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `11 → false, 11 → "done"`.
@@ -1717,6 +1783,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `false`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1769,6 +1837,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
@@ -1819,6 +1889,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1871,6 +1943,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 0, the source has yet to emit. The first recorded notification is `-1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `0 → -1, 1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
@@ -1921,6 +1995,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -1973,6 +2049,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `"done"`. Frame 12 is the completion marker, one frame after the last value.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `12 → "done"`.
@@ -2023,6 +2101,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `[1,1,2,3,4]`. Frame 12 is the completion marker, one frame after the last value.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2075,6 +2155,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 8, the source has reached values `1, 1, 2`. The first recorded notification is `2`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `8 → 2, 12 → 4, 12 → "done"`.
@@ -2125,6 +2207,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2177,6 +2261,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `2`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `5 → 2, 13 → 4, 13 → "done"`.
@@ -2227,6 +2313,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2279,6 +2367,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `4 → 1, 6 → 1, 8 → 2, 12 → 3, 14 → 4, 14 → "done"`.
@@ -2329,6 +2419,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2381,6 +2473,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
@@ -2431,6 +2525,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2483,6 +2579,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `[1,1]`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → [1,1], 3 → [3,1], 5 → [5,2], 9 → [9,3], 11 → [11,4], 12 → "done"`.
@@ -2533,6 +2631,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2585,6 +2685,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 8, the source has reached values `1, 1, 2`. The first recorded notification is `2`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `8 → 2, 14 → 4, 15 → "done"`.
@@ -2635,6 +2737,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2687,6 +2791,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `4 → 1, 6 → 1, 8 → 2, 12 → 3, 14 → 4, 15 → "done"`.
@@ -2737,6 +2843,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2789,6 +2897,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `[1,1,3]`. Frame 12 is the completion marker, one frame after the last value.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `12 → [1,1,3], 12 → [2,4], 12 → "done"`.
@@ -2839,6 +2949,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 5, the source has reached values `1, 1, 2`. The first recorded notification is `[2,10]`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2891,6 +3003,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `[1,10]`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `4 → [1,10], 5 → [2,10], 9 → [3,10], 10 → [3,20], 11 → [4,20], 12 → "done"`.
@@ -2941,6 +3055,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `[1,10]`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -2993,6 +3109,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
@@ -3043,6 +3161,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -3095,6 +3215,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → 1, 3 → 1, 3 → 9, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
@@ -3145,6 +3267,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `1`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -3197,6 +3321,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 1, the source has reached values `1`. The first recorded notification is `"N"`. The source would complete at frame 12 if the subscription ran to the end.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `1 → "N", 3 → "N", 5 → "N", 9 → "N", 11 → "N", 12 → "C", 12 → "done"`.
@@ -3247,6 +3373,8 @@ result.subscribe({
   complete: () => trace.push([scheduler.frame, "done"])
 });
 ```
+
+**Timeline.** At frame 4, the source has reached values `1, 1`. The first recorded notification is `[1,1]`. The source would complete at frame 12 if the subscription ran to the end.
 
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
@@ -3299,6 +3427,8 @@ result.subscribe({
 });
 ```
 
+**Timeline.** At frame 12, the source has reached values `1, 1, 2, 3, 4`. The first recorded notification is `true`. Frame 12 is the completion marker, one frame after the last value.
+
 Here scheduler is the TestScheduler instance. Each trace lists frame → notification. The last case completes without a source value.
 
 - `-a-a-b---c-d|` gives `12 → true, 12 → "done"`.
@@ -3334,9 +3464,11 @@ terms.pipe(switchMap(load),catchError(()=>of([])))
 
 **Answer**
 
-The outer recovery replaces the term stream with a completed observable. Recover inside each request.
+**Cause.** The outer recovery replaces the term stream with a completed observable.
 
-**Real-world example**
+**Correction.** Recover inside each request.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 terms.pipe(switchMap(q=>load(q).pipe(catchError(()=>of([])))))

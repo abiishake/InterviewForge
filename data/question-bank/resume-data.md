@@ -39,6 +39,8 @@ INSERT ... ; SELECT SCOPE_IDENTITY();          INSERT ... RETURNING Id INTO :id;
 -- Oracle treats '' as NULL, has no BIT type (use NUMBER(1)), and uses sequences or identity columns.
 ```
 
+**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
+
 **Official documentation**
 
 - [Oracle SQL language reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/)
@@ -82,6 +84,8 @@ CREATE OR REPLACE PACKAGE BODY case_pkg AS
 END case_pkg;
 ```
 
+**Worked example.** Call a public package procedure twice in one session and once in another. Session state can survive the first two calls.
+
 **Official documentation**
 
 - [Oracle SQL language reference](https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/)
@@ -107,7 +111,13 @@ How do you call Oracle from .NET: ODP.NET, bind variables, REF CURSORs and conne
 
 **Answer**
 
-Use the **Oracle.ManagedDataAccess** (ODP.NET managed driver, or its `.Core` package) or Oracle's EF Core provider. Parameters use the `:name` prefix and, by default, ODP.NET binds **by position**, so set `command.BindByName = true` to avoid silent mix-ups. Always use bind variables: they prevent SQL injection and let Oracle reuse the cached execution plan (avoiding hard parses). To read a REF CURSOR, add an `OracleParameter` of type `OracleDbType.RefCursor` with `Direction.Output` and read it with `ExecuteReader`. Pooling is on by default, so wrap `OracleConnection` in `using` and keep connections short; tune `Min Pool Size`, `Max Pool Size` and `Connection Lifetime`, and handle `ORA-12541` or `ORA-03113` transient network errors with retries. Set `FetchSize` for large result sets and map `NUMBER(1)` to `bool` explicitly.
+Use the **Oracle.ManagedDataAccess** (ODP.NET managed driver, or its `.Core` package) or Oracle's EF Core provider. Parameters use the `:name` prefix and, by default, ODP.NET binds **by position**, so set `command.BindByName = true` to avoid silent mix-ups.
+
+Always use bind variables: they prevent SQL injection and let Oracle reuse the cached execution plan (avoiding hard parses). To read a REF CURSOR, add an `OracleParameter` of type `OracleDbType.RefCursor` with `Direction.Output` and read it with `ExecuteReader`.
+
+Pooling is on by default, so wrap `OracleConnection` in `using` and keep connections short; tune `Min Pool Size`, `Max Pool Size` and `Connection Lifetime`, and handle `ORA-12541` or `ORA-03113` transient network errors with retries.
+
+Set `FetchSize` for large result sets and map `NUMBER(1)` to `bool` explicitly.
 
 **Real-world example**
 
@@ -143,7 +153,11 @@ How does Oracle handle concurrency and read consistency compared with SQL Server
 
 **Answer**
 
-Oracle uses **multi-version concurrency control** by default: a query sees a consistent snapshot as of the moment it started, reconstructed from **undo** data, so **readers never block writers and writers never block readers**. Row-level locks are held only for rows being changed and are stored in the data block, so there is no lock escalation. Default isolation is `READ COMMITTED` (statement-level consistency); `SERIALIZABLE` gives transaction-level snapshot and can raise `ORA-08177` on conflicting updates; `READ ONLY` is also available. SQL Server by default uses locking read-committed, so readers and writers can block each other unless `READ_COMMITTED_SNAPSHOT` is enabled. Oracle-specific issues: `ORA-01555 snapshot too old` when undo is overwritten during a long query, lost updates if you read-then-write without `SELECT ... FOR UPDATE` (optionally `NOWAIT` or `SKIP LOCKED`), and application-level optimistic concurrency using a version column.
+Oracle uses **multi-version concurrency control** by default: a query sees a consistent snapshot as of the moment it started, reconstructed from **undo** data, so **readers never block writers and writers never block readers**.
+
+Row-level locks are held only for rows being changed and are stored in the data block, so there is no lock escalation. Default isolation is `READ COMMITTED` (statement-level consistency); `SERIALIZABLE` gives transaction-level snapshot and can raise `ORA-08177` on conflicting updates; `READ ONLY` is also available.
+
+SQL Server by default uses locking read-committed, so readers and writers can block each other unless `READ_COMMITTED_SNAPSHOT` is enabled. Oracle-specific issues: `ORA-01555 snapshot too old` when undo is overwritten during a long query, lost updates if you read-then-write without `SELECT ... FOR UPDATE` (optionally `NOWAIT` or `SKIP LOCKED`), and application-level optimistic concurrency using a version column.
 
 **Real-world example**
 
@@ -182,7 +196,13 @@ How do you diagnose and tune a slow Oracle query?
 
 **Answer**
 
-Start with the **execution plan**: `EXPLAIN PLAN FOR ...` and `SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY)`, or better the actual plan from `DBMS_XPLAN.DISPLAY_CURSOR` with runtime statistics, and compare estimated and actual row counts. Look for full table scans on large tables, unexpected nested loops with huge row counts, missing or unused indexes, and function calls on indexed columns that prevent index use (use a function-based index or rewrite). Make sure optimiser **statistics** are current (`DBMS_STATS`), use bind variables consistently, watch for **bind peeking** issues where one plan does not suit all values, and check data type mismatches that cause implicit conversion. Use AWR/ASH reports or `V$SQL` and `V$SESSION` to find top SQL and waits, and SQL Developer's monitoring tools for long queries. Hints are a last resort. For paging use `OFFSET/FETCH` with a deterministic `ORDER BY` backed by an index.
+Start with the **execution plan**: `EXPLAIN PLAN FOR ...` and `SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY)`, or better the actual plan from `DBMS_XPLAN.DISPLAY_CURSOR` with runtime statistics, and compare estimated and actual row counts.
+
+Look for full table scans on large tables, unexpected nested loops with huge row counts, missing or unused indexes, and function calls on indexed columns that prevent index use (use a function-based index or rewrite).
+
+Make sure optimiser **statistics** are current (`DBMS_STATS`), use bind variables consistently, watch for **bind peeking** issues where one plan does not suit all values, and check data type mismatches that cause implicit conversion.
+
+Use AWR/ASH reports or `V$SQL` and `V$SESSION` to find top SQL and waits, and SQL Developer's monitoring tools for long queries. Hints are a last resort. For paging use `OFFSET/FETCH` with a deterministic `ORDER BY` backed by an index.
 
 **Real-world example**
 
@@ -195,6 +215,8 @@ SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);              -- look for full scans, ba
 EXEC DBMS_STATS.GATHER_TABLE_STATS('APP', 'ORDERS');  -- refresh optimizer statistics
 CREATE INDEX ix_orders_status ON Orders (Status, CustomerId);
 ```
+
+**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -226,9 +248,11 @@ SELECT * FROM sales WHERE ROWNUM<=5 ORDER BY amount DESC
 
 **Answer**
 
-ROWNUM restricts candidates before this sort. Order in a subquery before limiting.
+**Cause.** ROWNUM restricts candidates before this sort.
 
-**Real-world example**
+**Correction.** Order in a subquery before limiting.
+
+**Real-world example** — corrected fragment
 
 ```sql
 SELECT * FROM (SELECT * FROM sales ORDER BY amount DESC,id) WHERE ROWNUM<=5
@@ -276,6 +300,8 @@ Composite       Mix per table (Dual storage mode), plus aggregation tables for t
 Platform: Power BI Desktop (author) -> Service (publish, refresh, share) -> Gateway (on-prem sources) -> Mobile / Embedded
 ```
 
+**Worked example.** Change a source row and trace when it appears in the model and then the published report.
+
 **Official documentation**
 
 - [Power BI](https://learn.microsoft.com/en-us/power-bi/)
@@ -301,7 +327,13 @@ How do you design a Power BI data model: star schema, relationships and filter d
 
 **Answer**
 
-Model data as a **star schema**: narrow **fact tables** (events or transactions with numeric measures and keys) surrounded by **dimension tables** (customer, date, product) with unique keys and descriptive attributes. Relationships should be **one-to-many** from dimension to fact with **single-direction** filtering (dimension filters fact); avoid bidirectional filtering and many-to-many relationships unless there is a clear reason, because they create ambiguity and slow queries. Build a proper **date table** and mark it as the date table for time intelligence. Hide technical keys, use integer surrogate keys, remove unused columns to shrink the model, and push transformations upstream (SQL views) or into Power Query where **query folding** can happen. A flat, wide table copied from a report is a common anti-pattern: it grows quickly and makes measures harder to write. Document measures and use display folders.
+Model data as a **star schema**: narrow **fact tables** (events or transactions with numeric measures and keys) surrounded by **dimension tables** (customer, date, product) with unique keys and descriptive attributes.
+
+Relationships should be **one-to-many** from dimension to fact with **single-direction** filtering (dimension filters fact); avoid bidirectional filtering and many-to-many relationships unless there is a clear reason, because they create ambiguity and slow queries.
+
+Build a proper **date table** and mark it as the date table for time intelligence. Hide technical keys, use integer surrogate keys, remove unused columns to shrink the model, and push transformations upstream (SQL views) or into Power Query where **query folding** can happen.
+
+A flat, wide table copied from a report is a common anti-pattern: it grows quickly and makes measures harder to write. Document measures and use display folders.
 
 **Real-world example**
 
@@ -351,6 +383,8 @@ Sales LY := CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
 Sales % of Region := DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], REMOVEFILTERS ( Customer ) ) )
 ```
 
+**Worked example.** Filter a report to one region. A measure recalculates in that filter context while a stored column retains its row value.
+
 **Official documentation**
 
 - [Power BI](https://learn.microsoft.com/en-us/power-bi/)
@@ -390,6 +424,8 @@ How do you implement row-level security in Power BI?
 -- Test with "View as" in Desktop, then assign Entra groups to the role in the Service.
 ```
 
+**Worked example.** View the same report as two regional users. Check totals and drill-through rows for unauthorized data.
+
 **Official documentation**
 
 - [Power BI](https://learn.microsoft.com/en-us/power-bi/)
@@ -415,7 +451,9 @@ How do you optimise Power BI performance: query folding, aggregations, increment
 
 **Answer**
 
-Find the bottleneck first with **Performance Analyzer** (visual-level DAX query vs render time), DAX Studio and VertiPaq Analyzer (model size by column). Typical fixes: **query folding** (Power Query steps translated to the source's SQL so filtering and aggregation happen in the database; check with "View Native Query") by keeping foldable steps first; reduce columns and rows loaded, lower column **cardinality** (split datetime into date and time, round decimals), use proper data types and a star schema; replace calculated columns with measures; write efficient DAX (variables, avoid row-by-row iterators over large tables); **aggregation tables** to answer common queries from a small in-memory table; **incremental refresh** to load only new or changed partitions with `RangeStart`/`RangeEnd` parameters; limit the number of visuals per page and avoid heavy cross-filtering. For DirectQuery, tune the source indexes and views.
+Find the bottleneck first with **Performance Analyzer** (visual-level DAX query vs render time), DAX Studio and VertiPaq Analyzer (model size by column). Typical fixes: **query folding** (Power Query steps translated to the source's SQL so filtering and aggregation happen in the database; check with "View Native Query") by keeping foldable steps first; reduce columns and rows loaded, lower column **cardinality** (split datetime into date and time, round decimals), use proper data types and a star schema; replace calculated columns with measures; write efficient DAX (variables, avoid row-by-row iterators over large tables); **aggregation tables** to answer common queries from a small in-memory table; **incremental refresh** to load only new or changed partitions with `RangeStart`/`RangeEnd` parameters; limit the number of visuals per page and avoid heavy cross-filtering.
+
+For DirectQuery, tune the source indexes and views.
 
 **Real-world example**
 
@@ -452,7 +490,13 @@ How would you embed Power BI reports in a .NET application, and what is the diff
 
 **Answer**
 
-With **user-owns-data** (embed for your organisation) each viewer signs in with their own Microsoft Entra account and needs a Power BI licence and access to the content; the report respects their permissions and RLS. With **app-owns-data** (embed for your customers) the application authenticates with a **service principal** or master account, requests an **embed token** from the Power BI REST API (scoped to the report, with an optional effective identity for RLS) and the browser renders it with the `powerbi-client` JavaScript SDK; end users need no Power BI licence, and capacity is bought through an F/A/P SKU. In ASP.NET Core, an API endpoint authorises the user, maps them to the right identity or tenant, calls the REST API (`Microsoft.PowerBI.Api`), and returns the embed URL and a short-lived token that is refreshed before expiry. Secure the service principal in Key Vault, give it access only to the needed workspace, never expose the token to unauthorised users, and plan capacity and monitoring.
+With **user-owns-data** (embed for your organisation) each viewer signs in with their own Microsoft Entra account and needs a Power BI licence and access to the content; the report respects their permissions and RLS.
+
+With **app-owns-data** (embed for your customers) the application authenticates with a **service principal** or master account, requests an **embed token** from the Power BI REST API (scoped to the report, with an optional effective identity for RLS) and the browser renders it with the `powerbi-client` JavaScript SDK; end users need no Power BI licence, and capacity is bought through an F/A/P SKU.
+
+In ASP.NET Core, an API endpoint authorises the user, maps them to the right identity or tenant, calls the REST API (`Microsoft.PowerBI.Api`), and returns the embed URL and a short-lived token that is refreshed before expiry.
+
+Secure the service principal in Key Vault, give it access only to the needed workspace, never expose the token to unauthorised users, and plan capacity and monitoring.
 
 **Real-world example**
 
@@ -498,9 +542,11 @@ AVERAGE(Regions[Rate])
 
 **Answer**
 
-Small and large regions receive equal weight. Divide aggregate counts in the current filter context.
+**Cause.** Small and large regions receive equal weight.
 
-**Real-world example**
+**Correction.** Divide aggregate counts in the current filter context.
+
+**Real-world example** — corrected fragment
 
 ```text
 DIVIDE(SUM(Regions[Wins]),SUM(Regions[Attempts]))

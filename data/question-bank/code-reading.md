@@ -41,7 +41,7 @@ for (int i = 0; i < 3; i++)
 }
 ```
 
-Real-world example: starting work with `Task.Run(() => Process(i))` in a `for` loop. Several tasks process the same index, others are skipped, and the result changes between runs.
+**Real-world example** — starting work with `Task.Run(() => Process(i))` in a `for` loop. Several tasks process the same index, others are skipped, and the result changes between runs.
 
 **Official documentation**
 
@@ -98,7 +98,7 @@ IEnumerable<Order> late = orders.Where(o => o.IsLate);
 if (late.Any()) Notify(late.Count());     // enumerates twice; with EF Core this is two database queries
 ```
 
-Real-world example: a method that returns a deferred query over a `DbContext`. By the time the caller enumerates it, the context has been disposed and it throws `ObjectDisposedException`.
+**Real-world example** — a method that returns a deferred query over a `DbContext`. By the time the caller enumerates it, the context has been disposed and it throws `ObjectDisposedException`.
 
 **Official documentation**
 
@@ -169,7 +169,7 @@ public readonly record struct Counter(int Value)
 }
 ```
 
-Real-world example: a `SpinLock` stored in a `readonly` field. Each call locks a copy, so the lock protects nothing.
+**Real-world example** — a `SpinLock` stored in a `readonly` field. Each call locks a copy, so the lock protects nothing.
 
 **Official documentation**
 
@@ -237,7 +237,9 @@ await db.SaveChangesAsync(ct);
 await transaction.CommitAsync(ct);                                           // if this line is not reached
 ```
 
-Real-world example: a method that returned a pooled buffer in `try` and gave it back to the pool in `finally`. The caller received a buffer that was already being used by another request.
+**Real-world example** — a method that returned a pooled buffer in `try` and gave it back to the pool in `finally`. The caller received a buffer that was already being used by another request.
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -311,7 +313,7 @@ abstract class Report
 sealed class SalesReport() : Report("Sales");
 ```
 
-Real-world example: a base test class whose constructor calls a virtual `Configure()`. One derived class reads a field set in its own constructor and fails with a `NullReferenceException`, although the field is clearly assigned.
+**Real-world example** — a base test class whose constructor calls a virtual `Configure()`. One derived class reads a field set in its own constructor and fails with a `NullReferenceException`, although the field is clearly assigned.
 
 **Official documentation**
 
@@ -368,7 +370,7 @@ True False True
 static bool Same<T>(T x, T y) => EqualityComparer<T>.Default.Equals(x, y);   // handles null, avoids boxing
 ```
 
-Real-world example: a change tracker that stored old and new values as `object` and compared them with `!=`. Each save looked like a change, and the audit table filled up with "changed 5 to 5".
+**Real-world example** — a change tracker that stored old and new values as `object` and compared them with `!=`. Each save looked like a change, and the audit table filled up with "changed 5 to 5".
 
 **Official documentation**
 
@@ -440,7 +442,7 @@ Task<Cart> cart = GetCartAsync(id);
 var page = new Page(await user, await cart); // total time is about the slower one, not the sum
 ```
 
-Real-world example: a `BackgroundService` that runs a long loop in `ExecuteAsync` before its first await. Before .NET 10 this stopped the whole host from starting, because startup ran that part synchronously.
+**Real-world example** — a `BackgroundService` that runs a long loop in `ExecuteAsync` before its first await. Before .NET 10 this stopped the whole host from starting, because startup ran that part synchronously.
 
 **Official documentation**
 
@@ -511,7 +513,7 @@ public sealed record Order(int Id, ImmutableArray<string> Items)
 }
 ```
 
-Real-world example: records used as cache keys with a list inside. Each lookup misses, because an equal-looking key is never equal, and the cache only grows.
+**Real-world example** — records used as cache keys with a list inside. Each lookup misses, because an equal-looking key is never equal, and the cache only grows.
 
 **Official documentation**
 
@@ -568,7 +570,7 @@ bool close = Math.Abs(0.1 + 0.2 - 0.3) < 1e-9;                          // compa
 int total = checked(max + 1);                                           // throws instead of going negative
 ```
 
-Real-world example: an invoice that differs by one cent between two systems, because one uses banker's rounding and the other rounds halves up.
+**Real-world example** — an invoice that differs by one cent between two systems, because one uses banker's rounding and the other rounds halves up.
 
 **Official documentation**
 
@@ -600,9 +602,11 @@ var q=xs.Where(x=>x>limit); limit=10;
 
 **Answer**
 
-The predicate reads the captured variable during enumeration. Capture the original value in a separate unchanged local.
+**Cause.** The predicate reads the captured variable during enumeration.
 
-**Real-world example**
+**Correction.** Capture the original value in a separate unchanged local.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var initial=limit; var q=xs.Where(x=>x>initial);
@@ -680,7 +684,7 @@ private async Task<decimal> GetPriceAsync()
 
 **A second, smaller bug:** `decimal.Parse` uses the server's culture. On a German server "12.50" becomes 1250.
 
-Real-world example: an application that worked for years, until someone replaced one synchronous call with `.Result` on an async SDK, and the site froze with the first request.
+**Real-world example** — an application that worked for years, until someone replaced one synchronous call with `.Result` on an async SDK, and the site froze with the first request.
 
 **Official documentation**
 
@@ -751,7 +755,9 @@ private Task SendConfirmationAsync(Order order, CancellationToken ct) => _email.
 
 **Hidden version:** `list.ForEach(async x => await SaveAsync(x))` creates `async void` lambdas, because `ForEach` expects an `Action`. Use a `foreach` loop or `Task.WhenAll`.
 
-Real-world example: an API that restarted several times a day whenever the email provider had a short outage.
+**Real-world example** — an API that restarted several times a day whenever the email provider had a short outage.
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -808,7 +814,9 @@ public async Task<string> ReadReportAsync(string path, CancellationToken ct)
 
 **The same bug in a `try`:** `try { return DoAsync(); } catch { ... }` never catches asynchronous errors, because the method has already left the `try` block.
 
-Real-world example: returning an EF Core query task from a method that creates its own `DbContext` with `using`. It fails with "Cannot access a disposed context instance", but only when the database is slow.
+**Real-world example** — returning an EF Core query task from a method that creates its own `DbContext` with `using`. It fails with "Cannot access a disposed context instance", but only when the database is slow.
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -871,7 +879,7 @@ Several `Lazy` objects may be created, which is cheap, but only the stored one i
 
 The update function of `AddOrUpdate` can also run several times, so it must have no side effects.
 
-Real-world example: usage-based billing that charged too little under load, and the difference grew with the number of threads.
+**Real-world example** — usage-based billing that charged too little under load, and the difference grew with the number of threads.
 
 **Official documentation**
 
@@ -941,7 +949,9 @@ var failedCount = all.Length - found.Count;
 
 `ConcurrentBag` has no order. If the order matters, write to an array by index, which is safe because every iteration uses its own slot.
 
-Real-world example: a nightly export that contained 9,998 of 10,000 invoices on some nights, with no error in the log.
+**Real-world example** — a nightly export that contained 9,998 of 10,000 invoices on some nights, with no error in the log.
+
+**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
 
 **Official documentation**
 
@@ -973,9 +983,11 @@ await Task.Factory.StartNew(async ()=>await Download());
 
 **Answer**
 
-Awaiting the outer task yields an inner task that the statement ignores. Await asynchronous I/O directly.
+**Cause.** Awaiting the outer task yields an inner task that the statement ignores.
 
-**Real-world example**
+**Correction.** Await asynchronous I/O directly.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await Download();
@@ -1041,7 +1053,9 @@ SQL Server now calculates the sum and sends only three columns. A projection nee
 
 **How to prevent it:** switch off lazy loading, log SQL during development, and add an integration test that counts the commands with a `DbCommandInterceptor`.
 
-Real-world example: a page that took 80 ms with test data and 14 seconds in production. Every query was fast on its own, so the database monitoring showed nothing unusual.
+**Real-world example** — a page that took 80 ms with test data and 14 seconds in production. Every query was fast on its own, so the database monitoring showed nothing unusual.
+
+**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
 
 **Official documentation**
 
@@ -1110,7 +1124,9 @@ public class PriceService(IDbContextFactory<ShopContext> factory)
 
 **The same problem elsewhere:** hosted services are singletons and need `IServiceScopeFactory`. Conventional middleware is created once, so take scoped services as parameters of `InvokeAsync`, not of the constructor.
 
-Real-world example: a service changed to a singleton "for performance". Load tests with one user passed, and the first busy hour did not.
+**Real-world example** — a service changed to a singleton "for performance". Load tests with one user passed, and the first busy hour did not.
+
+**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
 
 **Official documentation**
 
@@ -1177,7 +1193,9 @@ EF Core adds `AND RowVersion = @original` to the `UPDATE`. If no row matches, it
 
 **The common mistake:** loading the entity and comparing it with the version you **just loaded** protects only the few milliseconds between load and save. You must use the version the user had on their screen, which is why it travels with the form or in an `If-Match` header.
 
-Real-world example: price corrections that "undid themselves" every few weeks. The support team blamed a nightly job, but the cause was two people with the same page open.
+**Real-world example** — price corrections that "undid themselves" every few weeks. The support team blamed a nightly job, but the cause was two people with the same page open.
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1264,7 +1282,9 @@ In a real project use `Microsoft.Extensions.Http.Resilience` instead of your own
 
 **If the last attempt times out,** keep the payment as "unknown", and ask the provider for its status. Do not tell the customer that it failed.
 
-Real-world example: duplicate charges found by customers rather than monitoring, because both charges were successful requests.
+**Real-world example** — duplicate charges found by customers rather than monitoring, because both charges were successful requests.
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1334,7 +1354,9 @@ Returning `IQueryable<Order>` is a one-word fix and works. The disadvantage is t
 
 **Other ways to move work into memory by accident:** calling `ToList()` or `AsEnumerable()` too early, and passing a `Func<Order, bool>` parameter instead of `Expression<Func<Order, bool>>`.
 
-Real-world example: a generic repository with `IEnumerable<T> Find(Func<T, bool> predicate)`. It was used in 60 places, and every one of them read a complete table.
+**Real-world example** — a generic repository with `IEnumerable<T> Find(Func<T, bool> predicate)`. It was used in 60 places, and every one of them read a complete table.
+
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -1366,9 +1388,11 @@ var amount=row.Price.Value;
 
 **Answer**
 
-A nullable value can be absent. Preserve null when an unknown price differs from free.
+**Cause.** A nullable value can be absent.
 
-**Real-world example**
+**Correction.** Preserve null when an unknown price differs from free.
+
+**Real-world example** — corrected fragment
 
 ```text
 decimal? amount=row.Price;
@@ -1468,7 +1492,9 @@ public record CancelOrderRequest([Required, StringLength(500)] string Reason);
 
 **How to present a review:** start with what could cause damage, explain the reason and suggest a fix. Say clearly what blocks the merge. Leave formatting to the tools.
 
-Real-world example: an insurance portal where changing the number in the address bar showed other people's documents. The code looked tidy, and every test used the owner's account.
+**Real-world example** — an insurance portal where changing the number in the address bar showed other people's documents. The code looked tidy, and every test used the owner's account.
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1548,7 +1574,9 @@ public class DashboardService(ShopContext db, HybridCache cache)
 - How old may the data be? That is a product decision.
 - Is there a test with **two tenants**? That test would have found the worst bug.
 
-Real-world example: a cached response without the tenant in the key is a well-known way for SaaS products to show one customer's data to another.
+**Real-world example** — a cached response without the tenant in the key is a well-known way for SaaS products to show one customer's data to another.
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1639,7 +1667,9 @@ public class DocumentWorker(IDocumentQueue queue, IServiceScopeFactory scopes, I
 
 **Ask for monitoring too:** the age of the oldest message and the number of dead letters. "Is the process running?" does not tell you whether work is getting done.
 
-Real-world example: a worker that stopped after one corrupt PDF on a Friday evening. The health check stayed green, and customers found the problem on Monday.
+**Real-world example** — a worker that stopped after one corrupt PDF on a Friday evening. The health check stayed green, and customers found the problem on Monday.
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1670,9 +1700,11 @@ catch(Exception){return Defaults; }
 
 **Answer**
 
-Malformed input and permission errors take the optional-file path. Catch only the documented missing-file condition.
+**Cause.** Malformed input and permission errors take the optional-file path.
 
-**Real-world example**
+**Correction.** Catch only the documented missing-file condition.
+
+**Real-world example** — corrected fragment
 
 ```text
 catch(FileNotFoundException){return Defaults;}

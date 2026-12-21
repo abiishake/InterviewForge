@@ -15,9 +15,11 @@ What is JSX, and how do props, `children` and composition work in React?
 
 **Answer**
 
-JSX is syntax sugar that compiles to function calls (`jsx("div", props)`); it is not HTML, so attributes are camelCase (`className`, `htmlFor`), expressions go in braces and a component must return one root (or a fragment). **Props** are read-only inputs; data flows down and events flow up through callback props. `children` lets a component wrap arbitrary content, and **composition** (passing components or render functions as props) is preferred over inheritance. React escapes text rendered in JSX, which protects against XSS unless you use `dangerouslySetInnerHTML`.
+JSX is syntax sugar that compiles to function calls (`jsx("div", props)`); it is not HTML, so attributes are camelCase (`className`, `htmlFor`), expressions go in braces and a component must return one root (or a fragment). **Props** are read-only inputs; data flows down and events flow up through callback props. `children` lets a component wrap arbitrary content, and **composition** (passing components or render functions as props) is preferred over inheritance.
 
-Real-world example: a layout card with slots and a typed props contract.
+React escapes text rendered in JSX, which protects against XSS unless you use `dangerouslySetInnerHTML`.
+
+**Real-world example** — a layout card with slots and a typed props contract.
 
 ```tsx
 import type { ReactNode } from "react";
@@ -74,9 +76,11 @@ Why do keys matter in lists, and what goes wrong with index keys?
 
 **Answer**
 
-During reconciliation React uses `key` to match elements between renders. With **stable unique keys**, React moves, preserves and updates the right component instances; with index keys, inserting or reordering items makes React reuse the wrong instance, so local state (inputs, focus, expanded rows) attaches to the wrong item. Keys must be unique among siblings, stable across renders and not random (a `Math.random()` key remounts everything every render). Keys can also deliberately **reset state**: changing a component's key remounts it.
+During reconciliation React uses `key` to match elements between renders. With **stable unique keys**, React moves, preserves and updates the right component instances; with index keys, inserting or reordering items makes React reuse the wrong instance, so local state (inputs, focus, expanded rows) attaches to the wrong item.
 
-Real-world example: an editable list where index keys scrambled input text after deleting a row, and a reset via key.
+Keys must be unique among siblings, stable across renders and not random (a `Math.random()` key remounts everything every render). Keys can also deliberately **reset state**: changing a component's key remounts it.
+
+**Real-world example** — an editable list where index keys scrambled input text after deleting a row, and a reset via key.
 
 ```tsx
 function LineItems({ items, onRemove }: { items: LineItem[]; onRemove: (id: string) => void }) {
@@ -123,9 +127,13 @@ What is the difference between controlled and uncontrolled components?
 
 **Answer**
 
-In a **controlled** input React state is the source of truth (`value` + `onChange`), which allows instant validation, formatting and conditional logic but re-renders on every keystroke. An **uncontrolled** input keeps its value in the DOM; you read it via a `ref` or `FormData` on submit and use `defaultValue`, which is cheaper and fine for simple forms. Libraries such as React Hook Form use uncontrolled inputs with refs for performance on large forms. Switching an input from uncontrolled to controlled (`value` going from `undefined` to a string) triggers warnings and bugs.
+In a **controlled** input React state is the source of truth (`value` + `onChange`), which allows instant validation, formatting and conditional logic but re-renders on every keystroke.
 
-Real-world example: a controlled search field with formatting, and an uncontrolled form read via `FormData`.
+An **uncontrolled** input keeps its value in the DOM; you read it via a `ref` or `FormData` on submit and use `defaultValue`, which is cheaper and fine for simple forms. Libraries such as React Hook Form use uncontrolled inputs with refs for performance on large forms.
+
+Switching an input from uncontrolled to controlled (`value` going from `undefined` to a string) triggers warnings and bugs.
+
+**Real-world example** — a controlled search field with formatting, and an uncontrolled form read via `FormData`.
 
 ```tsx
 function PolicyNumberInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -180,7 +188,7 @@ What are common composition patterns: compound components, render props, higher-
 
 **Compound components** share implicit state through context so consumers compose a flexible API (`Tabs`, `Tabs.List`, `Tabs.Panel`). **Render props** pass a function to render with data. **HOCs** wrap a component to inject behaviour (older style; they obscure props and are mostly replaced by hooks). **Custom hooks** are now the default for reusing stateful logic. Prefer hooks for logic and composition (children, slots) for UI, and avoid prop drilling through more than two or three levels by using composition or context.
 
-Real-world example: a compound `Tabs` component and a reusable hook.
+**Real-world example** — a compound `Tabs` component and a reusable hook.
 
 ```tsx
 const TabsContext = createContext<{ active: string; setActive: (id: string) => void } | null>(null);
@@ -206,6 +214,8 @@ Tabs.Panel = function Panel({ id, children }: { id: string; children: ReactNode 
 // usage
 // <Tabs defaultTab="details"><Tabs.Tab id="details">Details</Tabs.Tab><Tabs.Panel id="details">...</Tabs.Panel></Tabs>
 ```
+
+**Example walkthrough.** A parent render can reuse the cached calculation when dependencies are unchanged. A newly created object dependency defeats that reuse.
 
 **Official documentation**
 
@@ -237,9 +247,11 @@ rows.map((r,i)=><Row key={i} row={r}/>)
 
 **Answer**
 
-Position keys attach component state to a slot. Use persistent entity keys.
+**Cause.** Position keys attach component state to a slot.
 
-**Real-world example**
+**Correction.** Use persistent entity keys.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 rows.map(r=><Row key={r.id} row={r}/>)
@@ -275,9 +287,11 @@ How do `useState` and `useReducer` work, and why use functional updates?
 
 **Answer**
 
-`useState` stores a value per component instance; calling the setter schedules a re-render and the new value is seen on the **next render**, not immediately. State updates are batched, and each render captures its own values (a snapshot), so using the old variable for consecutive updates loses changes: use the **functional form** `setCount(c => c + 1)`. State must be treated as immutable (create new objects/arrays). `useReducer` centralises transitions for related state or complex logic and makes them testable as a pure function, similar to Redux.
+`useState` stores a value per component instance; calling the setter schedules a re-render and the new value is seen on the **next render**, not immediately. State updates are batched, and each render captures its own values (a snapshot), so using the old variable for consecutive updates loses changes: use the **functional form** `setCount(c => c + 1)`.
 
-Real-world example: a multi-step claim wizard modelled with a reducer.
+State must be treated as immutable (create new objects/arrays). `useReducer` centralises transitions for related state or complex logic and makes them testable as a pure function, similar to Redux.
+
+**Real-world example** — a multi-step claim wizard modelled with a reducer.
 
 ```tsx
 type State = { step: 1 | 2 | 3; data: Partial<ClaimDraft>; submitting: boolean; error?: string };
@@ -303,6 +317,8 @@ export function ClaimWizard() {
   return /* render step components that call dispatch */ null;
 }
 ```
+
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -330,9 +346,13 @@ How does `useEffect` work, what are its dependencies and cleanup, and when shoul
 
 **Answer**
 
-`useEffect` runs **after render** to synchronise a component with something external (network, subscriptions, timers, DOM APIs). React re-runs it when a dependency changes and runs the **cleanup** function before the next run and on unmount. Declare every reactive value you use in the dependency array (the lint rule `react-hooks/exhaustive-deps` catches mistakes). In development, Strict Mode mounts, unmounts and remounts to expose missing cleanup. **You might not need an effect**: derive values during render, handle user events in event handlers, and use a data-fetching library instead of hand-written fetch effects. Fetching in effects needs cancellation to avoid race conditions.
+`useEffect` runs **after render** to synchronise a component with something external (network, subscriptions, timers, DOM APIs). React re-runs it when a dependency changes and runs the **cleanup** function before the next run and on unmount.
 
-Real-world example: a fetch effect done correctly, with cancellation and a subscription with cleanup.
+Declare every reactive value you use in the dependency array (the lint rule `react-hooks/exhaustive-deps` catches mistakes). In development, Strict Mode mounts, unmounts and remounts to expose missing cleanup. **You might not need an effect**: derive values during render, handle user events in event handlers, and use a data-fetching library instead of hand-written fetch effects.
+
+Fetching in effects needs cancellation to avoid race conditions.
+
+**Real-world example** — a fetch effect done correctly, with cancellation and a subscription with cleanup.
 
 ```tsx
 function ClaimDetails({ claimId }: { claimId: string }) {
@@ -360,6 +380,8 @@ function ClaimDetails({ claimId }: { claimId: string }) {
 }
 ```
 
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
+
 **Official documentation**
 
 - [useEffect](https://react.dev/reference/react/useEffect)
@@ -386,9 +408,11 @@ What are stale closures in hooks and how do `useRef` and functional updates fix 
 
 **Answer**
 
-Every render creates new function and variable bindings. A callback captured by a long-lived timer, listener or memoised function with an **incomplete dependency list** keeps seeing the values from the render in which it was created. Fixes: include dependencies, use the functional setter form, or store the latest value in a **ref** (`ref.current` is mutable and does not trigger renders). `useRef` also holds DOM nodes and instance-like values (timer ids, previous values). `useEffectEvent` (stable in recent React versions) reads the latest props/state in effect callbacks without re-subscribing.
+Every render creates new function and variable bindings. A callback captured by a long-lived timer, listener or memoised function with an **incomplete dependency list** keeps seeing the values from the render in which it was created.
 
-Real-world example: an auto-save interval that kept saving old text.
+Fixes: include dependencies, use the functional setter form, or store the latest value in a **ref** (`ref.current` is mutable and does not trigger renders). `useRef` also holds DOM nodes and instance-like values (timer ids, previous values). `useEffectEvent` (stable in recent React versions) reads the latest props/state in effect callbacks without re-subscribing.
+
+**Real-world example** — an auto-save interval that kept saving old text.
 
 ```tsx
 function Editor({ claimId }: { claimId: string }) {
@@ -415,6 +439,8 @@ function Editor({ claimId }: { claimId: string }) {
 }
 ```
 
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
+
 **Official documentation**
 
 - [React Hooks](https://react.dev/reference/react/hooks)
@@ -440,9 +466,11 @@ When do `useMemo` and `useCallback` help, and what does the React Compiler chang
 
 **Answer**
 
-`useMemo` caches a computed value and `useCallback` caches a function identity between renders. They help in two cases: avoiding genuinely **expensive recalculation**, and keeping **referential stability** for props of `memo`-wrapped children or for effect/memo dependencies. Elsewhere they add overhead and noise. Measure first with the React Profiler. The **React Compiler** (opt-in build step) analyses components and memoises automatically, so manual memoisation becomes largely unnecessary, but the rules of React (pure renders, no mutation) still apply.
+`useMemo` caches a computed value and `useCallback` caches a function identity between renders. They help in two cases: avoiding genuinely **expensive recalculation**, and keeping **referential stability** for props of `memo`-wrapped children or for effect/memo dependencies.
 
-Real-world example: a heavy aggregation and a memoised row.
+Elsewhere they add overhead and noise. Measure first with the React Profiler. The **React Compiler** (opt-in build step) analyses components and memoises automatically, so manual memoisation becomes largely unnecessary, but the rules of React (pure renders, no mutation) still apply.
+
+**Real-world example** — a heavy aggregation and a memoised row.
 
 ```tsx
 const Row = memo(function Row({ claim, onSelect }: { claim: Claim; onSelect: (id: string) => void }) {
@@ -468,6 +496,8 @@ export function ClaimsTable({ claims }: { claims: Claim[] }) {
   );
 }
 ```
+
+**Example walkthrough.** A parent render can reuse the cached calculation when dependencies are unchanged. A newly created object dependency defeats that reuse.
 
 **Official documentation**
 
@@ -495,9 +525,11 @@ How do you write a custom hook, and what are the Rules of Hooks?
 
 **Answer**
 
-A custom hook is a function whose name starts with `use` and that calls other hooks; it shares **logic**, not state (each call gets its own state). The Rules of Hooks: call hooks only at the top level (never in loops, conditions or nested functions) and only from components or other hooks, so React can match hook calls by order. Good hooks have a small, clear API, clean up after themselves, are SSR-safe and are testable with `renderHook`.
+A custom hook is a function whose name starts with `use` and that calls other hooks; it shares **logic**, not state (each call gets its own state). The Rules of Hooks: call hooks only at the top level (never in loops, conditions or nested functions) and only from components or other hooks, so React can match hook calls by order.
 
-Real-world example: `useDebouncedValue` and `useLocalStorage`.
+Good hooks have a small, clear API, clean up after themselves, are SSR-safe and are testable with `renderHook`.
+
+**Real-world example** — `useDebouncedValue` and `useLocalStorage`.
 
 ```tsx
 export function useDebouncedValue<T>(value: T, delayMs = 300): T {
@@ -527,6 +559,8 @@ function ClaimSearch() {
   return <input value={term} onChange={e => setTerm(e.target.value)} />;
 }
 ```
+
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -558,9 +592,11 @@ useEffect(()=>{setInterval(()=>setN(n+1),1000)},[]);
 
 **Answer**
 
-The callback retains the initial count and the timer leaks. Use a functional update and clean up the interval.
+**Cause.** The callback retains the initial count and the timer leaks.
 
-**Real-world example**
+**Correction.** Use a functional update and clean up the interval.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 useEffect(()=>{const t=setInterval(()=>setN(x=>x+1),1000); return ()=>clearInterval(t)},[]);
@@ -596,9 +632,13 @@ Where should state live, and when do you use lifting state, context or an extern
 
 **Answer**
 
-Keep state as **local** as possible. If two siblings need it, lift it to the closest common parent. For data needed by many distant components that changes rarely (theme, current user, locale), use **context**. For frequently changing shared client state, or when many components subscribe to small slices, use an external store (Zustand, Redux Toolkit, Jotai) with selectors. Server data is a different category and belongs in a data-fetching cache (TanStack Query, RTK Query), not in global client state. URL state (filters, pagination) belongs in the URL. Context re-renders **all consumers** when its value changes, so avoid putting fast-changing state in it.
+Keep state as **local** as possible. If two siblings need it, lift it to the closest common parent. For data needed by many distant components that changes rarely (theme, current user, locale), use **context**.
 
-Real-world example: choosing the right place for four kinds of state in one screen.
+For frequently changing shared client state, or when many components subscribe to small slices, use an external store (Zustand, Redux Toolkit, Jotai) with selectors. Server data is a different category and belongs in a data-fetching cache (TanStack Query, RTK Query), not in global client state.
+
+URL state (filters, pagination) belongs in the URL. Context re-renders **all consumers** when its value changes, so avoid putting fast-changing state in it.
+
+**Real-world example** — choosing the right place for four kinds of state in one screen.
 
 ```tsx
 // 1. Local UI state
@@ -620,6 +660,8 @@ export const useSelection = create<{ ids: Set<string>; toggle: (id: string) => v
 }));
 const isSelected = useSelection(s => s.ids.has(claim.id));     // re-renders only when this value changes
 ```
+
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -646,9 +688,11 @@ How do you use Context correctly, and how do you avoid unnecessary re-renders?
 
 **Answer**
 
-Context is a dependency-injection mechanism, not a state manager. Every consumer re-renders when the provider's `value` identity changes, so **memoise the value** (`useMemo`), split contexts by update frequency (state vs dispatch, or separate contexts per concern) and keep the provider as low in the tree as possible. Wrap access in a hook that throws when used outside the provider. For high-frequency updates with many consumers prefer an external store with selectors or `useSyncExternalStore`.
+Context is a dependency-injection mechanism, not a state manager. Every consumer re-renders when the provider's `value` identity changes, so **memoise the value** (`useMemo`), split contexts by update frequency (state vs dispatch, or separate contexts per concern) and keep the provider as low in the tree as possible.
 
-Real-world example: auth context with split state and actions.
+Wrap access in a hook that throws when used outside the provider. For high-frequency updates with many consumers prefer an external store with selectors or `useSyncExternalStore`.
+
+**Real-world example** — auth context with split state and actions.
 
 ```tsx
 type AuthState = { user: User | null; status: "loading" | "authenticated" | "anonymous" };
@@ -686,6 +730,8 @@ export const useAuth = () => {
 export const useAuthActions = () => useContext(AuthActionsContext)!;     // components that only log out do not re-render on user changes
 ```
 
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
+
 **Official documentation**
 
 - [Managing state](https://react.dev/learn/managing-state)
@@ -711,9 +757,13 @@ How do Redux Toolkit and RTK Query structure state, and when do you choose Zusta
 
 **Answer**
 
-Redux Toolkit (RTK) gives a standard way to write Redux: `createSlice` (reducers with Immer so "mutating" syntax is safe), `configureStore`, thunks and the Redux DevTools; **RTK Query** adds endpoint definitions with caching, invalidation and generated hooks. Redux suits large teams that value conventions, predictable flows, middleware and DevTools time travel. **Zustand** is a minimal store with selectors and no boilerplate, great for small to medium client state. Choose by team size and need for ecosystem and tooling; do not mix several global stores without reason.
+Redux Toolkit (RTK) gives a standard way to write Redux: `createSlice` (reducers with Immer so "mutating" syntax is safe), `configureStore`, thunks and the Redux DevTools; **RTK Query** adds endpoint definitions with caching, invalidation and generated hooks.
 
-Real-world example: a slice plus an RTK Query API with tag invalidation.
+Redux suits large teams that value conventions, predictable flows, middleware and DevTools time travel. **Zustand** is a minimal store with selectors and no boilerplate, great for small to medium client state.
+
+Choose by team size and need for ecosystem and tooling; do not mix several global stores without reason.
+
+**Real-world example** — a slice plus an RTK Query API with tag invalidation.
 
 ```ts
 const selectionSlice = createSlice({
@@ -775,9 +825,11 @@ What is `useSyncExternalStore` and why does it exist?
 
 **Answer**
 
-It subscribes a component to an **external mutable source** (a store, `navigator.onLine`, `matchMedia`, a WebSocket cache) in a way that is safe with concurrent rendering: React reads a snapshot, detects tearing (different components seeing different values in one render) and re-renders consistently. You provide `subscribe`, `getSnapshot` (must return a cached, referentially stable value) and optionally `getServerSnapshot` for SSR. State libraries (Zustand, Redux) use it internally; app code uses it for browser APIs.
+It subscribes a component to an **external mutable source** (a store, `navigator.onLine`, `matchMedia`, a WebSocket cache) in a way that is safe with concurrent rendering: React reads a snapshot, detects tearing (different components seeing different values in one render) and re-renders consistently.
 
-Real-world example: an online/offline indicator and a media query hook.
+You provide `subscribe`, `getSnapshot` (must return a cached, referentially stable value) and optionally `getServerSnapshot` for SSR. State libraries (Zustand, Redux) use it internally; app code uses it for browser APIs.
+
+**Real-world example** — an online/offline indicator and a media query hook.
 
 ```tsx
 function subscribeOnline(callback: () => void) {
@@ -833,9 +885,11 @@ setScore(score+1); setScore(score+1);
 
 **Answer**
 
-Both updates replace the score from the same render snapshot. Compose updater functions.
+**Cause.** Both updates replace the score from the same render snapshot.
 
-**Real-world example**
+**Correction.** Compose updater functions.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 setScore(s=>s+1); setScore(s=>s+1);
@@ -871,9 +925,13 @@ How does React reconcile and re-render, and what triggers a re-render?
 
 **Answer**
 
-Rendering means calling your component function to produce a React element tree; **reconciliation** diffs it with the previous tree (same type and position means update, different type means remount; keys identify list items) and the **commit** phase applies minimal DOM changes. A component re-renders when its state changes, when its parent re-renders (even with identical props unless wrapped in `memo`), or when a context it consumes changes. Re-rendering is not the same as DOM updates, and it is usually cheap, so optimise only measured problems. Rendering must be **pure**: no mutation of props/state or side effects.
+Rendering means calling your component function to produce a React element tree; **reconciliation** diffs it with the previous tree (same type and position means update, different type means remount; keys identify list items) and the **commit** phase applies minimal DOM changes.
 
-Real-world example: moving state down so typing does not re-render an expensive sibling.
+A component re-renders when its state changes, when its parent re-renders (even with identical props unless wrapped in `memo`), or when a context it consumes changes. Re-rendering is not the same as DOM updates, and it is usually cheap, so optimise only measured problems.
+
+Rendering must be **pure**: no mutation of props/state or side effects.
+
+**Real-world example** — moving state down so typing does not re-render an expensive sibling.
 
 ```tsx
 // BAD: every keystroke re-renders <HeavyChart /> because the state lives in the parent
@@ -896,6 +954,8 @@ function Shell({ children }: { children: ReactNode }) {
 }
 // <Shell><HeavyChart data={bigData} /></Shell>
 ```
+
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -922,9 +982,11 @@ How do concurrent features such as `useTransition`, `useDeferredValue` and Suspe
 
 **Answer**
 
-React can render in an interruptible way and prioritise updates. `useTransition` marks a state update as non-urgent so urgent input (typing) stays responsive while the heavy render happens in the background and can be interrupted; `isPending` lets you show feedback. `useDeferredValue` gives a lagging copy of a value for expensive subtrees. **Suspense** declaratively shows a fallback while a child waits for code (`lazy`) or data (libraries/Server Components that support it), and nested boundaries control loading granularity. These do not make slow code fast; they schedule it better.
+React can render in an interruptible way and prioritise updates. `useTransition` marks a state update as non-urgent so urgent input (typing) stays responsive while the heavy render happens in the background and can be interrupted; `isPending` lets you show feedback. `useDeferredValue` gives a lagging copy of a value for expensive subtrees. **Suspense** declaratively shows a fallback while a child waits for code (`lazy`) or data (libraries/Server Components that support it), and nested boundaries control loading granularity.
 
-Real-world example: filtering 20k rows while typing without input lag.
+These do not make slow code fast; they schedule it better.
+
+**Real-world example** — filtering 20k rows while typing without input lag.
 
 ```tsx
 function ClaimsExplorer({ claims }: { claims: Claim[] }) {
@@ -951,6 +1013,8 @@ function ClaimsExplorer({ claims }: { claims: Claim[] }) {
 const LazyChart = lazy(() => import("./RevenueChart"));
 ```
 
+**Example walkthrough.** A parent render can reuse the cached calculation when dependencies are unchanged. A newly created object dependency defeats that reuse.
+
 **Official documentation**
 
 - [Render and commit](https://react.dev/learn/render-and-commit)
@@ -976,9 +1040,11 @@ How do you render huge lists efficiently in React?
 
 **Answer**
 
-Rendering 50,000 rows is slow regardless of memoisation because of DOM size. Use **virtualisation/windowing** (TanStack Virtual, react-window) so only visible rows plus a small overscan exist in the DOM, paginate or infinite-scroll from the server, keep row components small with stable keys, avoid inline object/array props to memoised rows, and move filtering/sorting to the server or a worker for very large data. Keep row heights predictable or measure them.
+Rendering 50,000 rows is slow regardless of memoisation because of DOM size. Use **virtualisation/windowing** (TanStack Virtual, react-window) so only visible rows plus a small overscan exist in the DOM, paginate or infinite-scroll from the server, keep row components small with stable keys, avoid inline object/array props to memoised rows, and move filtering/sorting to the server or a worker for very large data.
 
-Real-world example: a virtualized audit log.
+Keep row heights predictable or measure them.
+
+**Real-world example** — a virtualized audit log.
 
 ```tsx
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -1034,9 +1100,11 @@ How do error boundaries, portals and `React.lazy` improve resilience and UX?
 
 **Answer**
 
-An **error boundary** (a class component with `getDerivedStateFromError`/`componentDidCatch`, or the `react-error-boundary` package) catches errors thrown while rendering its subtree and shows a fallback instead of a blank page; it does not catch event-handler, async or server errors. **Portals** render children into a different DOM node (modals, tooltips, toasts) while keeping React tree semantics for events and context. `React.lazy` with `Suspense` splits code per route/feature. Combine them: a route-level boundary, a Suspense fallback and a reset mechanism.
+An **error boundary** (a class component with `getDerivedStateFromError`/`componentDidCatch`, or the `react-error-boundary` package) catches errors thrown while rendering its subtree and shows a fallback instead of a blank page; it does not catch event-handler, async or server errors. **Portals** render children into a different DOM node (modals, tooltips, toasts) while keeping React tree semantics for events and context. `React.lazy` with `Suspense` splits code per route/feature.
 
-Real-world example: a route wrapper with boundary, lazy page and an accessible modal portal.
+Combine them: a route-level boundary, a Suspense fallback and a reset mechanism.
+
+**Real-world example** — a route wrapper with boundary, lazy page and an accessible modal portal.
 
 ```tsx
 import { ErrorBoundary } from "react-error-boundary";
@@ -1068,6 +1136,8 @@ export function Modal({ open, onClose, children }: { open: boolean; onClose: () 
 }
 ```
 
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
+
 **Official documentation**
 
 - [Render and commit](https://react.dev/learn/render-and-commit)
@@ -1098,9 +1168,11 @@ useMemo(()=>format(total,currency),[total])
 
 **Answer**
 
-The cached value ignores currency changes. Include every reactive input.
+**Cause.** The cached value ignores currency changes.
 
-**Real-world example**
+**Correction.** Include every reactive input.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 useMemo(()=>format(total,currency),[total,currency])
@@ -1136,9 +1208,11 @@ Why use TanStack Query instead of fetching in `useEffect`, and how do caching an
 
 **Answer**
 
-Hand-written effects must solve caching, de-duplication, race conditions, retries, refetch on focus, pagination, loading/error state and cancellation each time. TanStack Query models **server state**: queries are cached by a `queryKey`, shared across components, considered fresh for `staleTime`, garbage-collected after `gcTime`, refetched on window focus/reconnect and retried automatically. After mutations you **invalidate** the related keys (or update the cache optimistically) so the UI reflects the server. Keep keys structured (`["claims", { status, page }]`) and treat the server as the source of truth.
+Hand-written effects must solve caching, de-duplication, race conditions, retries, refetch on focus, pagination, loading/error state and cancellation each time. TanStack Query models **server state**: queries are cached by a `queryKey`, shared across components, considered fresh for `staleTime`, garbage-collected after `gcTime`, refetched on window focus/reconnect and retried automatically.
 
-Real-world example: a claims list with pagination and approve-mutation invalidation.
+After mutations you **invalidate** the related keys (or update the cache optimistically) so the UI reflects the server. Keep keys structured (`["claims", { status, page }]`) and treat the server as the source of truth.
+
+**Real-world example** — a claims list with pagination and approve-mutation invalidation.
 
 ```tsx
 export function useClaims(filters: { status: string; page: number }) {
@@ -1168,6 +1242,8 @@ function ClaimsList() {
 }
 ```
 
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
+
 **Official documentation**
 
 - [useEffect](https://react.dev/reference/react/useEffect)
@@ -1194,9 +1270,11 @@ How do you implement optimistic updates and handle mutation errors?
 
 **Answer**
 
-An optimistic update applies the expected result to the UI immediately and reconciles with the server later. With TanStack Query: in `onMutate` cancel outgoing queries, snapshot the cache and write the optimistic value; in `onError` roll back to the snapshot; in `onSettled` invalidate to sync with the server. React 19's `useOptimistic` does this for form actions. Use it for low-risk, high-success actions (toggle, reorder) and not for money movement without confirmation. Surface failures clearly and keep operations idempotent.
+An optimistic update applies the expected result to the UI immediately and reconciles with the server later. With TanStack Query: in `onMutate` cancel outgoing queries, snapshot the cache and write the optimistic value; in `onError` roll back to the snapshot; in `onSettled` invalidate to sync with the server.
 
-Real-world example: toggling a claim flag with rollback.
+React 19's `useOptimistic` does this for form actions. Use it for low-risk, high-success actions (toggle, reorder) and not for money movement without confirmation. Surface failures clearly and keep operations idempotent.
+
+**Real-world example** — toggling a claim flag with rollback.
 
 ```tsx
 export function useToggleFlag() {
@@ -1221,6 +1299,8 @@ export function useToggleFlag() {
 // React 19 alternative for form actions
 // const [optimisticLikes, addOptimistic] = useOptimistic(likes, (state, delta: number) => state + delta);
 ```
+
+**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
 
 **Official documentation**
 
@@ -1247,9 +1327,13 @@ How do you build performant, accessible forms with React Hook Form and Zod?
 
 **Answer**
 
-React Hook Form registers inputs as uncontrolled and subscribes to only what you read, minimising re-renders on large forms. A **schema resolver** (Zod) provides one definition for validation and TypeScript types. For accessibility give each input a label, link error messages with `aria-describedby`, mark invalid fields with `aria-invalid`, move focus to the first error on submit and disable the submit button while submitting. Validate again on the server and map ProblemDetails validation errors back onto fields with `setError`.
+React Hook Form registers inputs as uncontrolled and subscribes to only what you read, minimising re-renders on large forms. A **schema resolver** (Zod) provides one definition for validation and TypeScript types.
 
-Real-world example: claim form with server-side error mapping.
+For accessibility give each input a label, link error messages with `aria-describedby`, mark invalid fields with `aria-invalid`, move focus to the first error on submit and disable the submit button while submitting.
+
+Validate again on the server and map ProblemDetails validation errors back onto fields with `setError`.
+
+**Real-world example** — claim form with server-side error mapping.
 
 ```tsx
 const schema = z.object({
@@ -1284,6 +1368,8 @@ export function ClaimForm({ onCreated }: { onCreated: (c: Claim) => void }) {
 }
 ```
 
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
+
 **Official documentation**
 
 - [Using effects](https://react.dev/learn/synchronizing-with-effects)
@@ -1309,9 +1395,11 @@ How do React 19 Actions, `useActionState`, `useFormStatus` and `use()` change da
 
 **Answer**
 
-React 19 lets a `<form action={fn}>` accept an async function (an **Action**), and manages pending state, errors, optimistic updates and form reset for you. `useActionState` returns `[state, formAction, isPending]` for the last result of an action; `useFormStatus` lets child components (a submit button) read the pending state; `useOptimistic` shows optimistic values; and `use(promise)` reads a promise (or context) during render, suspending until it resolves. In frameworks such as Next.js, actions can be **Server Actions** running on the server. They reduce boilerplate but you still need validation, authorisation and error handling.
+React 19 lets a `<form action={fn}>` accept an async function (an **Action**), and manages pending state, errors, optimistic updates and form reset for you. `useActionState` returns `[state, formAction, isPending]` for the last result of an action; `useFormStatus` lets child components (a submit button) read the pending state; `useOptimistic` shows optimistic values; and `use(promise)` reads a promise (or context) during render, suspending until it resolves.
 
-Real-world example: a newsletter form with pending state and validation messages.
+In frameworks such as Next.js, actions can be **Server Actions** running on the server. They reduce boilerplate but you still need validation, authorisation and error handling.
+
+**Real-world example** — a newsletter form with pending state and validation messages.
 
 ```tsx
 type FormState = { ok: boolean; message?: string; errors?: Record<string, string> };
@@ -1340,6 +1428,8 @@ export function SubscribeForm() {
   );
 }
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -1371,9 +1461,11 @@ useEffect(()=>{load(id).then(setUser)},[id]);
 
 **Answer**
 
-The previous request still owns a state setter after navigation. Invalidate stale effects during cleanup.
+**Cause.** The previous request still owns a state setter after navigation.
 
-**Real-world example**
+**Correction.** Invalidate stale effects during cleanup.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 useEffect(()=>{let live=true; load(id).then(u=>{if(live)setUser(u)}); return ()=>{live=false};},[id]);
@@ -1411,7 +1503,7 @@ What are React Server Components and how do they differ from Client Components?
 
 **Server Components** render only on the server (or at build time), can be `async`, access databases or secrets directly and send **no component JavaScript** to the browser, only the rendered output (RSC payload). **Client Components** (marked with `"use client"`) are hydrated in the browser and can use state, effects and browser APIs. A server component can render client components and pass them serialisable props, but a client component cannot import a server component (it can receive one as `children`). Keep the client boundary small and low in the tree to reduce bundle size, and never pass secrets across it.
 
-Real-world example: a Next.js App Router page that loads data on the server and hydrates only an interactive filter.
+**Real-world example** — a Next.js App Router page that loads data on the server and hydrates only an interactive filter.
 
 ```tsx
 // app/claims/page.tsx (Server Component, no "use client")
@@ -1470,7 +1562,7 @@ Compare CSR, SSR, SSG and ISR, and how do you choose a rendering strategy?
 
 **CSR** (client-side rendering) ships an empty shell and renders in the browser: simple hosting, but slower first content and weaker SEO. **SSR** renders HTML per request: fresh and SEO-friendly but needs a server and adds latency. **SSG** renders at build time: fastest and cheapest for content that rarely changes. **ISR** (incremental static regeneration, `revalidate`) serves static pages and regenerates them in the background on a schedule or on demand. Choose per route: marketing and docs as SSG/ISR, personalised dashboards as CSR or SSR behind auth, product pages as ISR with on-demand revalidation. Streaming and Suspense improve perceived performance for SSR.
 
-Real-world example: per-route strategies in the Next.js App Router.
+**Real-world example** — per-route strategies in the Next.js App Router.
 
 ```tsx
 // app/blog/[slug]/page.tsx - SSG + ISR
@@ -1521,9 +1613,11 @@ How do you structure routing, layouts, loading and error states with React Route
 
 **Answer**
 
-Use **nested routes and layouts** so shared chrome persists across navigations, route-level **loaders** (React Router data APIs) or server components to fetch data before render, per-route `errorElement`/`error.tsx` and `loading.tsx` boundaries, and **protected routes** that redirect unauthenticated users (with the API still enforcing authorisation). Store shareable view state in the URL, lazy-load route components and use route-level code splitting. Provide a 404 route and typed links.
+Use **nested routes and layouts** so shared chrome persists across navigations, route-level **loaders** (React Router data APIs) or server components to fetch data before render, per-route `errorElement`/`error.tsx` and `loading.tsx` boundaries, and **protected routes** that redirect unauthenticated users (with the API still enforcing authorisation).
 
-Real-world example: a React Router data-router setup with a protected layout and per-route loader/error handling.
+Store shareable view state in the URL, lazy-load route components and use route-level code splitting. Provide a 404 route and typed links.
+
+**Real-world example** — a React Router data-router setup with a protected layout and per-route loader/error handling.
 
 ```tsx
 const router = createBrowserRouter([
@@ -1587,9 +1681,13 @@ What is hydration, and what causes hydration mismatches?
 
 **Answer**
 
-With SSR the server sends HTML; **hydration** attaches React's event handlers and state to that markup in the browser without recreating the DOM. The first client render must produce the **same output** as the server. Mismatches come from rendering values that differ between server and client: `Date.now()`, `Math.random()`, locale/time-zone formatting, `window`/`localStorage` checks (`typeof window !== "undefined"` branches), invalid HTML nesting (a `<div>` in a `<p>`) and browser extensions altering the DOM. Fix by deferring client-only values to an effect (render a placeholder first), using stable ids (`useId`), formatting with an explicit locale/time zone and `suppressHydrationWarning` only for unavoidable text differences.
+With SSR the server sends HTML; **hydration** attaches React's event handlers and state to that markup in the browser without recreating the DOM. The first client render must produce the **same output** as the server.
 
-Real-world example: a "last updated" timestamp and a theme toggle that mismatched.
+Mismatches come from rendering values that differ between server and client: `Date.now()`, `Math.random()`, locale/time-zone formatting, `window`/`localStorage` checks (`typeof window !== "undefined"` branches), invalid HTML nesting (a `<div>` in a `<p>`) and browser extensions altering the DOM.
+
+Fix by deferring client-only values to an effect (render a placeholder first), using stable ids (`useId`), formatting with an explicit locale/time zone and `suppressHydrationWarning` only for unavoidable text differences.
+
+**Real-world example** — a "last updated" timestamp and a theme toggle that mismatched.
 
 ```tsx
 // BAD: server renders its own time/locale, client renders a different one
@@ -1611,6 +1709,8 @@ function ThemeToggle() {
 
 function Field() { const id = useId(); return (<><label htmlFor={id}>Name</label><input id={id} /></>); }   // stable ids across server/client
 ```
+
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -1642,9 +1742,11 @@ const mode=localStorage.getItem("mode");
 
 **Answer**
 
-Browser storage is unavailable during server rendering. Read storage after mounting a client component with a stable initial mode.
+**Cause.** Browser storage is unavailable during server rendering.
 
-**Real-world example**
+**Correction.** Read storage after mounting a client component with a stable initial mode.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 useEffect(()=>setMode(localStorage.getItem("mode") ?? "light"),[]);
@@ -1680,9 +1782,13 @@ How do you test React components with React Testing Library and `user-event`?
 
 **Answer**
 
-React Testing Library encourages testing what users experience: render the component, query by **accessible role, label or text** (`getByRole`, `findBy...` for async), interact with `userEvent` (which simulates real typing/clicking sequences) and assert on visible output. Avoid testing implementation details (state values, internal methods, snapshot overuse). Prefer `findBy` and `waitFor` for async UI, `within` for scoped queries and wrap providers in a custom render. Pair with Vitest or Jest.
+React Testing Library encourages testing what users experience: render the component, query by **accessible role, label or text** (`getByRole`, `findBy...` for async), interact with `userEvent` (which simulates real typing/clicking sequences) and assert on visible output.
 
-Real-world example: testing a claim approval flow.
+Avoid testing implementation details (state values, internal methods, snapshot overuse). Prefer `findBy` and `waitFor` for async UI, `within` for scoped queries and wrap providers in a custom render.
+
+Pair with Vitest or Jest.
+
+**Real-world example** — testing a claim approval flow.
 
 ```tsx
 import { render, screen, within } from "@testing-library/react";
@@ -1712,6 +1818,8 @@ test("shows validation errors", async () => {
 });
 ```
 
+**Example walkthrough.** A matching element can appear before its final label. The assertion retries the text check as the page updates.
+
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -1737,9 +1845,11 @@ How do you mock APIs with Mock Service Worker (MSW) and test hooks and async beh
 
 **Answer**
 
-MSW intercepts requests at the network layer, so components run with their real `fetch`/axios/React Query code and you only fake the **server**. Define handlers that mirror your API contract (ideally generated from OpenAPI), reuse them in unit, integration, Storybook and local development, and override per test for error and edge cases (500s, slow responses, empty lists). Reset handlers after each test and fail on unhandled requests. Test custom hooks with `renderHook` and wrap providers; avoid fake timers unless necessary.
+MSW intercepts requests at the network layer, so components run with their real `fetch`/axios/React Query code and you only fake the **server**. Define handlers that mirror your API contract (ideally generated from OpenAPI), reuse them in unit, integration, Storybook and local development, and override per test for error and edge cases (500s, slow responses, empty lists).
 
-Real-world example: default handlers plus a per-test failure.
+Reset handlers after each test and fail on unhandled requests. Test custom hooks with `renderHook` and wrap providers; avoid fake timers unless necessary.
+
+**Real-world example** — default handlers plus a per-test failure.
 
 ```tsx
 // test/server.ts
@@ -1775,6 +1885,8 @@ test("useDebouncedValue waits for the delay", async () => {
 });
 ```
 
+**Example walkthrough.** A matching element can appear before its final label. The assertion retries the text check as the page updates.
+
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -1800,9 +1912,13 @@ How do you build accessible React components (focus management, ARIA, keyboard s
 
 **Answer**
 
-Start with **semantic HTML** (`button`, `a`, `label`, headings, landmarks) because it gives keyboard and screen-reader behaviour for free; add ARIA only to fill gaps (`aria-expanded`, `aria-controls`, `aria-live`, roles for custom widgets) and never use ARIA to contradict native semantics. Manage focus on route changes, dialogs (trap and restore), and errors (focus the first invalid field or an error summary). Ensure visible focus styles, colour contrast and full keyboard operability. Test with `getByRole` queries (which fail on poor semantics), `jest-axe`/`axe-core` in CI, Playwright keyboard flows and manual screen-reader checks. Prefer headless libraries (Radix, React Aria) for complex widgets.
+Start with **semantic HTML** (`button`, `a`, `label`, headings, landmarks) because it gives keyboard and screen-reader behaviour for free; add ARIA only to fill gaps (`aria-expanded`, `aria-controls`, `aria-live`, roles for custom widgets) and never use ARIA to contradict native semantics.
 
-Real-world example: an accessible disclosure and live-region announcement with an axe check.
+Manage focus on route changes, dialogs (trap and restore), and errors (focus the first invalid field or an error summary). Ensure visible focus styles, colour contrast and full keyboard operability.
+
+Test with `getByRole` queries (which fail on poor semantics), `jest-axe`/`axe-core` in CI, Playwright keyboard flows and manual screen-reader checks. Prefer headless libraries (Radix, React Aria) for complex widgets.
+
+**Real-world example** — an accessible disclosure and live-region announcement with an axe check.
 
 ```tsx
 export function Disclosure({ title, children }: { title: string; children: ReactNode }) {
@@ -1835,6 +1951,8 @@ test("Disclosure has no obvious accessibility violations and works by keyboard",
 });
 ```
 
+**Example walkthrough.** Give two controls the same role in different regions. Scope the locator to the intended region when their accessible names also match.
+
 **Official documentation**
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
@@ -1860,9 +1978,13 @@ How do you structure end-to-end tests with Playwright for a React app, and what 
 
 **Answer**
 
-Keep a **small number of E2E tests for critical user journeys** (sign-in, submit a claim, pay, export) and cover logic and edge cases in unit/integration tests, following the test pyramid. Use Playwright's auto-waiting locators (`getByRole`, `getByLabel`), isolate tests with fresh storage state, seed data through the API (not through the UI), reuse authentication via `storageState`, run in parallel, capture traces on failure and run against a production-like build in CI. Avoid arbitrary sleeps and brittle CSS selectors, and quarantine flaky tests with an owner rather than retry forever.
+Keep a **small number of E2E tests for critical user journeys** (sign-in, submit a claim, pay, export) and cover logic and edge cases in unit/integration tests, following the test pyramid.
 
-Real-world example: authenticated claim submission with API seeding.
+Use Playwright's auto-waiting locators (`getByRole`, `getByLabel`), isolate tests with fresh storage state, seed data through the API (not through the UI), reuse authentication via `storageState`, run in parallel, capture traces on failure and run against a production-like build in CI.
+
+Avoid arbitrary sleeps and brittle CSS selectors, and quarantine flaky tests with an owner rather than retry forever.
+
+**Real-world example** — authenticated claim submission with API seeding.
 
 ```ts
 // global-setup: log in once and save the session cookie
@@ -1890,6 +2012,8 @@ test("customer submits a claim", async ({ page, seededPolicy }) => {
 
 // playwright.config.ts: use: { storageState: "auth.json", trace: "retain-on-failure" }, retries: process.env.CI ? 1 : 0
 ```
+
+**Example walkthrough.** Give two controls the same role in different regions. Scope the locator to the intended region when their accessible names also match.
 
 **Official documentation**
 
@@ -1920,9 +2044,11 @@ screen.getByText("Saved")
 
 **Answer**
 
-Synchronous lookup runs before the async update. Await the observable UI result.
+**Cause.** Synchronous lookup runs before the async update.
 
-**Real-world example**
+**Correction.** Await the observable UI result.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 await screen.findByText("Saved")

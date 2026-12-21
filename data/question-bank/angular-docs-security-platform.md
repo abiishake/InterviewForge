@@ -17,9 +17,13 @@ How does Angular protect against cross-site scripting (XSS), and when is `bypass
 
 **Answer**
 
-Angular treats **all values as untrusted** by default. Whenever a value is bound into the DOM (interpolation, property or attribute bindings) it is escaped or **sanitized** according to its **security context**: HTML (`[innerHTML]`), Style, URL (`href`, `src` of links), and Resource URL (`<iframe src>`, `<script src>`), where resource URLs are never sanitized and must be trusted explicitly. Sanitization removes dangerous constructs such as `<script>`, `onerror=` and `javascript:` URLs, and in dev mode it logs a warning when it changes something. `DomSanitizer.bypassSecurityTrustHtml/Style/Script/Url/ResourceUrl` tells Angular that you have verified the value; use it only for values you build yourself from a **validated allow list**, never for user or API input, and match the method to the context. Avoid direct DOM access (`nativeElement.innerHTML`), which bypasses sanitization. Angular does not replace server-side validation and output encoding, and does not cover authentication and authorization.
+Angular treats **all values as untrusted** by default. Whenever a value is bound into the DOM (interpolation, property or attribute bindings) it is escaped or **sanitized** according to its **security context**: HTML (`[innerHTML]`), Style, URL (`href`, `src` of links), and Resource URL (`<iframe src>`, `<script src>`), where resource URLs are never sanitized and must be trusted explicitly.
 
-Real-world example: rendering sanitized rich text from the API, and allowing an embedded video only from a known host.
+Sanitization removes dangerous constructs such as `<script>`, `onerror=` and `javascript:` URLs, and in dev mode it logs a warning when it changes something. `DomSanitizer.bypassSecurityTrustHtml/Style/Script/Url/ResourceUrl` tells Angular that you have verified the value; use it only for values you build yourself from a **validated allow list**, never for user or API input, and match the method to the context.
+
+Avoid direct DOM access (`nativeElement.innerHTML`), which bypasses sanitization. Angular does not replace server-side validation and output encoding, and does not cover authentication and authorization.
+
+**Real-world example** — rendering sanitized rich text from the API, and allowing an embedded video only from a known host.
 
 ```ts
 @Component({
@@ -41,6 +45,8 @@ export class ArticleComponent {
 }
 // Anti-pattern: this.sanitizer.bypassSecurityTrustHtml(userComment)   -> stored XSS
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -67,9 +73,13 @@ What is template injection in Angular, and how do Content Security Policy (CSP) 
 
 **Answer**
 
-Angular templates are treated as **trusted, executable code**, unlike bound values. If an attacker can influence template source (for example by concatenating user input into a template string compiled at runtime with the JIT compiler), they can execute arbitrary expressions, so never build templates from user input and ship **AOT** builds in production. As defense in depth, a **Content Security Policy** (a response header) restricts where scripts, styles and frames may load from and blocks inline script execution, limiting the damage of any XSS bug; Angular supports nonce-based CSP through the `CSP_NONCE` token or the `ngCspNonce` attribute on the root element for inline styles it adds. **Trusted Types** (`require-trusted-types-for 'script'`) forces dangerous DOM sinks to accept only values created by approved policies, and Angular's sanitizer integrates with them under the `angular` policy name. Together with `HttpOnly` cookies and sanitized server output these layers make an XSS bug much harder to exploit.
+Angular templates are treated as **trusted, executable code**, unlike bound values. If an attacker can influence template source (for example by concatenating user input into a template string compiled at runtime with the JIT compiler), they can execute arbitrary expressions, so never build templates from user input and ship **AOT** builds in production.
 
-Real-world example: a CSP header and nonce wiring.
+As defense in depth, a **Content Security Policy** (a response header) restricts where scripts, styles and frames may load from and blocks inline script execution, limiting the damage of any XSS bug; Angular supports nonce-based CSP through the `CSP_NONCE` token or the `ngCspNonce` attribute on the root element for inline styles it adds. **Trusted Types** (`require-trusted-types-for 'script'`) forces dangerous DOM sinks to accept only values created by approved policies, and Angular's sanitizer integrates with them under the `angular` policy name.
+
+Together with `HttpOnly` cookies and sanitized server output these layers make an XSS bug much harder to exploit.
+
+**Real-world example** — a CSP header and nonce wiring.
 
 ```ts
 // ASP.NET Core middleware: Content-Security-Policy header (nonce generated per response)
@@ -111,9 +121,13 @@ How does `HttpClient`'s built-in XSRF protection work, and what are its limits?
 
 **Answer**
 
-`HttpClient` implements the **client half** of the double-submit cookie pattern. The server sets a JavaScript-readable cookie (default `XSRF-TOKEN`) on page load or the first GET, and an interceptor copies it into the `X-XSRF-TOKEN` header on **mutating requests** (POST, PUT, DELETE, PATCH). The server compares header and cookie (or validates the token against the session), proving the request came from code running on the same origin, since a cross-site attacker cannot read the cookie. Limits: it is **not sent on GET/HEAD** and **not sent to absolute URLs** (so an SPA that calls an API on another origin by full URL gets no header unless you add it yourself or proxy through the same origin); the backend must issue and validate the token (ASP.NET Core antiforgery); cookie and header names can be changed with `withXsrfConfiguration`; give each app on the same domain a distinct cookie name; and it complements `SameSite` cookies rather than replacing them.
+`HttpClient` implements the **client half** of the double-submit cookie pattern. The server sets a JavaScript-readable cookie (default `XSRF-TOKEN`) on page load or the first GET, and an interceptor copies it into the `X-XSRF-TOKEN` header on **mutating requests** (POST, PUT, DELETE, PATCH).
 
-Real-world example: custom names for ASP.NET Core antiforgery and an interceptor for an absolute API URL.
+The server compares header and cookie (or validates the token against the session), proving the request came from code running on the same origin, since a cross-site attacker cannot read the cookie.
+
+Limits: it is **not sent on GET/HEAD** and **not sent to absolute URLs** (so an SPA that calls an API on another origin by full URL gets no header unless you add it yourself or proxy through the same origin); the backend must issue and validate the token (ASP.NET Core antiforgery); cookie and header names can be changed with `withXsrfConfiguration`; give each app on the same domain a distinct cookie name; and it complements `SameSite` cookies rather than replacing them.
+
+**Real-world example** — custom names for ASP.NET Core antiforgery and an interceptor for an absolute API URL.
 
 ```ts
 // app.config.ts
@@ -130,6 +144,8 @@ export const crossOriginXsrf: HttpInterceptorFn = (req, next) => {
   return next(req.clone({ setHeaders: { "X-XSRF-TOKEN": token ?? "" }, withCredentials: true }));
 };
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -156,9 +172,13 @@ What are the essentials of building an accessible Angular application?
 
 **Answer**
 
-Start with **semantic native elements** (`button`, `a`, `label`, `table`, `nav`, headings) because they provide keyboard behavior and roles for free, and add **ARIA** only where native elements cannot express the pattern, using `[attr.aria-*]` bindings (ARIA attributes are attributes, not properties). Make everything keyboard operable with a logical tab order, visible focus, and no keyboard traps; manage **focus** explicitly on route changes and when opening or closing dialogs (move focus to the heading or dialog, and return it on close); announce dynamic updates with live regions (`aria-live`) or the CDK `LiveAnnouncer`; label every form control and associate error messages with `aria-describedby`; provide text alternatives for images; keep sufficient color contrast; respect reduced-motion preferences; and give links descriptive text, and use `routerLink` on `<a>` elements (not on `div`s) so the active-link state can be exposed with `routerLinkActive` and `ariaCurrentWhenActive`. Test with automated checks (axe, lint rules) and manually with a keyboard and screen reader. Angular CDK `a11y` utilities (`FocusTrap`, `FocusMonitor`, `ListKeyManager`) and Angular Material components already follow these patterns.
+Start with **semantic native elements** (`button`, `a`, `label`, `table`, `nav`, headings) because they provide keyboard behavior and roles for free, and add **ARIA** only where native elements cannot express the pattern, using `[attr.aria-*]` bindings (ARIA attributes are attributes, not properties).
 
-Real-world example: an accessible validation message and a route-change focus handler.
+Make everything keyboard operable with a logical tab order, visible focus, and no keyboard traps; manage **focus** explicitly on route changes and when opening or closing dialogs (move focus to the heading or dialog, and return it on close); announce dynamic updates with live regions (`aria-live`) or the CDK `LiveAnnouncer`; label every form control and associate error messages with `aria-describedby`; provide text alternatives for images; keep sufficient color contrast; respect reduced-motion preferences; and give links descriptive text, and use `routerLink` on `<a>` elements (not on `div`s) so the active-link state can be exposed with `routerLinkActive` and `ariaCurrentWhenActive`.
+
+Test with automated checks (axe, lint rules) and manually with a keyboard and screen reader. Angular CDK `a11y` utilities (`FocusTrap`, `FocusMonitor`, `ListKeyManager`) and Angular Material components already follow these patterns.
+
+**Real-world example** — an accessible validation message and a route-change focus handler.
 
 ```ts
 @Component({
@@ -178,6 +198,8 @@ export class EmailFieldComponent { control = new FormControl("", { nonNullable: 
 router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
   .subscribe(() => document.querySelector<HTMLElement>("h1")?.focus());   // h1 needs tabindex="-1"
 ```
+
+**Example walkthrough.** The subscription ends with its owning Angular context. Reopening the view should create one new listener without retaining the old one.
 
 **Official documentation**
 
@@ -209,9 +231,11 @@ this.html=sanitizer.bypassSecurityTrustHtml(comment);
 
 **Answer**
 
-The bypass marks arbitrary user content trusted. Render plain comments through escaped interpolation.
+**Cause.** The bypass marks arbitrary user content trusted.
 
-**Real-world example**
+**Correction.** Render plain comments through escaped interpolation.
+
+**Real-world example** — corrected fragment
 
 ```html
 <p>{{comment}}</p>
@@ -249,9 +273,15 @@ How does Angular's built-in internationalization (i18n) workflow work, and how d
 
 **Answer**
 
-Angular's i18n is **compile-time**: you mark text with the `i18n` attribute (or `$localize` in code), run `ng extract-i18n` to produce a translation source file (XLIFF or XMB/ARB/JSON), send it to translators, and then build **one application bundle per locale**, configured under `i18n.locales` in `angular.json`. Each locale's bundle has the translations merged in, so there is no runtime lookup cost and no flash of untranslated content, at the price of multiple builds and deployments (served by path or subdomain). Use ICU expressions (`plural`, `select`) for grammar, custom IDs (`@@claimTitle`) so edits to the English text do not invalidate translations, and the locale-aware pipes (`date`, `currency`, `number`) which format using `LOCALE_ID`. When users must switch language without reloading, or translations come from a CMS, a runtime library such as ngx-translate or Transloco is the better fit.
+Angular's i18n is **compile-time**: you mark text with the `i18n` attribute (or `$localize` in code), run `ng extract-i18n` to produce a translation source file (XLIFF or XMB/ARB/JSON), send it to translators, and then build **one application bundle per locale**, configured under `i18n.locales` in `angular.json`.
 
-Real-world example: marked text, plural and a locale build configuration.
+Each locale's bundle has the translations merged in, so there is no runtime lookup cost and no flash of untranslated content, at the price of multiple builds and deployments (served by path or subdomain).
+
+Use ICU expressions (`plural`, `select`) for grammar, custom IDs (`@@claimTitle`) so edits to the English text do not invalidate translations, and the locale-aware pipes (`date`, `currency`, `number`) which format using `LOCALE_ID`.
+
+When users must switch language without reloading, or translations come from a CMS, a runtime library such as ngx-translate or Transloco is the better fit.
+
+**Real-world example** — marked text, plural and a locale build configuration.
 
 ```html
 <h1 i18n="@@claimsTitle|Page heading for the claims list">Claims</h1>
@@ -296,9 +326,13 @@ How do Angular animations (`@angular/animations`) work, and how do you animate r
 
 **Answer**
 
-You enable them with `provideAnimations()` (or `provideAnimationsAsync()`, or `provideNoopAnimations()` for tests), define a named **trigger** with **states** and **transitions** in the component metadata, and bind it with `[@name]="state"` or `@name`. `transition(':enter')` and `':leave'` animate elements being added or removed (works with `@if`/`@for`), `query()`, `stagger()`, `group()` and `sequence()` choreograph children, `animateChild()` lets a parent coordinate nested triggers, and animations can be reusable via `animation()` and `useAnimation()`. Route transitions are triggered by exposing the active route's `data` to a trigger bound on the `<router-outlet>` wrapper. Keep animations short, animate `transform` and `opacity` (cheap, GPU-friendly), respect `prefers-reduced-motion`, and never convey information only through animation. For simple cases plain CSS transitions can replace the animations package.
+You enable them with `provideAnimations()` (or `provideAnimationsAsync()`, or `provideNoopAnimations()` for tests), define a named **trigger** with **states** and **transitions** in the component metadata, and bind it with `[@name]="state"` or `@name`. `transition(':enter')` and `':leave'` animate elements being added or removed (works with `@if`/`@for`), `query()`, `stagger()`, `group()` and `sequence()` choreograph children, `animateChild()` lets a parent coordinate nested triggers, and animations can be reusable via `animation()` and `useAnimation()`.
 
-Real-world example: fade and slide for list items entering and leaving, and a route transition.
+Route transitions are triggered by exposing the active route's `data` to a trigger bound on the `<router-outlet>` wrapper. Keep animations short, animate `transform` and `opacity` (cheap, GPU-friendly), respect `prefers-reduced-motion`, and never convey information only through animation.
+
+For simple cases plain CSS transitions can replace the animations package.
+
+**Real-world example** — fade and slide for list items entering and leaving, and a route transition.
 
 ```ts
 @Component({
@@ -317,6 +351,8 @@ export class NotificationsComponent { items = input.required<{ id: string; text:
 
 // app.component.html: <div [@routeFade]="outlet.isActivated ? outlet.activatedRouteData['animation'] : ''"><router-outlet #outlet="outlet" /></div>
 ```
+
+**Example walkthrough.** Tracking by a stable ID lets an item retain its DOM identity when another item is inserted before it.
 
 **Official documentation**
 
@@ -343,9 +379,13 @@ How does the Angular service worker (`@angular/service-worker`) support offline 
 
 **Answer**
 
-`ng add @angular/pwa` adds the service worker, a web manifest and registration. The worker is **data-driven** by `ngsw-config.json`: `assetGroups` (the app shell and static assets, with `prefetch` or `lazy` install mode) and `dataGroups` (API responses with a strategy `freshness` or `performance`, `maxAge`, `maxSize`, `timeout`). At build time a manifest with file hashes is produced, so each deployment is a distinct **version**; the worker downloads the new version in the background and keeps serving the old one until the page reloads, which can cause a mismatched client and API. Use `SwUpdate` (`versionUpdates`, `checkForUpdate`, `activateUpdate`) to prompt the user to reload, and `SwPush` for push notifications. Operational notes: the worker only works over HTTPS, it is registered only in production builds, a bad deployment can be sticky (provide a kill switch by publishing `safety-worker.js`/unregistering), do not cache authenticated or personal API responses carelessly, and always serve `ngsw.json` and `index.html` without long-lived caching.
+`ng add @angular/pwa` adds the service worker, a web manifest and registration. The worker is **data-driven** by `ngsw-config.json`: `assetGroups` (the app shell and static assets, with `prefetch` or `lazy` install mode) and `dataGroups` (API responses with a strategy `freshness` or `performance`, `maxAge`, `maxSize`, `timeout`).
 
-Real-world example: a "new version available" prompt and a data group for reference data.
+At build time a manifest with file hashes is produced, so each deployment is a distinct **version**; the worker downloads the new version in the background and keeps serving the old one until the page reloads, which can cause a mismatched client and API.
+
+Use `SwUpdate` (`versionUpdates`, `checkForUpdate`, `activateUpdate`) to prompt the user to reload, and `SwPush` for push notifications. Operational notes: the worker only works over HTTPS, it is registered only in production builds, a bad deployment can be sticky (provide a kill switch by publishing `safety-worker.js`/unregistering), do not cache authenticated or personal API responses carelessly, and always serve `ngsw.json` and `index.html` without long-lived caching.
+
+**Real-world example** — a "new version available" prompt and a data group for reference data.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -372,6 +412,8 @@ export class UpdateService {
 }
 ```
 
+**Example walkthrough.** The subscription ends with its owning Angular context. Reopening the view should create one new listener without retaining the old one.
+
 **Official documentation**
 
 - [Angular rendering](https://angular.dev/guide/ssr)
@@ -397,9 +439,15 @@ When and how do you use web workers in an Angular application?
 
 **Answer**
 
-Web workers run JavaScript on a background thread, so CPU-heavy work (parsing a large CSV or JSON, image processing, crypto, diffing, sorting millions of rows) does not freeze the UI and change detection. Generate one with `ng generate web-worker <location>`, which configures the project (a `tsconfig.worker.json`) and creates the worker file and a usage snippet. Communication is by **message passing** (`postMessage` and `onmessage`) using the structured-clone algorithm; transferable objects such as `ArrayBuffer` move without copying. Workers cannot access the DOM, `window` or Angular services (they run in a separate global scope), so keep them for pure computation and wrap them in a service that exposes an observable or promise. Always terminate them when done, and guard `typeof Worker !== 'undefined'` for SSR.
+Web workers run JavaScript on a background thread, so CPU-heavy work (parsing a large CSV or JSON, image processing, crypto, diffing, sorting millions of rows) does not freeze the UI and change detection.
 
-Real-world example: parse a large import file off the main thread.
+Generate one with `ng generate web-worker <location>`, which configures the project (a `tsconfig.worker.json`) and creates the worker file and a usage snippet. Communication is by **message passing** (`postMessage` and `onmessage`) using the structured-clone algorithm; transferable objects such as `ArrayBuffer` move without copying.
+
+Workers cannot access the DOM, `window` or Angular services (they run in a separate global scope), so keep them for pure computation and wrap them in a service that exposes an observable or promise.
+
+Always terminate them when done, and guard `typeof Worker !== 'undefined'` for SSR.
+
+**Real-world example** — parse a large import file off the main thread.
 
 ```ts
 // csv.worker.ts
@@ -448,9 +496,11 @@ How does the `NgOptimizedImage` directive (`ngSrc`) improve image performance an
 
 **Answer**
 
-`NgOptimizedImage` (`ngSrc`) applies image best practices automatically: it **lazy loads** by default, lets you mark the **LCP** image with `priority` (which sets `fetchpriority="high"`, disables lazy loading and adds a `preload` link on the server), requires `width` and `height` (or `fill`) to prevent **layout shift**, generates a responsive **`srcset`** through an image loader (built-in loaders for Cloudflare, Cloudinary, ImageKit, Imgix, or a custom loader), and warns in development about oversized images, missing `priority` on the LCP image, missing `preconnect` for the CDN, and distorted aspect ratios. Use `sizes` with `ngSrc` for responsive layouts, set `placeholder` for a blurred preview (added in a later 17.x release), and never use it for inline base64 images. It directly improves Largest Contentful Paint and Cumulative Layout Shift.
+`NgOptimizedImage` (`ngSrc`) applies image best practices automatically: it **lazy loads** by default, lets you mark the **LCP** image with `priority` (which sets `fetchpriority="high"`, disables lazy loading and adds a `preload` link on the server), requires `width` and `height` (or `fill`) to prevent **layout shift**, generates a responsive **`srcset`** through an image loader (built-in loaders for Cloudflare, Cloudinary, ImageKit, Imgix, or a custom loader), and warns in development about oversized images, missing `priority` on the LCP image, missing `preconnect` for the CDN, and distorted aspect ratios.
 
-Real-world example: a hero image and a responsive card image.
+Use `sizes` with `ngSrc` for responsive layouts, set `placeholder` for a blurred preview (added in a later 17.x release), and never use it for inline base64 images. It directly improves Largest Contentful Paint and Cumulative Layout Shift.
+
+**Real-world example** — a hero image and a responsive card image.
 
 ```ts
 @Component({
@@ -496,7 +546,7 @@ What typically breaks Angular hydration, and how do you diagnose hydration misma
 
 **Hydration** reuses the server-rendered DOM instead of destroying and re-creating it (enabled with `provideClientHydration()` in an SSR app). It requires the DOM produced on the client to **match** the server output. Common causes of mismatch errors (the NG05xx family, for example NG0500 node mismatch, NG0501 missing siblings, NG0507 HTML altered after SSR): **direct DOM manipulation** (`nativeElement.innerHTML`, `appendChild`, jQuery or third-party libraries mutating the tree), **invalid HTML** that the browser auto-corrects (for example a `<table>` without `<tbody>` or a `<div>` inside a `<p>`), different output on server and client (`Date.now()`, `Math.random()`, `window.innerWidth`, locale/timezone differences), and CDNs or optimizers that minify or rewrite HTML. Fixes: use Angular APIs and `Renderer2`, fix the markup, make rendering deterministic and move browser-only work into `afterNextRender`, and opt a component out with `ngSkipHydration` (a static attribute) as a last resort. Developer mode logs the exact mismatching node, and `provideClientHydration(withHttpTransferCacheOptions(...))` prevents duplicate API calls. Hydration in v17 is stable; incremental hydration came later.
 
-Real-world example: two sources of mismatch and the fix.
+**Real-world example** — two sources of mismatch and the fix.
 
 ```ts
 @Component({ selector: "app-x", standalone: true, template: `<p>Rendered at {{ stamp }}</p><div #host></div>` })
@@ -541,9 +591,11 @@ width=window.innerWidth;
 
 **Answer**
 
-The server lacks a browser window. Defer browser access until after rendering with a stable placeholder.
+**Cause.** The server lacks a browser window.
 
-**Real-world example**
+**Correction.** Defer browser access until after rendering with a stable placeholder.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 constructor(){afterNextRender(()=>this.width.set(window.innerWidth))}

@@ -17,9 +17,15 @@ What are the subtleties of `useState`: lazy initialization, updater purity, obje
 
 **Answer**
 
-Pass an **initializer function** (`useState(() => load())`) when the initial value is expensive; `useState(load())` still runs `load()` on every render, only the result is ignored. State is a **snapshot**: calling `setCount(count + 1)` three times in one handler adds 1, because `count` is the same value in that render; use the **updater form** (`setCount(c => c + 1)`) to chain. Updater and initializer functions must be **pure** (Strict Mode calls them twice). Objects and arrays must be replaced, not mutated, because React compares with `Object.is`; spread or use a library such as Immer. React also bails out when the new value equals the old one. To **reset** a component's state, give it a different `key` (the old instance unmounts, the new one starts fresh) rather than writing an effect that copies props into state, and avoid storing values that can be **derived** during render. Setting state during rendering is only allowed for the same component to adjust state from a previous render (a rarely needed pattern) and never for other components.
+Pass an **initializer function** (`useState(() => load())`) when the initial value is expensive; `useState(load())` still runs `load()` on every render, only the result is ignored. State is a **snapshot**: calling `setCount(count + 1)` three times in one handler adds 1, because `count` is the same value in that render; use the **updater form** (`setCount(c => c + 1)`) to chain.
 
-Real-world example: lazy init from storage, a chained update and a reset by key.
+Updater and initializer functions must be **pure** (Strict Mode calls them twice). Objects and arrays must be replaced, not mutated, because React compares with `Object.is`; spread or use a library such as Immer.
+
+React also bails out when the new value equals the old one. To **reset** a component's state, give it a different `key` (the old instance unmounts, the new one starts fresh) rather than writing an effect that copies props into state, and avoid storing values that can be **derived** during render.
+
+Setting state during rendering is only allowed for the same component to adjust state from a previous render (a rarely needed pattern) and never for other components.
+
+**Real-world example** — lazy init from storage, a chained update and a reset by key.
 
 ```tsx
 function Filters() {
@@ -40,6 +46,8 @@ function ClaimPage({ claim }: { claim: Claim }) {
   return <ClaimEditor key={claim.id} claim={claim} />;     // new key = fresh state
 }
 ```
+
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -67,9 +75,15 @@ When do you use `useRef`, and what are the rules about reading and writing `ref.
 
 **Answer**
 
-`useRef` returns a stable mutable object `{ current }` that survives re-renders and **does not trigger a re-render** when changed. Use it for (1) **DOM node handles** (focus, scroll, measurement, media playback) and (2) **mutable values that are not part of the UI output**: timer and subscription ids, the previous value, "latest value" boxes for callbacks. Rules: do **not read or write `ref.current` during rendering** (it makes components impure and unpredictable); do it in event handlers and effects. The exception is lazy initialization of a ref that is only set once (`if (ref.current === null) ref.current = new Expensive()`). If a value should appear on screen, it belongs in state. A **ref callback** (`ref={node => ...}`) runs when the node mounts and, in React 19, may **return a cleanup function** that runs on unmount, which makes it a good place for observers; the callback is re-run when its identity changes, so memoize it when needed. Avoid overusing refs to imperatively control children when props could express the same thing.
+`useRef` returns a stable mutable object `{ current }` that survives re-renders and **does not trigger a re-render** when changed. Use it for (1) **DOM node handles** (focus, scroll, measurement, media playback) and (2) **mutable values that are not part of the UI output**: timer and subscription ids, the previous value, "latest value" boxes for callbacks.
 
-Real-world example: focus management, a debounce timer and an IntersectionObserver ref callback.
+Rules: do **not read or write `ref.current` during rendering** (it makes components impure and unpredictable); do it in event handlers and effects. The exception is lazy initialization of a ref that is only set once (`if (ref.current === null) ref.current = new Expensive()`).
+
+If a value should appear on screen, it belongs in state. A **ref callback** (`ref={node => ...}`) runs when the node mounts and, in React 19, may **return a cleanup function** that runs on unmount, which makes it a good place for observers; the callback is re-run when its identity changes, so memoize it when needed.
+
+Avoid overusing refs to imperatively control children when props could express the same thing.
+
+**Real-world example** — focus management, a debounce timer and an IntersectionObserver ref callback.
 
 ```tsx
 function SearchBox({ onSearch }: { onSearch: (q: string) => void }) {
@@ -97,6 +111,8 @@ const lazyImage = useCallback((el: HTMLImageElement | null) => {
 }, []);
 ```
 
+**Example walkthrough.** Compare the function references across two renders with unchanged dependencies. Reusing the function identity does not cache its return value.
+
 **Official documentation**
 
 - [React Hooks](https://react.dev/reference/react/hooks)
@@ -122,9 +138,13 @@ How do refs reach child components in React 19: `forwardRef`, `ref` as a prop an
 
 **Answer**
 
-By default a function component cannot receive a `ref`. In **React 19, `ref` is an ordinary prop** for function components, so you destructure it and pass it to a DOM node; `forwardRef` is no longer necessary (and is planned to be deprecated), though it is required in React 18 and earlier and still works. Exposing the entire DOM node gives parents too much power, so use **`useImperativeHandle(ref, () => ({ focus, scrollToEnd }), [deps])`** to expose a small, intentional API (methods) instead of the node. Keep imperative handles for things props cannot express well (focus, scroll, play/pause, open/close); anything else should be controlled by props and state. Design the handle as a stable, minimal contract and remember a parent's ref is `null` until the child commits.
+By default a function component cannot receive a `ref`. In **React 19, `ref` is an ordinary prop** for function components, so you destructure it and pass it to a DOM node; `forwardRef` is no longer necessary (and is planned to be deprecated), though it is required in React 18 and earlier and still works.
 
-Real-world example: a text field exposing only `focus()` and `clear()`.
+Exposing the entire DOM node gives parents too much power, so use **`useImperativeHandle(ref, () => ({ focus, scrollToEnd }), [deps])`** to expose a small, intentional API (methods) instead of the node.
+
+Keep imperative handles for things props cannot express well (focus, scroll, play/pause, open/close); anything else should be controlled by props and state. Design the handle as a stable, minimal contract and remember a parent's ref is `null` until the child commits.
+
+**Real-world example** — a text field exposing only `focus()` and `clear()`.
 
 ```tsx
 type FieldHandle = { focus(): void; clear(): void };
@@ -174,9 +194,13 @@ What is the difference between `useEffect`, `useLayoutEffect` and `useInsertionE
 
 **Answer**
 
-All three run after rendering, at different moments. **`useInsertionEffect`** fires first, **before any layout effects**, and is only for **CSS-in-JS library authors** to inject `<style>` rules so layout effects that read layout see the correct styles; it cannot update state and refs are not attached yet. **`useLayoutEffect`** runs synchronously **after DOM mutations but before the browser paints**; use it to measure layout (size, position) and apply a correction before the user sees a frame, such as tooltips, popovers and scroll restoration. It **blocks painting**, so keep it fast, and, like every effect, it does not run during server rendering (older React versions logged a warning for it in SSR, so prefer `useEffect` unless you really need the pre-paint timing). **`useEffect`** runs after paint and is the default for synchronizing with external systems (subscriptions, network, analytics). Using `useEffect` for measurement causes a visible flicker (first paint wrong, then fixed); using `useLayoutEffect` for non-layout work delays the first frame.
+All three run after rendering, at different moments. **`useInsertionEffect`** fires first, **before any layout effects**, and is only for **CSS-in-JS library authors** to inject `<style>` rules so layout effects that read layout see the correct styles; it cannot update state and refs are not attached yet. **`useLayoutEffect`** runs synchronously **after DOM mutations but before the browser paints**; use it to measure layout (size, position) and apply a correction before the user sees a frame, such as tooltips, popovers and scroll restoration.
 
-Real-world example: a tooltip positioned without flicker.
+It **blocks painting**, so keep it fast, and, like every effect, it does not run during server rendering (older React versions logged a warning for it in SSR, so prefer `useEffect` unless you really need the pre-paint timing). **`useEffect`** runs after paint and is the default for synchronizing with external systems (subscriptions, network, analytics).
+
+Using `useEffect` for measurement causes a visible flicker (first paint wrong, then fixed); using `useLayoutEffect` for non-layout work delays the first frame.
+
+**Real-world example** — a tooltip positioned without flicker.
 
 ```tsx
 function Tooltip({ anchor, children }: { anchor: HTMLElement | null; children: React.ReactNode }) {
@@ -195,6 +219,8 @@ function Tooltip({ anchor, children }: { anchor: HTMLElement | null; children: R
 // useEffect(() => { analytics.track("tooltip_shown") }, []);              // not layout related: after paint is fine
 // useInsertionEffect(() => { document.head.appendChild(styleTag) }, []); // CSS-in-JS library internals only
 ```
+
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -222,9 +248,13 @@ What problem does `useEffectEvent` solve, and how is it different from silencing
 
 **Answer**
 
-Some code inside an effect is **reactive** (it must re-run when a value changes, such as the room id to connect to) and some is **event-like** (it should always read the latest props and state but must **not** cause the effect to re-run, such as showing a toast with the current theme when a connection succeeds). `useEffectEvent(fn)` wraps the event-like part: the returned function always sees the **latest committed props and state**, is **excluded from the dependency array**, and can be called only from inside effects (or other Effect Events), not during render or passed to children. It is **not** a way to hide dependencies: if a value is truly part of what the effect synchronizes with, it must stay in the dependencies; misusing it hides bugs. Effect Event identities change every render (intentionally), so do not pass them around or list them as dependencies. Before `useEffectEvent`, the workaround was a ref holding the latest callback.
+Some code inside an effect is **reactive** (it must re-run when a value changes, such as the room id to connect to) and some is **event-like** (it should always read the latest props and state but must **not** cause the effect to re-run, such as showing a toast with the current theme when a connection succeeds). `useEffectEvent(fn)` wraps the event-like part: the returned function always sees the **latest committed props and state**, is **excluded from the dependency array**, and can be called only from inside effects (or other Effect Events), not during render or passed to children.
 
-Real-world example: reconnect only when the room changes, but notify with the current theme.
+It is **not** a way to hide dependencies: if a value is truly part of what the effect synchronizes with, it must stay in the dependencies; misusing it hides bugs. Effect Event identities change every render (intentionally), so do not pass them around or list them as dependencies.
+
+Before `useEffectEvent`, the workaround was a ref holding the latest callback.
+
+**Real-world example** — reconnect only when the room changes, but notify with the current theme.
 
 ```tsx
 function ChatRoom({ roomId, theme }: { roomId: string; theme: "light" | "dark" }) {
@@ -244,6 +274,8 @@ function ChatRoom({ roomId, theme }: { roomId: string; theme: "light" | "dark" }
 // Anti-pattern: using it to dodge a dependency that really matters
 // const send = useEffectEvent(() => api.post(roomId, text));  // hides that the effect depends on roomId
 ```
+
+**Example walkthrough.** Change a dependency while the component is mounted. React runs the previous cleanup before starting the replacement effect.
 
 **Official documentation**
 
@@ -270,9 +302,15 @@ What is `useId` for, and why can't you use `Math.random()` or a global counter f
 
 **Answer**
 
-`useId` generates a **stable, unique id string** per component instance, used to link form controls and labels or to connect ARIA attributes (`aria-describedby`, `aria-labelledby`). A random value or incrementing counter produces different ids on the **server and the client** (and in a different order depending on hydration order), causing hydration mismatches and broken label associations, while `useId` is derived from the component's position in the tree so server HTML and client agree. Do not use it to generate **list keys** (those must come from your data). Call it once per component and derive related ids by suffix (`id + "-error"`). When several independent React apps share a page, give each root an `identifierPrefix` (and the same prefix on server and client) to avoid collisions. The generated string contains colons, so avoid using it in CSS selectors or `querySelector` without escaping.
+`useId` generates a **stable, unique id string** per component instance, used to link form controls and labels or to connect ARIA attributes (`aria-describedby`, `aria-labelledby`).
 
-Real-world example: a reusable field with associated label, hint and error.
+A random value or incrementing counter produces different ids on the **server and the client** (and in a different order depending on hydration order), causing hydration mismatches and broken label associations, while `useId` is derived from the component's position in the tree so server HTML and client agree.
+
+Do not use it to generate **list keys** (those must come from your data). Call it once per component and derive related ids by suffix (`id + "-error"`). When several independent React apps share a page, give each root an `identifierPrefix` (and the same prefix on server and client) to avoid collisions.
+
+The generated string contains colons, so avoid using it in CSS selectors or `querySelector` without escaping.
+
+**Real-world example** — a reusable field with associated label, hint and error.
 
 ```tsx
 function TextField({ label, hint, error }: { label: string; hint?: string; error?: string }) {
@@ -317,9 +355,15 @@ How do `useDeferredValue` and `startTransition` differ, and when is `useDeferred
 
 **Answer**
 
-Both mark work as **non-urgent** so urgent updates (typing, clicking) stay responsive. `startTransition`/`useTransition` wrap the **state update** you control (you call `setState` inside), and provide `isPending`. `useDeferredValue(value)` wraps a **value you receive** (a prop or state you do not own) and returns a lagging copy: React first re-renders with the old value, then re-renders in the background with the new one, and **interrupts** that background render if the value changes again. Unlike debouncing, there is **no fixed delay** (fast devices update immediately), the work is **interruptible**, and there is no extra timer state; but it does not reduce network requests (debounce still wins for API calls). For it to help, the slow child should be wrapped in `memo` so it does not re-render with the urgent update. `useDeferredValue(value, initialValue)` (React 19) lets the first render use an initial value and defers the real one, useful for expensive initial content. A value that is updated **inside** a Transition is not deferred again. Pass primitives or objects created outside render, otherwise the deferred value changes every render.
+Both mark work as **non-urgent** so urgent updates (typing, clicking) stay responsive. `startTransition`/`useTransition` wrap the **state update** you control (you call `setState` inside), and provide `isPending`. `useDeferredValue(value)` wraps a **value you receive** (a prop or state you do not own) and returns a lagging copy: React first re-renders with the old value, then re-renders in the background with the new one, and **interrupts** that background render if the value changes again.
 
-Real-world example: typing stays instant while a heavy results list lags behind.
+Unlike debouncing, there is **no fixed delay** (fast devices update immediately), the work is **interruptible**, and there is no extra timer state; but it does not reduce network requests (debounce still wins for API calls).
+
+For it to help, the slow child should be wrapped in `memo` so it does not re-render with the urgent update. `useDeferredValue(value, initialValue)` (React 19) lets the first render use an initial value and defers the real one, useful for expensive initial content.
+
+A value that is updated **inside** a Transition is not deferred again. Pass primitives or objects created outside render, otherwise the deferred value changes every render.
+
+**Real-world example** — typing stays instant while a heavy results list lags behind.
 
 ```tsx
 function Search() {
@@ -338,6 +382,8 @@ function Search() {
 }
 const SlowResults = memo(function SlowResults({ query }: { query: string }) { /* expensive filtering/rendering */ return null; });
 ```
+
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -364,9 +410,13 @@ How does `useOptimistic` work, and why must its setter be called inside an Actio
 
 **Answer**
 
-`useOptimistic(value, reducer?)` returns `[optimisticState, setOptimistic]`. While no Action is pending, `optimisticState` equals the real `value`; when you call `setOptimistic(next)` inside an **Action** (a function passed to `startTransition`, a `<form action>`, or `useActionState`'s action) the UI immediately shows the optimistic value, and when the Action finishes React **discards the optimistic layer and re-renders with the real value**: if the server confirmed the change, `value` has already been updated and nothing visibly changes; if it failed, the UI **automatically reverts**. Calling the setter outside an Action only flashes the optimistic state because no Transition holds it, and React warns. A reducer lets you apply a pending change onto the current list (for example, append a temporary item). Combine it with an error message from the server, mark pending items visually, and remember the optimistic item has no server id yet (use a temporary key and the real one after).
+`useOptimistic(value, reducer?)` returns `[optimisticState, setOptimistic]`. While no Action is pending, `optimisticState` equals the real `value`; when you call `setOptimistic(next)` inside an **Action** (a function passed to `startTransition`, a `<form action>`, or `useActionState`'s action) the UI immediately shows the optimistic value, and when the Action finishes React **discards the optimistic layer and re-renders with the real value**: if the server confirmed the change, `value` has already been updated and nothing visibly changes; if it failed, the UI **automatically reverts**.
 
-Real-world example: an instantly appearing comment with rollback on failure.
+Calling the setter outside an Action only flashes the optimistic state because no Transition holds it, and React warns. A reducer lets you apply a pending change onto the current list (for example, append a temporary item).
+
+Combine it with an error message from the server, mark pending items visually, and remember the optimistic item has no server id yet (use a temporary key and the real one after).
+
+**Real-world example** — an instantly appearing comment with rollback on failure.
 
 ```tsx
 function Comments({ comments, addComment }: { comments: Comment[]; addComment: (text: string) => Promise<void> }) {
@@ -415,9 +465,13 @@ What does the `use` API do with promises and context, and how does it differ fro
 
 **Answer**
 
-`use(resource)` reads a resource during render. With a **Promise** it suspends the component until the promise resolves (the nearest `<Suspense>` shows its fallback, a rejection goes to the nearest error boundary), and returns the value. With a **Context** it reads like `useContext`, but, unlike Hooks, `use` can be called **conditionally and in loops** (still only inside components or Hooks). The key rule for promises: they must be **stable across renders**, so create them outside render (a Server Component, a cache, a router loader, a Suspense-compatible library) and pass them down; creating a new promise inside a Client Component's render makes it start over every render. Prefer passing a promise from a Server Component to a Client Component (which `use`s it) to stream data. `use` cannot read a promise created in `useEffect`, and for server-only code, `async/await` in Server Components is simpler.
+`use(resource)` reads a resource during render. With a **Promise** it suspends the component until the promise resolves (the nearest `<Suspense>` shows its fallback, a rejection goes to the nearest error boundary), and returns the value.
 
-Real-world example: a server component starts the fetch; a client component unwraps it behind Suspense.
+With a **Context** it reads like `useContext`, but, unlike Hooks, `use` can be called **conditionally and in loops** (still only inside components or Hooks). The key rule for promises: they must be **stable across renders**, so create them outside render (a Server Component, a cache, a router loader, a Suspense-compatible library) and pass them down; creating a new promise inside a Client Component's render makes it start over every render.
+
+Prefer passing a promise from a Server Component to a Client Component (which `use`s it) to stream data. `use` cannot read a promise created in `useEffect`, and for server-only code, `async/await` in Server Components is simpler.
+
+**Real-world example** — a server component starts the fetch; a client component unwraps it behind Suspense.
 
 ```tsx
 // server component
@@ -468,9 +522,11 @@ saving.current=true;
 
 **Answer**
 
-Ref mutation does not schedule a render. Put visible state in a state hook.
+**Cause.** Ref mutation does not schedule a render.
 
-**Real-world example**
+**Correction.** Put visible state in a state hook.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 const [saving,setSaving]=useState(false);

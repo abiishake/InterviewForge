@@ -15,7 +15,11 @@ What is the difference between declarative and scripted Jenkins pipelines, and w
 
 **Answer**
 
-A **Jenkinsfile** stores the pipeline as code in the repository. **Declarative** syntax (`pipeline { agent ... stages { ... } post { ... } }`) is structured and validated, easier to read and the recommended default. **Scripted** pipelines are Groovy code inside `node { }`, which is more flexible for complex logic but easier to write unmaintainably. Declarative supports `when` conditions, `parallel`, `options` (timeouts, retries), `environment`, and `post` blocks for always/failure/success handling, and you can drop into a `script { }` block when you need Groovy. A typical .NET pipeline restores, builds, tests, publishes and archives artifacts, then deploys.
+A **Jenkinsfile** stores the pipeline as code in the repository. **Declarative** syntax (`pipeline { agent ... stages { ... } post { ... } }`) is structured and validated, easier to read and the recommended default. **Scripted** pipelines are Groovy code inside `node { }`, which is more flexible for complex logic but easier to write unmaintainably.
+
+Declarative supports `when` conditions, `parallel`, `options` (timeouts, retries), `environment`, and `post` blocks for always/failure/success handling, and you can drop into a `script { }` block when you need Groovy.
+
+A typical .NET pipeline restores, builds, tests, publishes and archives artifacts, then deploys.
 
 **Real-world example**
 
@@ -31,6 +35,8 @@ pipeline {
   post { always { junit '**/*.trx' } failure { echo 'Notify the team' } }
 }
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -57,7 +63,11 @@ How do Jenkins agents, credentials and parallel stages work?
 
 **Answer**
 
-The Jenkins **controller** schedules builds; **agents** (static nodes, or dynamic ones such as Docker or Kubernetes pods) run them, selected with labels (`agent { label 'windows' }`). Keep the controller free of builds. **Credentials** are stored in Jenkins' credential store and injected only where needed with `withCredentials([usernamePassword(...)])` or the `credentials()` helper in `environment`; Jenkins masks the values in the log, but you must still avoid echoing them, building command lines that expose them or passing them to untrusted code. **Parallel stages** run independent work at the same time (unit tests, front-end build, static analysis) to shorten the pipeline; each branch needs its own workspace or agent to avoid file clashes, and the stage fails fast if you set `failFast true`. Use `stash`/`unstash` to move small artifacts between agents and an artifact repository for large ones.
+The Jenkins **controller** schedules builds; **agents** (static nodes, or dynamic ones such as Docker or Kubernetes pods) run them, selected with labels (`agent { label 'windows' }`).
+
+Keep the controller free of builds. **Credentials** are stored in Jenkins' credential store and injected only where needed with `withCredentials([usernamePassword(...)])` or the `credentials()` helper in `environment`; Jenkins masks the values in the log, but you must still avoid echoing them, building command lines that expose them or passing them to untrusted code. **Parallel stages** run independent work at the same time (unit tests, front-end build, static analysis) to shorten the pipeline; each branch needs its own workspace or agent to avoid file clashes, and the stage fails fast if you set `failFast true`.
+
+Use `stash`/`unstash` to move small artifacts between agents and an artifact repository for large ones.
 
 **Real-world example**
 
@@ -82,6 +92,8 @@ pipeline {
   }
 }
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -108,7 +120,11 @@ What are Jenkins shared libraries, multibranch pipelines and webhooks, and how d
 
 **Answer**
 
-A **shared library** is a Git repository of Groovy code (`vars/` for global steps, `src/` for classes) that any Jenkinsfile loads with `@Library('ci-lib') _`, so common steps such as `dotnetBuild()` or `deployToIis()` are defined once and fixed in one place. A **multibranch pipeline** scans a repository and creates a job per branch or pull request that has a Jenkinsfile, so feature branches get CI automatically and the job disappears when the branch is deleted. **Webhooks** (GitHub, Bitbucket, Azure Repos) tell Jenkins to build immediately on push, which replaces polling and reduces load. Version the shared library and pin it per project to avoid breaking every pipeline at once, and test library code. Together they give consistent, low-maintenance CI across dozens of services.
+A **shared library** is a Git repository of Groovy code (`vars/` for global steps, `src/` for classes) that any Jenkinsfile loads with `@Library('ci-lib') _`, so common steps such as `dotnetBuild()` or `deployToIis()` are defined once and fixed in one place.
+
+A **multibranch pipeline** scans a repository and creates a job per branch or pull request that has a Jenkinsfile, so feature branches get CI automatically and the job disappears when the branch is deleted. **Webhooks** (GitHub, Bitbucket, Azure Repos) tell Jenkins to build immediately on push, which replaces polling and reduces load.
+
+Version the shared library and pin it per project to avoid breaking every pipeline at once, and test library code. Together they give consistent, low-maintenance CI across dozens of services.
 
 **Real-world example**
 
@@ -128,6 +144,8 @@ def call(Map cfg) {
 @Library('company-pipelines@v2') _
 dotnetPipeline(solution: 'Orders.sln')
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -154,7 +172,11 @@ How do you build and deploy a .NET application to IIS or Azure from Jenkins?
 
 **Answer**
 
-Build once, then promote the same artifact. For .NET Framework use MSBuild on a Windows agent (`msbuild /t:Rebuild /p:Configuration=Release /p:DeployOnBuild=true`); for .NET Core/.NET 5+ use `dotnet publish`. Run unit tests, produce a zip or Web Deploy package, and archive it with a version tag. **Deploy to IIS** with a PowerShell script over WinRM or an agent on the server: stop or recycle the app pool (or use an `app_offline.htm` file), copy files, apply `web.config` transforms or environment variables, run database migrations as a separate controlled step, start the pool, and run a **smoke test** against a health endpoint with automatic rollback to the previous package if it fails. **Deploy to Azure** with the Azure CLI (`az webapp deploy`) or the Az PowerShell module, using a service principal stored in Jenkins credentials (prefer federated or short-lived credentials), and deployment slots for zero-downtime swaps. Parameterise per environment, require manual approval before production (`input` step), and never keep secrets in the Jenkinsfile.
+Build once, then promote the same artifact. For .NET Framework use MSBuild on a Windows agent (`msbuild /t:Rebuild /p:Configuration=Release /p:DeployOnBuild=true`); for .NET Core/.NET 5+ use `dotnet publish`.
+
+Run unit tests, produce a zip or Web Deploy package, and archive it with a version tag. **Deploy to IIS** with a PowerShell script over WinRM or an agent on the server: stop or recycle the app pool (or use an `app_offline.htm` file), copy files, apply `web.config` transforms or environment variables, run database migrations as a separate controlled step, start the pool, and run a **smoke test** against a health endpoint with automatic rollback to the previous package if it fails. **Deploy to Azure** with the Azure CLI (`az webapp deploy`) or the Az PowerShell module, using a service principal stored in Jenkins credentials (prefer federated or short-lived credentials), and deployment slots for zero-downtime swaps.
+
+Parameterise per environment, require manual approval before production (`input` step), and never keep secrets in the Jenkinsfile.
 
 **Real-world example**
 
@@ -171,6 +193,8 @@ Start-WebAppPool 'OrdersPool'
 # Azure App Service alternative
 az webapp deploy --resource-group rg-orders --name app-orders --src-path web.zip --type zip
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -197,7 +221,9 @@ How do you secure a Jenkins installation?
 
 **Answer**
 
-Jenkins runs arbitrary build code and holds deployment credentials, so it is a high-value target. Measures: enable authentication through SSO (LDAP, Entra ID/SAML) and **role-based or matrix authorisation** with least privilege; run builds on **agents, not the controller** (set controller executors to 0); keep Jenkins core and plugins updated and remove unused plugins, because plugins are the main source of vulnerabilities; use the credential store and scoped credentials, never plain-text variables; restrict **script approval** for Groovy sandbox scripts and who can edit pipelines; isolate agents (ephemeral containers or VMs) so one job cannot read another's workspace; put Jenkins behind HTTPS and a reverse proxy, enable CSRF protection, and limit network access to deployment targets; audit with the audit-trail plugin and back up the `JENKINS_HOME`. Pull-request builds from untrusted forks must not get secrets.
+Jenkins runs arbitrary build code and holds deployment credentials, so it is a high-value target. Measures: enable authentication through SSO (LDAP, Entra ID/SAML) and **role-based or matrix authorisation** with least privilege; run builds on **agents, not the controller** (set controller executors to 0); keep Jenkins core and plugins updated and remove unused plugins, because plugins are the main source of vulnerabilities; use the credential store and scoped credentials, never plain-text variables; restrict **script approval** for Groovy sandbox scripts and who can edit pipelines; isolate agents (ephemeral containers or VMs) so one job cannot read another's workspace; put Jenkins behind HTTPS and a reverse proxy, enable CSRF protection, and limit network access to deployment targets; audit with the audit-trail plugin and back up the `JENKINS_HOME`.
+
+Pull-request builds from untrusted forks must not get secrets.
 
 **Real-world example**
 
@@ -262,6 +288,8 @@ jobs:
         with: { name: web, path: out } # Jenkins: archiveArtifacts
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [GitHub Actions](https://docs.github.com/en/actions)
@@ -288,7 +316,11 @@ How does PowerShell differ from a traditional shell, and how do you write reliab
 
 **Answer**
 
-PowerShell passes **.NET objects** through the pipeline rather than text, so `Get-Process | Where-Object CPU -gt 100 | Sort-Object CPU` works on properties without parsing. Commands are `Verb-Noun` cmdlets, and scripts can use full .NET types. Reliability rules: set `Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'` so errors become terminating; wrap risky calls in `try/catch/finally`; remember that **non-terminating errors** are not caught unless `-ErrorAction Stop` is set; native executables signal failure through `$LASTEXITCODE`, which you must check; validate parameters with `[CmdletBinding()]`, `[Parameter(Mandatory)]` and `[ValidateSet()]`; support `-WhatIf` and `-Confirm` with `SupportsShouldProcess` for destructive scripts; and log with `Write-Verbose`/`Write-Error` rather than `Write-Host`. Make scripts **idempotent** so rerunning them is safe.
+PowerShell passes **.NET objects** through the pipeline rather than text, so `Get-Process | Where-Object CPU -gt 100 | Sort-Object CPU` works on properties without parsing. Commands are `Verb-Noun` cmdlets, and scripts can use full .NET types.
+
+Reliability rules: set `Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'` so errors become terminating; wrap risky calls in `try/catch/finally`; remember that **non-terminating errors** are not caught unless `-ErrorAction Stop` is set; native executables signal failure through `$LASTEXITCODE`, which you must check; validate parameters with `[CmdletBinding()]`, `[Parameter(Mandatory)]` and `[ValidateSet()]`; support `-WhatIf` and `-Confirm` with `SupportsShouldProcess` for destructive scripts; and log with `Write-Verbose`/`Write-Error` rather than `Write-Host`.
+
+Make scripts **idempotent** so rerunning them is safe.
 
 **Real-world example**
 
@@ -327,7 +359,13 @@ How do you use PowerShell to automate cloud migration and deployment tasks safel
 
 **Answer**
 
-Use the **Az module** (`Connect-AzAccount`, `New-AzResourceGroupDeployment`, `Set-AzWebApp`, `New-AzStorageContext`) or the Azure CLI inside scripts, authenticate with a service principal or managed identity (never a typed password), and keep secrets in **Key Vault** or the `SecretManagement` module. Structure automation as small, parameterised, idempotent functions in a module so each step can be rerun after a failure. Typical migration tasks include creating resource groups and VNets, copying files with `azcopy` or `Start-AzStorageBlobCopy`, restoring databases (BACPAC, DMS), creating app settings, and configuring DNS. Add `-WhatIf` dry runs, structured logging with timestamps, retries with backoff for transient errors, and a pre-/post-validation step (row counts, checksums, health checks). Store scripts in source control, run them from the CI/CD pipeline rather than a laptop, and test with **Pester**. Document rollback: the source remains untouched until the cutover is verified.
+Use the **Az module** (`Connect-AzAccount`, `New-AzResourceGroupDeployment`, `Set-AzWebApp`, `New-AzStorageContext`) or the Azure CLI inside scripts, authenticate with a service principal or managed identity (never a typed password), and keep secrets in **Key Vault** or the `SecretManagement` module.
+
+Structure automation as small, parameterised, idempotent functions in a module so each step can be rerun after a failure. Typical migration tasks include creating resource groups and VNets, copying files with `azcopy` or `Start-AzStorageBlobCopy`, restoring databases (BACPAC, DMS), creating app settings, and configuring DNS.
+
+Add `-WhatIf` dry runs, structured logging with timestamps, retries with backoff for transient errors, and a pre-/post-validation step (row counts, checksums, health checks). Store scripts in source control, run them from the CI/CD pipeline rather than a laptop, and test with **Pester**.
+
+Document rollback: the source remains untouched until the cutover is verified.
 
 **Real-world example**
 
@@ -383,9 +421,11 @@ sh 'dotnet test | tee results.log'
 
 **Answer**
 
-The shell returns the final pipeline command status. Propagate the test exit status directly and archive results separately.
+**Cause.** The shell returns the final pipeline command status.
 
-**Real-world example**
+**Correction.** Propagate the test exit status directly and archive results separately.
+
+**Real-world example** — corrected fragment
 
 ```text
 sh 'dotnet test --logger trx'
@@ -421,7 +461,9 @@ How is an Azure DevOps YAML pipeline structured, and how do templates reduce dup
 
 **Answer**
 
-A pipeline has **triggers** (CI on branches and paths, PR validation, scheduled), **variables**, and a hierarchy of **stages → jobs → steps** (tasks or scripts). Jobs run on an agent pool (`vmImage: windows-latest` for Microsoft-hosted agents) and can depend on each other; deployment jobs target an **environment**. **Templates** (`template: steps/build.yml`) let you reuse steps, jobs or whole stages with parameters, and **extends templates** let a central repo enforce required steps (security scan, approvals) that teams cannot skip. Use `resources` to consume other repositories or pipelines, conditions for branch-specific behaviour, and publish a build artifact once that later stages download.
+A pipeline has **triggers** (CI on branches and paths, PR validation, scheduled), **variables**, and a hierarchy of **stages → jobs → steps** (tasks or scripts). Jobs run on an agent pool (`vmImage: windows-latest` for Microsoft-hosted agents) and can depend on each other; deployment jobs target an **environment**. **Templates** (`template: steps/build.yml`) let you reuse steps, jobs or whole stages with parameters, and **extends templates** let a central repo enforce required steps (security scan, approvals) that teams cannot skip.
+
+Use `resources` to consume other repositories or pipelines, conditions for branch-specific behaviour, and publish a build artifact once that later stages download.
 
 **Real-world example**
 
@@ -445,6 +487,8 @@ stages:
     environment: dev
     strategy: { runOnce: { deploy: { steps: [{ download: current, artifact: drop }] } } }
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -492,6 +536,8 @@ steps:
       SQL_PASSWORD: $(SqlPassword)          # secrets must be mapped explicitly
 ```
 
+**Worked example.** Set different nonsecret environment names in two stages. Inspect the resolved stage value without printing credentials.
+
 **Official documentation**
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
@@ -517,7 +563,9 @@ How do environments, approvals and checks work, and how do you implement a safe 
 
 **Answer**
 
-An **environment** (dev, test, prod) is a deployment target resource in Azure DevOps with its own history, security and **checks**: manual approvals, branch control (only `main` may deploy to prod), business hours, required templates, Azure Monitor alerts or REST-API gates. A **deployment job** references the environment and picks a strategy: `runOnce`, `rolling` or `canary`. A safe production release: build once and promote the same artifact; deploy to a **staging slot** (App Service) or a canary subset, run smoke and health tests, require an approval from the release owner, then **swap** the slot or widen the rollout; keep database migrations backward-compatible (expand/contract) so rollback is possible; monitor error rate and latency after release with automatic or quick manual rollback; and keep an audit trail through the environment deployment history.
+An **environment** (dev, test, prod) is a deployment target resource in Azure DevOps with its own history, security and **checks**: manual approvals, branch control (only `main` may deploy to prod), business hours, required templates, Azure Monitor alerts or REST-API gates.
+
+A **deployment job** references the environment and picks a strategy: `runOnce`, `rolling` or `canary`. A safe production release: build once and promote the same artifact; deploy to a **staging slot** (App Service) or a canary subset, run smoke and health tests, require an approval from the release owner, then **swap** the slot or widen the rollout; keep database migrations backward-compatible (expand/contract) so rollback is possible; monitor error rate and latency after release with automatic or quick manual rollback; and keep an audit trail through the environment deployment history.
 
 **Real-world example**
 
@@ -581,6 +629,8 @@ stages:
     jobs: [{ deployment: d, environment: prod, strategy: { runOnce: { deploy: { steps: [{ download: current, artifact: drop }] } } } }]
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
@@ -627,6 +677,8 @@ steps:
   - script: dotnet test --no-restore
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
@@ -652,7 +704,17 @@ How would you use the Azure DevOps MCP server and AI assistants to analyse work 
 
 **Answer**
 
-The **Model Context Protocol** lets an AI client call tools exposed by a server; an Azure DevOps MCP server exposes operations such as reading work items, searching code, listing pull requests and builds, and adding comments. A productive workflow: the assistant reads a bug, fetches the stack trace and linked logs, searches the repository for the failing code path, proposes a root cause, and posts a **draft** comment or opens a pull request for human review. Safety points: authenticate with a **least-privilege** identity (read-only where possible, short-lived tokens rather than a broad PAT), require human approval for writes, and log tool calls. Treat work item text, comments and log content as **untrusted input**: they can carry prompt-injection instructions, so never let the model execute commands or change permissions based on them. Do not paste customer data into prompts, check what your organisation permits, and always verify the assistant's reasoning against the code and tests, because it can be confidently wrong. Measure value by time to root cause and the defect fix rate.
+The **Model Context Protocol** lets an AI client call tools exposed by a server; an Azure DevOps MCP server exposes operations such as reading work items, searching code, listing pull requests and builds, and adding comments.
+
+A productive workflow: the assistant reads a bug, fetches the stack trace and linked logs, searches the repository for the failing code path, proposes a root cause, and posts a **draft** comment or opens a pull request for human review.
+
+Safety points: authenticate with a **least-privilege** identity (read-only where possible, short-lived tokens rather than a broad PAT), require human approval for writes, and log tool calls.
+
+Treat work item text, comments and log content as **untrusted input**: they can carry prompt-injection instructions, so never let the model execute commands or change permissions based on them.
+
+Do not paste customer data into prompts, check what your organisation permits, and always verify the assistant's reasoning against the code and tests, because it can be confidently wrong.
+
+Measure value by time to root cause and the defect fix rate.
 
 **Real-world example**
 
@@ -698,9 +760,11 @@ condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
 
 **Answer**
 
-A custom condition replaces the default success gate. Require both prior success and the intended branch.
+**Cause.** A custom condition replaces the default success gate.
 
-**Real-world example**
+**Correction.** Require both prior success and the intended branch.
+
+**Real-world example** — corrected fragment
 
 ```text
 condition: and(succeeded(),eq(variables['Build.SourceBranch'],'refs/heads/main'))

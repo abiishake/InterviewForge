@@ -30,7 +30,7 @@ Check     Edit only a controller
 Expected  restore cache hit and application compilation reruns
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A source edit changes compilation inputs. It should leave the dependency layer reusable when manifests stay identical.
 
 **Official documentation**
 
@@ -70,6 +70,8 @@ Modification time alone does not invalidate Docker's COPY cache. Track content o
 Check     Touch the file without changing bytes
 Expected  the COPY result stays reusable
 ```
+
+**Why this test works.** A timestamp change alone supplies no new file contents to compile.
 
 Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
 
@@ -112,7 +114,7 @@ Check     Refresh only the package installation stage
 Expected  inspect installed versions in the new image
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A cached installation step never contacts the package source. Invalidate that step when checking for updated packages.
 
 **Official documentation**
 
@@ -153,7 +155,7 @@ Check     Build from the common root
 Expected  both service and shared sources appear in context
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A sibling project outside the build context is invisible to COPY even when the path works on the host.
 
 **Official documentation**
 
@@ -193,7 +195,7 @@ Check     Include the required fixture
 Expected  the test stage can open that file
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A file can exist in the checkout and still be missing from the archive sent to the builder.
 
 **Official documentation**
 
@@ -234,7 +236,7 @@ Check     Redeclare VERSION after FROM
 Expected  build output reports the intended version
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A global argument can choose the base image while remaining out of scope for commands inside the stage.
 
 **Official documentation**
 
@@ -274,7 +276,7 @@ Check     Inspect runtime configuration
 Expected  the build-only feature switch is absent
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Compare the value seen during compilation with the environment of the running process. They have different lifetimes.
 
 **Official documentation**
 
@@ -316,7 +318,7 @@ Check     List the runtime publish directory
 Expected  app DLL and required dependencies are present
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Copying the publish directory transfers its output without carrying the entire SDK into the runtime image.
 
 **Official documentation**
 
@@ -357,7 +359,7 @@ Check     Force a failing test target
 Expected  delivery stops even if the runtime target builds
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A stage that the final target never depends on may be skipped. A successful image build alone cannot prove tests ran.
 
 **Official documentation**
 
@@ -398,7 +400,7 @@ Check     Run an ARM smoke test
 Expected  the published binary starts on the target worker
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A successful cross-build can still package a native dependency for the wrong processor.
 
 **Official documentation**
 
@@ -438,7 +440,7 @@ Check     Rebuild after the tag moves
 Expected  the selected base digest stays fixed
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Two builds with the same tag can resolve different bytes. Compare the image digest recorded for each build.
 
 **Official documentation**
 
@@ -478,7 +480,7 @@ Check     Pass port configuration through application settings
 Expected  listener sees a numeric value
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Changing the runtime port should affect the listening process without recompiling the application.
 
 **Official documentation**
 
@@ -519,7 +521,7 @@ Check     Override with --help
 Expected  executable stays fixed and default arguments disappear
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** An argument override should preserve the executable when that executable is the entry point.
 
 **Official documentation**
 
@@ -560,7 +562,7 @@ Check     Use an absolute WORKDIR
 Expected  base upgrade does not move the launch directory
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** A relative work directory inherits the previous base directory. An upstream image change can therefore move every later file.
 
 **Official documentation**
 
@@ -601,7 +603,7 @@ Check     Copy assets into /app/assets/
 Expected  icon.svg resolves beneath that directory
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Check the path of one known asset inside the image. A duplicated directory level can break lookup even when copying succeeds.
 
 **Official documentation**
 
@@ -641,7 +643,7 @@ Check     Start with an empty restore cache
 Expected  the build still publishes a working artifact
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** An empty cache must affect speed only. A build that needs a populated cache is missing a declared input.
 
 **Official documentation**
 
@@ -682,7 +684,7 @@ Check     Inspect the final image layers
 Expected  the source archive is absent from the published stage
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Deleting a file in a later layer hides it in the merged view while leaving the earlier layer intact.
 
 **Official documentation**
 
@@ -722,7 +724,7 @@ Check     Look up the deployed digest
 Expected  both provenance and inventory refer to that digest
 ```
 
-Compare the build output for a clean build and a second build changing only the indicated input. Check the final image contents and runtime behavior independently of intermediate stages.
+**Why this test works.** Compare the running image identifier with the release record. A tag lookup today may point to a later release.
 
 **Official documentation**
 
@@ -754,9 +756,11 @@ RUN dotnet restore
 
 **Answer**
 
-Source changes invalidate the entire restore layer. Copy dependency descriptors first for this single-project build.
+**Cause.** Source changes invalidate the entire restore layer.
 
-**Real-world example**
+**Correction.** Copy dependency descriptors first for this single-project build.
+
+**Real-world example** — corrected fragment
 
 ```text
 COPY Api.csproj ./
@@ -809,7 +813,7 @@ Check     Hold the database in starting state
 Expected  API waits until the health transition
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Starting the database process precedes its ability to answer queries. Exercise a real readiness check.
 
 **Official documentation**
 
@@ -849,7 +853,7 @@ Check     Force a migration failure
 Expected  dependent startup remains blocked
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** A failed schema change leaves a database that can accept connections but cannot yet serve the new application.
 
 **Official documentation**
 
@@ -891,7 +895,7 @@ Check     Connect from api to db:5432
 Expected  no dependency on the host port mapping
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Inside the API container, localhost names the API container itself. The database has a separate network identity.
 
 **Official documentation**
 
@@ -932,7 +936,7 @@ Check     Recreate the database container
 Expected  the client reconnects through the same service name
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** After recreation the address may change while the service name stays stable. Open a fresh connection to test resolution.
 
 **Official documentation**
 
@@ -973,7 +977,7 @@ Check     Unset the shell override in a test shell
 Expected  interpolation selects the file value
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Render the configuration twice with and without the shell value. The difference isolates interpolation precedence.
 
 **Official documentation**
 
@@ -1014,7 +1018,7 @@ Check     Forward REGION explicitly
 Expected  the process sees the selected environment name
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** A value available to the Compose parser is not automatically present in the application process.
 
 **Official documentation**
 
@@ -1054,7 +1058,7 @@ Check     Remove the inline MODE key
 Expected  the env_file value becomes visible
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Read the value from the final process environment. Several configuration sources can supply the same name.
 
 **Official documentation**
 
@@ -1095,7 +1099,7 @@ Check     Inspect the merged ports array
 Expected  exactly the intended binding remains
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Two distinct host bindings can survive a merge. Inspect the rendered list before attributing a conflict to the daemon.
 
 **Official documentation**
 
@@ -1136,7 +1140,7 @@ Check     Render both files together
 Expected  relative path resolves under the base project
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Relative paths need a common base. Verify the resolved host location in the merged configuration.
 
 **Official documentation**
 
@@ -1177,7 +1181,7 @@ Check     Request only the maintenance target
 Expected  unrelated profile peers remain stopped
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Check which dependencies start automatically and which unrelated services stay stopped.
 
 **Official documentation**
 
@@ -1217,7 +1221,7 @@ Check     Set project names api-a and api-b
 Expected  resource identities no longer coincide
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** Two projects can reuse internal service names. Fixed host ports can still collide across projects.
 
 **Official documentation**
 
@@ -1258,7 +1262,7 @@ Check     Edit the lockfile
 Expected  dependencies rebuild before the service restarts
 ```
 
-Render the effective Compose model locally with nonsecret test values. Compare it with the running container configuration and verify the application from the intended client network.
+**Why this test works.** A changed dependency graph requires a new installation. Copying source into a running container alone can leave old packages active.
 
 **Official documentation**
 
@@ -1289,9 +1293,11 @@ Host=localhost;Port=5432
 
 **Answer**
 
-Loopback refers to the API container. Use Compose service DNS and the container port on the shared network.
+**Cause.** Loopback refers to the API container.
 
-**Real-world example**
+**Correction.** Use Compose service DNS and the container port on the shared network.
+
+**Real-world example** — corrected fragment
 
 ```text
 Host=db;Port=5432
@@ -1342,7 +1348,7 @@ Check     Compare image files before mounting
 Expected  node_modules exists before the host path obscures it
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** A mount hides the pre-existing directory at that location. Inspect an unmounted instance of the same image to distinguish masking from deletion.
 
 **Official documentation**
 
@@ -1383,7 +1389,7 @@ Check     Attach an empty no-copy volume
 Expected  the mounted directory starts empty
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** An empty volume with copying disabled stays empty even when the image contains seed files.
 
 **Official documentation**
 
@@ -1424,7 +1430,7 @@ Check     Compare an existing volume and a fresh volume
 Expected  only the latter initializes from v2
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** An existing volume may preserve an older configuration through an image upgrade.
 
 **Official documentation**
 
@@ -1465,7 +1471,7 @@ Check     Inspect the daemon host path
 Expected  the source exists where the daemon runs
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** With a remote daemon, a path on the developer workstation may have no counterpart on the machine running containers.
 
 **Official documentation**
 
@@ -1505,7 +1511,7 @@ Check     Test the published port from the intended client
 Expected  request reaches the configured listener
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** A service that answers inside the container may still be unreachable through the host mapping.
 
 **Official documentation**
 
@@ -1545,7 +1551,7 @@ Check     Inspect runtime port mappings
 Expected  the requested host port has an explicit destination
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** An exposed port in image metadata does not allocate a listening host port.
 
 **Official documentation**
 
@@ -1585,7 +1591,7 @@ Check     Resolve a peer on the custom network
 Expected  its service name resolves without a static address
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** Try resolving the service name from a peer on the same network and then from an isolated network.
 
 **Official documentation**
 
@@ -1626,7 +1632,7 @@ Check     Exit successfully with on-failure
 Expected  restart count does not increase
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** A zero exit code signals success. A policy limited to failures should leave the process stopped.
 
 **Official documentation**
 
@@ -1667,7 +1673,7 @@ Check     Compare new and old container logging configuration
 Expected  only the new one inherits the default
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** Changing a container definition cannot rewrite the environment of an already running process.
 
 **Official documentation**
 
@@ -1708,7 +1714,7 @@ Check     Load two competing processes
 Expected  relative CPU allocation changes under contention
 ```
 
-Reproduce with an isolated container and disposable storage. Compare image metadata, runtime mounts and resource settings with what the process actually sees before changing the deployment.
+**Why this test works.** Compare CPU allocation under contention and at idle. Relative weights matter when processes compete.
 
 **Official documentation**
 
@@ -1738,9 +1744,11 @@ ASPNETCORE_URLS=http://localhost:8080
 
 **Answer**
 
-The server listens only on container loopback. Listen on container interfaces and restrict host publication appropriately.
+**Cause.** The server listens only on container loopback.
 
-**Real-world example**
+**Correction.** Listen on container interfaces and restrict host publication appropriately.
+
+**Real-world example** — corrected fragment
 
 ```text
 ASPNETCORE_URLS=http://+:8080

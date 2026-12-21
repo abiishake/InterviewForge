@@ -15,7 +15,9 @@ What is the difference between the Options API and the Composition API with scri
 
 **Answer**
 
-The **Options API** organises a component by option type (`data`, `methods`, `computed`, `watch`, lifecycle hooks) and accesses state through `this`. The **Composition API** organises code by logical concern: reactive state, computed values, watchers and hooks are plain functions imported from `vue` and can be extracted into reusable **composables**. `<script setup>` is the compile-time sugar for it: top-level bindings are automatically exposed to the template, imports of components need no registration, and `defineProps`, `defineEmits` and `defineModel` are compiler macros. Use the Composition API for new code and for any logic that is shared or large; the Options API remains fully supported and is fine for small or legacy components, and both can coexist in one app, which matters when you are enhancing an older Vue 2 style codebase.
+The **Options API** organises a component by option type (`data`, `methods`, `computed`, `watch`, lifecycle hooks) and accesses state through `this`. The **Composition API** organises code by logical concern: reactive state, computed values, watchers and hooks are plain functions imported from `vue` and can be extracted into reusable **composables**. `<script setup>` is the compile-time sugar for it: top-level bindings are automatically exposed to the template, imports of components need no registration, and `defineProps`, `defineEmits` and `defineModel` are compiler macros.
+
+Use the Composition API for new code and for any logic that is shared or large; the Options API remains fully supported and is fine for small or legacy components, and both can coexist in one app, which matters when you are enhancing an older Vue 2 style codebase.
 
 **Real-world example**
 
@@ -28,6 +30,8 @@ const filter = ref('')
 const sum = computed(() => props.items.reduce((s, i) => s + i.total, 0))
 </script>
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -54,7 +58,9 @@ How does Vue 3 reactivity work, and when do you use ref, reactive, toRefs and sh
 
 **Answer**
 
-Vue 3 wraps objects in **ES `Proxy`** objects. Reading a property inside an effect (a render function, `computed` or `watch`) tracks a dependency; writing a property triggers the effects that depend on it. Vue 2 used `Object.defineProperty`, which could not detect added or deleted properties or array index writes. `ref(x)` wraps any value in an object with a `.value` property (auto-unwrapped in templates) and is the safest default. `reactive(obj)` makes a deep proxy for objects and arrays but loses reactivity if you destructure it or replace the whole object; `toRefs`/`toRef` convert properties to refs so destructuring keeps the link. `shallowRef` and `shallowReactive` track only the top level, which is the right choice for large immutable data (a 10,000-row grid payload) where deep proxying is wasted work.
+Vue 3 wraps objects in **ES `Proxy`** objects. Reading a property inside an effect (a render function, `computed` or `watch`) tracks a dependency; writing a property triggers the effects that depend on it.
+
+Vue 2 used `Object.defineProperty`, which could not detect added or deleted properties or array index writes. `ref(x)` wraps any value in an object with a `.value` property (auto-unwrapped in templates) and is the safest default. `reactive(obj)` makes a deep proxy for objects and arrays but loses reactivity if you destructure it or replace the whole object; `toRefs`/`toRef` convert properties to refs so destructuring keeps the link. `shallowRef` and `shallowReactive` track only the top level, which is the right choice for large immutable data (a 10,000-row grid payload) where deep proxying is wasted work.
 
 **Real-world example**
 
@@ -91,7 +97,11 @@ How do computed, watch and watchEffect differ?
 
 **Answer**
 
-`computed` derives a **cached, lazy, side-effect-free** value; it recomputes only when its tracked dependencies change, so use it for anything that is a pure function of state (filtered lists, totals, validity flags). `watch(source, cb)` runs a **side effect** when a specific source changes and gives you the old and new value; it is lazy by default (`immediate: true` to run at once) and supports `deep`, `flush: 'post'` and cancellation through the `onCleanup` callback. `watchEffect(fn)` runs immediately and **auto-tracks** whatever it reads, which is concise but implicit. Rules of thumb: derive with `computed`, react with `watch` (API calls on a changed filter, saving drafts), and prefer explicit `watch` when you need the previous value or precise control. Avoid mutating state inside `computed`, and debounce the callback when the source is a text input.
+`computed` derives a **cached, lazy, side-effect-free** value; it recomputes only when its tracked dependencies change, so use it for anything that is a pure function of state (filtered lists, totals, validity flags). `watch(source, cb)` runs a **side effect** when a specific source changes and gives you the old and new value; it is lazy by default (`immediate: true` to run at once) and supports `deep`, `flush: 'post'` and cancellation through the `onCleanup` callback. `watchEffect(fn)` runs immediately and **auto-tracks** whatever it reads, which is concise but implicit.
+
+Rules of thumb: derive with `computed`, react with `watch` (API calls on a changed filter, saving drafts), and prefer explicit `watch` when you need the previous value or precise control.
+
+Avoid mutating state inside `computed`, and debounce the callback when the source is a text input.
 
 **Real-world example**
 
@@ -105,6 +115,8 @@ watch(qty, (now, before) => console.log(before, '->', now))  // explicit source,
 
 watchEffect(() => console.log('total is', total.value))      // runs now, tracks what it reads
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -131,7 +143,9 @@ How do components communicate in Vue 3: props, emits, v-model, slots and provide
 
 **Answer**
 
-Data flows **down through props and up through emitted events**. Props are read-only, so a child must never mutate them; it emits an event and the parent changes state. `v-model` on a component is sugar for a `modelValue` prop plus an `update:modelValue` event, and `defineModel()` (Vue 3.4+) removes the boilerplate; you can have several named models (`v-model:title`). **Slots** let a parent inject markup, with scoped slots passing data back to the slot content (a table that renders a custom cell template). **provide/inject** passes data to any descendant without prop drilling (themes, a form context), and should carry refs so it stays reactive. For state shared by unrelated components use a Pinia store instead of deep provide chains. Type props and emits with TypeScript generics so a wrong payload fails at compile time.
+Data flows **down through props and up through emitted events**. Props are read-only, so a child must never mutate them; it emits an event and the parent changes state. `v-model` on a component is sugar for a `modelValue` prop plus an `update:modelValue` event, and `defineModel()` (Vue 3.4+) removes the boilerplate; you can have several named models (`v-model:title`). **Slots** let a parent inject markup, with scoped slots passing data back to the slot content (a table that renders a custom cell template). **provide/inject** passes data to any descendant without prop drilling (themes, a form context), and should carry refs so it stays reactive.
+
+For state shared by unrelated components use a Pinia store instead of deep provide chains. Type props and emits with TypeScript generics so a wrong payload fails at compile time.
 
 **Real-world example**
 
@@ -175,7 +189,13 @@ What are the component lifecycle hooks, and what changed from Vue 2 to Vue 3?
 
 **Answer**
 
-In the Composition API the hooks are `onBeforeMount`, `onMounted`, `onBeforeUpdate`, `onUpdated`, `onBeforeUnmount`, `onUnmounted`, plus `onErrorCaptured`, `onActivated` and `onDeactivated` for `<KeepAlive>`. `setup` itself replaces `beforeCreate` and `created`. Vue 3 renamed `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`. Typical use: fetch data in `onMounted` (or with `<Suspense>`), and release timers, event listeners and subscriptions in `onUnmounted` to avoid leaks. Other important Vue 3 changes: Proxy reactivity, fragments (several root nodes), `Teleport`, `Suspense`, `v-model` rework, the removal of filters and of `$on/$off/$once` (so event buses need a library), `emits` declaration, and a smaller, tree-shakable runtime. Vue 2 reached end of life on 31 December 2023, so legacy apps need a migration plan using the `@vue/compat` build.
+In the Composition API the hooks are `onBeforeMount`, `onMounted`, `onBeforeUpdate`, `onUpdated`, `onBeforeUnmount`, `onUnmounted`, plus `onErrorCaptured`, `onActivated` and `onDeactivated` for `<KeepAlive>`. `setup` itself replaces `beforeCreate` and `created`.
+
+Vue 3 renamed `beforeDestroy`/`destroyed` to `beforeUnmount`/`unmounted`. Typical use: fetch data in `onMounted` (or with `<Suspense>`), and release timers, event listeners and subscriptions in `onUnmounted` to avoid leaks.
+
+Other important Vue 3 changes: Proxy reactivity, fragments (several root nodes), `Teleport`, `Suspense`, `v-model` rework, the removal of filters and of `$on/$off/$once` (so event buses need a library), `emits` declaration, and a smaller, tree-shakable runtime.
+
+Vue 2 reached end of life on 31 December 2023, so legacy apps need a migration plan using the `@vue/compat` build.
 
 **Real-world example**
 
@@ -229,6 +249,8 @@ export const useCartStore = defineStore('cart', () => {
 })
 ```
 
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
+
 **Official documentation**
 
 - [Pinia](https://pinia.vuejs.org/introduction.html)
@@ -255,7 +277,11 @@ How do Vue Router navigation guards and lazy-loaded routes work?
 
 **Answer**
 
-Vue Router maps URLs to components, supports nested routes, dynamic params (`/cases/:id`), named routes and `meta` fields. **Guards** run at three levels: global (`beforeEach`, `beforeResolve`, `afterEach`), per route (`beforeEnter`) and in the component (`onBeforeRouteLeave`, `onBeforeRouteUpdate`). A guard returns `true`, `false`, or a location to redirect to; the usual pattern is checking an auth store and redirecting to login with a `redirect` query. Guards are a UX convenience only, so the API must still authorise every request. **Lazy loading** uses dynamic imports (`component: () => import('./views/CaseView.vue')`), so Vite or webpack emits a separate chunk per route and the initial bundle stays small. Reuse of a component between `/cases/1` and `/cases/2` does not re-run `onMounted`, so watch `route.params` or use `onBeforeRouteUpdate`.
+Vue Router maps URLs to components, supports nested routes, dynamic params (`/cases/:id`), named routes and `meta` fields. **Guards** run at three levels: global (`beforeEach`, `beforeResolve`, `afterEach`), per route (`beforeEnter`) and in the component (`onBeforeRouteLeave`, `onBeforeRouteUpdate`).
+
+A guard returns `true`, `false`, or a location to redirect to; the usual pattern is checking an auth store and redirecting to login with a `redirect` query. Guards are a UX convenience only, so the API must still authorise every request. **Lazy loading** uses dynamic imports (`component: () => import('./views/CaseView.vue')`), so Vite or webpack emits a separate chunk per route and the initial bundle stays small.
+
+Reuse of a component between `/cases/1` and `/cases/2` does not re-run `onMounted`, so watch `route.params` or use `onBeforeRouteUpdate`.
 
 **Real-world example**
 
@@ -312,6 +338,8 @@ const onSubmit = handleSubmit(async v => {
 })
 ```
 
+**Worked example.** Submit an invalid field, correct it and resubmit. The error should clear and the handler should receive one validated payload.
+
 **Official documentation**
 
 - [VeeValidate](https://vee-validate.logaretm.com/v4/guide/overview/)
@@ -337,7 +365,11 @@ How do v-if and v-show differ, and why does the key attribute matter in v-for?
 
 **Answer**
 
-`v-if` **conditionally renders**: the element and its child components are created and destroyed, so it has a higher toggle cost but zero cost while hidden. `v-show` always renders and only toggles `display: none`, so it is cheaper for frequent toggling. `v-if` can be paired with `v-else`; `v-show` cannot. In Vue 3, `v-if` has higher priority than `v-for` on the same element, so do not combine them: filter with a `computed` first. The `key` in `v-for` gives each item a stable identity so the diff algorithm can move, reuse or remove the right DOM nodes and keep local component state attached to the correct row. Use a unique business id, never the array index for lists that can be reordered, filtered or inserted into, otherwise inputs keep stale text and animations misbehave.
+`v-if` **conditionally renders**: the element and its child components are created and destroyed, so it has a higher toggle cost but zero cost while hidden. `v-show` always renders and only toggles `display: none`, so it is cheaper for frequent toggling. `v-if` can be paired with `v-else`; `v-show` cannot.
+
+In Vue 3, `v-if` has higher priority than `v-for` on the same element, so do not combine them: filter with a `computed` first. The `key` in `v-for` gives each item a stable identity so the diff algorithm can move, reuse or remove the right DOM nodes and keep local component state attached to the correct row.
+
+Use a unique business id, never the array index for lists that can be reordered, filtered or inserted into, otherwise inputs keep stale text and animations misbehave.
 
 **Real-world example**
 
@@ -375,7 +407,13 @@ Why is Vite fast, and how do you configure environment variables, proxies and bu
 
 **Answer**
 
-In development Vite serves source files as **native ES modules** and pre-bundles dependencies once with esbuild, so there is no full bundle step and start-up and hot module replacement stay fast regardless of app size. Production builds use Rollup with tree-shaking, code splitting and hashed asset names. Configuration lives in `vite.config.ts`: plugins (`@vitejs/plugin-vue`), `resolve.alias`, `server.proxy` (forward `/api` to the ASP.NET backend and avoid CORS in development), `build.rollupOptions.output.manualChunks`, and `base` when hosted under a sub-path such as an IIS virtual directory. Environment variables are loaded from `.env`, `.env.production` and so on, and only variables prefixed `VITE_` are exposed to client code through `import.meta.env`, so never put secrets there because they are embedded in the bundle. Compared with webpack: faster dev start, simpler config, but a different plugin ecosystem.
+In development Vite serves source files as **native ES modules** and pre-bundles dependencies once with esbuild, so there is no full bundle step and start-up and hot module replacement stay fast regardless of app size.
+
+Production builds use Rollup with tree-shaking, code splitting and hashed asset names. Configuration lives in `vite.config.ts`: plugins (`@vitejs/plugin-vue`), `resolve.alias`, `server.proxy` (forward `/api` to the ASP.NET backend and avoid CORS in development), `build.rollupOptions.output.manualChunks`, and `base` when hosted under a sub-path such as an IIS virtual directory.
+
+Environment variables are loaded from `.env`, `.env.production` and so on, and only variables prefixed `VITE_` are exposed to client code through `import.meta.env`, so never put secrets there because they are embedded in the bundle.
+
+Compared with webpack: faster dev start, simpler config, but a different plugin ecosystem.
 
 **Real-world example**
 
@@ -412,7 +450,13 @@ How do you add Vue to an existing server-rendered ASP.NET application such as We
 
 **Answer**
 
-Vue is designed for **incremental adoption**, so you do not need a rewrite. Build the Vue code with Vite into a small number of bundles and mount components onto **islands** of the server page: `createApp(Component, props).mount('#case-grid')`, passing initial data through `data-*` attributes or a JSON script block rendered by the server. In Web Forms avoid mounting inside an `UpdatePanel` or on elements the framework re-renders, and remember the server controls generate `ClientID` values that differ from what you wrote (use `ClientIDMode="Static"` or a wrapper `div`). Share authentication through the existing session or cookie, call JSON endpoints (Web API or page methods) with anti-forgery or bearer protection, and keep a single CSS framework so the islands match the host page. Avoid two-way fights over the same DOM: Vue owns its island and the server owns the rest. Over time, each screen can be replaced and the legacy page deleted, which is the strangler approach.
+Vue is designed for **incremental adoption**, so you do not need a rewrite. Build the Vue code with Vite into a small number of bundles and mount components onto **islands** of the server page: `createApp(Component, props).mount('#case-grid')`, passing initial data through `data-*` attributes or a JSON script block rendered by the server.
+
+In Web Forms avoid mounting inside an `UpdatePanel` or on elements the framework re-renders, and remember the server controls generate `ClientID` values that differ from what you wrote (use `ClientIDMode="Static"` or a wrapper `div`).
+
+Share authentication through the existing session or cookie, call JSON endpoints (Web API or page methods) with anti-forgery or bearer protection, and keep a single CSS framework so the islands match the host page.
+
+Avoid two-way fights over the same DOM: Vue owns its island and the server owns the rest. Over time, each screen can be replaced and the legacy page deleted, which is the strangler approach.
 
 **Real-world example**
 
@@ -452,7 +496,9 @@ How do you improve the performance of a Vue application with large lists or heav
 
 **Answer**
 
-Measure first with Vue devtools (component render timeline) and the browser performance profiler. Then: use `shallowRef`/`markRaw` for large read-only data so Vue does not deep-proxy it; use `computed` rather than methods in templates for expensive derivations; `v-memo` or `v-once` for rarely changing subtrees; **virtual scrolling** for long lists (render only visible rows); server-side paging, sorting and filtering for big data sets; split code with lazy routes and `defineAsyncComponent`; debounce search inputs; avoid inline object or function props that force child re-renders; and keep component trees shallow. Keep the images lazy-loaded and the bundle analysed (`rollup-plugin-visualizer`). In legacy-hybrid apps also check that you are not mounting many separate Vue apps each loading its own copy of Vue.
+Measure first with Vue devtools (component render timeline) and the browser performance profiler. Then: use `shallowRef`/`markRaw` for large read-only data so Vue does not deep-proxy it; use `computed` rather than methods in templates for expensive derivations; `v-memo` or `v-once` for rarely changing subtrees; **virtual scrolling** for long lists (render only visible rows); server-side paging, sorting and filtering for big data sets; split code with lazy routes and `defineAsyncComponent`; debounce search inputs; avoid inline object or function props that force child re-renders; and keep component trees shallow.
+
+Keep the images lazy-loaded and the bundle analysed (`rollup-plugin-visualizer`). In legacy-hybrid apps also check that you are not mounting many separate Vue apps each loading its own copy of Vue.
 
 **Real-world example**
 
@@ -494,7 +540,13 @@ How do you test Vue components and composables?
 
 **Answer**
 
-The standard stack is **Vitest** (Vite-native, Jest-compatible API) with **Vue Test Utils** and `@testing-library/vue` for user-centric tests, and Playwright or Cypress for end-to-end tests. Mount the component with `mount` (real children) or `shallowMount` (stubbed children), interact through DOM events (`trigger('click')`, `setValue`), `await nextTick()` or the returned promise, and assert on rendered output and emitted events (`wrapper.emitted()`). Provide a test Pinia with `createTestingPinia` and a memory-history router. Mock the network with MSW or by stubbing the API module. Test composables as plain functions, wrapping them in a tiny host component only when they use lifecycle hooks. Test behaviour, not implementation: query by role or label, not by CSS class, and keep a few high-value end-to-end tests for login and the critical flows.
+The standard stack is **Vitest** (Vite-native, Jest-compatible API) with **Vue Test Utils** and `@testing-library/vue` for user-centric tests, and Playwright or Cypress for end-to-end tests.
+
+Mount the component with `mount` (real children) or `shallowMount` (stubbed children), interact through DOM events (`trigger('click')`, `setValue`), `await nextTick()` or the returned promise, and assert on rendered output and emitted events (`wrapper.emitted()`).
+
+Provide a test Pinia with `createTestingPinia` and a memory-history router. Mock the network with MSW or by stubbing the API module. Test composables as plain functions, wrapping them in a tiny host component only when they use lifecycle hooks.
+
+Test behaviour, not implementation: query by role or label, not by CSS class, and keep a few high-value end-to-end tests for login and the critical flows.
 
 **Real-world example**
 
@@ -547,6 +599,8 @@ React     Library with the largest ecosystem, you choose routing and state, JSX 
 Choose by team skills, existing code, long-term support, hiring market and how much structure you want.
 ```
 
+**Worked example.** Implement the same editable list in each framework and compare who owns state, validation and row identity.
+
 **Official documentation**
 
 - [Vue guide](https://vuejs.org/guide/introduction.html)
@@ -572,7 +626,11 @@ What are composables, custom directives, Teleport and Suspense, and when do you 
 
 **Answer**
 
-A **composable** is a function (`useXyz`) that uses the Composition API to encapsulate stateful logic and returns refs and functions: `usePagedQuery`, `useDebounce`, `useUnsavedChangesGuard`. It replaces mixins and renderless components because the data source of every value is explicit and name clashes disappear. **Custom directives** (`v-focus`, `v-click-outside`) wrap low-level DOM access that does not fit a component. **Teleport** renders content in another place in the DOM (modals, toasts attached to `body`) while keeping it logically inside the component so props, events and CSS scope still work, and it helps escape `overflow: hidden` or `z-index` stacking problems. **Suspense** (still experimental) shows a fallback while async dependencies (`async setup`, async components) resolve. Use composables as the main reuse mechanism and the others sparingly.
+A **composable** is a function (`useXyz`) that uses the Composition API to encapsulate stateful logic and returns refs and functions: `usePagedQuery`, `useDebounce`, `useUnsavedChangesGuard`.
+
+It replaces mixins and renderless components because the data source of every value is explicit and name clashes disappear. **Custom directives** (`v-focus`, `v-click-outside`) wrap low-level DOM access that does not fit a component. **Teleport** renders content in another place in the DOM (modals, toasts attached to `body`) while keeping it logically inside the component so props, events and CSS scope still work, and it helps escape `overflow: hidden` or `z-index` stacking problems. **Suspense** (still experimental) shows a fallback while async dependencies (`async setup`, async components) resolve.
+
+Use composables as the main reuse mechanism and the others sparingly.
 
 **Real-world example**
 
@@ -617,9 +675,11 @@ const {count}=reactive({count:0});
 
 **Answer**
 
-Destructuring copies the current primitive. Keep a linked ref to the store property.
+**Cause.** Destructuring copies the current primitive.
 
-**Real-world example**
+**Correction.** Keep a linked ref to the store property.
+
+**Real-world example** — corrected fragment
 
 ```text
 const {count}=toRefs(store);

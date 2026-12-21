@@ -17,9 +17,13 @@ The app throws NG0200, a circular dependency in dependency injection. How do you
 
 **Answer**
 
-NG0200 means creating service A requires B, which (directly or through other services) requires A, so Angular can never finish building either. The error message and call stack list the chain of tokens; map it out and decide which dependency is the wrong one. Typical fixes, best first: **extract** the shared logic both need into a third service so the dependency becomes a tree; **invert** the direction with an event or a callback (one service raises an observable or subject, the other reacts); pass data as method **arguments** instead of injecting the owner; or, as a last resort, **defer** resolution by injecting `Injector` and calling `injector.get(Other)` lazily when first used (`inject(Injector)` then a getter). Cycles are a design smell: they usually mean two responsibilities were put in the wrong place. A frequent real case is an `HttpInterceptor` that injects `AuthService`, which injects `HttpClient`, which builds the interceptor chain.
+NG0200 means creating service A requires B, which (directly or through other services) requires A, so Angular can never finish building either. The error message and call stack list the chain of tokens; map it out and decide which dependency is the wrong one.
 
-Real-world example: an auth interceptor cycle and the lazy fix.
+Typical fixes, best first: **extract** the shared logic both need into a third service so the dependency becomes a tree; **invert** the direction with an event or a callback (one service raises an observable or subject, the other reacts); pass data as method **arguments** instead of injecting the owner; or, as a last resort, **defer** resolution by injecting `Injector` and calling `injector.get(Other)` lazily when first used (`inject(Injector)` then a getter).
+
+Cycles are a design smell: they usually mean two responsibilities were put in the wrong place. A frequent real case is an `HttpInterceptor` that injects `AuthService`, which injects `HttpClient`, which builds the interceptor chain.
+
+**Real-world example** — an auth interceptor cycle and the lazy fix.
 
 ```ts
 // CYCLE: AuthService -> HttpClient -> interceptors -> AuthService  (NG0200)
@@ -43,6 +47,8 @@ export class Orders {
   private get billing() { return this.injector.get(Billing); }     // Billing also injects Orders
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -70,9 +76,11 @@ You get NG0201, "No provider for X found" (`NullInjectorError`). What are the us
 
 **Answer**
 
-The injector walked its whole hierarchy and found no provider for the token. Work backwards from the class named in the message. Usual causes: the service has no `@Injectable({ providedIn: 'root' })` and is not listed in any `providers`; it is provided in a **different branch** (a lazy route, another component) than the one injecting it; a framework provider was never registered (`provideHttpClient()`, `provideRouter()`, `provideAnimations()` missing in `app.config.ts`, so `HttpClient`, `ActivatedRoute` or `Router` are absent); an **InjectionToken** was never given a value; or in a unit test the `TestBed` has no provider or uses `providers` of the wrong module. Fixes: provide in the right scope, prefer `providedIn: 'root'`, give tokens a **default factory** (`new InjectionToken('x', { providedIn: 'root', factory: () => ... })`) when sensible, or mark the dependency optional if it truly is.
+The injector walked its whole hierarchy and found no provider for the token. Work backwards from the class named in the message. Usual causes: the service has no `@Injectable({ providedIn: 'root' })` and is not listed in any `providers`; it is provided in a **different branch** (a lazy route, another component) than the one injecting it; a framework provider was never registered (`provideHttpClient()`, `provideRouter()`, `provideAnimations()` missing in `app.config.ts`, so `HttpClient`, `ActivatedRoute` or `Router` are absent); an **InjectionToken** was never given a value; or in a unit test the `TestBed` has no provider or uses `providers` of the wrong module.
 
-Real-world example: three common triggers.
+Fixes: provide in the right scope, prefer `providedIn: 'root'`, give tokens a **default factory** (`new InjectionToken('x', { providedIn: 'root', factory: () => ... })`) when sensible, or mark the dependency optional if it truly is.
+
+**Real-world example** — three common triggers.
 
 ```ts
 // 1. missing app-level provider -> NullInjectorError: No provider for HttpClient!
@@ -90,6 +98,8 @@ beforeEach(() => TestBed.configureTestingModule({
   providers: [provideHttpClient(), provideHttpClientTesting()],                            // supply what the component tree injects
 }));
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -117,9 +127,13 @@ What does NG0209 "Invalid multi provider" mean, and how do multi providers work?
 
 **Answer**
 
-A token meant to be a **collection** (such as `ENVIRONMENT_INITIALIZER`, `APP_INITIALIZER`, `NG_VALUE_ACCESSOR`, `NG_VALIDATORS`, `HTTP_INTERCEPTORS`) was provided without `multi: true` somewhere, so injecting it returned a single value where an array was expected. With `multi: true`, every provider for the token **adds** to an array rather than replacing the previous one, which is how plug-in style extension works (all validators, all interceptors, all initializers). Rules: every provider of that token must set `multi: true`; mixing a multi and a non-multi provider breaks it; and order of registration is the order in the array. Use it for your own extension points (log sinks, feature plug-ins), and otherwise prefer functions such as `provideAppInitializer`/`provideEnvironmentInitializer` (later versions) or `makeEnvironmentProviders`.
+A token meant to be a **collection** (such as `ENVIRONMENT_INITIALIZER`, `APP_INITIALIZER`, `NG_VALUE_ACCESSOR`, `NG_VALIDATORS`, `HTTP_INTERCEPTORS`) was provided without `multi: true` somewhere, so injecting it returned a single value where an array was expected.
 
-Real-world example: a plug-in token and the broken variant.
+With `multi: true`, every provider for the token **adds** to an array rather than replacing the previous one, which is how plug-in style extension works (all validators, all interceptors, all initializers).
+
+Rules: every provider of that token must set `multi: true`; mixing a multi and a non-multi provider breaks it; and order of registration is the order in the array. Use it for your own extension points (log sinks, feature plug-ins), and otherwise prefer functions such as `provideAppInitializer`/`provideEnvironmentInitializer` (later versions) or `makeEnvironmentProviders`.
+
+**Real-world example** — a plug-in token and the broken variant.
 
 ```ts
 export interface HealthCheck { name: string; run(): Promise<boolean>; }
@@ -138,6 +152,8 @@ export class HealthService {
   runAll() { return Promise.all(this.checks.map(async c => [c.name, await c.run()] as const)); }
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -165,9 +181,13 @@ A template fails with NG8001 "is not a known element", NG8002 "can't bind to pro
 
 **Answer**
 
-All four mean the template compiler (or runtime) could not match something in the template to a declaration **in scope for that template**. In a standalone component the scope is its own `imports` array; in a module-based app it is the declaring module's `declarations` plus the `imports` of that module, so a component or pipe is not magically visible elsewhere. Checklist: (1) is the component, directive or pipe **imported** (standalone) or **declared and exported** (module) where used? (2) does the **selector or pipe name** match exactly (case sensitive; custom elements need `CUSTOM_ELEMENTS_SCHEMA`)? (3) for forms, did you import `FormsModule`/`ReactiveFormsModule` (`ngModel`, `formGroup`, `#f="ngForm"` export)? (4) is a property really an **input** (`@Input` or `input()`) rather than a plain DOM property or an attribute needing `[attr.x]`? (5) after adding an import, restart the dev server if it did not refresh. Avoid silencing the errors with `NO_ERRORS_SCHEMA`, which hides genuine typos.
+All four mean the template compiler (or runtime) could not match something in the template to a declaration **in scope for that template**. In a standalone component the scope is its own `imports` array; in a module-based app it is the declaring module's `declarations` plus the `imports` of that module, so a component or pipe is not magically visible elsewhere.
 
-Real-world example: the missing imports and fixes.
+Checklist: (1) is the component, directive or pipe **imported** (standalone) or **declared and exported** (module) where used? (2) does the **selector or pipe name** match exactly (case sensitive; custom elements need `CUSTOM_ELEMENTS_SCHEMA`)? (3) for forms, did you import `FormsModule`/`ReactiveFormsModule` (`ngModel`, `formGroup`, `#f="ngForm"` export)? (4) is a property really an **input** (`@Input` or `input()`) rather than a plain DOM property or an attribute needing `[attr.x]`? (5) after adding an import, restart the dev server if it did not refresh.
+
+Avoid silencing the errors with `NO_ERRORS_SCHEMA`, which hides genuine typos.
+
+**Real-world example** — the missing imports and fixes.
 
 ```ts
 @Component({
@@ -214,7 +234,7 @@ What are NG0300 (selector collision) and NG0912 (component ID collision), and ho
 
 **NG0300**: two or more components match the same element (the same selector), but an element can host only one component, so Angular cannot decide which to instantiate. It usually comes from copy-pasted selectors or an unprefixed selector clashing with a library component (`app-button` versus a third-party `button`). Use a unique app prefix (`app-`, `acme-`) and check imported libraries. **NG0912**: Angular derives an internal component ID from component metadata (selector, host bindings count, input/property names, queries). Two components with near-identical metadata (often a real component and a test double with the same selector) get the same ID, which affects the `_ngcontent-*` style-encapsulation attributes and hydration lookup, so styles or hydrated views can attach to the wrong component. Fix by changing one selector, for example by appending a harmless pseudo-selector such as `:not(.test-stub)` so the metadata differs, or by making the metadata of the two components differ in some other way.
 
-Real-world example: a test stub colliding with the real component.
+**Real-world example** — a test stub colliding with the real component.
 
 ```ts
 @Component({ selector: "app-revenue-chart", standalone: true, template: `<canvas></canvas>` })
@@ -259,7 +279,7 @@ What do NG01203 "No value accessor" and NG01101 "Wrong async validator return ty
 
 **NG01203**: a form directive (`ngModel`, `formControlName`, `[formControl]`) was put on an element or component that has no **`NG_VALUE_ACCESSOR`**, so Angular does not know how to read and write its value. Causes: a custom component control that does not provide the accessor (`providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => X), multi: true }]`); `ngModel` on an invalid element (a `div`) or a **third-party** control without an accessor (use `ngDefaultControl` or write an adapter); forgetting to import the module that declares the control; a test bed that did not import the control. **NG01101**: an async validator was written like a sync one; it must return an **Observable or Promise** that emits `ValidationErrors | null` (and **completes** for observables, because the form waits for completion), and be passed in `asyncValidators`, not `validators`. Also be careful to return `null` for valid, not `undefined` or `false`.
 
-Real-world example: a correct async validator and a quick adapter.
+**Real-world example** — a correct async validator and a quick adapter.
 
 ```ts
 // wrong: sync result in asyncValidators -> NG01101
@@ -301,9 +321,15 @@ What does the NG0506 "NgZone remains unstable" warning mean in an SSR app with h
 
 **Answer**
 
-Hydration and SSR both wait for the application to become **stable** (`ApplicationRef.isStable`), meaning no pending microtasks or macrotasks in the Angular zone. On the server the HTML is serialized only at that point, and in the browser the post-hydration cleanup of unclaimed DOM nodes starts then. If a macrotask is created during bootstrap (a `setInterval`, a long `setTimeout`, an endless `requestAnimationFrame` loop, an unfinished subscription or recurring RxJS `interval`/`timer`), the zone stays unstable and after 10 seconds Angular logs NG0506. Consequences are delayed hydration cleanup and, on the server, slow responses or timeouts. Fix by running recurring work **outside the Angular zone** (`NgZone.runOutsideAngular`), starting it after the app is stable (`afterNextRender` or after `ApplicationRef.isStable` emits true), and using `isPlatformBrowser` to avoid starting browser-only polling on the server. If your app is intentionally busy for a long time, the warning can be ignored.
+Hydration and SSR both wait for the application to become **stable** (`ApplicationRef.isStable`), meaning no pending microtasks or macrotasks in the Angular zone. On the server the HTML is serialized only at that point, and in the browser the post-hydration cleanup of unclaimed DOM nodes starts then.
 
-Real-world example: a polling timer that breaks stability and the fix.
+If a macrotask is created during bootstrap (a `setInterval`, a long `setTimeout`, an endless `requestAnimationFrame` loop, an unfinished subscription or recurring RxJS `interval`/`timer`), the zone stays unstable and after 10 seconds Angular logs NG0506.
+
+Consequences are delayed hydration cleanup and, on the server, slow responses or timeouts. Fix by running recurring work **outside the Angular zone** (`NgZone.runOutsideAngular`), starting it after the app is stable (`afterNextRender` or after `ApplicationRef.isStable` emits true), and using `isPlatformBrowser` to avoid starting browser-only polling on the server.
+
+If your app is intentionally busy for a long time, the warning can be ignored.
+
+**Real-world example** — a polling timer that breaks stability and the fix.
 
 ```ts
 @Component({ selector: "app-live", standalone: true, template: `{{ count() }}` })
@@ -323,6 +349,8 @@ export class LiveComponent {
   }
 }
 ```
+
+**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
 
 **Official documentation**
 
@@ -350,9 +378,15 @@ What causes NG0602 "Disallowed function call inside reactive context", and how d
 
 **Answer**
 
-Signal-based code runs in **reactive contexts**: `computed()` bodies, executing `effect()` functions and template expressions. Those contexts track which signals are read, so they must be **pure**. Calling APIs that create side effects or new reactive registrations from inside them (creating a new `effect`, scheduling `afterRender`/`afterNextRender`, subscribing in ways that register callbacks) would register a new one **every time** the context re-evaluates, a hidden leak and performance bug, so Angular throws NG0602. Fixes: create effects and render hooks once, in a **constructor or field initializer** (an injection context), not in methods called from templates; keep `computed` free of side effects; if you really must call such an API from a reactive context, wrap it in `untracked()`, or schedule it to run later outside the context. Writing to signals inside `computed` is likewise disallowed.
+Signal-based code runs in **reactive contexts**: `computed()` bodies, executing `effect()` functions and template expressions. Those contexts track which signals are read, so they must be **pure**.
 
-Real-world example: wrong and right placements.
+Calling APIs that create side effects or new reactive registrations from inside them (creating a new `effect`, scheduling `afterRender`/`afterNextRender`, subscribing in ways that register callbacks) would register a new one **every time** the context re-evaluates, a hidden leak and performance bug, so Angular throws NG0602.
+
+Fixes: create effects and render hooks once, in a **constructor or field initializer** (an injection context), not in methods called from templates; keep `computed` free of side effects; if you really must call such an API from a reactive context, wrap it in `untracked()`, or schedule it to run later outside the context.
+
+Writing to signals inside `computed` is likewise disallowed.
+
+**Real-world example** — wrong and right placements.
 
 ```ts
 @Component({ selector: "app-x", standalone: true, template: `{{ label() }}` })
@@ -375,6 +409,8 @@ export class XComponent {
   private injector = inject(Injector);
 }
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -402,9 +438,13 @@ Why does Angular throw NG0910 for bindings on an `<iframe>`, and how do you writ
 
 **Answer**
 
-Some `<iframe>` attributes set the security model of the embedded frame: `sandbox`, `allow`, `allowfullscreen`, `referrerpolicy`, `csp` and `fetchpriority`. They must be applied **before** the frame starts navigating to `src` or `srcdoc`; if a binding sets them after, the frame may already be loaded without restrictions (a race). Therefore Angular requires them to be **static attributes** set at element creation, and throws NG0910 for property bindings, attribute bindings and host bindings on them. If values must vary by condition, render different iframes with `@if`/`@switch`, each with static attributes. Also keep `src` as a trusted **resource URL** produced from validated input, apply a least-privilege `sandbox`, and combine it with a CSP `frame-src`/`frame-ancestors` policy.
+Some `<iframe>` attributes set the security model of the embedded frame: `sandbox`, `allow`, `allowfullscreen`, `referrerpolicy`, `csp` and `fetchpriority`. They must be applied **before** the frame starts navigating to `src` or `srcdoc`; if a binding sets them after, the frame may already be loaded without restrictions (a race).
 
-Real-world example: a sandboxed embed with conditional variants.
+Therefore Angular requires them to be **static attributes** set at element creation, and throws NG0910 for property bindings, attribute bindings and host bindings on them. If values must vary by condition, render different iframes with `@if`/`@switch`, each with static attributes.
+
+Also keep `src` as a trusted **resource URL** produced from validated input, apply a least-privilege `sandbox`, and combine it with a CSP `frame-src`/`frame-ancestors` policy.
+
+**Real-world example** — a sandboxed embed with conditional variants.
 
 ```html
 <!-- ERROR NG0910: dynamic sandbox -->
@@ -421,6 +461,8 @@ Real-world example: a sandboxed embed with conditional variants.
 ```ts
 url = computed(() => this.sanitizer.bypassSecurityTrustResourceUrl(this.validatedEmbedUrl()));   // validated against an allow list first
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -448,9 +490,15 @@ When are NG0950 (required input has no value) and NG0951 (required query has no 
 
 **Answer**
 
-Both come from the signal APIs. **NG0950**: a signal `input.required()` was **read before Angular set it**, typically in the constructor or a field initializer, because inputs are bound after construction. Inputs are available in `ngOnInit` and later, and always safe inside reactive contexts (templates, `computed`, `effect`) because those re-run when the value arrives. **NG0951**: a `viewChild.required` or `contentChild.required` was read before the query was resolved, or the query matched no node (for example the element is inside a closed `@if`). View query results exist after the component's template is created (read in `ngAfterViewInit`/`afterNextRender` or later), content queries after the host's view is created; **never in the constructor**. Fixes: read them in `computed`/`effect`/templates, or in the right lifecycle hook, and use the optional (non-`required`) form with a guard when the element may legitimately be absent.
+Both come from the signal APIs. **NG0950**: a signal `input.required()` was **read before Angular set it**, typically in the constructor or a field initializer, because inputs are bound after construction.
 
-Real-world example: wrong versus right placement.
+Inputs are available in `ngOnInit` and later, and always safe inside reactive contexts (templates, `computed`, `effect`) because those re-run when the value arrives. **NG0951**: a `viewChild.required` or `contentChild.required` was read before the query was resolved, or the query matched no node (for example the element is inside a closed `@if`).
+
+View query results exist after the component's template is created (read in `ngAfterViewInit`/`afterNextRender` or later), content queries after the host's view is created; **never in the constructor**.
+
+Fixes: read them in `computed`/`effect`/templates, or in the right lifecycle hook, and use the optional (non-`required`) form with a guard when the element may legitimately be absent.
+
+**Real-world example** — wrong versus right placement.
 
 ```ts
 @Component({ selector: "app-editor", standalone: true, template: `@if (visible()) { <textarea #area></textarea> }` })
@@ -469,6 +517,8 @@ export class EditorComponent {
   ngOnInit() { console.log(this.doc()); }                              // inputs are available from ngOnInit
 }
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -496,9 +546,11 @@ What do the NG0913 "runtime performance warnings" about images mean, and how do 
 
 **Answer**
 
-When `NgOptimizedImage` is used, Angular inspects the rendered images in development and warns about two harmful patterns. **Oversized image**: the downloaded file's intrinsic size is much larger than the size it is displayed at (device-pixel-ratio adjusted, more than about 1200 px too large), which wastes bandwidth and hurts load time; fix by serving a right-sized variant, using an image loader that produces a `srcset`, and setting `sizes`. **Lazy-loaded LCP element**: the largest contentful image has `loading="lazy"`, so the browser delays fetching it until layout is known, which harms Largest Contentful Paint; fix by adding `priority` to that image (eager load, high fetch priority) and lazy loading only below-the-fold images. Treat the warnings as part of your performance checklist and confirm improvements in Lighthouse or the Performance panel.
+When `NgOptimizedImage` is used, Angular inspects the rendered images in development and warns about two harmful patterns. **Oversized image**: the downloaded file's intrinsic size is much larger than the size it is displayed at (device-pixel-ratio adjusted, more than about 1200 px too large), which wastes bandwidth and hurts load time; fix by serving a right-sized variant, using an image loader that produces a `srcset`, and setting `sizes`. **Lazy-loaded LCP element**: the largest contentful image has `loading="lazy"`, so the browser delays fetching it until layout is known, which harms Largest Contentful Paint; fix by adding `priority` to that image (eager load, high fetch priority) and lazy loading only below-the-fold images.
 
-Real-world example: the fix for both warnings.
+Treat the warnings as part of your performance checklist and confirm improvements in Lighthouse or the Performance panel.
+
+**Real-world example** — the fix for both warnings.
 
 ```html
 <!-- warns: 4000x3000 original shown in a 400x300 slot, and the LCP image is lazy -->
@@ -539,9 +591,11 @@ A template throws while profile data loads. Reproduce the symptom, explain the b
 
 **Answer**
 
-The async profile starts undefined. Render a loading fallback while data is absent.
+**Cause.** The async profile starts undefined.
 
-**Real-world example**
+**Correction.** Render a loading fallback while data is absent.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 {{profile?.name ?? 'Loading'}}

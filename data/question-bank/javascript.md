@@ -15,9 +15,13 @@ What are the JavaScript data types, and how do primitives differ from reference 
 
 **Answer**
 
-JavaScript has seven primitives (`string`, `number`, `bigint`, `boolean`, `undefined`, `null`, `symbol`) and one structural type, `object` (which includes arrays, functions, dates, maps and sets). Primitives are immutable and are compared and copied **by value**. Objects are compared and copied **by reference**, so two variables can point at the same mutable object. `typeof null === "object"` is a historical bug, so check `null` explicitly. Many production bugs come from mutating a shared object that was assumed to be a copy.
+JavaScript has seven primitives (`string`, `number`, `bigint`, `boolean`, `undefined`, `null`, `symbol`) and one structural type, `object` (which includes arrays, functions, dates, maps and sets).
 
-Real-world example: an order summary component receives a `cart` object from a store. Sorting `cart.items` in place silently reorders the list everywhere else the store is read.
+Primitives are immutable and are compared and copied **by value**. Objects are compared and copied **by reference**, so two variables can point at the same mutable object. `typeof null === "object"` is a historical bug, so check `null` explicitly.
+
+Many production bugs come from mutating a shared object that was assumed to be a copy.
+
+**Real-world example** — an order summary component receives a `cart` object from a store. Sorting `cart.items` in place silently reorders the list everywhere else the store is read.
 
 ```js
 // BUG: sort() mutates the array that is shared with the store
@@ -63,9 +67,11 @@ Explain `==` versus `===`, type coercion and the surprising results it produces.
 
 **Answer**
 
-`===` compares type and value with no conversion. `==` applies the abstract equality algorithm and coerces operands (for example `"5" == 5` is true and `null == undefined` is true). Default to `===`; the one widely accepted use of `==` is `value == null` to test for both `null` and `undefined`. Be careful with `+` (string concatenation wins), `NaN` (not equal to itself, use `Number.isNaN`) and `Object.is` for `-0` versus `+0`.
+`===` compares type and value with no conversion. `==` applies the abstract equality algorithm and coerces operands (for example `"5" == 5` is true and `null == undefined` is true).
 
-Real-world example: query-string values always arrive as strings, so a loose comparison hides a type bug that later breaks arithmetic.
+Default to `===`; the one widely accepted use of `==` is `value == null` to test for both `null` and `undefined`. Be careful with `+` (string concatenation wins), `NaN` (not equal to itself, use `Number.isNaN`) and `Object.is` for `-0` versus `+0`.
+
+**Real-world example** — query-string values always arrive as strings, so a loose comparison hides a type bug that later breaks arithmetic.
 
 ```js
 const params = new URLSearchParams(location.search);
@@ -111,9 +117,11 @@ What are `var`, `let` and `const`, and how do hoisting and the temporal dead zon
 
 **Answer**
 
-`var` is function-scoped and hoisted with the value `undefined`. `let` and `const` are block-scoped and hoisted but unusable until their declaration runs; that window is the **temporal dead zone** and access throws a `ReferenceError`. `const` prevents rebinding, not mutation of the object it points to. Function declarations are hoisted completely; function expressions follow the rules of the variable that holds them. Prefer `const`, use `let` when you must reassign, and avoid `var`.
+`var` is function-scoped and hoisted with the value `undefined`. `let` and `const` are block-scoped and hoisted but unusable until their declaration runs; that window is the **temporal dead zone** and access throws a `ReferenceError`. `const` prevents rebinding, not mutation of the object it points to.
 
-Real-world example: the classic loop-closure bug when attaching handlers to a list of buttons.
+Function declarations are hoisted completely; function expressions follow the rules of the variable that holds them. Prefer `const`, use `let` when you must reassign, and avoid `var`.
+
+**Real-world example** — the classic loop-closure bug when attaching handlers to a list of buttons.
 
 ```js
 // BUG: one shared function-scoped i, so every handler logs 3
@@ -159,9 +167,11 @@ How do truthy and falsy values, optional chaining (`?.`) and nullish coalescing 
 
 **Answer**
 
-Falsy values are `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined` and `NaN`; everything else is truthy (including `"0"`, `[]` and `{}`). `||` falls back on any falsy value, so it overrides legitimate `0`, `""` and `false`. `??` falls back only on `null` or `undefined`. `?.` short-circuits to `undefined` when the left side is nullish, preventing "cannot read properties of undefined" errors on partial API responses. The `??=`, `||=` and `&&=` operators assign conditionally.
+Falsy values are `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined` and `NaN`; everything else is truthy (including `"0"`, `[]` and `{}`). `||` falls back on any falsy value, so it overrides legitimate `0`, `""` and `false`. `??` falls back only on `null` or `undefined`. `?.` short-circuits to `undefined` when the left side is nullish, preventing "cannot read properties of undefined" errors on partial API responses.
 
-Real-world example: a settings screen where `0` is a valid value and the API may omit nested objects.
+The `??=`, `||=` and `&&=` operators assign conditionally.
+
+**Real-world example** — a settings screen where `0` is a valid value and the API may omit nested objects.
 
 ```js
 function readSettings(dto) {
@@ -213,7 +223,7 @@ const discount = input || 10;
 
 Zero is falsy. Default only nullish values. Null and undefined select the fallback. An explicit zero passes through unchanged, so a customer with no discount pays full price.
 
-**Real-world example**
+**Real-world example** — corrected fragment
 
 ```javascript
 const discount = input ?? 10;
@@ -249,9 +259,11 @@ What is a closure, and where do you use closures in production code?
 
 **Answer**
 
-A closure is a function that keeps access to the variables of the scope where it was created, even after that outer function has returned. Closures power private state, factories, callbacks, memoization, debounce and React hooks. The cost is that captured variables stay alive as long as the closure does, which can retain large objects and cause memory leaks if the closure is stored in a long-lived registry.
+A closure is a function that keeps access to the variables of the scope where it was created, even after that outer function has returned. Closures power private state, factories, callbacks, memoization, debounce and React hooks.
 
-Real-world example: a tiny in-memory rate limiter factory that keeps its counters private.
+The cost is that captured variables stay alive as long as the closure does, which can retain large objects and cause memory leaks if the closure is stored in a long-lived registry.
+
+**Real-world example** — a tiny in-memory rate limiter factory that keeps its counters private.
 
 ```js
 function createRateLimiter({ limit, windowMs }) {
@@ -295,9 +307,11 @@ How is `this` determined in JavaScript, and what do `call`, `apply`, `bind` and 
 
 **Answer**
 
-For normal functions `this` is decided by **how the function is called**: `obj.method()` binds `obj`, a bare call gives `undefined` in strict mode (or the global object in sloppy mode), `new` binds the new instance, and `call`/`apply`/`bind` set it explicitly. Arrow functions have **no own `this`**; they capture it lexically from the enclosing scope, which is why they are the default for callbacks inside classes. Passing `obj.method` as a callback loses the receiver.
+For normal functions `this` is decided by **how the function is called**: `obj.method()` binds `obj`, a bare call gives `undefined` in strict mode (or the global object in sloppy mode), `new` binds the new instance, and `call`/`apply`/`bind` set it explicitly.
 
-Real-world example: a class-based analytics tracker whose method is passed to an event listener.
+Arrow functions have **no own `this`**; they capture it lexically from the enclosing scope, which is why they are the default for callbacks inside classes. Passing `obj.method` as a callback loses the receiver.
+
+**Real-world example** — a class-based analytics tracker whose method is passed to an event listener.
 
 ```js
 class Tracker {
@@ -342,9 +356,11 @@ What are higher-order functions, currying and memoization, and when are they wor
 
 **Answer**
 
-A higher-order function takes or returns functions (`map`, `filter`, `reduce`, middleware, decorators). Currying turns `f(a, b)` into `f(a)(b)` to preconfigure behaviour. Memoization caches results of a **pure** function keyed by its arguments. Memoize only when the computation is expensive and inputs repeat, bound the cache size (otherwise it is a leak) and never memoize impure functions or functions on large object arguments without a key strategy.
+A higher-order function takes or returns functions (`map`, `filter`, `reduce`, middleware, decorators). Currying turns `f(a, b)` into `f(a)(b)` to preconfigure behaviour. Memoization caches results of a **pure** function keyed by its arguments.
 
-Real-world example: memoizing currency formatting and building a reusable API logger.
+Memoize only when the computation is expensive and inputs repeat, bound the cache size (otherwise it is a leak) and never memoize impure functions or functions on large object arguments without a key strategy.
+
+**Real-world example** — memoizing currency formatting and building a reusable API logger.
 
 ```js
 const memoize = (fn, keyFn = (...a) => JSON.stringify(a), max = 500) => {
@@ -368,6 +384,8 @@ const logger = (level) => (scope) => (msg) => console[level](`[${scope}] ${msg}`
 const warnBilling = logger("warn")("billing");
 warnBilling("card declined");
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -396,7 +414,7 @@ Implement debounce and throttle. When do you use each?
 
 **Debounce** delays execution until calls have stopped for a given time (search-as-you-type, auto-save, window-resize end). **Throttle** guarantees at most one execution per interval (scroll, mousemove, telemetry). Both rely on closures and timers. Always provide a `cancel` so components can clean up on unmount, and consider leading/trailing options. For search boxes also cancel the in-flight request, since debounce alone does not prevent out-of-order responses.
 
-Real-world example: a typeahead calling an ASP.NET Core search endpoint.
+**Real-world example** — a typeahead calling an ASP.NET Core search endpoint.
 
 ```js
 function debounce(fn, wait = 300) {
@@ -458,9 +476,11 @@ for(var i=0;i<3;i++) buttons[i].onclick=()=>openRow(i);
 
 **Answer**
 
-Closures share one function-scoped binding. Create a per-iteration binding.
+**Cause.** Closures share one function-scoped binding.
 
-**Real-world example**
+**Correction.** Create a per-iteration binding.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 for(let i=0;i<3;i++) buttons[i].onclick=()=>openRow(i);
@@ -496,9 +516,11 @@ Explain the prototype chain and how it differs from classical inheritance.
 
 **Answer**
 
-Every object has an internal `[[Prototype]]` link. Property lookup walks the chain until it finds the property or reaches `null`. JavaScript delegates to other objects rather than copying behaviour from classes, and ES6 `class` is syntax sugar over constructor functions and prototypes. Methods defined on the prototype are shared across instances (cheap), whereas methods created in the constructor or as arrow class fields are per instance. `Object.create(proto)` builds an object with an explicit prototype, and `hasOwn` distinguishes own from inherited properties.
+Every object has an internal `[[Prototype]]` link. Property lookup walks the chain until it finds the property or reaches `null`. JavaScript delegates to other objects rather than copying behaviour from classes, and ES6 `class` is syntax sugar over constructor functions and prototypes.
 
-Real-world example: a base entity with shared audit behaviour and an `Object.create(null)` dictionary for untrusted keys.
+Methods defined on the prototype are shared across instances (cheap), whereas methods created in the constructor or as arrow class fields are per instance. `Object.create(proto)` builds an object with an explicit prototype, and `hasOwn` distinguishes own from inherited properties.
+
+**Real-world example** — a base entity with shared audit behaviour and an `Object.create(null)` dictionary for untrusted keys.
 
 ```js
 const auditable = {
@@ -539,9 +561,11 @@ How do ES6 classes work, including private fields, static members and getters?
 
 **Answer**
 
-Classes define a constructor and prototype methods, support `extends`/`super`, static members, accessors and **truly private** `#fields` enforced by the engine (unlike the `_name` convention). Class fields are initialized per instance. Classes are not hoisted like functions (they are in the TDZ), and calling one without `new` throws. Prefer composition over deep inheritance, keep invariants inside the class and expose behaviour rather than raw state.
+Classes define a constructor and prototype methods, support `extends`/`super`, static members, accessors and **truly private** `#fields` enforced by the engine (unlike the `_name` convention).
 
-Real-world example: a money value object that protects its invariant and cannot be mutated.
+Class fields are initialized per instance. Classes are not hoisted like functions (they are in the TDZ), and calling one without `new` throws. Prefer composition over deep inheritance, keep invariants inside the class and expose behaviour rather than raw state.
+
+**Real-world example** — a money value object that protects its invariant and cannot be mutated.
 
 ```js
 class Money {
@@ -591,9 +615,11 @@ What is the difference between shallow copy, deep copy and `structuredClone`?
 
 **Answer**
 
-Spread (`{...o}`), `Object.assign` and `slice` copy only the first level; nested objects are still shared. `JSON.parse(JSON.stringify(x))` deep-copies plain data but drops `undefined`, functions, symbols and `Map`/`Set`, turns `Date` into strings and throws on cycles. `structuredClone` deep-copies most built-ins (Date, Map, Set, RegExp, typed arrays, cycles) but not functions or class prototypes. For state updates prefer immutable updates of only the changed path rather than cloning everything.
+Spread (`{...o}`), `Object.assign` and `slice` copy only the first level; nested objects are still shared. `JSON.parse(JSON.stringify(x))` deep-copies plain data but drops `undefined`, functions, symbols and `Map`/`Set`, turns `Date` into strings and throws on cycles. `structuredClone` deep-copies most built-ins (Date, Map, Set, RegExp, typed arrays, cycles) but not functions or class prototypes.
 
-Real-world example: editing a draft copy of a form model without touching the saved original.
+For state updates prefer immutable updates of only the changed path rather than cloning everything.
+
+**Real-world example** — editing a draft copy of a form model without touching the saved original.
 
 ```js
 const saved = { id: 7, tags: ["vip"], address: { city: "Pune" }, updatedAt: new Date() };
@@ -636,9 +662,11 @@ Explain `Object.freeze`, `Object.seal` and property descriptors.
 
 **Answer**
 
-Each property has a descriptor: `value`, `writable`, `enumerable`, `configurable` (or `get`/`set`). `Object.preventExtensions` blocks new properties, `Object.seal` also makes all properties non-configurable, and `Object.freeze` additionally makes them read-only. All three are **shallow**, so nested objects remain mutable unless frozen recursively. Freezing config and enum-like constants catches accidental writes early (assignment throws in strict mode).
+Each property has a descriptor: `value`, `writable`, `enumerable`, `configurable` (or `get`/`set`). `Object.preventExtensions` blocks new properties, `Object.seal` also makes all properties non-configurable, and `Object.freeze` additionally makes them read-only.
 
-Real-world example: an immutable application configuration with a deep freeze helper.
+All three are **shallow**, so nested objects remain mutable unless frozen recursively. Freezing config and enum-like constants catches accidental writes early (assignment throws in strict mode).
+
+**Real-world example** — an immutable application configuration with a deep freeze helper.
 
 ```js
 function deepFreeze(obj) {
@@ -687,9 +715,11 @@ const draft = {...person};
 
 **Answer**
 
-Shallow copies share nested objects. Copy the changed branch too.
+**Cause.** Shallow copies share nested objects.
 
-**Real-world example**
+**Correction.** Copy the changed branch too.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 const draft = {...person,address:{...person.address}};
@@ -725,9 +755,11 @@ Explain the event loop, the call stack, microtasks and macrotasks.
 
 **Answer**
 
-JavaScript runs on a single thread with a call stack. Asynchronous work (timers, network, I/O) is performed by the host (browser or Node.js) and the callbacks are queued. After the stack empties the loop first drains the **microtask queue** (promise callbacks, `queueMicrotask`, `MutationObserver`) completely, then renders if needed, then takes the next **macrotask** (timers, events, I/O). A long synchronous task or an endless microtask chain blocks rendering and input, which is why heavy work belongs in a Web Worker or must be chunked.
+JavaScript runs on a single thread with a call stack. Asynchronous work (timers, network, I/O) is performed by the host (browser or Node.js) and the callbacks are queued. After the stack empties the loop first drains the **microtask queue** (promise callbacks, `queueMicrotask`, `MutationObserver`) completely, then renders if needed, then takes the next **macrotask** (timers, events, I/O).
 
-Real-world example: predicting output order, a favourite interview exercise, and yielding to keep a UI responsive.
+A long synchronous task or an endless microtask chain blocks rendering and input, which is why heavy work belongs in a Web Worker or must be chunked.
+
+**Real-world example** — predicting output order, a favourite interview exercise, and yielding to keep a UI responsive.
 
 ```js
 console.log("1 sync");
@@ -772,9 +804,11 @@ How do Promises work, and when do you use `Promise.all`, `allSettled`, `race` an
 
 **Answer**
 
-A promise is a one-shot container for a future value in the states pending, fulfilled or rejected. `then` returns a new promise, enabling chaining and error propagation to the nearest `catch`. `Promise.all` fails fast on the first rejection, `allSettled` waits for everything and reports each outcome, `race` settles with the first settled promise and `any` resolves with the first **fulfilled** one (rejecting with `AggregateError` if all fail). Unhandled rejections are bugs: always attach a handler or `await` inside `try/catch`.
+A promise is a one-shot container for a future value in the states pending, fulfilled or rejected. `then` returns a new promise, enabling chaining and error propagation to the nearest `catch`. `Promise.all` fails fast on the first rejection, `allSettled` waits for everything and reports each outcome, `race` settles with the first settled promise and `any` resolves with the first **fulfilled** one (rejecting with `AggregateError` if all fail).
 
-Real-world example: a dashboard calling independent APIs where one widget failing must not blank the page.
+Unhandled rejections are bugs: always attach a handler or `await` inside `try/catch`.
+
+**Real-world example** — a dashboard calling independent APIs where one widget failing must not blank the page.
 
 ```js
 async function loadDashboard(userId) {
@@ -822,9 +856,11 @@ How do you handle errors, cancellation and timeouts with async/await and `AbortC
 
 **Answer**
 
-`async` functions always return a promise; `await` unwraps it and `try/catch/finally` handles rejections. Promises cannot be cancelled by themselves, so cancellation is cooperative through an `AbortSignal` passed to `fetch` and other APIs; `AbortSignal.timeout(ms)` and `AbortSignal.any([...])` make deadlines simple. `fetch` only rejects on network failure, so check `response.ok`. Distinguish `AbortError` from real failures so users do not see an error toast when they navigate away.
+`async` functions always return a promise; `await` unwraps it and `try/catch/finally` handles rejections. Promises cannot be cancelled by themselves, so cancellation is cooperative through an `AbortSignal` passed to `fetch` and other APIs; `AbortSignal.timeout(ms)` and `AbortSignal.any([...])` make deadlines simple. `fetch` only rejects on network failure, so check `response.ok`.
 
-Real-world example: a typed fetch wrapper with timeout, caller cancellation and ProblemDetails handling for an ASP.NET Core API.
+Distinguish `AbortError` from real failures so users do not see an error toast when they navigate away.
+
+**Real-world example** — a typed fetch wrapper with timeout, caller cancellation and ProblemDetails handling for an ASP.NET Core API.
 
 ```js
 class ApiError extends Error {
@@ -870,9 +906,11 @@ How do you implement retry with exponential backoff and limit concurrency in asy
 
 **Answer**
 
-Retry only **idempotent** operations and only on transient failures (network errors, 429, 502, 503, 504), using exponential backoff with jitter to avoid synchronized retry storms and honouring `Retry-After`. To avoid overwhelming a server or the browser's connection pool, run a bounded pool of workers instead of `Promise.all` over thousands of items. Always allow cancellation and cap the total attempts.
+Retry only **idempotent** operations and only on transient failures (network errors, 429, 502, 503, 504), using exponential backoff with jitter to avoid synchronized retry storms and honouring `Retry-After`.
 
-Real-world example: uploading many files to an API with at most four requests in flight.
+To avoid overwhelming a server or the browser's connection pool, run a bounded pool of workers instead of `Promise.all` over thousands of items. Always allow cancellation and cap the total attempts.
+
+**Real-world example** — uploading many files to an API with at most four requests in flight.
 
 ```js
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -902,6 +940,8 @@ async function mapLimit(items, limit, worker) {
 
 await mapLimit(files, 4, (file) => uploadFile(file));
 ```
+
+**Example walkthrough.** Start two tasks with different delays. Successful results follow input order. One rejection can settle the combined promise while the other task keeps running.
 
 **Official documentation**
 
@@ -933,9 +973,11 @@ await rows.forEach(async r => save(r));
 
 **Answer**
 
-forEach discards returned promises. Await the independent saves together.
+**Cause.** forEach discards returned promises.
 
-**Real-world example**
+**Correction.** Await the independent saves together.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 await Promise.all(rows.map(r => save(r)));
@@ -971,9 +1013,11 @@ How do destructuring, spread and rest make code safer and more expressive?
 
 **Answer**
 
-Destructuring extracts values from arrays and objects with defaults, renaming and nesting. Rest collects the remaining items (`...others`), while spread expands iterables or object properties (`{...a, ...b}`; later keys win). Together they enable immutable updates, named-argument style functions and omitting properties without mutation. Beware that spread is shallow and that destructuring `null` or `undefined` throws.
+Destructuring extracts values from arrays and objects with defaults, renaming and nesting. Rest collects the remaining items (`...others`), while spread expands iterables or object properties (`{...a, ...b}`; later keys win).
 
-Real-world example: an options-object function and omitting a sensitive field before logging.
+Together they enable immutable updates, named-argument style functions and omitting properties without mutation. Beware that spread is shallow and that destructuring `null` or `undefined` throws.
+
+**Real-world example** — an options-object function and omitting a sensitive field before logging.
 
 ```js
 function createClaim({ policyId, amount, currency = "USD", notes = "", ...extra }) {
@@ -1016,9 +1060,11 @@ How do ES modules work, and what are dynamic `import()` and tree shaking?
 
 **Answer**
 
-ES modules use static `import`/`export`, are strict by default, evaluated once and live-bound (importers see updated exports). Because imports are static, bundlers can **tree shake** unused exports, provided modules are side-effect free (`"sideEffects": false`) and you avoid barrel files that import everything. Dynamic `import()` returns a promise and enables code splitting: heavy features (charts, editors, PDF export) load only when needed. CommonJS (`require`) is synchronous and dynamic, which hampers tree shaking.
+ES modules use static `import`/`export`, are strict by default, evaluated once and live-bound (importers see updated exports). Because imports are static, bundlers can **tree shake** unused exports, provided modules are side-effect free (`"sideEffects": false`) and you avoid barrel files that import everything.
 
-Real-world example: lazy-loading a heavy charting library only when the user opens the analytics tab.
+Dynamic `import()` returns a promise and enables code splitting: heavy features (charts, editors, PDF export) load only when needed. CommonJS (`require`) is synchronous and dynamic, which hampers tree shaking.
+
+**Real-world example** — lazy-loading a heavy charting library only when the user opens the analytics tab.
 
 ```js
 // analytics-tab.js
@@ -1061,9 +1107,11 @@ What are iterators and generators, and where are they useful?
 
 **Answer**
 
-An iterable implements `[Symbol.iterator]()` returning an iterator with `next()`; `for...of`, spread and destructuring consume it. Generators (`function*`) produce iterators with `yield`, pausing execution and enabling **lazy** sequences, infinite streams and cooperative flows (Redux-Saga). Async generators with `for await...of` consume streams such as paginated APIs or server-sent chunks without loading everything into memory.
+An iterable implements `[Symbol.iterator]()` returning an iterator with `next()`; `for...of`, spread and destructuring consume it. Generators (`function*`) produce iterators with `yield`, pausing execution and enabling **lazy** sequences, infinite streams and cooperative flows (Redux-Saga).
 
-Real-world example: reading every page of a paginated REST endpoint as a lazy async stream.
+Async generators with `for await...of` consume streams such as paginated APIs or server-sent chunks without loading everything into memory.
+
+**Real-world example** — reading every page of a paginated REST endpoint as a lazy async stream.
 
 ```js
 async function* paginate(url, pageSize = 100) {
@@ -1112,7 +1160,7 @@ When do you use `Map`, `Set`, `WeakMap` and `WeakRef` instead of plain objects a
 
 `Map` accepts any key type, preserves insertion order, has O(1) lookups and a reliable `size`, so it beats objects for dictionaries with dynamic keys. `Set` stores unique values with O(1) membership tests. `WeakMap`/`WeakSet` hold keys weakly, so metadata attached to an object disappears when the object is garbage collected, which avoids leaks in caches and per-DOM-node data. `WeakRef`/`FinalizationRegistry` are for advanced caches and are non-deterministic, so do not rely on them for correctness.
 
-Real-world example: de-duplicating and grouping records, and caching per-element data without leaks.
+**Real-world example** — de-duplicating and grouping records, and caching per-element data without leaks.
 
 ```js
 const claims = [{ id: 1, type: "auto" }, { id: 2, type: "home" }, { id: 3, type: "auto" }];
@@ -1160,9 +1208,11 @@ An optional property read still throws. Reproduce the symptom, explain the behav
 
 **Answer**
 
-Parentheses end the guarded chain. Guard both nullable links.
+**Cause.** Parentheses end the guarded chain.
 
-**Real-world example**
+**Correction.** Guard both nullable links.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 user?.address?.city
@@ -1200,7 +1250,7 @@ Explain event bubbling, capturing and event delegation.
 
 DOM events travel in three phases: capture (window to target), target, then bubble (target back up). Listeners run on bubble by default; pass `{ capture: true }` to hear the capture phase. **Delegation** attaches one listener to a stable ancestor and uses `event.target.closest(...)` to handle many dynamic children, which saves memory and works for elements added later. `stopPropagation` halts travel, `preventDefault` cancels the default action, and `event.currentTarget` is the element the listener is on.
 
-Real-world example: a data grid with thousands of rows and row-level action buttons.
+**Real-world example** — a data grid with thousands of rows and row-level action buttons.
 
 ```js
 const grid = document.querySelector("#claims-grid");
@@ -1245,9 +1295,13 @@ Compare cookies, `localStorage`, `sessionStorage` and IndexedDB, and explain COR
 
 **Answer**
 
-`localStorage` and `sessionStorage` are synchronous, string-only and readable by any script on the origin, so they are exposed to XSS and unsuitable for tokens. `sessionStorage` is per tab. **Cookies** are sent automatically with requests; mark them `HttpOnly`, `Secure` and `SameSite` so scripts cannot read them and cross-site abuse is limited. IndexedDB is asynchronous structured storage for large offline data. **CORS** is a browser policy that lets a server opt in to cross-origin reads via `Access-Control-Allow-*` headers; non-simple requests trigger a preflight `OPTIONS`. It protects users' browsers and is not server-side authentication.
+`localStorage` and `sessionStorage` are synchronous, string-only and readable by any script on the origin, so they are exposed to XSS and unsuitable for tokens. `sessionStorage` is per tab. **Cookies** are sent automatically with requests; mark them `HttpOnly`, `Secure` and `SameSite` so scripts cannot read them and cross-site abuse is limited.
 
-Real-world example: SPA on one origin calling an ASP.NET Core API on another with cookie authentication.
+IndexedDB is asynchronous structured storage for large offline data. **CORS** is a browser policy that lets a server opt in to cross-origin reads via `Access-Control-Allow-*` headers; non-simple requests trigger a preflight `OPTIONS`.
+
+It protects users' browsers and is not server-side authentication.
+
+**Real-world example** — SPA on one origin calling an ASP.NET Core API on another with cookie authentication.
 
 ```js
 // Browser: send the HttpOnly session cookie cross-origin
@@ -1264,6 +1318,8 @@ const res = await fetch("https://api.example.com/claims", {
 // Per-tab UI state only: never tokens
 sessionStorage.setItem("claimsFilter", JSON.stringify({ status: "open" }));
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -1291,9 +1347,11 @@ How do `IntersectionObserver`, `ResizeObserver` and `MutationObserver` replace p
 
 **Answer**
 
-Observers deliver batched, asynchronous notifications from the browser, avoiding expensive scroll handlers and `getBoundingClientRect` polling. `IntersectionObserver` reports visibility of elements (lazy loading, infinite scroll, analytics impressions). `ResizeObserver` reacts to element size changes (responsive charts, text truncation). `MutationObserver` watches DOM changes (third-party widgets). Always `disconnect()` when finished to avoid leaks.
+Observers deliver batched, asynchronous notifications from the browser, avoiding expensive scroll handlers and `getBoundingClientRect` polling. `IntersectionObserver` reports visibility of elements (lazy loading, infinite scroll, analytics impressions). `ResizeObserver` reacts to element size changes (responsive charts, text truncation). `MutationObserver` watches DOM changes (third-party widgets).
 
-Real-world example: infinite scroll plus lazy images without a single scroll handler.
+Always `disconnect()` when finished to avoid leaks.
+
+**Real-world example** — infinite scroll plus lazy images without a single scroll handler.
 
 ```js
 const sentinel = document.querySelector("#load-more-sentinel");
@@ -1338,9 +1396,11 @@ When do you use Web Workers, Service Workers and `requestAnimationFrame`?
 
 **Answer**
 
-A **Web Worker** runs JavaScript on a background thread (no DOM) and communicates via `postMessage`, ideal for CPU-heavy work such as parsing a large CSV or hashing files. A **Service Worker** is a programmable network proxy for caching, offline support and push notifications; it has its own lifecycle (install, activate, fetch) and needs HTTPS. `requestAnimationFrame` schedules work right before the next paint, the right place for animations and DOM reads/writes batching. Use `scheduler.yield()` or chunking for work that must stay on the main thread.
+A **Web Worker** runs JavaScript on a background thread (no DOM) and communicates via `postMessage`, ideal for CPU-heavy work such as parsing a large CSV or hashing files. A **Service Worker** is a programmable network proxy for caching, offline support and push notifications; it has its own lifecycle (install, activate, fetch) and needs HTTPS. `requestAnimationFrame` schedules work right before the next paint, the right place for animations and DOM reads/writes batching.
 
-Real-world example: parsing a 50 MB CSV import in a worker and caching API GETs offline.
+Use `scheduler.yield()` or chunking for work that must stay on the main thread.
+
+**Real-world example** — parsing a 50 MB CSV import in a worker and caching API GETs offline.
 
 ```js
 // main.js
@@ -1396,9 +1456,11 @@ await validate(); event.preventDefault();
 
 **Answer**
 
-The dispatch finishes before asynchronous validation resumes. Cancel synchronously and submit deliberately on success.
+**Cause.** The dispatch finishes before asynchronous validation resumes.
 
-**Real-world example**
+**Correction.** Cancel synchronously and submit deliberately on success.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 event.preventDefault(); if(await validate()) send();
@@ -1434,9 +1496,11 @@ What causes memory leaks in browser JavaScript and how do you find them?
 
 **Answer**
 
-Garbage collection frees what is unreachable, so leaks are **unintended references**: forgotten event listeners and timers, closures holding large objects, global caches that never evict, detached DOM nodes still referenced from JavaScript, and subscriptions never unsubscribed. Find them with Chrome DevTools: take heap snapshots before and after repeating an action, compare, filter by "Detached", and use the allocation timeline. Fix by cleaning up in unmount hooks, using `AbortController` for listeners, `WeakMap` for metadata and bounded caches.
+Garbage collection frees what is unreachable, so leaks are **unintended references**: forgotten event listeners and timers, closures holding large objects, global caches that never evict, detached DOM nodes still referenced from JavaScript, and subscriptions never unsubscribed.
 
-Real-world example: a polling dashboard that leaked timers and listeners on every route change.
+Find them with Chrome DevTools: take heap snapshots before and after repeating an action, compare, filter by "Detached", and use the allocation timeline. Fix by cleaning up in unmount hooks, using `AbortController` for listeners, `WeakMap` for metadata and bounded caches.
+
+**Real-world example** — a polling dashboard that leaked timers and listeners on every route change.
 
 ```js
 class LiveTicker {
@@ -1482,9 +1546,11 @@ What are reflow, repaint and layout thrashing, and how do you avoid them?
 
 **Answer**
 
-Changing geometry (width, margins, text) triggers **layout/reflow**; changing visuals (colour) triggers **repaint**; transforms and opacity can be composited on the GPU. **Layout thrashing** happens when code alternates DOM reads (`offsetHeight`, `getBoundingClientRect`) and writes in a loop, forcing synchronous layout each time. Batch reads then writes, prefer `transform`/`opacity` for animation, use `DocumentFragment` or `requestAnimationFrame`, virtualize long lists and measure with the Performance panel and Long Tasks / INP metrics.
+Changing geometry (width, margins, text) triggers **layout/reflow**; changing visuals (colour) triggers **repaint**; transforms and opacity can be composited on the GPU. **Layout thrashing** happens when code alternates DOM reads (`offsetHeight`, `getBoundingClientRect`) and writes in a loop, forcing synchronous layout each time.
 
-Real-world example: equalizing the height of 300 dashboard cards.
+Batch reads then writes, prefer `transform`/`opacity` for animation, use `DocumentFragment` or `requestAnimationFrame`, virtualize long lists and measure with the Performance panel and Long Tasks / INP metrics.
+
+**Real-world example** — equalizing the height of 300 dashboard cards.
 
 ```js
 // BAD: read-write-read-write forces layout 300 times
@@ -1532,7 +1598,7 @@ How do you prevent XSS, and what are Content Security Policy (CSP) and prototype
 
 XSS happens when untrusted data is interpreted as markup or script. Prevent it by treating all external data as text (`textContent`, framework binding), never concatenating into `innerHTML`, sanitizing required HTML with DOMPurify, avoiding `eval`/`new Function`, validating URL schemes and keeping tokens in `HttpOnly` cookies. **CSP** restricts script sources (use nonces or hashes, no `unsafe-inline`) as a defence-in-depth layer. **Prototype pollution** occurs when merging untrusted JSON writes `__proto__` or `constructor.prototype`, altering all objects; block those keys, use `Object.create(null)` or `Map`, and keep dependencies patched.
 
-Real-world example: rendering a user-supplied comment and safely merging JSON.
+**Real-world example** — rendering a user-supplied comment and safely merging JSON.
 
 ```js
 // BAD
@@ -1582,9 +1648,11 @@ How do you reduce JavaScript bundle size and improve load performance?
 
 **Answer**
 
-Measure first with a bundle analyzer and Lighthouse/WebPageTest. Then split code by route and by heavy feature (`import()`), tree shake with ES modules, replace heavy libraries with lighter ones (date-fns instead of moment, native `Intl`), defer non-critical scripts (`defer`, `async`), preload critical assets, compress with Brotli, cache fingerprinted files with `Cache-Control: immutable`, and set performance budgets in CI. Ship modern syntax to modern browsers and keep third-party scripts out of the critical path.
+Measure first with a bundle analyzer and Lighthouse/WebPageTest. Then split code by route and by heavy feature (`import()`), tree shake with ES modules, replace heavy libraries with lighter ones (date-fns instead of moment, native `Intl`), defer non-critical scripts (`defer`, `async`), preload critical assets, compress with Brotli, cache fingerprinted files with `Cache-Control: immutable`, and set performance budgets in CI.
 
-Real-world example: route-level splitting and a CI budget guard.
+Ship modern syntax to modern browsers and keep third-party scripts out of the critical path.
+
+**Real-world example** — route-level splitting and a CI budget guard.
 
 ```js
 // router.js: each route becomes its own chunk
@@ -1634,9 +1702,11 @@ for(const r of rows) r.style.width=box.offsetWidth+'px';
 
 **Answer**
 
-Each style write can invalidate the next layout read. Read the stable width once before mutating rows.
+**Cause.** Each style write can invalidate the next layout read.
 
-**Real-world example**
+**Correction.** Read the stable width once before mutating rows.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 const w=box.offsetWidth; for(const r of rows) r.style.width=w+'px';

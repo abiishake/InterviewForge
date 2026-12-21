@@ -30,6 +30,8 @@ var result = QueryHelpers.ParseQuery(x).TryGetValue("a",out var values) ? values
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "?a=red&a=blue&b="`, the result is `["red","blue"]`. Changing only `x` to `"?A=3&sort=desc"` gives `["3"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"?a=red&a=blue&b="` | `["red","blue"]` |
@@ -77,6 +79,8 @@ var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.ParseQuery(x).Where(p => p.Value.Count>1).Select(p => p.Key);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "?a=red&a=blue&b="`, the result is `["a"]`. Changing only `x` to `"?A=3&sort=desc"` gives `[]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -126,6 +130,8 @@ var result = QueryHelpers.ParseQuery(x).TryGetValue("q",out var search) ? search
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "?a=red&a=blue&b="`, the result is `null`. Changing only `x` to `"?q=a+b%2Bc"` gives `"a b+c"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"?a=red&a=blue&b="` | `null` |
@@ -173,6 +179,8 @@ var x = "?a=red&a=blue&b=";
 var result = QueryHelpers.AddQueryString("/items"+x,"tag","A&B + C");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 16 Unicode code points and the displayed result contains 42. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -222,6 +230,8 @@ var result = QueryHelpers.ParseQuery(x).TryGetValue("b",out var field) ? field.T
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 16 Unicode code points and the displayed result contains 0. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"?a=red&a=blue&b="` | `""` |
@@ -270,6 +280,8 @@ var result = QueryHelpers.ParseQuery(x).Keys.Order(StringComparer.OrdinalIgnoreC
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "?a=red&a=blue&b="`, the result is `["a","b"]`. Changing only `x` to `"?A=3&sort=desc"` gives `["A","sort"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"?a=red&a=blue&b="` | `["a","b"]` |
@@ -317,6 +329,8 @@ var x = "?a=red&a=blue&b=";
 var result = QueryString.Create(QueryHelpers.ParseQuery(x).Where(p => !p.Key.Equals("sort",StringComparison.OrdinalIgnoreCase))).Value;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "?a=red&a=blue&b="`, the result is `"?a=red&a=blue&b="`. Changing only `x` to `"?A=3&sort=desc"` gives `"?A=3"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -367,6 +381,8 @@ var result = QueryHelpers.ParseQuery(x).Sum(p => p.Value.Count);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "?a=red&a=blue&b="`, the result is `3`. Changing only `x` to `"?A=3&sort=desc"` gives `2`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"?a=red&a=blue&b="` | `3` |
@@ -405,9 +421,11 @@ var tags = Request.Query["tag"].ToString();
 
 **Answer**
 
-Joining multiple values loses boundaries when values contain commas. Preserve the parsed values.
+**Cause.** Joining multiple values loses boundaries when values contain commas.
 
-**Real-world example**
+**Correction.** Preserve the parsed values.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var tags = Request.Query["tag"].ToArray();
@@ -458,6 +476,8 @@ var result = new PathString(x).StartsWithSegments("/api",out var rest) ? rest.Va
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 13 Unicode code points and the displayed result contains 9. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"/api/orders/4"` | `"/orders/4"` |
@@ -506,6 +526,8 @@ var x = "/api/orders/4";
 var result = new PathString(x).Add(new PathString("/details")).Value;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 13 Unicode code points and the displayed result contains 21. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -556,6 +578,8 @@ var result = new PathString(x).ToUriComponent();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "/api/orders/4"`, the result is `"/api/orders/4"`. Changing only `x` to `"/API"` gives `"/API"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"/api/orders/4"` | `"/api/orders/4"` |
@@ -604,6 +628,8 @@ var x = "/api/orders/4";
 var result = new PathString(x).Equals(new PathString("/api"),StringComparison.Ordinal);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "/api/orders/4"`, the result is `false`. `"/API"` gives the same output, so the result alone cannot distinguish those inputs.
 
 | Input `x` | Observed result |
 |---|---|
@@ -654,6 +680,8 @@ var result = new PathString(x).Add(QueryString.Create("filter","a/b&c"));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 13 Unicode code points and the displayed result contains 30. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"/api/orders/4"` | `"/api/orders/4?filter=a%2Fb%26c"` |
@@ -694,9 +722,11 @@ path.Value.StartsWith("/api")
 
 **Answer**
 
-A character prefix also matches /apiculture. Match complete path segments.
+**Cause.** A character prefix also matches /apiculture.
 
-**Real-world example**
+**Correction.** Match complete path segments.
+
+**Real-world example** — corrected fragment
 
 ```text
 path.StartsWithSegments("/api")
@@ -747,6 +777,8 @@ var result = new HostString(x).Port;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "api.example.com:8080"`, the result is `8080`. Changing only `x` to `"EXAMPLE.org"` gives `null`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"api.example.com:8080"` | `8080` |
@@ -794,6 +826,8 @@ var x = "api.example.com:8080";
 var result = new HostString(x).Host;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 20 Unicode code points and the displayed result contains 15. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -843,6 +877,8 @@ var result = UriHelper.BuildAbsolute("https",new HostString(x),"/app","/done",Qu
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 20 Unicode code points and the displayed result contains 44. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"api.example.com:8080"` | `"https://api.example.com:8080/app/done?step=1"` |
@@ -883,9 +919,11 @@ host.Value.Split(':')[0]
 
 **Answer**
 
-Colons separate IPv6 groups as well as ports. Use HostString parsing.
+**Cause.** Colons separate IPv6 groups as well as ports.
 
-**Real-world example**
+**Correction.** Use HostString parsing.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var name = host.Host; var port = host.Port;
@@ -935,6 +973,8 @@ var x = "GET";
 var result = new[]{"GET","HEAD"}.Contains(x,StringComparer.OrdinalIgnoreCase);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "GET"`, the result is `true`. Changing only `x` to `"POST"` gives `false`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -986,6 +1026,8 @@ var result = HttpMethods.GetCanonicalizedValue(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "GET"`, the result is `"GET"`. Changing only `x` to `"head"` gives `"HEAD"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"GET"` | `"GET"` |
@@ -1036,6 +1078,8 @@ var result = HttpMethods.IsPatch(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "GET"`, the result is `false`. Changing only `x` to `"patch"` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"GET"` | `false` |
@@ -1076,9 +1120,11 @@ app.MapGet("/cancel/{id}", Cancel);
 
 **Answer**
 
-Crawlers may prefetch safe methods. Use an authorized state-changing endpoint with antiforgery validation for cookie sessions.
+**Cause.** Crawlers may prefetch safe methods.
 
-**Real-world example**
+**Correction.** Use an authorized state-changing endpoint with antiforgery validation for cookie sessions.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 app.MapPost("/cancel/{id}", Cancel).RequireAuthorization();
@@ -1128,6 +1174,8 @@ var x = 200;
 var result = ReasonPhrases.GetReasonPhrase(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 200`, the result is `"OK"`. Changing only `x` to `204` gives `"No Content"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1180,6 +1228,8 @@ var result = $"{x/100}xx";
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 200`, the result is `"2xx"`. Changing only `x` to `301` gives `"3xx"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `200` | `"2xx"` |
@@ -1231,6 +1281,8 @@ var result = x==StatusCodes.Status204NoContent;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 200`, the result is `false`. Changing only `x` to `204` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `200` | `false` |
@@ -1273,9 +1325,11 @@ return Results.Ok(job);
 
 **Answer**
 
-Consumers interpret a completed response as final output. Return an acceptance contract and status URL.
+**Cause.** Consumers interpret a completed response as final output.
 
-**Real-world example**
+**Correction.** Return an acceptance contract and status URL.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return Results.Accepted($"/jobs/{job.Id}", job);
@@ -1325,6 +1379,8 @@ var x = new string[] { "red", "green" };
 var result = new HeaderDictionary { ["X-Label"]=StringValues.Concat(new StringValues(x),"final") }["X-Label"].ToArray();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = ["red","green"]`, the result is `["red","green","final"]`. Changing only `x` to `["a,b"]` gives `["a,b","final"]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1376,6 +1432,8 @@ var result = new HeaderDictionary { ["X-Label"]=x }["X-Missing"].Count;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = ["red","green"]`, the result is `0`. `["a,b"]` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `["red","green"]` | `0` |
@@ -1424,6 +1482,8 @@ var x = new string[] { "red", "green" };
 var result = !StringValues.IsNullOrEmpty(new StringValues(x));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = ["red","green"]`, the result is `true`. Changing only `x` to `[""]` gives `false`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1475,6 +1535,8 @@ var result = new StringValues(x).ToString();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = ["red","green"]`, the result is `"red,green"`. Changing only `x` to `["a,b"]` gives `"a,b"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["red","green"]` | `"red,green"` |
@@ -1525,6 +1587,8 @@ var result = new HeaderDictionary { ["X-Label"]=x }.ContainsKey("x-label");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = ["red","green"]`, the result is `true`. `["a,b"]` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `["red","green"]` | `true` |
@@ -1564,9 +1628,11 @@ response.Headers["Vary"]="Origin";
 
 **Answer**
 
-Assignment replaces previous cache selection criteria. Append the new dimension.
+**Cause.** Assignment replaces previous cache selection criteria.
 
-**Real-world example**
+**Correction.** Append the new dimension.
+
+**Real-world example** — corrected fragment
 
 ```text
 response.Headers.Append("Vary","Origin");
@@ -1617,6 +1683,8 @@ var result = MediaTypeHeaderValue.TryParse(x,out var m) ? m.Suffix.Value : null;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 4. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"application/problem+json; charset=utf-8"` | `"json"` |
@@ -1665,6 +1733,8 @@ var x = "application/problem+json; charset=utf-8";
 var result = MediaTypeHeaderValue.TryParse(x,out var m) && m.MatchesAllSubTypes;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "application/problem+json; charset=utf-8"`, the result is `false`. Changing only `x` to `"image/*"` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1715,6 +1785,8 @@ var result = MediaTypeHeaderValue.TryParse(x,out var m) ? m.Charset.Value : null
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 5. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"application/problem+json; charset=utf-8"` | `"utf-8"` |
@@ -1764,6 +1836,8 @@ var result = MediaTypeHeaderValue.TryParse(x,out var m) && m.IsSubsetOf(new Medi
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "application/problem+json; charset=utf-8"`, the result is `true`. Changing only `x` to `"text/plain"` gives `false`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"application/problem+json; charset=utf-8"` | `true` |
@@ -1803,9 +1877,11 @@ request.ContentType == "application/json"
 
 **Answer**
 
-Literal equality includes the charset parameter. Parse the media type using the framework helper if JSON suffixes are supported.
+**Cause.** Literal equality includes the charset parameter.
 
-**Real-world example**
+**Correction.** Parse the media type using the framework helper if JSON suffixes are supported.
+
+**Real-world example** — corrected fragment
 
 ```text
 request.HasJsonContentType()
@@ -1856,6 +1932,8 @@ var result = new FormReader(x).ReadForm().ToDictionary(p => p.Key,p => p.Value.T
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "name=Ana+Lee&age=20"`, the result is `{"name":["Ana Lee"],"age":["20"]}`. Changing only `x` to `"name=A%26B&name=C"` gives `{"name":["A&B","C"]}`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"name=Ana+Lee&age=20"` | `{"name":["Ana Lee"],"age":["20"]}` |
@@ -1904,6 +1982,8 @@ var result = new FormReader(x).ReadNextPair()?.Key;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 19 Unicode code points and the displayed result contains 4. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"name=Ana+Lee&age=20"` | `"name"` |
@@ -1942,9 +2022,11 @@ form.Files.GetFile("invoice")
 
 **Answer**
 
-The singular accessor returns the first match. Read all matching files within configured limits.
+**Cause.** The singular accessor returns the first match.
 
-**Real-world example**
+**Correction.** Read all matching files within configured limits.
+
+**Real-world example** — corrected fragment
 
 ```text
 form.Files.GetFiles("invoice")
@@ -1995,6 +2077,8 @@ var result = new RouteValueDictionary(new { controller=x,action="List" })["Contr
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "orders"`, the result is `"orders"`. Changing only `x` to `"0"` gives `"0"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"orders"` | `"orders"` |
@@ -2042,6 +2126,8 @@ var x = "orders";
 var result = new RouteValueDictionary(new { slug=x })["page"] ?? "first";
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 6 Unicode code points and the displayed result contains 5. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2091,6 +2177,8 @@ var result = Microsoft.AspNetCore.Mvc.Rendering.TagBuilder.CreateSanitizedId(x.T
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "orders"`, the result is `"orders"`. Changing only `x` to `"0"` gives `"z"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"orders"` | `"orders"` |
@@ -2130,9 +2218,11 @@ app.MapGet("/items/{id}", ById);
 
 **Answer**
 
-Unconstrained route parameters also accept text. Constrain the numeric route and provide a slug fallback.
+**Cause.** Unconstrained route parameters also accept text.
 
-**Real-world example**
+**Correction.** Constrain the numeric route and provide a slug fallback.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 app.MapGet("/items/{id:int}", ById); app.MapGet("/items/{slug}", BySlug);
@@ -2183,6 +2273,8 @@ var result = HtmlEncoder.Default.Encode(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 9 Unicode code points and the displayed result contains 19. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A&B <tag>"` | `"A&amp;B &lt;tag&gt;"` |
@@ -2231,6 +2323,8 @@ var x = "A&B <tag>";
 var result = JavaScriptEncoder.Default.Encode(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 9 Unicode code points and the displayed result contains 24. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2282,6 +2376,8 @@ var result = UrlEncoder.Default.Encode(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 9 Unicode code points and the displayed result contains 17. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A&B <tag>"` | `"A%26B%20%3Ctag%3E"` |
@@ -2332,6 +2428,8 @@ var result = JsonSerializer.Serialize(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 9 Unicode code points and the displayed result contains 26. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A&B <tag>"` | `"\"A\\u0026B \\u003Ctag\\u003E\""` |
@@ -2372,9 +2470,11 @@ A search for A&B loses its suffix. Explain the failing case, correct the fragmen
 
 **Answer**
 
-An ampersand starts another query parameter. Encode the parameter value once.
+**Cause.** An ampersand starts another query parameter.
 
-**Real-world example**
+**Correction.** Encode the parameter value once.
+
+**Real-world example** — corrected fragment
 
 ```text
 QueryHelpers.AddQueryString("/search","q",term)
@@ -2425,6 +2525,8 @@ var result = ConfigurationPath.GetSectionKey(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 24 Unicode code points and the displayed result contains 7. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"Logging:LogLevel:Default"` | `"Default"` |
@@ -2472,6 +2574,8 @@ var x = "Logging:LogLevel:Default";
 var result = ConfigurationPath.GetParentPath(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 24 Unicode code points and the displayed result contains 16. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2521,6 +2625,8 @@ var result = ConfigurationPath.Combine("Production",x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 24 Unicode code points and the displayed result contains 35. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"Logging:LogLevel:Default"` | `"Production:Logging:LogLevel:Default"` |
@@ -2569,6 +2675,8 @@ var result = x.Replace(ConfigurationPath.KeyDelimiter,"__");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 24 Unicode code points and the displayed result contains 26. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"Logging:LogLevel:Default"` | `"Logging__LogLevel__Default"` |
@@ -2607,9 +2715,11 @@ Client_Timeout=30
 
 **Answer**
 
-A single underscore remains part of the key. Use the environment provider hierarchy delimiter.
+**Cause.** A single underscore remains part of the key.
 
-**Real-world example**
+**Correction.** Use the environment provider hierarchy delimiter.
+
+**Real-world example** — corrected fragment
 
 ```text
 Client__Timeout=30
@@ -2660,6 +2770,8 @@ var result = Enumerable.Range(0,x).Aggregate(new ServiceCollection(),(s,i) => {s
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -2706,6 +2818,8 @@ var x = 0;
 var result = Enumerable.Range(0,x).Select(i => new ServiceDescriptor(typeof(object),typeof(object),(ServiceLifetime)(i%3)).Lifetime.ToString());
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `[]`. Changing only `x` to `1` gives `["Singleton"]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2754,6 +2868,8 @@ var result = new ConfigureNamedOptions<object>("tenant1",_ => {}).Name=="tenant"
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `false`. Changing only `x` to `1` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `false` |
@@ -2790,9 +2906,11 @@ services.AddScoped<IStore, Local>(); services.AddScoped<IStore, Remote>();
 
 **Answer**
 
-Single service resolution selects the last registration. Resolve the collection when both providers are required.
+**Cause.** Single service resolution selects the last registration.
 
-**Real-world example**
+**Correction.** Resolve the collection when both providers are required.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var stores = provider.GetServices<IStore>().ToArray();

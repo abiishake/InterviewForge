@@ -17,9 +17,13 @@ What is an `NgModule`, and how do `declarations`, `imports`, `exports`, `provide
 
 **Answer**
 
-An NgModule is a compilation scope. `declarations` lists the components, directives and pipes that belong to the module (each may be declared in exactly one module) and defines what their templates can use. `imports` brings in other modules whose **exported** items the templates may use. `exports` re-exposes declarations or whole modules to importers (the basis of a shared module). `providers` registers services with the module injector, and `bootstrap` names the root component of the root module. A TypeScript/JS module (an `import` file) is a different concept: it only controls file-level visibility, while an NgModule controls template visibility and DI. Common structures: a **root** module, **feature** modules, a **shared** module of reusable dumb components and pipes (no providers), and a **core** module imported once. Standalone components remove most of this ceremony but interoperate: a standalone component can `import` an NgModule and a module can import a standalone component.
+An NgModule is a compilation scope. `declarations` lists the components, directives and pipes that belong to the module (each may be declared in exactly one module) and defines what their templates can use. `imports` brings in other modules whose **exported** items the templates may use. `exports` re-exposes declarations or whole modules to importers (the basis of a shared module). `providers` registers services with the module injector, and `bootstrap` names the root component of the root module.
 
-Real-world example: a shared module and a feature module.
+A TypeScript/JS module (an `import` file) is a different concept: it only controls file-level visibility, while an NgModule controls template visibility and DI. Common structures: a **root** module, **feature** modules, a **shared** module of reusable dumb components and pipes (no providers), and a **core** module imported once.
+
+Standalone components remove most of this ceremony but interoperate: a standalone component can `import` an NgModule and a module can import a standalone component.
+
+**Real-world example** — a shared module and a feature module.
 
 ```ts
 @NgModule({
@@ -65,9 +69,13 @@ What are `forRoot()` and `forChild()`, and why can a lazy-loaded module end up w
 
 **Answer**
 
-Providers listed in an eagerly imported module are merged into the **root** injector, but a **lazy-loaded** module gets its own child injector, so a service listed in its `providers` is instantiated separately. If a module both declares things and provides services, importing it in several places duplicates the providers. The fixes: use `providedIn: 'root'` (preferred, and tree-shakable), keep services in a separate module imported only once, or follow the `forRoot()/forChild()` convention where a static `forRoot()` returns `ModuleWithProviders` carrying the providers and is called only in the root module while `forChild()` omits them. `RouterModule.forRoot()` registers the single `Router` service; feature modules use `forChild()` so they only add routes. The classic bug: a service provided in a lazy module is a different instance from the one the root uses, so state "disappears" after navigation.
+Providers listed in an eagerly imported module are merged into the **root** injector, but a **lazy-loaded** module gets its own child injector, so a service listed in its `providers` is instantiated separately.
 
-Real-world example: a configurable module plus the bug and its fix.
+If a module both declares things and provides services, importing it in several places duplicates the providers. The fixes: use `providedIn: 'root'` (preferred, and tree-shakable), keep services in a separate module imported only once, or follow the `forRoot()/forChild()` convention where a static `forRoot()` returns `ModuleWithProviders` carrying the providers and is called only in the root module while `forChild()` omits them. `RouterModule.forRoot()` registers the single `Router` service; feature modules use `forChild()` so they only add routes.
+
+The classic bug: a service provided in a lazy module is a different instance from the one the root uses, so state "disappears" after navigation.
+
+**Real-world example** — a configurable module plus the bug and its fix.
 
 ```ts
 @NgModule({ declarations: [GreetingComponent], exports: [GreetingComponent] })
@@ -109,9 +117,13 @@ How do you migrate an existing NgModule application to standalone incrementally?
 
 **Answer**
 
-Use the official schematic `ng generate @angular/core:standalone` and run its three modes **in order**, building and testing after each: (1) *Convert all components, directives and pipes to standalone* (moves the imports from the module into each component's `imports` array; since Angular 19 standalone is the default, so converted classes simply lose `standalone: false` rather than gaining `standalone: true`), (2) *Remove unnecessary NgModule classes*, (3) *Bootstrap the application using standalone APIs* (`bootstrapApplication` with an `ApplicationConfig`). Then replace `forRoot` style module providers with `provideRouter`, `provideHttpClient(withInterceptors(...))` (replacing the deprecated `HttpClientModule`) and, if the app still uses `@angular/animations`, `provideAnimationsAsync()` (the package is deprecated since Angular 20.2 in favour of `animate.enter`/`animate.leave` and CSS), and switch lazy `loadChildren` modules to `loadComponent` or route arrays. Do it feature by feature rather than in one commit; NgModules and standalone code coexist, so the app keeps working between steps. Manually review tests (TestBed `imports` instead of `declarations`) and any dynamic-component code, then reformat with lint rules.
+Use the official schematic `ng generate @angular/core:standalone` and run its three modes **in order**, building and testing after each: (1) *Convert all components, directives and pipes to standalone* (moves the imports from the module into each component's `imports` array; since Angular 19 standalone is the default, so converted classes simply lose `standalone: false` rather than gaining `standalone: true`), (2) *Remove unnecessary NgModule classes*, (3) *Bootstrap the application using standalone APIs* (`bootstrapApplication` with an `ApplicationConfig`).
 
-Real-world example: before and after of a root bootstrapping and one lazy route.
+Then replace `forRoot` style module providers with `provideRouter`, `provideHttpClient(withInterceptors(...))` (replacing the deprecated `HttpClientModule`) and, if the app still uses `@angular/animations`, `provideAnimationsAsync()` (the package is deprecated since Angular 20.2 in favour of `animate.enter`/`animate.leave` and CSS), and switch lazy `loadChildren` modules to `loadComponent` or route arrays.
+
+Do it feature by feature rather than in one commit; NgModules and standalone code coexist, so the app keeps working between steps. Manually review tests (TestBed `imports` instead of `declarations`) and any dynamic-component code, then reformat with lint rules.
+
+**Real-world example** — before and after of a root bootstrapping and one lazy route.
 
 ```ts
 // BEFORE
@@ -156,9 +168,13 @@ How do you lazy load features in Angular, and how does the NgModule approach com
 
 **Answer**
 
-Lazy loading splits the app into chunks fetched on first navigation, shrinking the initial bundle. With NgModules you use `loadChildren: () => import('./x/x.module').then(m => m.XModule)` and the module declares its own `RouterModule.forChild(routes)`; the module has its own injector, so its `providers` are scoped to it. With standalone you can lazy load a single component (`loadComponent`) or a whole route array (`loadChildren` returning `Routes`), and scope providers with route-level `providers: [...]`, which creates an **environment injector** for that route subtree. Both generate separate chunks you can verify in the build output. Do not import a lazy module eagerly anywhere (the compiler will pull it into the main bundle). Add guards (`canMatch`) to avoid downloading code for unauthorized users and a preloading strategy to fetch likely routes in idle time.
+Lazy loading splits the app into chunks fetched on first navigation, shrinking the initial bundle. With NgModules you use `loadChildren: () => import('./x/x.module').then(m => m.XModule)` and the module declares its own `RouterModule.forChild(routes)`; the module has its own injector, so its `providers` are scoped to it.
 
-Real-world example: route-level providers in a lazy standalone feature.
+With standalone you can lazy load a single component (`loadComponent`) or a whole route array (`loadChildren` returning `Routes`), and scope providers with route-level `providers: [...]`, which creates an **environment injector** for that route subtree.
+
+Both generate separate chunks you can verify in the build output. Do not import a lazy module eagerly anywhere (the compiler will pull it into the main bundle). Add guards (`canMatch`) to avoid downloading code for unauthorized users and a preloading strategy to fetch likely routes in idle time.
+
+**Real-world example** — route-level providers in a lazy standalone feature.
 
 ```ts
 export const ADMIN_ROUTES: Routes = [{
@@ -207,9 +223,11 @@ A feature cannot see a shared pipe. Reproduce the symptom, explain the behavior 
 
 **Answer**
 
-Declaring a nonstandalone pipe keeps it private to the declaring module. Export it and import that module in the consumer.
+**Cause.** Declaring a nonstandalone pipe keeps it private to the declaring module.
 
-**Real-world example**
+**Correction.** Export it and import that module in the consumer.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 @NgModule({declarations:[PricePipe],exports:[PricePipe]})
@@ -247,9 +265,15 @@ How do module (environment) injectors and element (node) injectors resolve a dep
 
 **Answer**
 
-There are two parallel hierarchies. The **element injector** tree mirrors the DOM/component tree and is populated by `providers` and `viewProviders` on components and directives. The **environment injector** tree (root, lazy routes, platform) holds `providedIn` and module/route providers. Resolution first walks up the element injectors; if nothing is found it falls to the environment injector of the enclosing component, up to root and the platform, and finally throws `NullInjectorError` (NG0201). Modifiers change the walk: `Optional` returns `null` instead of throwing, `Self` only checks the current element, `SkipSelf` starts at the parent, and `Host` stops at the host component's boundary. With `inject()` they are passed as options (`{ optional: true, self: true, skipSelf: true, host: true }`). Understanding this explains why a service provided in a component is private to that subtree and why child components can see "host" providers.
+There are two parallel hierarchies. The **element injector** tree mirrors the DOM/component tree and is populated by `providers` and `viewProviders` on components and directives. The **environment injector** tree (root, lazy routes, platform) holds `providedIn` and module/route providers.
 
-Real-world example: a form field that finds its parent group, and a tree node that finds its parent node.
+Resolution first walks up the element injectors; if nothing is found it falls to the environment injector of the enclosing component, up to root and the platform, and finally throws `NullInjectorError` (NG0201).
+
+Modifiers change the walk: `Optional` returns `null` instead of throwing, `Self` only checks the current element, `SkipSelf` starts at the parent, and `Host` stops at the host component's boundary.
+
+With `inject()` they are passed as options (`{ optional: true, self: true, skipSelf: true, host: true }`). Understanding this explains why a service provided in a component is private to that subtree and why child components can see "host" providers.
+
+**Real-world example** — a form field that finds its parent group, and a tree node that finds its parent node.
 
 ```ts
 @Component({ selector: "app-tree-node", standalone: true, template: `...`, providers: [{ provide: TreeNode, useExisting: forwardRef(() => TreeNodeComponent) }] })
@@ -265,6 +289,8 @@ export class RequiresFormDirective {
   container = inject(ControlContainer, { host: true, optional: true });
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -291,9 +317,11 @@ Explain the provider recipes `useClass`, `useValue`, `useFactory` and `useExisti
 
 **Answer**
 
-`useClass` supplies a different (or the same) class for a token, ideal for swapping implementations in tests or per environment. `useValue` supplies a fixed object, such as config or a mock. `useFactory` runs a function that can read other dependencies through `deps` (or `inject()`) and decide what to build at runtime, such as choosing an implementation from a feature flag. `useExisting` is an **alias**: it makes a second token resolve to the already existing instance of another token, so there is only one instance (`useClass` would create a second one). Tokens can be classes, abstract classes or `InjectionToken`s for interfaces. With `multi: true` several providers contribute to an array. Prefer `providedIn` with a factory for tree-shakable defaults.
+`useClass` supplies a different (or the same) class for a token, ideal for swapping implementations in tests or per environment. `useValue` supplies a fixed object, such as config or a mock. `useFactory` runs a function that can read other dependencies through `deps` (or `inject()`) and decide what to build at runtime, such as choosing an implementation from a feature flag. `useExisting` is an **alias**: it makes a second token resolve to the already existing instance of another token, so there is only one instance (`useClass` would create a second one).
 
-Real-world example: a storage abstraction chosen at runtime and an alias.
+Tokens can be classes, abstract classes or `InjectionToken`s for interfaces. With `multi: true` several providers contribute to an array. Prefer `providedIn` with a factory for tree-shakable defaults.
+
+**Real-world example** — a storage abstraction chosen at runtime and an alias.
 
 ```ts
 export abstract class Storage { abstract get(k: string): string | null; abstract set(k: string, v: string): void; }
@@ -336,9 +364,13 @@ What is an injection context, and why does `inject()` throw error NG0203 outside
 
 **Answer**
 
-`inject()` works only while Angular is running code that has an active injector: a constructor, a field initializer, a provider factory, an `InjectionToken` factory, a functional guard/resolver/interceptor, or code inside `runInInjectionContext`. Calling it later (in `ngOnInit`, a callback, a `setTimeout`, or after an `await`) throws NG0203 because the context has ended. The same rule applies to `effect()`, `toSignal()`, `takeUntilDestroyed()` and similar helpers unless you pass an `injector` or `DestroyRef`. To use DI later, capture the dependency (or the `Injector`) as a field, and use `runInInjectionContext(injector, fn)` when you need to call context-bound functions from callbacks. This is also how you test functional guards.
+`inject()` works only while Angular is running code that has an active injector: a constructor, a field initializer, a provider factory, an `InjectionToken` factory, a functional guard/resolver/interceptor, or code inside `runInInjectionContext`.
 
-Real-world example: capturing the injector for a later call, and testing a functional guard.
+Calling it later (in `ngOnInit`, a callback, a `setTimeout`, or after an `await`) throws NG0203 because the context has ended. The same rule applies to `effect()`, `toSignal()`, `takeUntilDestroyed()` and similar helpers unless you pass an `injector` or `DestroyRef`.
+
+To use DI later, capture the dependency (or the `Injector`) as a field, and use `runInInjectionContext(injector, fn)` when you need to call context-bound functions from callbacks. This is also how you test functional guards.
+
+**Real-world example** — capturing the injector for a later call, and testing a functional guard.
 
 ```ts
 @Component({ selector: "app-x", standalone: true, template: `` })
@@ -363,6 +395,8 @@ it("redirects anonymous users", () => {
   expect(result).toBeInstanceOf(UrlTree);
 });
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -389,9 +423,15 @@ What are lightweight injection tokens, and when do library authors need them?
 
 **Answer**
 
-A class used as a DI token or as the argument of `@ContentChild(...)` in a **value position** must be kept at runtime, so it cannot be tree-shaken even if the application never uses it. In a library such as `lib-card` that optionally contains `lib-header`, the card's query to `LibHeaderComponent` retains the header's code, template and styles in every consumer's bundle. The **lightweight injection token** pattern replaces the heavy class reference with a tiny abstract class (or `InjectionToken`) used as the token, and the heavy component provides itself under that token with `useExisting`. The card queries the small token, so the heavy class is only included when actually used. It is mainly a library-design optimization; app code seldom needs it, but it is a good senior question about how tree-shaking and DI interact.
+A class used as a DI token or as the argument of `@ContentChild(...)` in a **value position** must be kept at runtime, so it cannot be tree-shaken even if the application never uses it.
 
-Real-world example: card and optional header.
+In a library such as `lib-card` that optionally contains `lib-header`, the card's query to `LibHeaderComponent` retains the header's code, template and styles in every consumer's bundle.
+
+The **lightweight injection token** pattern replaces the heavy class reference with a tiny abstract class (or `InjectionToken`) used as the token, and the heavy component provides itself under that token with `useExisting`.
+
+The card queries the small token, so the heavy class is only included when actually used. It is mainly a library-design optimization; app code seldom needs it, but it is a good senior question about how tree-shaking and DI interact.
+
+**Real-world example** — card and optional header.
 
 ```ts
 // tiny token class kept in the bundle regardless
@@ -436,9 +476,13 @@ What is the difference between `providers` and `viewProviders` in a component?
 
 **Answer**
 
-Both register a provider in the component's **element injector**. A provider in `providers` is visible to the component's view **and to content projected into it** (the `ng-content` children that belong to the parent's template). A provider in `viewProviders` is visible only to the component's own view (its template and view children), not to projected content or content children queries. Use `viewProviders` to keep an implementation detail private so consumers who project content cannot accidentally inject or depend on it, and use `providers` when projected content is intended to use the service, for example a compound component such as a tabs container. In practice the difference only matters for components that project content.
+Both register a provider in the component's **element injector**. A provider in `providers` is visible to the component's view **and to content projected into it** (the `ng-content` children that belong to the parent's template).
 
-Real-world example: a tab group exposing its state to projected tabs, but a private helper hidden from them.
+A provider in `viewProviders` is visible only to the component's own view (its template and view children), not to projected content or content children queries. Use `viewProviders` to keep an implementation detail private so consumers who project content cannot accidentally inject or depend on it, and use `providers` when projected content is intended to use the service, for example a compound component such as a tabs container.
+
+In practice the difference only matters for components that project content.
+
+**Real-world example** — a tab group exposing its state to projected tabs, but a private helper hidden from them.
 
 ```ts
 @Component({
@@ -456,6 +500,8 @@ export class TabComponent {
   nav = inject(TabsKeyboardNav, { optional: true });      // null: viewProviders are not visible to projected content
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -486,9 +532,11 @@ A plugin registration replaces its predecessor. Reproduce the symptom, explain t
 
 **Answer**
 
-A normal provider resolves one implementation. Register every hook as a multi provider.
+**Cause.** A normal provider resolves one implementation.
 
-**Real-world example**
+**Correction.** Register every hook as a multi provider.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 {provide:HOOKS,useClass:AuditHook,multi:true}

@@ -29,7 +29,7 @@ estimate = 9000/(80-50)
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 300.0, check which input changed before scaling the entire deployment.
+**Calculation.** `80 - 50 = 30` then `9000 / 30 = 300` seconds.
 
 **Official documentation**
 
@@ -69,7 +69,7 @@ estimate = 4*60*75
 print(round(estimate, 6), "jobs")
 ```
 
-**Verification** — measure the same quantity in jobs over a representative run. Record the peak separately from the mean. If the observed value diverges from 18000, check which input changed before scaling the entire deployment.
+**Calculation.** `4 * 60 = 240` then `240 * 75 = 18000` jobs.
 
 **Official documentation**
 
@@ -109,7 +109,7 @@ estimate = ceil(320/(12*.7))
 print(round(estimate, 6), "workers")
 ```
 
-**Verification** — measure the same quantity in workers over a representative run. Record the peak separately from the mean. If the observed value diverges from 39, check which input changed before scaling the entire deployment.
+**Calculation.** `12 * 0.7 = 8.4` then `320 / 8.4 = 38.095238` then `ceil(38.095238) = 39` workers. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -149,7 +149,7 @@ estimate = 7*24
 print(round(estimate, 6), "messages")
 ```
 
-**Verification** — measure the same quantity in messages over a representative run. Record the peak separately from the mean. If the observed value diverges from 168, check which input changed before scaling the entire deployment.
+**Calculation.** `7 * 24 = 168` messages.
 
 **Official documentation**
 
@@ -189,7 +189,7 @@ estimate = 54000/(15*60)
 print(round(estimate, 6), "jobs/s")
 ```
 
-**Verification** — measure the same quantity in jobs/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 60.0, check which input changed before scaling the entire deployment.
+**Calculation.** `15 * 60 = 900` then `54000 / 900 = 60` jobs/s.
 
 **Official documentation**
 
@@ -229,7 +229,7 @@ estimate = (50000-8000)/(140-80)
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 700.0, check which input changed before scaling the entire deployment.
+**Calculation.** `50000 - 8000 = 42000` then `140 - 80 = 60` then `42000 / 60 = 700` seconds.
 
 **Official documentation**
 
@@ -269,7 +269,7 @@ estimate = ceil(4097/100)
 print(round(estimate, 6), "requests")
 ```
 
-**Verification** — measure the same quantity in requests over a representative run. Record the peak separately from the mean. If the observed value diverges from 41, check which input changed before scaling the entire deployment.
+**Calculation.** `4097 / 100 = 40.97` then `ceil(40.97) = 41` requests. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -309,7 +309,7 @@ estimate = 900-300-125
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 475, check which input changed before scaling the entire deployment.
+**Calculation.** `900 - 300 = 600` then `600 - 125 = 475` ms.
 
 **Official documentation**
 
@@ -349,7 +349,7 @@ estimate = 400*.075
 print(round(estimate, 6), "jobs")
 ```
 
-**Verification** — measure the same quantity in jobs over a representative run. Record the peak separately from the mean. If the observed value diverges from 30.0, check which input changed before scaling the entire deployment.
+**Calculation.** `400 * 0.075 = 30` jobs.
 
 **Official documentation**
 
@@ -389,7 +389,7 @@ estimate = 450/(30*20)*100
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 75.0, check which input changed before scaling the entire deployment.
+**Calculation.** `30 * 20 = 600` then `450 / 600 = 0.75` then `0.75 * 100 = 75` percent. Multiplying the ratio by 100 expresses it as a percentage.
 
 **Official documentation**
 
@@ -420,9 +420,11 @@ seconds = 12000 / 200
 
 **Answer**
 
-200 jobs finish per second but 160 arrive each second. Use net capacity and reject nonpositive drain rates.
+**Cause.** 200 jobs finish per second but 160 arrive each second.
 
-**Real-world example**
+**Correction.** Use net capacity and reject nonpositive drain rates.
+
+**Real-world example** — corrected fragment
 
 ```python
 seconds = 12000 / (200 - 160)
@@ -472,7 +474,7 @@ estimate = 45000000*320/1e9
 print(round(estimate, 6), "GB")
 ```
 
-**Verification** — measure the same quantity in GB over a representative run. Record the peak separately from the mean. If the observed value diverges from 14.4, check which input changed before scaling the entire deployment.
+**Calculation.** `45000000 * 320 = 14400000000` then `14400000000 / 1000000000 = 14.4` GB. The billion divisor uses decimal units. A binary conversion would divide by 1,073,741,824.
 
 **Official documentation**
 
@@ -512,7 +514,7 @@ estimate = 600/3*4
 print(round(estimate, 6), "GiB")
 ```
 
-**Verification** — measure the same quantity in GiB over a representative run. Record the peak separately from the mean. If the observed value diverges from 800.0, check which input changed before scaling the entire deployment.
+**Calculation.** `600 / 3 = 200` then `200 * 4 = 800` GiB.
 
 **Official documentation**
 
@@ -552,7 +554,7 @@ estimate = ceil(17/(2*.75))
 print(round(estimate, 6), "shards")
 ```
 
-**Verification** — measure the same quantity in shards over a representative run. Record the peak separately from the mean. If the observed value diverges from 12, check which input changed before scaling the entire deployment.
+**Calculation.** `2 * 0.75 = 1.5` then `17 / 1.5 = 11.333333` then `ceil(11.333333) = 12` shards. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -592,7 +594,7 @@ estimate = floor(12000/(180*2))
 print(round(estimate, 6), "full days")
 ```
 
-**Verification** — measure the same quantity in full days over a representative run. Record the peak separately from the mean. If the observed value diverges from 33, check which input changed before scaling the entire deployment.
+**Calculation.** `180 * 2 = 360` then `12000 / 360 = 33.333333` then `floor(33.333333) = 33` full days. Only complete units fit. Rounding to the nearest integer could spend capacity that is unavailable.
 
 **Official documentation**
 
@@ -632,7 +634,7 @@ estimate = 3*24*20000000/1e6
 print(round(estimate, 6), "MB")
 ```
 
-**Verification** — measure the same quantity in MB over a representative run. Record the peak separately from the mean. If the observed value diverges from 1440.0, check which input changed before scaling the entire deployment.
+**Calculation.** `3 * 24 = 72` then `72 * 20000000 = 1440000000` then `1440000000 / 1000000 = 1440` MB. The million divisor uses decimal units. A binary conversion would divide by 1,048,576.
 
 **Official documentation**
 
@@ -672,7 +674,7 @@ estimate = 36+8
 print(round(estimate, 6), "GB")
 ```
 
-**Verification** — measure the same quantity in GB over a representative run. Record the peak separately from the mean. If the observed value diverges from 44, check which input changed before scaling the entire deployment.
+**Calculation.** `36 + 8 = 44` GB.
 
 **Official documentation**
 
@@ -712,7 +714,7 @@ estimate = 900+6*35
 print(round(estimate, 6), "GiB")
 ```
 
-**Verification** — measure the same quantity in GiB over a representative run. Record the peak separately from the mean. If the observed value diverges from 1110, check which input changed before scaling the entire deployment.
+**Calculation.** `6 * 35 = 210` then `900 + 210 = 1110` GiB.
 
 **Official documentation**
 
@@ -752,7 +754,7 @@ estimate = 720*1024/128/60
 print(round(estimate, 6), "minutes")
 ```
 
-**Verification** — measure the same quantity in minutes over a representative run. Record the peak separately from the mean. If the observed value diverges from 96.0, check which input changed before scaling the entire deployment.
+**Calculation.** `720 * 1024 = 737280` then `737280 / 128 = 5760` then `5760 / 60 = 96` minutes.
 
 **Official documentation**
 
@@ -792,7 +794,7 @@ estimate = floor((8192-192)/300)*300/8192*100
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 95.214844, check which input changed before scaling the entire deployment.
+**Calculation.** `8192 - 192 = 8000` then `8000 / 300 = 26.666667` then `floor(26.666667) = 26` then `26 * 300 = 7800` then `7800 / 8192 = 0.952148` then `0.952148 * 100 = 95.214844` percent. Only complete units fit. Rounding to the nearest integer could spend capacity that is unavailable.
 
 **Official documentation**
 
@@ -832,7 +834,7 @@ estimate = 800000*.7*2
 print(round(estimate, 6), "copies")
 ```
 
-**Verification** — measure the same quantity in copies over a representative run. Record the peak separately from the mean. If the observed value diverges from 1120000.0, check which input changed before scaling the entire deployment.
+**Calculation.** `800000 * 0.7 = 560000` then `560000 * 2 = 1120000` copies.
 
 **Official documentation**
 
@@ -863,9 +865,11 @@ gb = 20 * 30
 
 **Answer**
 
-20 GB per day retained for 30 days excludes two extra replicas. Account for three physical copies before overhead.
+**Cause.** 20 GB per day retained for 30 days excludes two extra replicas.
 
-**Real-world example**
+**Correction.** Account for three physical copies before overhead.
+
+**Real-world example** — corrected fragment
 
 ```python
 gb = 20 * 30 * 3
@@ -915,7 +919,7 @@ estimate = 9000*.06
 print(round(estimate, 6), "reads/s")
 ```
 
-**Verification** — measure the same quantity in reads/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 540.0, check which input changed before scaling the entire deployment.
+**Calculation.** `9000 * 0.06 = 540` reads/s.
 
 **Official documentation**
 
@@ -955,7 +959,7 @@ estimate = .8*2+.2*42
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 10.0, check which input changed before scaling the entire deployment.
+**Calculation.** `0.8 * 2 = 1.6` then `0.2 * 42 = 8.4` then `1.6 + 8.4 = 10` ms.
 
 **Official documentation**
 
@@ -995,7 +999,7 @@ estimate = (1-3000/40000)*100
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 92.5, check which input changed before scaling the entire deployment.
+**Calculation.** `3000 / 40000 = 0.075` then `1 - 0.075 = 0.925` then `0.925 * 100 = 92.5` percent. Multiplying the ratio by 100 expresses it as a percentage.
 
 **Official documentation**
 
@@ -1035,7 +1039,7 @@ estimate = 25000*(800+160)/1e6
 print(round(estimate, 6), "MB")
 ```
 
-**Verification** — measure the same quantity in MB over a representative run. Record the peak separately from the mean. If the observed value diverges from 24.0, check which input changed before scaling the entire deployment.
+**Calculation.** `800 + 160 = 960` then `25000 * 960 = 24000000` then `24000000 / 1000000 = 24` MB. The million divisor uses decimal units. A binary conversion would divide by 1,048,576.
 
 **Official documentation**
 
@@ -1075,7 +1079,7 @@ estimate = 90-1
 print(round(estimate, 6), "loads")
 ```
 
-**Verification** — measure the same quantity in loads over a representative run. Record the peak separately from the mean. If the observed value diverges from 89, check which input changed before scaling the entire deployment.
+**Calculation.** `90 - 1 = 89` loads.
 
 **Official documentation**
 
@@ -1115,7 +1119,7 @@ estimate = 72000/(12*60)
 print(round(estimate, 6), "expirations/s")
 ```
 
-**Verification** — measure the same quantity in expirations/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 100.0, check which input changed before scaling the entire deployment.
+**Calculation.** `12 * 60 = 720` then `72000 / 720 = 100` expirations/s.
 
 **Official documentation**
 
@@ -1155,7 +1159,7 @@ estimate = 480000/(80*30)
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 200.0, check which input changed before scaling the entire deployment.
+**Calculation.** `80 * 30 = 2400` then `480000 / 2400 = 200` seconds.
 
 **Official documentation**
 
@@ -1195,7 +1199,7 @@ estimate = 120+45
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 165, check which input changed before scaling the entire deployment.
+**Calculation.** `120 + 45 = 165` seconds.
 
 **Official documentation**
 
@@ -1235,7 +1239,7 @@ estimate = 100*(.6+.4*.75)
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 90.0, check which input changed before scaling the entire deployment.
+**Calculation.** `0.4 * 0.75 = 0.3` then `0.6 + 0.3 = 0.9` then `100 * 0.9 = 90` percent.
 
 **Official documentation**
 
@@ -1275,7 +1279,7 @@ estimate = 250*18
 print(round(estimate, 6), "deliveries/s")
 ```
 
-**Verification** — measure the same quantity in deliveries/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 4500, check which input changed before scaling the entire deployment.
+**Calculation.** `250 * 18 = 4500` deliveries/s.
 
 **Official documentation**
 
@@ -1306,9 +1310,11 @@ origin = 8000 * 0.05
 
 **Answer**
 
-The steady hit rate is 95 percent but the cold hit rate is 25 percent. Plan for cold misses or throttle warmup.
+**Cause.** The steady hit rate is 95 percent but the cold hit rate is 25 percent.
 
-**Real-world example**
+**Correction.** Plan for cold misses or throttle warmup.
+
+**Real-world example** — corrected fragment
 
 ```python
 origin = 8000 * (1 - .25)
@@ -1358,7 +1364,7 @@ estimate = 3**3
 print(round(estimate, 6), "attempts")
 ```
 
-**Verification** — measure the same quantity in attempts over a representative run. Record the peak separately from the mean. If the observed value diverges from 27, check which input changed before scaling the entire deployment.
+**Calculation.** `3 ** 3 = 27` attempts. Each stage multiplies the previous count, so growth compounds across stages.
 
 **Official documentation**
 
@@ -1398,7 +1404,7 @@ estimate = 125+250+500+1000
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 1875, check which input changed before scaling the entire deployment.
+**Calculation.** `125 + 250 = 375` then `375 + 500 = 875` then `875 + 1000 = 1875` ms.
 
 **Official documentation**
 
@@ -1438,7 +1444,7 @@ estimate = (1500-2*150)/3
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 400.0, check which input changed before scaling the entire deployment.
+**Calculation.** `2 * 150 = 300` then `1500 - 300 = 1200` then `1200 / 3 = 400` ms.
 
 **Official documentation**
 
@@ -1478,7 +1484,7 @@ estimate = 100*.2**2
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 4.0, check which input changed before scaling the entire deployment.
+**Calculation.** `0.2 ** 2 = 0.04` then `100 * 0.04 = 4` percent. Each stage multiplies the previous count, so growth compounds across stages.
 
 **Official documentation**
 
@@ -1518,7 +1524,7 @@ estimate = 1+.08
 print(round(estimate, 6), "calls")
 ```
 
-**Verification** — measure the same quantity in calls over a representative run. Record the peak separately from the mean. If the observed value diverges from 1.08, check which input changed before scaling the entire deployment.
+**Calculation.** `1 + 0.08 = 1.08` calls.
 
 **Official documentation**
 
@@ -1558,7 +1564,7 @@ estimate = 2400*.05
 print(round(estimate, 6), "retries/min")
 ```
 
-**Verification** — measure the same quantity in retries/min over a representative run. Record the peak separately from the mean. If the observed value diverges from 120.0, check which input changed before scaling the entire deployment.
+**Calculation.** `2400 * 0.05 = 120` retries/min.
 
 **Official documentation**
 
@@ -1598,7 +1604,7 @@ estimate = (11000-8000)/8000*100
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 37.5, check which input changed before scaling the entire deployment.
+**Calculation.** `11000 - 8000 = 3000` then `3000 / 8000 = 0.375` then `0.375 * 100 = 37.5` percent. Multiplying the ratio by 100 expresses it as a percentage.
 
 **Official documentation**
 
@@ -1638,7 +1644,7 @@ estimate = (100+700)/2
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 400.0, check which input changed before scaling the entire deployment.
+**Calculation.** `100 + 700 = 800` then `800 / 2 = 400` ms.
 
 **Official documentation**
 
@@ -1678,7 +1684,7 @@ estimate = floor((1300+100)/(250+100))
 print(round(estimate, 6), "attempts")
 ```
 
-**Verification** — measure the same quantity in attempts over a representative run. Record the peak separately from the mean. If the observed value diverges from 4, check which input changed before scaling the entire deployment.
+**Calculation.** `1300 + 100 = 1400` then `250 + 100 = 350` then `1400 / 350 = 4` then `floor(4) = 4` attempts. Only complete units fit. Rounding to the nearest integer could spend capacity that is unavailable.
 
 **Official documentation**
 
@@ -1718,7 +1724,7 @@ estimate = 1+2+4+5+5
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 17, check which input changed before scaling the entire deployment.
+**Calculation.** `1 + 2 = 3` then `3 + 4 = 7` then `7 + 5 = 12` then `12 + 5 = 17` seconds.
 
 **Official documentation**
 
@@ -1749,9 +1755,11 @@ max_calls = 3 + 4
 
 **Answer**
 
-Each of three outer attempts invokes up to four inner attempts. Multiply total attempts for a persistent fault and consolidate retry ownership.
+**Cause.** Each of three outer attempts invokes up to four inner attempts.
 
-**Real-world example**
+**Correction.** Multiply total attempts for a persistent fault and consolidate retry ownership.
+
+**Real-world example** — corrected fragment
 
 ```python
 max_calls = 3 * 4
@@ -1801,7 +1809,7 @@ estimate = 200/(70-20)
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 4.0, check which input changed before scaling the entire deployment.
+**Calculation.** `70 - 20 = 50` then `200 / 50 = 4` seconds.
 
 **Official documentation**
 
@@ -1841,7 +1849,7 @@ estimate = floor(300/17)
 print(round(estimate, 6), "exports")
 ```
 
-**Verification** — measure the same quantity in exports over a representative run. Record the peak separately from the mean. If the observed value diverges from 17, check which input changed before scaling the entire deployment.
+**Calculation.** `300 / 17 = 17.647059` then `floor(17.647059) = 17` exports. Only complete units fit. Rounding to the nearest integer could spend capacity that is unavailable.
 
 **Official documentation**
 
@@ -1881,7 +1889,7 @@ estimate = 2*90
 print(round(estimate, 6), "requests")
 ```
 
-**Verification** — measure the same quantity in requests over a representative run. Record the peak separately from the mean. If the observed value diverges from 180, check which input changed before scaling the entire deployment.
+**Calculation.** `2 * 90 = 180` requests.
 
 **Official documentation**
 
@@ -1921,7 +1929,7 @@ estimate = 6000/25
 print(round(estimate, 6), "calls/min")
 ```
 
-**Verification** — measure the same quantity in calls/min over a representative run. Record the peak separately from the mean. If the observed value diverges from 240.0, check which input changed before scaling the entire deployment.
+**Calculation.** `6000 / 25 = 240` calls/min.
 
 **Official documentation**
 
@@ -1961,7 +1969,7 @@ estimate = 1200*.65
 print(round(estimate, 6), "requests/s")
 ```
 
-**Verification** — measure the same quantity in requests/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 780.0, check which input changed before scaling the entire deployment.
+**Calculation.** `1200 * 0.65 = 780` requests/s.
 
 **Official documentation**
 
@@ -2001,7 +2009,7 @@ estimate = (50-14)/6
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 6.0, check which input changed before scaling the entire deployment.
+**Calculation.** `50 - 14 = 36` then `36 / 6 = 6` seconds.
 
 **Official documentation**
 
@@ -2041,7 +2049,7 @@ estimate = 5*200-600
 print(round(estimate, 6), "calls")
 ```
 
-**Verification** — measure the same quantity in calls over a representative run. Record the peak separately from the mean. If the observed value diverges from 400, check which input changed before scaling the entire deployment.
+**Calculation.** `5 * 200 = 1000` then `1000 - 600 = 400` calls.
 
 **Official documentation**
 
@@ -2081,7 +2089,7 @@ estimate = min(25*86400,1000000)
 print(round(estimate, 6), "calls")
 ```
 
-**Verification** — measure the same quantity in calls over a representative run. Record the peak separately from the mean. If the observed value diverges from 1000000, check which input changed before scaling the entire deployment.
+**Calculation.** `25 * 86400 = 2160000` then `min(2160000, 1000000) = 1000000` calls. The smaller bound wins because both limits apply at once.
 
 **Official documentation**
 
@@ -2121,7 +2129,7 @@ estimate = 750-(600-180)
 print(round(estimate, 6), "requests")
 ```
 
-**Verification** — measure the same quantity in requests over a representative run. Record the peak separately from the mean. If the observed value diverges from 330, check which input changed before scaling the entire deployment.
+**Calculation.** `600 - 180 = 420` then `750 - 420 = 330` requests.
 
 **Official documentation**
 
@@ -2161,7 +2169,7 @@ estimate = 5000-120*2-85*7
 print(round(estimate, 6), "units")
 ```
 
-**Verification** — measure the same quantity in units over a representative run. Record the peak separately from the mean. If the observed value diverges from 4165, check which input changed before scaling the entire deployment.
+**Calculation.** `120 * 2 = 240` then `5000 - 240 = 4760` then `85 * 7 = 595` then `4760 - 595 = 4165` units.
 
 **Official documentation**
 
@@ -2192,9 +2200,11 @@ limit_per_node = 600
 
 **Answer**
 
-Six independent replicas each admit 600 requests per minute. Split a fixed budget conservatively or use a shared atomic counter for uneven traffic.
+**Cause.** Six independent replicas each admit 600 requests per minute.
 
-**Real-world example**
+**Correction.** Split a fixed budget conservatively or use a shared atomic counter for uneven traffic.
+
+**Real-world example** — corrected fragment
 
 ```python
 limit_per_node = 600 // 6
@@ -2244,7 +2254,7 @@ estimate = 120-14*3
 print(round(estimate, 6), "connections")
 ```
 
-**Verification** — measure the same quantity in connections over a representative run. Record the peak separately from the mean. If the observed value diverges from 78, check which input changed before scaling the entire deployment.
+**Calculation.** `14 * 3 = 42` then `120 - 42 = 78` connections.
 
 **Official documentation**
 
@@ -2284,7 +2294,7 @@ estimate = ceil(180*.05/.75)
 print(round(estimate, 6), "threads")
 ```
 
-**Verification** — measure the same quantity in threads over a representative run. Record the peak separately from the mean. If the observed value diverges from 12, check which input changed before scaling the entire deployment.
+**Calculation.** `180 * 0.05 = 9` then `9 / 0.75 = 12` then `ceil(12) = 12` threads. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -2324,7 +2334,7 @@ estimate = floor((4096-700)/180)
 print(round(estimate, 6), "decoders")
 ```
 
-**Verification** — measure the same quantity in decoders over a representative run. Record the peak separately from the mean. If the observed value diverges from 18, check which input changed before scaling the entire deployment.
+**Calculation.** `4096 - 700 = 3396` then `3396 / 180 = 18.866667` then `floor(18.866667) = 18` decoders. Only complete units fit. Rounding to the nearest integer could spend capacity that is unavailable.
 
 **Official documentation**
 
@@ -2364,7 +2374,7 @@ estimate = ceil(145/12)
 print(round(estimate, 6), "waves")
 ```
 
-**Verification** — measure the same quantity in waves over a representative run. Record the peak separately from the mean. If the observed value diverges from 13, check which input changed before scaling the entire deployment.
+**Calculation.** `145 / 12 = 12.083333` then `ceil(12.083333) = 13` waves. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -2404,7 +2414,7 @@ estimate = 32/(4*32)*100
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 25.0, check which input changed before scaling the entire deployment.
+**Calculation.** `4 * 32 = 128` then `32 / 128 = 0.25` then `0.25 * 100 = 25` percent. Multiplying the ratio by 100 expresses it as a percentage.
 
 **Official documentation**
 
@@ -2444,7 +2454,7 @@ estimate = min(24/3,18/2)
 print(round(estimate, 6), "reports")
 ```
 
-**Verification** — measure the same quantity in reports over a representative run. Record the peak separately from the mean. If the observed value diverges from 8.0, check which input changed before scaling the entire deployment.
+**Calculation.** `24 / 3 = 8` then `18 / 2 = 9` then `min(8, 9) = 8` reports. The smaller bound wins because both limits apply at once.
 
 **Official documentation**
 
@@ -2484,7 +2494,7 @@ estimate = max(20-32,0)+max(20-9,0)
 print(round(estimate, 6), "slots")
 ```
 
-**Verification** — measure the same quantity in slots over a representative run. Record the peak separately from the mean. If the observed value diverges from 11, check which input changed before scaling the entire deployment.
+**Calculation.** `20 - 32 = -12` then `max(-12, 0) = 0` then `20 - 9 = 11` then `max(11, 0) = 11` then `0 + 11 = 11` slots. The maximum selects the binding value before the remaining arithmetic.
 
 **Official documentation**
 
@@ -2524,7 +2534,7 @@ estimate = ceil(950/200)+1-5
 print(round(estimate, 6), "servers")
 ```
 
-**Verification** — measure the same quantity in servers over a representative run. Record the peak separately from the mean. If the observed value diverges from 1, check which input changed before scaling the entire deployment.
+**Calculation.** `950 / 200 = 4.75` then `ceil(4.75) = 5` then `5 + 1 = 6` then `6 - 5 = 1` servers. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -2564,7 +2574,7 @@ estimate = 800*.0025
 print(round(estimate, 6), "cores")
 ```
 
-**Verification** — measure the same quantity in cores over a representative run. Record the peak separately from the mean. If the observed value diverges from 2.0, check which input changed before scaling the entire deployment.
+**Calculation.** `800 * 0.0025 = 2` cores.
 
 **Official documentation**
 
@@ -2604,7 +2614,7 @@ estimate = 40/(40+10)*100
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 80.0, check which input changed before scaling the entire deployment.
+**Calculation.** `40 + 10 = 50` then `40 / 50 = 0.8` then `0.8 * 100 = 80` percent. Multiplying the ratio by 100 expresses it as a percentage.
 
 **Official documentation**
 
@@ -2635,9 +2645,11 @@ workers = 120 * .25
 
 **Answer**
 
-120 requests per second at 250 ms occupy 30 slots on average, leaving no headroom. Target 75 percent utilization for this estimate.
+**Cause.** 120 requests per second at 250 ms occupy 30 slots on average, leaving no headroom.
 
-**Real-world example**
+**Correction.** Target 75 percent utilization for this estimate.
+
+**Real-world example** — corrected fragment
 
 ```python
 import math
@@ -2688,7 +2700,7 @@ estimate = max(15,70,40)+8
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 78, check which input changed before scaling the entire deployment.
+**Calculation.** `max(15, 70, 40) = 70` then `70 + 8 = 78` ms. The maximum selects the binding value before the remaining arithmetic.
 
 **Official documentation**
 
@@ -2728,7 +2740,7 @@ estimate = 10+25+50-50
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 35, check which input changed before scaling the entire deployment.
+**Calculation.** `10 + 25 = 35` then `35 + 50 = 85` then `85 - 50 = 35` ms.
 
 **Official documentation**
 
@@ -2768,7 +2780,7 @@ estimate = 4*120*.7+6
 print(round(estimate, 6), "KB")
 ```
 
-**Verification** — measure the same quantity in KB over a representative run. Record the peak separately from the mean. If the observed value diverges from 342.0, check which input changed before scaling the entire deployment.
+**Calculation.** `4 * 120 = 480` then `480 * 0.7 = 336` then `336 + 6 = 342` KB.
 
 **Official documentation**
 
@@ -2808,7 +2820,7 @@ estimate = 600*3+600*.5
 print(round(estimate, 6), "calls/s")
 ```
 
-**Verification** — measure the same quantity in calls/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 2100.0, check which input changed before scaling the entire deployment.
+**Calculation.** `600 * 3 = 1800` then `600 * 0.5 = 300` then `1800 + 300 = 2100` calls/s.
 
 **Official documentation**
 
@@ -2848,7 +2860,7 @@ estimate = 100*.99**4
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 96.059601, check which input changed before scaling the entire deployment.
+**Calculation.** `0.99 ** 4 = 0.960596` then `100 * 0.960596 = 96.059601` percent. Each stage multiplies the previous count, so growth compounds across stages.
 
 **Official documentation**
 
@@ -2888,7 +2900,7 @@ estimate = 9-1
 print(round(estimate, 6), "round trips")
 ```
 
-**Verification** — measure the same quantity in round trips over a representative run. Record the peak separately from the mean. If the observed value diverges from 8, check which input changed before scaling the entire deployment.
+**Calculation.** `9 - 1 = 8` round trips.
 
 **Official documentation**
 
@@ -2928,7 +2940,7 @@ estimate = 30+max(50,45)+4
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 84, check which input changed before scaling the entire deployment.
+**Calculation.** `max(50, 45) = 50` then `30 + 50 = 80` then `80 + 4 = 84` ms. The maximum selects the binding value before the remaining arithmetic.
 
 **Official documentation**
 
@@ -2968,7 +2980,7 @@ estimate = 400-80-65
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 255, check which input changed before scaling the entire deployment.
+**Calculation.** `400 - 80 = 320` then `320 - 65 = 255` ms.
 
 **Official documentation**
 
@@ -3008,7 +3020,7 @@ estimate = ceil(45/20)
 print(round(estimate, 6), "calls")
 ```
 
-**Verification** — measure the same quantity in calls over a representative run. Record the peak separately from the mean. If the observed value diverges from 3, check which input changed before scaling the entire deployment.
+**Calculation.** `45 / 20 = 2.25` then `ceil(2.25) = 3` calls. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -3048,7 +3060,7 @@ estimate = 2500*16000*8/1e6
 print(round(estimate, 6), "Mbps")
 ```
 
-**Verification** — measure the same quantity in Mbps over a representative run. Record the peak separately from the mean. If the observed value diverges from 320.0, check which input changed before scaling the entire deployment.
+**Calculation.** `2500 * 16000 = 40000000` then `40000000 * 8 = 320000000` then `320000000 / 1000000 = 320` Mbps. The million divisor uses decimal units. A binary conversion would divide by 1,048,576.
 
 **Official documentation**
 
@@ -3079,9 +3091,11 @@ rps = 9000 / 3
 
 **Answer**
 
-Three regions normally share traffic but one is unavailable. Size the two surviving regions for equal redistribution.
+**Cause.** Three regions normally share traffic but one is unavailable.
 
-**Real-world example**
+**Correction.** Size the two surviving regions for equal redistribution.
+
+**Real-world example** — corrected fragment
 
 ```python
 rps = 9000 / 2
@@ -3131,7 +3145,7 @@ estimate = 250-1
 print(round(estimate, 6), "events")
 ```
 
-**Verification** — measure the same quantity in events over a representative run. Record the peak separately from the mean. If the observed value diverges from 249, check which input changed before scaling the entire deployment.
+**Calculation.** `250 - 1 = 249` events.
 
 **Official documentation**
 
@@ -3171,7 +3185,7 @@ estimate = 180000/3000+2
 print(round(estimate, 6), "seconds")
 ```
 
-**Verification** — measure the same quantity in seconds over a representative run. Record the peak separately from the mean. If the observed value diverges from 62.0, check which input changed before scaling the entire deployment.
+**Calculation.** `180000 / 3000 = 60` then `60 + 2 = 62` seconds.
 
 **Official documentation**
 
@@ -3211,7 +3225,7 @@ estimate = floor(12499/500)
 print(round(estimate, 6), "snapshots")
 ```
 
-**Verification** — measure the same quantity in snapshots over a representative run. Record the peak separately from the mean. If the observed value diverges from 24, check which input changed before scaling the entire deployment.
+**Calculation.** `12499 / 500 = 24.998` then `floor(24.998) = 24` snapshots. Only complete units fit. Rounding to the nearest integer could spend capacity that is unavailable.
 
 **Official documentation**
 
@@ -3251,7 +3265,7 @@ estimate = 14020-13873
 print(round(estimate, 6), "events")
 ```
 
-**Verification** — measure the same quantity in events over a representative run. Record the peak separately from the mean. If the observed value diverges from 147, check which input changed before scaling the entire deployment.
+**Calculation.** `14020 - 13873 = 147` events.
 
 **Official documentation**
 
@@ -3291,7 +3305,7 @@ estimate = 750*(.8*2+.2*5)
 print(round(estimate, 6), "events/s")
 ```
 
-**Verification** — measure the same quantity in events/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 1950.0, check which input changed before scaling the entire deployment.
+**Calculation.** `0.8 * 2 = 1.6` then `0.2 * 5 = 1` then `1.6 + 1 = 2.6` then `750 * 2.6 = 1950` events/s.
 
 **Official documentation**
 
@@ -3331,7 +3345,7 @@ estimate = 30000*140*500/1e9
 print(round(estimate, 6), "GB")
 ```
 
-**Verification** — measure the same quantity in GB over a representative run. Record the peak separately from the mean. If the observed value diverges from 2.1, check which input changed before scaling the entire deployment.
+**Calculation.** `30000 * 140 = 4200000` then `4200000 * 500 = 2100000000` then `2100000000 / 1000000000 = 2.1` GB. The billion divisor uses decimal units. A binary conversion would divide by 1,073,741,824.
 
 **Official documentation**
 
@@ -3371,7 +3385,7 @@ estimate = 14*(1+2)
 print(round(estimate, 6), "reads")
 ```
 
-**Verification** — measure the same quantity in reads over a representative run. Record the peak separately from the mean. If the observed value diverges from 42, check which input changed before scaling the entire deployment.
+**Calculation.** `1 + 2 = 3` then `14 * 3 = 42` reads.
 
 **Official documentation**
 
@@ -3411,7 +3425,7 @@ estimate = 1+5
 print(round(estimate, 6), "writes/event")
 ```
 
-**Verification** — measure the same quantity in writes/event over a representative run. Record the peak separately from the mean. If the observed value diverges from 6, check which input changed before scaling the entire deployment.
+**Calculation.** `1 + 5 = 6` writes/event.
 
 **Official documentation**
 
@@ -3451,7 +3465,7 @@ estimate = 2500*1.03
 print(round(estimate, 6), "entries")
 ```
 
-**Verification** — measure the same quantity in entries over a representative run. Record the peak separately from the mean. If the observed value diverges from 2575.0, check which input changed before scaling the entire deployment.
+**Calculation.** `2500 * 1.03 = 2575` entries.
 
 **Official documentation**
 
@@ -3491,7 +3505,7 @@ estimate = 12000/(8*15)
 print(round(estimate, 6), "events")
 ```
 
-**Verification** — measure the same quantity in events over a representative run. Record the peak separately from the mean. If the observed value diverges from 100.0, check which input changed before scaling the entire deployment.
+**Calculation.** `8 * 15 = 120` then `12000 / 120 = 100` events.
 
 **Official documentation**
 
@@ -3522,9 +3536,11 @@ deliveries = 2400
 
 **Answer**
 
-Each event reaches five independent subscriptions. Multiply publications per second by subscribers before retries.
+**Cause.** Each event reaches five independent subscriptions.
 
-**Real-world example**
+**Correction.** Multiply publications per second by subscribers before retries.
+
+**Real-world example** — corrected fragment
 
 ```python
 deliveries = 2400 * 5
@@ -3574,7 +3590,7 @@ estimate = min(80,55,120)
 print(round(estimate, 6), "records/s")
 ```
 
-**Verification** — measure the same quantity in records/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 55, check which input changed before scaling the entire deployment.
+**Calculation.** `min(80, 55, 120) = 55` records/s. The smaller bound wins because both limits apply at once.
 
 **Official documentation**
 
@@ -3614,7 +3630,7 @@ estimate = 8+21+5
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 34, check which input changed before scaling the entire deployment.
+**Calculation.** `8 + 21 = 29` then `29 + 5 = 34` ms.
 
 **Official documentation**
 
@@ -3654,7 +3670,7 @@ estimate = 3*10+49*10
 print(round(estimate, 6), "ms")
 ```
 
-**Verification** — measure the same quantity in ms over a representative run. Record the peak separately from the mean. If the observed value diverges from 520, check which input changed before scaling the entire deployment.
+**Calculation.** `3 * 10 = 30` then `49 * 10 = 490` then `30 + 490 = 520` ms.
 
 **Official documentation**
 
@@ -3694,7 +3710,7 @@ estimate = 540/(.8*.75)
 print(round(estimate, 6), "records/min")
 ```
 
-**Verification** — measure the same quantity in records/min over a representative run. Record the peak separately from the mean. If the observed value diverges from 900.0, check which input changed before scaling the entire deployment.
+**Calculation.** `0.8 * 0.75 = 0.6` then `540 / 0.6 = 900` records/min.
 
 **Official documentation**
 
@@ -3734,7 +3750,7 @@ estimate = 4000*8*.25
 print(round(estimate, 6), "KB")
 ```
 
-**Verification** — measure the same quantity in KB over a representative run. Record the peak separately from the mean. If the observed value diverges from 8000.0, check which input changed before scaling the entire deployment.
+**Calculation.** `4000 * 8 = 32000` then `32000 * 0.25 = 8000` KB.
 
 **Official documentation**
 
@@ -3774,7 +3790,7 @@ estimate = ceil(150/35)
 print(round(estimate, 6), "replicas")
 ```
 
-**Verification** — measure the same quantity in replicas over a representative run. Record the peak separately from the mean. If the observed value diverges from 5, check which input changed before scaling the entire deployment.
+**Calculation.** `150 / 35 = 4.285714` then `ceil(4.285714) = 5` replicas. Round up because one fewer whole unit would leave some demand uncovered.
 
 **Official documentation**
 
@@ -3814,7 +3830,7 @@ estimate = 100*.99*.98*.96
 print(round(estimate, 6), "percent")
 ```
 
-**Verification** — measure the same quantity in percent over a representative run. Record the peak separately from the mean. If the observed value diverges from 93.1392, check which input changed before scaling the entire deployment.
+**Calculation.** `100 * 0.99 = 99` then `99 * 0.98 = 97.02` then `97.02 * 0.96 = 93.1392` percent.
 
 **Official documentation**
 
@@ -3854,7 +3870,7 @@ estimate = 893%100
 print(round(estimate, 6), "records")
 ```
 
-**Verification** — measure the same quantity in records over a representative run. Record the peak separately from the mean. If the observed value diverges from 93, check which input changed before scaling the entire deployment.
+**Calculation.** `893 % 100 = 93` records.
 
 **Official documentation**
 
@@ -3894,7 +3910,7 @@ estimate = (60+30)/(15+30)
 print(round(estimate, 6), "times")
 ```
 
-**Verification** — measure the same quantity in times over a representative run. Record the peak separately from the mean. If the observed value diverges from 2.0, check which input changed before scaling the entire deployment.
+**Calculation.** `60 + 30 = 90` then `15 + 30 = 45` then `90 / 45 = 2` times.
 
 **Official documentation**
 
@@ -3934,7 +3950,7 @@ estimate = (150+220)*32
 print(round(estimate, 6), "KiB")
 ```
 
-**Verification** — measure the same quantity in KiB over a representative run. Record the peak separately from the mean. If the observed value diverges from 11840, check which input changed before scaling the entire deployment.
+**Calculation.** `150 + 220 = 370` then `370 * 32 = 11840` KiB.
 
 **Official documentation**
 
@@ -3965,9 +3981,11 @@ rate = 400 + 180 + 300
 
 **Answer**
 
-Each item crosses all three stages and the slow stage fills its upstream buffer. Use the bottleneck service rate for sustained throughput.
+**Cause.** Each item crosses all three stages and the slow stage fills its upstream buffer.
 
-**Real-world example**
+**Correction.** Use the bottleneck service rate for sustained throughput.
+
+**Real-world example** — corrected fragment
 
 ```python
 rate = min(400,180,300)
@@ -4017,7 +4035,7 @@ estimate = 15000*.42
 print(round(estimate, 6), "operations/s")
 ```
 
-**Verification** — measure the same quantity in operations/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 6300.0, check which input changed before scaling the entire deployment.
+**Calculation.** `15000 * 0.42 = 6300` operations/s.
 
 **Official documentation**
 
@@ -4057,7 +4075,7 @@ estimate = .35/(1/10)
 print(round(estimate, 6), "times average")
 ```
 
-**Verification** — measure the same quantity in times average over a representative run. Record the peak separately from the mean. If the observed value diverges from 3.5, check which input changed before scaling the entire deployment.
+**Calculation.** `1 / 10 = 0.1` then `0.35 / 0.1 = 3.5` times average.
 
 **Official documentation**
 
@@ -4097,7 +4115,7 @@ estimate = 4096/32
 print(round(estimate, 6), "buckets")
 ```
 
-**Verification** — measure the same quantity in buckets over a representative run. Record the peak separately from the mean. If the observed value diverges from 128.0, check which input changed before scaling the entire deployment.
+**Calculation.** `4096 / 32 = 128` buckets.
 
 **Official documentation**
 
@@ -4137,7 +4155,7 @@ estimate = 1000/5
 print(round(estimate, 6), "buckets")
 ```
 
-**Verification** — measure the same quantity in buckets over a representative run. Record the peak separately from the mean. If the observed value diverges from 200.0, check which input changed before scaling the entire deployment.
+**Calculation.** `1000 / 5 = 200` buckets.
 
 **Official documentation**
 
@@ -4177,7 +4195,7 @@ estimate = 70*16
 print(round(estimate, 6), "calls")
 ```
 
-**Verification** — measure the same quantity in calls over a representative run. Record the peak separately from the mean. If the observed value diverges from 1120, check which input changed before scaling the entire deployment.
+**Calculation.** `70 * 16 = 1120` calls.
 
 **Official documentation**
 
@@ -4217,7 +4235,7 @@ estimate = 2400*.15
 print(round(estimate, 6), "transfers/s")
 ```
 
-**Verification** — measure the same quantity in transfers/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 360.0, check which input changed before scaling the entire deployment.
+**Calculation.** `2400 * 0.15 = 360` transfers/s.
 
 **Official documentation**
 
@@ -4257,7 +4275,7 @@ estimate = 900/.25
 print(round(estimate, 6), "writes/s")
 ```
 
-**Verification** — measure the same quantity in writes/s over a representative run. Record the peak separately from the mean. If the observed value diverges from 3600.0, check which input changed before scaling the entire deployment.
+**Calculation.** `900 / 0.25 = 3600` writes/s.
 
 **Official documentation**
 
@@ -4297,7 +4315,7 @@ estimate = 2000-1450-250
 print(round(estimate, 6), "GB")
 ```
 
-**Verification** — measure the same quantity in GB over a representative run. Record the peak separately from the mean. If the observed value diverges from 300, check which input changed before scaling the entire deployment.
+**Calculation.** `2000 - 1450 = 550` then `550 - 250 = 300` GB.
 
 **Official documentation**
 
@@ -4337,7 +4355,7 @@ estimate = 6*(3-1)
 print(round(estimate, 6), "net additions")
 ```
 
-**Verification** — measure the same quantity in net additions over a representative run. Record the peak separately from the mean. If the observed value diverges from 12, check which input changed before scaling the entire deployment.
+**Calculation.** `3 - 1 = 2` then `6 * 2 = 12` net additions.
 
 **Official documentation**
 
@@ -4377,7 +4395,7 @@ estimate = 25*12
 print(round(estimate, 6), "rows")
 ```
 
-**Verification** — measure the same quantity in rows over a representative run. Record the peak separately from the mean. If the observed value diverges from 300, check which input changed before scaling the entire deployment.
+**Calculation.** `25 * 12 = 300` rows.
 
 **Official documentation**
 
@@ -4407,9 +4425,11 @@ peak = 10000 / 20
 
 **Answer**
 
-One tenant accounts for 30 percent of writes and uses a single key. Use its contribution as a lower bound on the busiest partition.
+**Cause.** One tenant accounts for 30 percent of writes and uses a single key.
 
-**Real-world example**
+**Correction.** Use its contribution as a lower bound on the busiest partition.
+
+**Real-world example** — corrected fragment
 
 ```python
 peak_lower_bound = 10000 * .30

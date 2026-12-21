@@ -27,7 +27,11 @@ public Task<int> ReindexAsync(List<string> ids, CancellationToken ct)
 
 **Answer**
 
-List.ForEach accepts Action<string>, so the lambda becomes async void. Both calls start and suspend, and the caller gets 2 almost immediately. About a second later the writes finish. A thrown exception goes to the synchronization context or thread pool and can terminate the worker. The returned task cannot report it. Throwing ex resets the stack at the rethrow site. Remove the catch or log and use bare throw.
+List.ForEach accepts Action<string>, so the lambda becomes async void. Both calls start and suspend, and the caller gets 2 almost immediately. About a second later the writes finish.
+
+A thrown exception goes to the synchronization context or thread pool and can terminate the worker. The returned task cannot report it. Throwing ex resets the stack at the rethrow site.
+
+Remove the catch or log and use bare throw.
 
 ```csharp
 public async Task<int> ReindexAsync(List<string> ids, CancellationToken ct)
@@ -44,6 +48,8 @@ public async Task<int> ReindexAsync(List<string> ids, CancellationToken ct)
 WhenAll waits for every task. Faults take precedence over cancellation. The async wrapper also captures synchronous client throws.
 
 **Real-world example** — Give the fake index one TaskCompletionSource per ID with RunContinuationsAsynchronously. Start the batch, verify both calls and their tokens, complete B and assert the batch is incomplete. Complete A and assert the awaited count is 2. Repeat with A faulted and assert the original exception. In another run cancel the token, cancel A's gate and complete B, then assert IsCanceled after observing OperationCanceledException.
+
+**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
 
 **Official documentation**
 - [Task.WhenAll](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall)
@@ -82,6 +88,8 @@ public Task<string[]> LoadAsync(IReadOnlyList<int> ids, CancellationToken ct)
 
 **Real-world example** — In an xUnit test, have the fake record IDs and return a separate gated Task<string> per ID. Before releasing any gate assert that the call list equals [101, 102, 103]. Release 103, 102, 101 with values C, B, A. Assert.Equal(new[] { "A", "B", "C" }, await load) and assert the same three calls again. The final check catches a second enumeration even if the fake returns cached tasks.
 
+**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
+
 **Official documentation**
 - [Task.WhenAll results](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.whenall)
 
@@ -119,6 +127,8 @@ Gateway     Pool wait    SQL    Response
 
 Check connection hold times and concurrent use first. Even eliminating the entire SQL duration would save only 90 ms.
 
+**Worked example.** Compare a customer with one order and one with a thousand. If query count grows with order count, inspect per-order reads before tuning serialization.
+
 **Official documentation**
 - [Distributed tracing](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing/)
 
@@ -141,7 +151,9 @@ An approval must enforce spending limits. The dashboard needs sortable totals ac
 
 **Answer**
 
-One shared model can force reads to load entire aggregates or let write logic leak into reporting. Command Query Responsibility Segregation gives commands responsibility for validated state transitions and queries responsibility for read projections. Start with separate handlers over one database. A separate store introduces synchronization, replay and stale-read concerns.
+One shared model can force reads to load entire aggregates or let write logic leak into reporting. Command Query Responsibility Segregation gives commands responsibility for validated state transitions and queries responsibility for read projections.
+
+Start with separate handlers over one database. A separate store introduces synchronization, replay and stale-read concerns.
 
 ```csharp
 public record ApproveOrder(long OrderId, int ExpectedVersion);
@@ -188,6 +200,8 @@ return File(await storage.OpenReadAsync(doc.ObjectKey, ct), doc.ContentType);
 
 **Real-world example** — Sign in as tenant A and request a known B invoice, including a forged tenant header. Assert 404 and zero storage calls. Repeat with an authorized A invoice and verify the bytes. Prevent shared caches from serving private responses across accounts.
 
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
+
 **Official documentation**
 - [Resource authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resourcebased)
 
@@ -226,6 +240,8 @@ await Task.WhenAll(recent, customers);
 ```
 
 **Real-world example** — A dashboard may accept reads from different instants. Measure connection pressure before parallelizing. For a consistent statement of account, use one query or sequential reads with appropriate transaction isolation.
+
+**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
 
 **Official documentation**
 - [DbContext lifetime and threading](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/)
@@ -271,6 +287,8 @@ INCLUDE (TotalAmount);
 ```
 
 **Real-world example** — The equality keys locate the customer and status, then the engine can seek the date range in output order. The clustered key already supplies OrderId. Including TotalAmount removes the need for a lookup. Compare actual plans and STATISTICS IO before and after. Verify a seek without a lookup or sort for representative customers since plan choice depends on estimates.
+
+**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 - [SQL Server index design](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide)
@@ -325,6 +343,8 @@ List scans cost O(n × m), up to 2.5 billion comparisons. Hashing takes expected
 
 **Real-world example** — With IDs 7, 8 and 9 at noon and page size two, save (noon, 8) after successful processing. The next page starts at 9. A late 11:59 entry falls behind this cursor. Use a commit-ordered feed or overlapping reconciliation with idempotent writes if late arrivals are possible.
 
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
+
 **Official documentation**
 - [EF Core pagination](https://learn.microsoft.com/en-us/ef/core/querying/pagination)
 
@@ -351,9 +371,11 @@ catch (Exception) { return rows; }
 
 **Answer**
 
-Cancellation and faults both enter the catch and become valid-looking data. Let errors propagate and publish only a complete export.
+**Cause.** Cancellation and faults both enter the catch and become valid-looking data.
 
-**Real-world example**
+**Correction.** Let errors propagate and publish only a complete export.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await foreach (var row in source.WithCancellation(ct))
@@ -362,7 +384,7 @@ ct.ThrowIfCancellationRequested();
 return rows;
 ```
 
-**Regression check** — Cancel after the first row and assert no published file. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
+**Regression check** — Cancel after the first row and assert no published file.
 
 **Official documentation**
 

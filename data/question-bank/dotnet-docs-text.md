@@ -15,9 +15,13 @@ How does System.Text.Json differ from Newtonsoft.Json, and how do you customize 
 
 **Answer**
 
-`System.Text.Json` (STJ) is the built-in, UTF-8-native, allocation-light serializer with source generation and Native AOT/trimming support; `Newtonsoft.Json` is older and more permissive (more types, implicit conversions, `JObject` model, flexible converters). STJ is **strict by default**: case-sensitive property names, no comments/trailing commas, fields ignored unless enabled, no automatic string-to-number coercion. Customise with `JsonSerializerOptions` (reuse and cache one instance - creating options per call is slow), attributes (`[JsonPropertyName]`, `[JsonIgnore]`, `[JsonRequired]`, `[JsonPolymorphic]`/`[JsonDerivedType]`), **custom converters** (`JsonConverter<T>`), naming policy (`JsonNamingPolicy.CamelCase`), `JsonNode`/`JsonDocument` for dynamic JSON, and `Utf8JsonReader/Writer` for streaming. .NET 8+ added polymorphism, `[JsonRequired]`, and respecting nullable annotations; .NET 9/10 added more (strict options, `JsonSerializerOptions.Strict`, schema export). Migrate by testing contracts, not assuming identical behaviour.
+`System.Text.Json` (STJ) is the built-in, UTF-8-native, allocation-light serializer with source generation and Native AOT/trimming support; `Newtonsoft.Json` is older and more permissive (more types, implicit conversions, `JObject` model, flexible converters).
 
-Real-world example: configure web defaults, a custom converter and polymorphism.
+STJ is **strict by default**: case-sensitive property names, no comments/trailing commas, fields ignored unless enabled, no automatic string-to-number coercion. Customise with `JsonSerializerOptions` (reuse and cache one instance - creating options per call is slow), attributes (`[JsonPropertyName]`, `[JsonIgnore]`, `[JsonRequired]`, `[JsonPolymorphic]`/`[JsonDerivedType]`), **custom converters** (`JsonConverter<T>`), naming policy (`JsonNamingPolicy.CamelCase`), `JsonNode`/`JsonDocument` for dynamic JSON, and `Utf8JsonReader/Writer` for streaming. .NET 8+ added polymorphism, `[JsonRequired]`, and respecting nullable annotations; .NET 9/10 added more (strict options, `JsonSerializerOptions.Strict`, schema export).
+
+Migrate by testing contracts, not assuming identical behaviour.
+
+**Real-world example** — configure web defaults, a custom converter and polymorphism.
 
 ```csharp
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -66,9 +70,15 @@ What is System.Text.Json source generation and why does it matter for startup, p
 
 **Answer**
 
-By default STJ uses **reflection** to discover a type's members at first use, which costs startup time and memory and is unsafe for trimming and Native AOT (the linker cannot see what will be reflected over). With **source generation**, a Roslyn generator emits the metadata and serialization code at compile time into a `JsonSerializerContext`: faster first call, lower memory, no runtime reflection, trim- and AOT-friendly. You declare a partial context with `[JsonSerializable(typeof(T))]` for each root type (and options with `[JsonSourceGenerationOptions]`), then pass `Context.T` (`JsonTypeInfo<T>`) to `Serialize/Deserialize`, or add the context to ASP.NET Core's `TypeInfoResolverChain`. Limits: every type reachable must be known at compile time, polymorphic/dynamic scenarios need explicit declaration, and some features need `JsonSerializerOptions` compatibility. The same idea powers Regex, logging and configuration source generators.
+By default STJ uses **reflection** to discover a type's members at first use, which costs startup time and memory and is unsafe for trimming and Native AOT (the linker cannot see what will be reflected over).
 
-Real-world example: a source-generated context used by a minimal API (AOT friendly).
+With **source generation**, a Roslyn generator emits the metadata and serialization code at compile time into a `JsonSerializerContext`: faster first call, lower memory, no runtime reflection, trim- and AOT-friendly.
+
+You declare a partial context with `[JsonSerializable(typeof(T))]` for each root type (and options with `[JsonSourceGenerationOptions]`), then pass `Context.T` (`JsonTypeInfo<T>`) to `Serialize/Deserialize`, or add the context to ASP.NET Core's `TypeInfoResolverChain`.
+
+Limits: every type reachable must be known at compile time, polymorphic/dynamic scenarios need explicit declaration, and some features need `JsonSerializerOptions` compatibility. The same idea powers Regex, logging and configuration source generators.
+
+**Real-world example** — a source-generated context used by a minimal API (AOT friendly).
 
 ```csharp
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
@@ -87,6 +97,8 @@ app.Run();
 
 string json = JsonSerializer.Serialize(new Todo(1, "x", true), AppJsonContext.Default.Todo);
 ```
+
+**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
 
 **Official documentation**
 
@@ -113,9 +125,13 @@ Which date and time type should you use (DateTime, DateTimeOffset, DateOnly, Tim
 
 **Answer**
 
-`DateTime` carries a `Kind` (Utc/Local/Unspecified) but no offset, which causes ambiguity bugs. `DateTimeOffset` stores an instant with its UTC offset - the right choice for timestamps (audit, events, API payloads), stored as UTC. `DateOnly` and `TimeOnly` model calendar dates (birthdays, due dates) and times of day (opening hours) without fake midnight times. `TimeSpan` is a duration. `TimeZoneInfo` converts instants to a user's local zone using the OS (IANA/Windows) database - store UTC, convert at the edges, and handle **daylight-saving gaps and ambiguous times**. Scheduling "every day at 09:00 local" needs the zone, not an offset. **`TimeProvider`** (abstract, .NET 8+) replaces `DateTime.UtcNow` so time is injectable; `FakeTimeProvider` (Microsoft.Extensions.TimeProvider.Testing) lets tests advance time deterministically, including timers and `Task.Delay`/`PeriodicTimer`. Inject `TimeProvider`, call `GetUtcNow()`.
+`DateTime` carries a `Kind` (Utc/Local/Unspecified) but no offset, which causes ambiguity bugs. `DateTimeOffset` stores an instant with its UTC offset - the right choice for timestamps (audit, events, API payloads), stored as UTC. `DateOnly` and `TimeOnly` model calendar dates (birthdays, due dates) and times of day (opening hours) without fake midnight times. `TimeSpan` is a duration. `TimeZoneInfo` converts instants to a user's local zone using the OS (IANA/Windows) database - store UTC, convert at the edges, and handle **daylight-saving gaps and ambiguous times**.
 
-Real-world example: expiry logic that is testable without sleeping.
+Scheduling "every day at 09:00 local" needs the zone, not an offset. **`TimeProvider`** (abstract, .NET 8+) replaces `DateTime.UtcNow` so time is injectable; `FakeTimeProvider` (Microsoft.Extensions.TimeProvider.Testing) lets tests advance time deterministically, including timers and `Task.Delay`/`PeriodicTimer`.
+
+Inject `TimeProvider`, call `GetUtcNow()`.
+
+**Real-world example** — expiry logic that is testable without sleeping.
 
 ```csharp
 public sealed class TokenService(TimeProvider time)
@@ -137,6 +153,8 @@ public void Token_expires_after_lifetime()
     Assert.True(sut.IsExpired(token));
 }
 ```
+
+**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -164,9 +182,15 @@ How do regex backtracking and ReDoS work, and how do you write safe, fast regula
 
 **Answer**
 
-The default .NET regex engine is a **backtracking** engine: with nested quantifiers and overlapping alternatives (for example `(a+)+$`) a non-matching input can trigger exponential work, tying up a CPU - a **ReDoS** (regular expression denial of service) when the input is user-controlled. Defences: **always set a match timeout** (`new Regex(pattern, options, TimeSpan.FromMilliseconds(100))` or `[GeneratedRegex(..., matchTimeoutMilliseconds: 100)]`), avoid nested/ambiguous quantifiers, anchor patterns, limit input length before matching, prefer specific character classes over `.*`, and consider `RegexOptions.NonBacktracking` (linear-time guarantee, a few features unsupported). For speed use the **regex source generator** (`[GeneratedRegex]` on a `partial` method) which emits optimised code at compile time (AOT-friendly) instead of constructing and interpreting at runtime; static `Regex.IsMatch` calls cache patterns, but instances should be reused. Prefer `string` methods/`Span` APIs when a regex is overkill.
+The default .NET regex engine is a **backtracking** engine: with nested quantifiers and overlapping alternatives (for example `(a+)+$`) a non-matching input can trigger exponential work, tying up a CPU - a **ReDoS** (regular expression denial of service) when the input is user-controlled.
 
-Real-world example: a source-generated, time-limited regex for validating an order code.
+Defences: **always set a match timeout** (`new Regex(pattern, options, TimeSpan.FromMilliseconds(100))` or `[GeneratedRegex(..., matchTimeoutMilliseconds: 100)]`), avoid nested/ambiguous quantifiers, anchor patterns, limit input length before matching, prefer specific character classes over `.*`, and consider `RegexOptions.NonBacktracking` (linear-time guarantee, a few features unsupported).
+
+For speed use the **regex source generator** (`[GeneratedRegex]` on a `partial` method) which emits optimised code at compile time (AOT-friendly) instead of constructing and interpreting at runtime; static `Regex.IsMatch` calls cache patterns, but instances should be reused.
+
+Prefer `string` methods/`Span` APIs when a regex is overkill.
+
+**Real-world example** — a source-generated, time-limited regex for validating an order code.
 
 ```csharp
 public static partial class OrderCode
@@ -216,9 +240,13 @@ How does XML serialization work in .NET, and why was BinaryFormatter removed?
 
 **Answer**
 
-`XmlSerializer` maps public read/write properties and fields to XML using attributes (`[XmlElement]`, `[XmlAttribute]`, `[XmlArray]`, `[XmlIgnore]`, `[XmlInclude]` for derived types) and generates serialization code; it needs a public parameterless constructor and cannot handle cycles or interfaces. `DataContractSerializer` is opt-in (`[DataContract]/[DataMember]`) and was the WCF default. For XML documents use `XDocument`/LINQ to XML or `XmlReader/XmlWriter` for streaming large files. Use `XmlReaderSettings` with `DtdProcessing.Prohibit` and no `XmlResolver` to prevent **XXE** attacks. **BinaryFormatter** (and SoapFormatter, NetDataContractSerializer, LosFormatter) is **insecure by design**: deserialising attacker-controlled bytes can instantiate arbitrary types and run code, and it cannot be made safe; it was obsoleted in .NET 5-7 and removed from .NET 9. Replace with System.Text.Json, protobuf, MessagePack or XmlSerializer with known types, and migrate persisted binary blobs deliberately.
+`XmlSerializer` maps public read/write properties and fields to XML using attributes (`[XmlElement]`, `[XmlAttribute]`, `[XmlArray]`, `[XmlIgnore]`, `[XmlInclude]` for derived types) and generates serialization code; it needs a public parameterless constructor and cannot handle cycles or interfaces. `DataContractSerializer` is opt-in (`[DataContract]/[DataMember]`) and was the WCF default.
 
-Real-world example: hardened XML reading and a replacement for a binary-serialised cache.
+For XML documents use `XDocument`/LINQ to XML or `XmlReader/XmlWriter` for streaming large files. Use `XmlReaderSettings` with `DtdProcessing.Prohibit` and no `XmlResolver` to prevent **XXE** attacks. **BinaryFormatter** (and SoapFormatter, NetDataContractSerializer, LosFormatter) is **insecure by design**: deserialising attacker-controlled bytes can instantiate arbitrary types and run code, and it cannot be made safe; it was obsoleted in .NET 5-7 and removed from .NET 9.
+
+Replace with System.Text.Json, protobuf, MessagePack or XmlSerializer with known types, and migrate persisted binary blobs deliberately.
+
+**Real-world example** — hardened XML reading and a replacement for a binary-serialised cache.
 
 ```csharp
 var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersFromEntities = 1024 };
@@ -264,7 +292,7 @@ How do globalization, ICU and localization work in .NET apps?
 
 **Globalization** is making code culture-aware; **localization** is translating UI and formats per culture. Key rules: use `CultureInfo.InvariantCulture` (or ordinal comparison) for machine data - parsing, persistence, protocols, keys - and the user's culture only for display; always pass `StringComparison` explicitly; avoid `ToLower()` for comparisons (Turkish i). `CurrentCulture` drives formats, `CurrentUICulture` drives resource lookup. On Linux and modern .NET, culture data comes from **ICU** (not NLS); containers without ICU fail at startup unless you install `libicu` or set `InvariantGlobalization=true` (smaller and faster, but only invariant behaviour - wrong for real localisation). Localise text with `.resx` resources and `IStringLocalizer<T>` in ASP.NET Core (`AddLocalization`, `UseRequestLocalization` picking culture from the Accept-Language header, cookie or route), satellite assemblies, pluralisation-aware libraries and right-to-left layout. Store dates in UTC, format at the edge, and test with pseudo-locales.
 
-Real-world example: request localization with supported cultures and a localised message.
+**Real-world example** — request localization with supported cultures and a localised message.
 
 ```csharp
 builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");
@@ -281,6 +309,8 @@ app.MapGet("/greeting", (IStringLocalizer<Shared> L) => Results.Ok(new
 
 bool same = string.Equals(a, b, StringComparison.OrdinalIgnoreCase);   // never culture-sensitive for identifiers
 ```
+
+**Example walkthrough.** The route template selects a handler before binding supplies its arguments. Compare an unmatched URL with a matched URL whose resource is absent.
 
 **Official documentation**
 
@@ -307,7 +337,9 @@ Why is string immutable, and when should you use StringBuilder?
 
 **Answer**
 
-Every `String` method that appears to modify a string (`Replace`, `Trim`, `Insert`, `+`) returns a new string object and allocates memory. For a few concatenations that is fine, but in loops or when building large text from many pieces it creates garbage and copying. `StringBuilder` (in `System.Text`) keeps a mutable buffer with a capacity and length that grows as needed, with `Append`, `Insert`, `Remove` and `Replace`; call `ToString()` to produce the final string. Pre-size it with the capacity constructor when you know the rough length. For simple known-count concatenation, interpolation or `string.Concat`/`Join` is clearer and often as fast.
+Every `String` method that appears to modify a string (`Replace`, `Trim`, `Insert`, `+`) returns a new string object and allocates memory. For a few concatenations that is fine, but in loops or when building large text from many pieces it creates garbage and copying. `StringBuilder` (in `System.Text`) keeps a mutable buffer with a capacity and length that grows as needed, with `Append`, `Insert`, `Remove` and `Replace`; call `ToString()` to produce the final string.
+
+Pre-size it with the capacity constructor when you know the rough length. For simple known-count concatenation, interpolation or `string.Concat`/`Join` is clearer and often as fast.
 
 **Real-world example** build in a loop with `StringBuilder`.
 
@@ -342,7 +374,9 @@ What is the difference between culture-sensitive, ordinal and invariant string c
 
 **Answer**
 
-`String.Compare`, `CompareTo`, `StartsWith`, `IndexOf` and `ToUpper`/`ToLower` are culture-aware by default (current culture), so results can change per machine, for example the Turkish dotless i. `String.CompareOrdinal`/`StringComparison.Ordinal` compare raw UTF-16 code units: fastest, culture-independent and right for identifiers, paths, keys and protocol text. `StringComparison.OrdinalIgnoreCase` is the safe case-insensitive choice for those. `InvariantCulture` applies fixed culture rules and suits persisted, culture-neutral linguistic data. `String.Equals` is case-sensitive and ordinal by default. Always pass an explicit `StringComparison` (analyzer CA1307/CA1309), and use `ToUpperInvariant`/`ToLowerInvariant` for normalisation.
+`String.Compare`, `CompareTo`, `StartsWith`, `IndexOf` and `ToUpper`/`ToLower` are culture-aware by default (current culture), so results can change per machine, for example the Turkish dotless i. `String.CompareOrdinal`/`StringComparison.Ordinal` compare raw UTF-16 code units: fastest, culture-independent and right for identifiers, paths, keys and protocol text. `StringComparison.OrdinalIgnoreCase` is the safe case-insensitive choice for those. `InvariantCulture` applies fixed culture rules and suits persisted, culture-neutral linguistic data. `String.Equals` is case-sensitive and ordinal by default.
+
+Always pass an explicit `StringComparison` (analyzer CA1307/CA1309), and use `ToUpperInvariant`/`ToLowerInvariant` for normalisation.
 
 **Real-world example** pick the comparison deliberately.
 
@@ -377,7 +411,9 @@ How do Parse and TryParse work with culture, NumberStyles and format providers?
 
 **Answer**
 
-All numeric types have static `Parse` (throws `FormatException`/`OverflowException`) and `TryParse` (returns `bool`, no exception cost). Parsing uses the conventions of a culture: if you do not pass an `IFormatProvider` (`CultureInfo` or `NumberFormatInfo`) the current thread culture applies, so `"1,304"` or `"1.5"` can mean different things on different machines. `NumberStyles` controls what is allowed: the default for integers is leading/trailing white space and a leading sign, so group separators like `1,304` fail unless you pass `NumberStyles.AllowThousands`/`Number`. For data exchanged between systems use `CultureInfo.InvariantCulture`. `BigInteger` accepts hex or binary with the right style, interpreted as two's complement. Unicode digits from other scripts are also accepted by the numeric parsers.
+All numeric types have static `Parse` (throws `FormatException`/`OverflowException`) and `TryParse` (returns `bool`, no exception cost). Parsing uses the conventions of a culture: if you do not pass an `IFormatProvider` (`CultureInfo` or `NumberFormatInfo`) the current thread culture applies, so `"1,304"` or `"1.5"` can mean different things on different machines. `NumberStyles` controls what is allowed: the default for integers is leading/trailing white space and a leading sign, so group separators like `1,304` fail unless you pass `NumberStyles.AllowThousands`/`Number`.
+
+For data exchanged between systems use `CultureInfo.InvariantCulture`. `BigInteger` accepts hex or binary with the right style, interpreted as two's complement. Unicode digits from other scripts are also accepted by the numeric parsers.
 
 **Real-world example** parse with an explicit culture and styles.
 
@@ -411,7 +447,9 @@ When should you use DateTime, DateTimeOffset, DateOnly, TimeOnly, TimeSpan and T
 
 **Answer**
 
-`DateTime` is a date and time with only a limited `Kind` (Local, Utc, Unspecified), so arithmetic and comparison can silently ignore time zones. `DateTimeOffset` carries the UTC offset, so it unambiguously identifies a moment and compares by UTC instant; prefer it for timestamps, audit fields and APIs. `DateOnly` (birthdays, business dates) and `TimeOnly` (opening hours, alarms; range 00:00 to 23:59:59.9999999) arrived in .NET 6 and are supported by `System.Text.Json` from .NET 7. `TimeSpan` is an interval (or a time-of-day in older code). `TimeZoneInfo` represents a zone and converts between zones with daylight-saving rules; store UTC (or offset) and convert at the edges. Use `TimeProvider` for testable "now". Calendars: `DateTime`/`DateTimeOffset` are Gregorian internally, with `Calendar` classes used for formatting and non-Gregorian components.
+`DateTime` is a date and time with only a limited `Kind` (Local, Utc, Unspecified), so arithmetic and comparison can silently ignore time zones. `DateTimeOffset` carries the UTC offset, so it unambiguously identifies a moment and compares by UTC instant; prefer it for timestamps, audit fields and APIs. `DateOnly` (birthdays, business dates) and `TimeOnly` (opening hours, alarms; range 00:00 to 23:59:59.9999999) arrived in .NET 6 and are supported by `System.Text.Json` from .NET 7. `TimeSpan` is an interval (or a time-of-day in older code). `TimeZoneInfo` represents a zone and converts between zones with daylight-saving rules; store UTC (or offset) and convert at the edges.
+
+Use `TimeProvider` for testable "now". Calendars: `DateTime`/`DateTimeOffset` are Gregorian internally, with `Calendar` classes used for formatting and non-Gregorian components.
 
 **Real-world example** choose the type that fits the meaning.
 
@@ -448,7 +486,11 @@ What causes catastrophic backtracking in .NET regular expressions and how do you
 
 **Answer**
 
-The backtracking engine tries alternatives when indeterminate quantifiers (`*`, `+`, `?`) and nested groups fail; with a nearly-matching input and a pattern like `^(([a-z])+.)+[A-Z]([a-z])+$`, the work grows exponentially with input length (the docs' timings roughly double with each extra character). It is a denial-of-service risk for unconstrained input (user-supplied). Defences: set a match time-out (`Regex` constructor or `AppContext` default; a `RegexMatchTimeoutException` is thrown), take charge of backtracking with atomic groups, lookaheads or more specific character classes, use `RegexOptions.NonBacktracking` for linear-time matching where it fits, and validate input length first. Capture only when necessary: use non-capturing groups `(?:...)` or `RegexOptions.ExplicitCapture`.
+The backtracking engine tries alternatives when indeterminate quantifiers (`*`, `+`, `?`) and nested groups fail; with a nearly-matching input and a pattern like `^(([a-z])+.)+[A-Z]([a-z])+$`, the work grows exponentially with input length (the docs' timings roughly double with each extra character).
+
+It is a denial-of-service risk for unconstrained input (user-supplied). Defences: set a match time-out (`Regex` constructor or `AppContext` default; a `RegexMatchTimeoutException` is thrown), take charge of backtracking with atomic groups, lookaheads or more specific character classes, use `RegexOptions.NonBacktracking` for linear-time matching where it fits, and validate input length first.
+
+Capture only when necessary: use non-capturing groups `(?:...)` or `RegexOptions.ExplicitCapture`.
 
 **Real-world example** bounded, non-backtracking matching.
 
@@ -482,7 +524,9 @@ How should you create and use Regex objects for best performance?
 
 **Answer**
 
-Constructing a `Regex` is the biggest cost. Static methods (`Regex.IsMatch(input, pattern)`) cache the parsed pattern, so repeated calls are cheap; for hot paths hold a single `static readonly Regex`. The engine can run in three modes: interpreted (opcodes, fastest to construct), compiled (`RegexOptions.Compiled`, emits CIL at run time and pays start-up cost to match faster) and source-generated (`[GeneratedRegex]` on a partial method, produces readable C# at build time with no construction cost, trimming and Native AOT friendly, and is the recommended default). `Regex` instances are immutable and thread-safe, so share them.
+Constructing a `Regex` is the biggest cost. Static methods (`Regex.IsMatch(input, pattern)`) cache the parsed pattern, so repeated calls are cheap; for hot paths hold a single `static readonly Regex`.
+
+The engine can run in three modes: interpreted (opcodes, fastest to construct), compiled (`RegexOptions.Compiled`, emits CIL at run time and pays start-up cost to match faster) and source-generated (`[GeneratedRegex]` on a partial method, produces readable C# at build time with no construction cost, trimming and Native AOT friendly, and is the recommended default). `Regex` instances are immutable and thread-safe, so share them.
 
 **Real-world example** construct once; use the source generator.
 
@@ -521,7 +565,9 @@ How does System.Text.Json serialize by default, and how do you customize names, 
 
 **Answer**
 
-Defaults: public properties only (fields need `IncludeFields` or `[JsonInclude]`), property names unchanged, enums as numbers, definition order, compact output, and an encoder that escapes non-ASCII and HTML-sensitive characters. Customize with `[JsonPropertyName]`, a `JsonNamingPolicy` (`CamelCase`, `SnakeCaseLower`, or a custom subclass, and `DictionaryKeyPolicy` for dictionary keys), `JsonStringEnumConverter<TEnum>` for string enums (the generic one works with Native AOT; .NET 9 adds `[JsonStringEnumMemberName]`), `[JsonPropertyOrder]`, `[JsonIgnore]` or global `DefaultIgnoreCondition` (`WhenWritingNull`, `WhenWritingDefault`) and `WriteIndented`. `JsonSerializerOptions.Web` gives web defaults (camelCase, case-insensitive, quoted numbers allowed).
+Defaults: public properties only (fields need `IncludeFields` or `[JsonInclude]`), property names unchanged, enums as numbers, definition order, compact output, and an encoder that escapes non-ASCII and HTML-sensitive characters.
+
+Customize with `[JsonPropertyName]`, a `JsonNamingPolicy` (`CamelCase`, `SnakeCaseLower`, or a custom subclass, and `DictionaryKeyPolicy` for dictionary keys), `JsonStringEnumConverter<TEnum>` for string enums (the generic one works with Native AOT; .NET 9 adds `[JsonStringEnumMemberName]`), `[JsonPropertyOrder]`, `[JsonIgnore]` or global `DefaultIgnoreCondition` (`WhenWritingNull`, `WhenWritingDefault`) and `WriteIndented`. `JsonSerializerOptions.Web` gives web defaults (camelCase, case-insensitive, quoted numbers allowed).
 
 **Real-world example** naming, enum and ignore options.
 
@@ -559,7 +605,9 @@ How strict is System.Text.Json when deserializing, and how do you handle missing
 
 **Answer**
 
-It is strict by default: property names are case-sensitive, comments and trailing commas are rejected, numbers in quotes are rejected, string enums are not accepted without a converter, non-public constructors are ignored, and extra JSON properties are silently skipped. Options: `PropertyNameCaseInsensitive`, `ReadCommentHandling`/`AllowTrailingCommas`, `NumberHandling`, `[JsonExtensionData]` to capture overflow properties, `UnmappedMemberHandling.Disallow` (.NET 8) to fail on extras, the `required` keyword or `[JsonRequired]` for mandatory properties, and `RespectRequiredConstructorParameters` (.NET 9; before that all constructor parameters were optional). `RespectNullableAnnotations` (.NET 9) enforces non-nullable reference types for explicit nulls, but not for missing properties, because required and non-nullable are orthogonal.
+It is strict by default: property names are case-sensitive, comments and trailing commas are rejected, numbers in quotes are rejected, string enums are not accepted without a converter, non-public constructors are ignored, and extra JSON properties are silently skipped.
+
+Options: `PropertyNameCaseInsensitive`, `ReadCommentHandling`/`AllowTrailingCommas`, `NumberHandling`, `[JsonExtensionData]` to capture overflow properties, `UnmappedMemberHandling.Disallow` (.NET 8) to fail on extras, the `required` keyword or `[JsonRequired]` for mandatory properties, and `RespectRequiredConstructorParameters` (.NET 9; before that all constructor parameters were optional). `RespectNullableAnnotations` (.NET 9) enforces non-nullable reference types for explicit nulls, but not for missing properties, because required and non-nullable are orthogonal.
 
 **Real-world example** strictness knobs.
 
@@ -609,6 +657,8 @@ public abstract class Payment { }
 var o = new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.IgnoreCycles, PreferredObjectCreationHandling = JsonObjectCreationHandling.Populate };
 ```
 
+**Worked example.** Serialize through the base type and deserialize through that same type. Check the concrete subtype as well as the shared properties.
+
 **Official documentation**
 
 - [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
@@ -633,7 +683,9 @@ Reflection versus source generation in System.Text.Json: why use JsonSerializerC
 
 **Answer**
 
-By default the serializer discovers type metadata at run time using reflection, which costs start-up time and memory and is not trim- or Native AOT-safe. With source generation (built into the shared framework since .NET 6) you declare a `partial class MyContext : JsonSerializerContext` with `[JsonSerializable(typeof(Order))]` attributes; the compiler generates the metadata and, optionally, fast-path serialization code, so there is no run-time reflection, start-up is faster, and the trimmer/AOT can see everything used. Pass `MyContext.Default.Order` (or the context) to `JsonSerializer`. Everything serialised must be registered, and some features (certain converters, polymorphism edge cases) need explicit source-gen support.
+By default the serializer discovers type metadata at run time using reflection, which costs start-up time and memory and is not trim- or Native AOT-safe. With source generation (built into the shared framework since .NET 6) you declare a `partial class MyContext : JsonSerializerContext` with `[JsonSerializable(typeof(Order))]` attributes; the compiler generates the metadata and, optionally, fast-path serialization code, so there is no run-time reflection, start-up is faster, and the trimmer/AOT can see everything used.
+
+Pass `MyContext.Default.Order` (or the context) to `JsonSerializer`. Everything serialised must be registered, and some features (certain converters, polymorphism edge cases) need explicit source-gen support.
 
 **Real-world example** a source-generated context.
 
@@ -670,7 +722,11 @@ What is the difference between JsonDocument, JsonElement, JsonNode and Utf8JsonR
 
 **Answer**
 
-`JsonDocument` parses into a read-only, pooled in-memory view; it is `IDisposable`, so use it in a `using` block, and `JsonElement` (a union struct for any JSON value) is only valid while the document is alive. Searching a `JsonElement` is a sequential scan of properties, unlike dictionary lookups in Newtonsoft's `JObject`. `JsonNode` (`JsonObject`, `JsonArray`) is a mutable DOM. `Utf8JsonReader` is a forward-only, allocation-free `ref struct` over `ReadOnlySpan<byte>` or `ReadOnlySequence<byte>`; `Utf8JsonWriter` writes UTF-8 and can write raw values. Reuse a single `JsonSerializerOptions` instance (it caches metadata; creating one per call is a classic performance bug). Once locked on first use, options instances can be shared across threads safely.
+`JsonDocument` parses into a read-only, pooled in-memory view; it is `IDisposable`, so use it in a `using` block, and `JsonElement` (a union struct for any JSON value) is only valid while the document is alive.
+
+Searching a `JsonElement` is a sequential scan of properties, unlike dictionary lookups in Newtonsoft's `JObject`. `JsonNode` (`JsonObject`, `JsonArray`) is a mutable DOM. `Utf8JsonReader` is a forward-only, allocation-free `ref struct` over `ReadOnlySpan<byte>` or `ReadOnlySequence<byte>`; `Utf8JsonWriter` writes UTF-8 and can write raw values.
+
+Reuse a single `JsonSerializerOptions` instance (it caches metadata; creating one per call is a classic performance bug). Once locked on first use, options instances can be shared across threads safely.
 
 **Real-world example** pick the API by need.
 
@@ -705,7 +761,11 @@ Why does .NET have data classification and redaction libraries, and how do you k
 
 **Answer**
 
-`Microsoft.Extensions.Compliance.Abstractions` defines `DataClassification` (a label such as PII or financial) and attributes you derive from it to tag members and parameters. `Microsoft.Extensions.Compliance.Redaction` provides redactors (erasing, HMAC hashing, custom subclasses of `Redactor`) chosen by an `IRedactorProvider` according to classification, registered via `AddRedaction`. With `Microsoft.Extensions.Telemetry` the extended logger and source-generated `[LoggerMessage]` methods apply the redactor to classified parameters, so a value such as an SSN is written as `*****` instead of plain text. An audit-report build tool can list where classified data is used for privacy reviews. Never log secrets or raw personal data even with structured logging.
+`Microsoft.Extensions.Compliance.Abstractions` defines `DataClassification` (a label such as PII or financial) and attributes you derive from it to tag members and parameters. `Microsoft.Extensions.Compliance.Redaction` provides redactors (erasing, HMAC hashing, custom subclasses of `Redactor`) chosen by an `IRedactorProvider` according to classification, registered via `AddRedaction`.
+
+With `Microsoft.Extensions.Telemetry` the extended logger and source-generated `[LoggerMessage]` methods apply the redactor to classified parameters, so a value such as an SSN is written as `*****` instead of plain text.
+
+An audit-report build tool can list where classified data is used for privacy reviews. Never log secrets or raw personal data even with structured logging.
 
 **Real-world example** classify, then redact.
 
@@ -745,9 +805,11 @@ key.ToUpper()==expected
 
 **Answer**
 
-Culture-dependent casing changes the comparison. Use ordinal case-insensitive comparison for this protocol.
+**Cause.** Culture-dependent casing changes the comparison.
 
-**Real-world example**
+**Correction.** Use ordinal case-insensitive comparison for this protocol.
+
+**Real-world example** — corrected fragment
 
 ```text
 StringComparer.OrdinalIgnoreCase.Equals(key,expected)

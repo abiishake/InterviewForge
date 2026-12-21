@@ -30,6 +30,8 @@ var result = x.Where(n => n>0).TakeLast(3);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** Filtering gives `[4,2,2,7,4]`. Taking its last three keeps the second 2. Taking the tail first would leave only 7 and 4 after filtering.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[2,7,4]` |
@@ -77,6 +79,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Chunk(2);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[[4,2],[2,-1],[7,4]]`. Changing only `x` to `[0,0,3,5]` gives `[[0,0],[3,5]]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -126,6 +130,8 @@ var result = x.Select((v,i) => (v,i)).Where(p => p.v<0).Select(p => p.i);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[3]`. Changing only `x` to `[0,0,3,5]` gives `[]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[3]` |
@@ -173,6 +179,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where((v,i) => i==0 ? true : v!=x[i-1]);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The second 2 has an equal predecessor and drops out. The final 4 follows 7, so it survives even though the first item was also 4.
 
 | Input `x` | Observed result |
 |---|---|
@@ -222,6 +230,8 @@ var result = x.Zip(x.Skip(1)).Where(p => p.Second>p.First).Select(p => p.Second)
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[4, 4, 2, 2, -1]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[7]` |
@@ -269,6 +279,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Zip(x.Prepend(0),(v,prev) => (long)v-prev);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[4,-2,0,-3,8,-3]`. Changing only `x` to `[0,0,3,5]` gives `[0,0,3,2]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -318,6 +330,8 @@ var result = x.TakeWhile(n => n>=0);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[4, -1, 7]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[4,2,2]` |
@@ -365,6 +379,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SkipWhile(n => n<=0).Skip(1);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `[4]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -414,6 +430,8 @@ var result = x.SkipLast(2);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[4, 7]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[4,2,2,-1]` |
@@ -461,6 +479,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where((v,i) => i%2==1);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `[4, 2, 7]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -510,6 +530,8 @@ var result = x.Distinct().Order().Take(3);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[4, 2, 7]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[-1,2,4]` |
@@ -557,6 +579,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.OrderByDescending(n => Math.Abs((long)n)).Skip(1).Cast<int?>().FirstOrDefault();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `4`. Changing only `x` to `[0,0,3,5]` gives `3`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -606,6 +630,8 @@ var result = x.Length-x.Distinct().Count();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `2`. Changing only `x` to `[0,0,3,5]` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `2` |
@@ -653,6 +679,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.CountBy(v => v).Where(p => p.Value>1).Select(p => p.Key).Order();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `[4, 2, -1, 7]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -702,6 +730,8 @@ var result = x.Select((_,i) => x.Take(i+1).Sum(v => (long)v));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[4,6,8,7,14,18]`. Changing only `x` to `[0,0,3,5]` gives `[0,0,3,8]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[4,6,8,7,14,18]` |
@@ -749,6 +779,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Where(n => n!=0).Aggregate(1L,(p,n) => checked(p*n));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `-448`. Changing only `x` to `[0,0,3,5]` gives `15`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -798,6 +830,8 @@ var result = x.Aggregate(0L,(m,n) => checked(m*2+(n>0?1:0)));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `59`. Changing only `x` to `[0,0,3,5]` gives `3`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `59` |
@@ -845,6 +879,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.GroupBy(Math.Sign).OrderBy(g => g.Key).Select(g => new { sign=g.Key,total=g.Sum(n => (long)n) });
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[{"sign":-1,"total":-1},{"sign":1,"total":19}]`. Changing only `x` to `[0,0,3,5]` gives `[{"sign":0,"total":0},{"sign":1,"total":8}]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -894,6 +930,8 @@ var result = x.GroupBy(n => (n%3+3)%3).OrderBy(g => g.Key).Select(g => g.ToArray
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[[4,7,4],[2,2,-1]]`. Changing only `x` to `[0,0,3,5]` gives `[[0,0,3],[5]]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[[4,7,4],[2,2,-1]]` |
@@ -941,6 +979,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.GroupBy(v => v).Where(g => g.Count()==2).Select(g => g.Key);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `[4, 2, -1, 7]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -990,6 +1030,8 @@ var result = x.DefaultIfEmpty(-99);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The first output preserves every value in order. The second case tests whether that holds for other inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[4,2,2,-1,7,4]` |
@@ -1037,6 +1079,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Cast<int?>().ElementAtOrDefault(^3);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `-1`. Changing only `x` to `[0,0,3,5]` gives `0`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1086,6 +1130,8 @@ var result = x.Index().Where(p => p.Item>0 && p.Item==x.Max()).Select(p => p.Ind
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[4, 2, 2, -1, 7]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[4]` |
@@ -1133,6 +1179,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SelectMany((v,i) => Enumerable.Range(i+1,x.Length-i-1).Where(j => x[j]==v).Select(j => new[]{i,j}));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[[0,5],[1,2]]`. Changing only `x` to `[0,0,3,5]` gives `[[0,1]]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1182,6 +1230,8 @@ var result = Enumerable.Range(0,Math.Max(0,x.Length-2)).Select(i => x.Skip(i).Ta
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[2,2,2,4]`. Changing only `x` to `[0,0,3,5]` gives `[0,3]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[2,2,2,4]` |
@@ -1229,6 +1279,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.Except(new[]{0,2,4}).Order();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `[4, 4, 2, 2]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1278,6 +1330,8 @@ var result = new[]{2,4}.All(x.Contains);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `true`. Changing only `x` to `[0,0,3,5]` gives `false`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `true` |
@@ -1325,6 +1379,8 @@ var x = new int[] { 4, 2, 2, -1, 7, 4 };
 var result = x.SelectMany((n,i) => i==0 ? new[]{n} : new[]{-99,n});
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `[4,-99,2,-99,2,-99,-1,-99,7,-99,4]`. Changing only `x` to `[0,0,3,5]` gives `[0,-99,0,-99,3,-99,5]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1374,6 +1430,8 @@ var result = x.Chunk(2).Reverse().SelectMany(g => g);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** Every value survives with the same frequency. Only the order changes.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `[7,4,2,-1,4,2]` |
@@ -1422,6 +1480,8 @@ var result = x.Zip(x.Skip(1)).All(p => p.First<=p.Second);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = [4,2,2,-1,7,4]`, the result is `false`. Changing only `x` to `[0,0,3,5]` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[4,2,2,-1,7,4]` | `false` |
@@ -1460,15 +1520,19 @@ items.Count(); return items.Take(5);
 
 **Answer**
 
-Deferred enumeration reads the source twice. Materialize one stable snapshot.
+**Cause.** Deferred enumeration reads the source twice.
 
-**Real-world example**
+**Correction.** Materialize one stable snapshot.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var snapshot = items.ToArray(); return snapshot.Take(5);
 ```
 
-**Regression check** — Use a source that throws on second enumeration. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Use a source that throws on second enumeration.
+
+**Worked check.** A single-use source throws on a second enumeration. Both the count and the first five items must come from one snapshot.
 
 **Official documentation**
 
@@ -1512,6 +1576,8 @@ var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.GroupBy(s => s,StringComparer.OrdinalIgnoreCase).Select(g => g.First());
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `["A1", "a1"]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1561,6 +1627,8 @@ var result = x.OrderBy(s => s.Length).ThenBy(s => s,StringComparer.Ordinal);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** Every value survives with the same frequency. Only the order changes.
+
 | Input `x` | Observed result |
 |---|---|
 | `["A1","a1","B-3","","A1"]` | `["","A1","A1","a1","B-3"]` |
@@ -1608,6 +1676,8 @@ var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Where(s => !string.IsNullOrWhiteSpace(s)).MaxBy(s => s.Length);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `"B-3"`. Changing only `x` to `["north","NORTH","east"]` gives `"north"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1657,6 +1727,8 @@ var result = x.SelectMany((s,i) => s.Distinct().Select(c => (c,i))).GroupBy(p =>
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `{"A":[0,4],"1":[0,1,4],"a":[1],"B":[2],"-":[2],"3":[2]}`. Changing only `x` to `["north","NORTH","east"]` gives `{"n":[0],"o":[0],"r":[0],"t":[0,2],"h":[0],"N":[1],"O":[1],"R":[1],"T":[1],"H":[1],"e":[2],"a":[2],"s":[2]}`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["A1","a1","B-3","","A1"]` | `{"A":[0,4],"1":[0,1,4],"a":[1],"B":[2],"-":[2],"3":[2]}` |
@@ -1704,6 +1776,8 @@ var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Index().GroupBy(p => p.Item,StringComparer.OrdinalIgnoreCase).Where(g => g.Count()>1).Select(g => g.ElementAt(1).Index);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `[1]`. Changing only `x` to `[" "]` gives `[]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1753,6 +1827,8 @@ var result = x.Sum(s => (long)s.Length);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `9`. Changing only `x` to `["north","NORTH","east"]` gives `14`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["A1","a1","B-3","","A1"]` | `9` |
@@ -1800,6 +1876,8 @@ var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = x.Where(s => s.Length>0 && char.IsAsciiDigit(s[^1])).Select(s => s[^1]);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `["1","1","3","1"]`. Changing only `x` to `["north","NORTH","east"]` gives `[]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1849,6 +1927,8 @@ var result = x.ToLookup(s => s.Length)[2].ToArray();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `["B-3", ""]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `["A1","a1","B-3","","A1"]` | `["A1","a1","A1"]` |
@@ -1896,6 +1976,8 @@ var x = new string[] { "A1", "a1", "B-3", "", "A1" };
 var result = string.Join(" / ",x.Where(s => !string.IsNullOrWhiteSpace(s)));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `"A1 / a1 / B-3 / A1"`. Changing only `x` to `["north","NORTH","east"]` gives `"north / NORTH / east"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1945,6 +2027,8 @@ var result = x.GroupJoin(new[]{"A1","B2"},s => s,k => k,(s,g) => new { code=s,kn
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = ["A1","a1","B-3","","A1"]`, the result is `[{"code":"A1","known":true},{"code":"a1","known":true},{"code":"B-3","known":false},{"code":"","known":false},{"code":"A1","known":true}]`. Changing only `x` to `["north","NORTH","east"]` gives `[{"code":"north","known":false},{"code":"NORTH","known":false},{"code":"east","known":false}]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["A1","a1","B-3","","A1"]` | `[{"code":"A1","known":true},{"code":"a1","known":true},{"code":"B-3","known":false},{"code":"","known":false},{"code":"A1","known":true}]` |
@@ -1983,9 +2067,11 @@ labels.Distinct()
 
 **Answer**
 
-Default comparison treats US and us as different. Apply the agreed case-insensitive contract.
+**Cause.** Default comparison treats US and us as different.
 
-**Real-world example**
+**Correction.** Apply the agreed case-insensitive contract.
+
+**Real-world example** — corrected fragment
 
 ```text
 labels.Distinct(StringComparer.OrdinalIgnoreCase)
@@ -2036,6 +2122,8 @@ var result = x[(x.LastIndexOf('/')+1)..].Trim();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 2. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `"42"` |
@@ -2084,6 +2172,8 @@ var x = "  Order-AB/42  ";
 var result = x.Split('-',2,StringSplitOptions.TrimEntries);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `["Order","AB/42"]`. Changing only `x` to `"a--b-c"` gives `["a","-b-c"]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2134,6 +2224,8 @@ var result = x.Split('-',StringSplitOptions.TrimEntries | StringSplitOptions.Rem
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `["Order","AB/42"]`. Changing only `x` to `"a--b-c"` gives `["a","b","c"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `["Order","AB/42"]` |
@@ -2182,6 +2274,8 @@ var x = "  Order-AB/42  ";
 var result = new string('*',Math.Max(0,x.Length-4))+x[Math.Max(0,x.Length-4)..];
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `"***********42  "`. Changing only `x` to `"a--b-c"` gives `"**-b-c"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2232,6 +2326,8 @@ var result = x.PadRight(8,'.')[..8];
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 8. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `"  Order-"` |
@@ -2280,6 +2376,8 @@ var x = "  Order-AB/42  ";
 var result = (x.Length-x.Replace("--","").Length)/2;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `0`. Changing only `x` to `"a--b-c"` gives `1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2330,6 +2428,8 @@ var result = x.IndexOfAny(new[]{'-','/'});
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `7`. Changing only `x` to `"a--b-c"` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `7` |
@@ -2378,6 +2478,8 @@ var x = "  Order-AB/42  ";
 var result = x.Trim(' ','-');
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 11. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2428,6 +2530,8 @@ var result = x.TrimStart().StartsWith("order-",StringComparison.OrdinalIgnoreCas
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `true`. Changing only `x` to `"a--b-c"` gives `false`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `true` |
@@ -2476,6 +2580,8 @@ var x = "  Order-AB/42  ";
 var result = x.Insert(x.Length/2,"#");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 16. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2526,6 +2632,8 @@ var result = x.Remove(Math.Max(0,x.Length-3));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 12. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `"  Order-AB/4"` |
@@ -2574,6 +2682,8 @@ var x = "  Order-AB/42  ";
 var result = x.IndexOfAny("0123456789".ToCharArray()) is int i && i>=0 ? x.Substring(i,Math.Min(3,x.Length-i)) : "";
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 3. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2624,6 +2734,8 @@ var result = x.Trim().ToUpperInvariant();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 11. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `"ORDER-AB/42"` |
@@ -2672,6 +2784,8 @@ var x = "  Order-AB/42  ";
 var result = Encoding.UTF8.GetByteCount(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "  Order-AB/42  "`, the result is `15`. Changing only `x` to `"a--b-c"` gives `6`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2723,6 +2837,8 @@ var result = Convert.ToBase64String(Encoding.UTF8.GetBytes(x));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 20. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  Order-AB/42  "` | `"ICBPcmRlci1BQi80MiAg"` |
@@ -2763,9 +2879,11 @@ name.Replace(".csv","")
 
 **Answer**
 
-Replacement removes embedded matches too. Strip only the terminal suffix.
+**Cause.** Replacement removes embedded matches too.
 
-**Real-world example**
+**Correction.** Strip only the terminal suffix.
+
+**Real-world example** — corrected fragment
 
 ```text
 name.EndsWith(".csv", StringComparison.Ordinal) ? name[..^4] : name
@@ -2816,6 +2934,8 @@ var result = x.EnumerateRunes().Count();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "é"`, the result is `2`. Changing only `x` to `"é"` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"é"` | `2` |
@@ -2864,6 +2984,8 @@ var x = "é";
 var result = String.Concat(StringInfo.ParseCombiningCharacters(x).Reverse().Select(i => StringInfo.GetNextTextElement(x,i)));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "é"`, the result is `"é"`. Changing only `x` to `"é"` gives `"é"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2914,6 +3036,8 @@ var result = x.EnumerateRunes().Select(r => r.Value.ToString("X4")).ToArray();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "é"`, the result is `["0065","0301"]`. Changing only `x` to `"é"` gives `["00E9"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"é"` | `["0065","0301"]` |
@@ -2962,6 +3086,8 @@ var x = "é";
 var result = x.EnumerateRunes().Any(r => !r.IsBmp);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "é"`, the result is `false`. Changing only `x` to `"🎉Z"` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3012,6 +3138,8 @@ var result = string.Concat(x.Normalize(NormalizationForm.FormD).EnumerateRunes()
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 2 Unicode code points and the displayed result contains 1. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"é"` | `"e"` |
@@ -3051,15 +3179,19 @@ text[..1]
 
 **Answer**
 
-A UTF-16 unit can be half a surrogate pair. Read the first text element after checking length.
+**Cause.** A UTF-16 unit can be half a surrogate pair.
 
-**Real-world example**
+**Correction.** Read the first text element after checking length.
+
+**Real-world example** — corrected fragment
 
 ```text
 text.Length == 0 ? "" : StringInfo.GetNextTextElement(text)
 ```
 
-**Regression check** — Start with a family emoji. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Start with a family emoji.
+
+**Worked check.** A family emoji can span several code points. Verify that truncation preserves the entire visible symbol.
 
 **Official documentation**
 
@@ -3103,6 +3235,8 @@ var x = "A12 B034 X";
 var result = Regex.Matches(x,@"\b[A-Z][0-9]+\b").Select(m => m.Value);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `["A12","B034"]`. Changing only `x` to `"abc22x"` gives `[]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3153,6 +3287,8 @@ var result = Regex.Replace(x,@"[0-9]","#");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `"A## B### X"`. Changing only `x` to `"abc22x"` gives `"abc##x"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A12 B034 X"` | `"A## B### X"` |
@@ -3201,6 +3337,8 @@ var x = "A12 B034 X";
 var result = Regex.Replace(x,@"\b([0-9]{4})-([0-9]{2})-([0-9]{2})\b","$3/$2/$1");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `"A12 B034 X"`. Changing only `x` to `"abc22x"` gives `"abc22x"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3251,6 +3389,8 @@ var result = Regex.IsMatch(x,@"\b(\w+)\s+\1\b",RegexOptions.CultureInvariant,Tim
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `false`. Changing only `x` to `"cat cat dog"` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A12 B034 X"` | `false` |
@@ -3299,6 +3439,8 @@ var x = "A12 B034 X";
 var result = Regex.Split(x,@"(?<=[A-Za-z])(?=[0-9])");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `["A","12 B","034 X"]`. Changing only `x` to `"abc22x"` gives `["abc","22x"]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3349,6 +3491,8 @@ var result = Regex.Matches(x,@"[0-9]+").Select(m => new[]{m.Index,m.Length});
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `[[1,2],[5,3]]`. Changing only `x` to `"abc22x"` gives `[[3,2]]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A12 B034 X"` | `[[1,2],[5,3]]` |
@@ -3397,6 +3541,8 @@ var x = "A12 B034 X";
 var result = Regex.Match(x,@"[0-9]+",RegexOptions.RightToLeft).Value;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 10 Unicode code points and the displayed result contains 3. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3447,6 +3593,8 @@ var result = Regex.Escape(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 10 Unicode code points and the displayed result contains 12. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A12 B034 X"` | `"A12\\ B034\\ X"` |
@@ -3495,6 +3643,8 @@ var x = "A12 B034 X";
 var result = Regex.Replace(x,@"[0-9]+",m => (BigInteger.Parse(m.Value)+1).ToString());
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 10 Unicode code points and the displayed result contains 9. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3546,6 +3696,8 @@ var result = Regex.IsMatch(x,@"\A[A-Z0-9]+\z");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "A12 B034 X"`, the result is `false`. `"abc22x"` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `"A12 B034 X"` | `false` |
@@ -3585,15 +3737,19 @@ Regex.IsMatch(code, @"^[A-Z]{3}$")
 
 **Answer**
 
-Dollar can match before a final newline. Require the absolute end of input. A trailing line feed is part of the supplied value. Silently trimming it would change the validation contract and hide malformed records.
+**Cause.** Dollar can match before a final newline.
 
-**Real-world example**
+**Correction.** Require the absolute end of input. A trailing line feed is part of the supplied value. Silently trimming it would change the validation contract and hide malformed records.
+
+**Real-world example** — corrected fragment
 
 ```text
 Regex.IsMatch(code, @"\A[A-Z]{3}\z")
 ```
 
-**Regression check** — Compare ABC with ABC followed by LF. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
+**Regression check** — Compare ABC with ABC followed by LF.
+
+**Worked check.** Append a newline to an otherwise valid code. A strict end-of-input check must reject it.
 
 **Official documentation**
 
@@ -3637,6 +3793,8 @@ var x = "2024-02-29";
 var result = DateTime.Parse(x).AddMonths(1).ToString("yyyy-MM-dd");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "2024-02-29"`, the result is `"2024-03-29"`. Changing only `x` to `"2023-01-31"` gives `"2023-02-28"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3686,6 +3844,8 @@ var result = new DateTime(DateTime.Parse(x).Year,((DateTime.Parse(x).Month-1)/3)
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29"`, the result is `"10/01/2023"`. Changing only `x` to `"2023-01-31"` gives `"10/01/2022"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29"` | `"10/01/2023"` |
@@ -3733,6 +3893,8 @@ var x = "2024-02-29";
 var result = $"{ISOWeek.GetYear(DateTime.Parse(x))}-W{ISOWeek.GetWeekOfYear(DateTime.Parse(x)):00}";
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 10 Unicode code points and the displayed result contains 8. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3783,6 +3945,8 @@ var result = DateTime.Parse(x).AddDays(-(((int)DateTime.Parse(x).DayOfWeek+6)%7)
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29"`, the result is `"02/26/2024"`. Changing only `x` to `"2023-01-31"` gives `"01/30/2023"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29"` | `"02/26/2024"` |
@@ -3830,6 +3994,8 @@ var x = "2024-02-29";
 var result = new DateTime(DateTime.Parse(x).Year,12,31).DayOfYear-DateTime.Parse(x).DayOfYear;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "2024-02-29"`, the result is `306`. Changing only `x` to `"2023-01-31"` gives `334`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3879,6 +4045,8 @@ var result = Enumerable.Range(1,DateTime.DaysInMonth(DateTime.Parse(x).Year,Date
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29"`, the result is `"02/29/2024"`. Changing only `x` to `"2023-01-31"` gives `"01/31/2023"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29"` | `"02/29/2024"` |
@@ -3926,6 +4094,8 @@ var x = "2024-02-29";
 var result = DateOnly.ParseExact(x,"yyyy-MM-dd",CultureInfo.InvariantCulture).DayNumber;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "2024-02-29"`, the result is `738944`. Changing only `x` to `"2023-01-31"` gives `738550`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3976,6 +4146,8 @@ var result = new[]{2028,2029}.Select(y => DateTime.Parse(x).AddYears(y-DateTime.
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29"`, the result is `["2028-02-29","2029-02-28"]`. Changing only `x` to `"2023-01-31"` gives `["2028-01-31","2029-01-31"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29"` | `["2028-02-29","2029-02-28"]` |
@@ -4023,6 +4195,8 @@ var x = "2024-02-29";
 var result = DateTime.Parse(x).AddMonths(-3).Year;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "2024-02-29"`, the result is `2023`. Changing only `x` to `"2023-01-31"` gives `2022`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4072,6 +4246,8 @@ var result = Enumerable.Range(0,DateTime.Parse(x).Day).Count(i => DateTime.Parse
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29"`, the result is `4`. Changing only `x` to `"2021-01-01"` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29"` | `4` |
@@ -4110,9 +4286,11 @@ jan31.AddMonths(1).AddMonths(1)
 
 **Answer**
 
-February clips the day and the next calculation uses that clipped value. Compute each occurrence from the original anchor.
+**Cause.** February clips the day and the next calculation uses that clipped value.
 
-**Real-world example**
+**Correction.** Compute each occurrence from the original anchor.
+
+**Real-world example** — corrected fragment
 
 ```text
 jan31.AddMonths(2)
@@ -4163,6 +4341,8 @@ var result = DateTimeOffset.Parse(x).ToUnixTimeSeconds();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2025-01-01T00:30:00+05:30"`, the result is `1735671600`. Changing only `x` to `"1970-01-01T00:00:00Z"` gives `0`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2025-01-01T00:30:00+05:30"` | `1735671600` |
@@ -4209,6 +4389,8 @@ var x = "2025-01-01T00:30:00+05:30";
 var result = DateTimeOffset.Parse(x).ToOffset(TimeSpan.FromMinutes(330)).ToString("O");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 25 Unicode code points and the displayed result contains 33. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4257,6 +4439,8 @@ var result = DateTimeOffset.Parse(x).Date!=DateTimeOffset.Parse(x).UtcDateTime.D
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2025-01-01T00:30:00+05:30"`, the result is `true`. Changing only `x` to `"1970-01-01T00:00:00Z"` gives `false`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2025-01-01T00:30:00+05:30"` | `true` |
@@ -4303,6 +4487,8 @@ var x = "2025-01-01T00:30:00+05:30";
 var result = (int)DateTimeOffset.Parse(x).Offset.TotalMinutes;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "2025-01-01T00:30:00+05:30"`, the result is `330`. Changing only `x` to `"1970-01-01T00:00:00Z"` gives `0`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4351,6 +4537,8 @@ var result = (DateTimeOffset.Parse(x)-DateTimeOffset.UnixEpoch).Ticks;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "2025-01-01T00:30:00+05:30"`, the result is `17356716000000000`. Changing only `x` to `"1970-01-01T00:00:00Z"` gives `0`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2025-01-01T00:30:00+05:30"` | `17356716000000000` |
@@ -4388,15 +4576,19 @@ elapsed.Hours
 
 **Answer**
 
-Hours returns only the component within a day. Use total elapsed hours. For an interval of one day, three hours and thirty minutes the component is 3, while the total includes 24 hours for the day and half an hour for the minutes.
+**Cause.** Hours returns only the component within a day.
 
-**Real-world example**
+**Correction.** Use total elapsed hours. For an interval of one day, three hours and thirty minutes the component is 3, while the total includes 24 hours for the day and half an hour for the minutes.
+
+**Real-world example** — corrected fragment
 
 ```text
 elapsed.TotalHours
 ```
 
-**Regression check** — Measure a 27.5 hour incident. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Measure a 27.5 hour incident.
+
+**Worked check.** A 27-hour span has an hour component of 3 but a total duration of 27 hours.
 
 **Official documentation**
 
@@ -4440,6 +4632,8 @@ var x = 0;
 var result = x & -8;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `15` gives `8`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4492,6 +4686,8 @@ var result = (Math.Max(0L,x)+9)/10;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -4542,6 +4738,8 @@ var x = 0;
 var result = Math.Clamp(x,-5,12);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4594,6 +4792,8 @@ var result = Math.Round(x/10m,MidpointRounding.AwayFromZero)*10;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `15` gives `20`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -4644,6 +4844,8 @@ var x = 0;
 var result = new[]{Math.DivRem(x,60,out int rem),rem};
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `[0,0]`. Changing only `x` to `1` gives `[0,1]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4696,6 +4898,8 @@ var result = Math.Abs((long)x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -4746,6 +4950,8 @@ var x = 0;
 var result = x>=0 && (long)Math.Sqrt(x)*(long)Math.Sqrt(x)==x;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `true`. Changing only `x` to `15` gives `false`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4798,6 +5004,8 @@ var result = ((long)x | 1)+1;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `2`. Changing only `x` to `15` gives `16`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `2` |
@@ -4848,6 +5056,8 @@ var x = 0;
 var result = x<0 ? 0L : x*(x+1L)/2;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4900,6 +5110,8 @@ var result = ((x%12)+12)%12;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -4941,9 +5153,11 @@ long bytes = count * size;
 
 **Answer**
 
-Two int operands overflow before assignment. Widen before multiplication.
+**Cause.** Two int operands overflow before assignment.
 
-**Real-world example**
+**Correction.** Widen before multiplication.
+
+**Real-world example** — corrected fragment
 
 ```text
 long bytes = (long)count * size;
@@ -4993,6 +5207,8 @@ var x = 0;
 var result = BitOperations.PopCount((uint)x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5044,6 +5260,8 @@ var result = BitOperations.TrailingZeroCount((uint)x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `32`. Changing only `x` to `1` gives `0`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `32` |
@@ -5093,6 +5311,8 @@ var x = 0;
 var result = Math.Max(1,32-BitOperations.LeadingZeroCount((uint)x));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `1`. Changing only `x` to `8` gives `4`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5144,6 +5364,8 @@ var result = BitOperations.RoundUpToPowerOf2((uint)x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -5193,6 +5415,8 @@ var x = 0;
 var result = BitOperations.IsPow2(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `false`. Changing only `x` to `1` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5244,6 +5468,8 @@ var result = BitOperations.RotateRight((uint)x,1);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `2147483648`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -5293,6 +5519,8 @@ var x = 0;
 var result = Enumerable.Range(0,8).Where(i => (x & (1<<i))!=0);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `[]`. Changing only `x` to `1` gives `[0]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5344,6 +5572,8 @@ var result = x & (x-1);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `15` gives `14`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -5393,6 +5623,8 @@ var x = 0;
 var result = BitOperations.PopCount((uint)(x^85));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = 0`, the result is `4`. Changing only `x` to `1` gives `3`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5444,6 +5676,8 @@ var result = BinaryPrimitives.ReverseEndianness((uint)x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = 0`, the result is `0`. Changing only `x` to `1` gives `16777216`.
+
 | Input `x` | Observed result |
 |---|---|
 | `0` | `0` |
@@ -5485,9 +5719,11 @@ A permissions check accepts partial access. Explain the failing case, correct th
 
 **Answer**
 
-Any overlapping bit passes. Require every requested bit and reject an empty requirement.
+**Cause.** Any overlapping bit passes.
 
-**Real-world example**
+**Correction.** Require every requested bit and reject an empty requirement.
+
+**Real-world example** — corrected fragment
 
 ```text
 required != 0 && (flags & required) == required
@@ -5538,6 +5774,8 @@ var result = BinaryPrimitives.ReadInt32BigEndian(Convert.FromHexString(x));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "00010203"`, the result is `66051`. Changing only `x` to `"FF00AA55"` gives `-16733611`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"00010203"` | `66051` |
@@ -5586,6 +5824,8 @@ var x = "00010203";
 var result = BinaryPrimitives.ReadUInt16LittleEndian(Convert.FromHexString(x));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "00010203"`, the result is `256`. Changing only `x` to `"FF00AA55"` gives `255`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5636,6 +5876,8 @@ var result = BitConverter.ToString(Convert.FromHexString(x)).Replace('-',':');
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 8 Unicode code points and the displayed result contains 11. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"00010203"` | `"00:01:02:03"` |
@@ -5683,6 +5925,8 @@ var x = "00010203";
 var result = Convert.FromHexString(x).Aggregate(0,(a,b) => a^b);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "00010203"`, the result is `0`. Changing only `x` to `"7FFFFFFF"` gives `128`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5732,6 +5976,8 @@ var result = new[]{Convert.FromHexString(x)[0]>>4,Convert.FromHexString(x)[0]&15
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "00010203"`, the result is `[0,0]`. Changing only `x` to `"FF00AA55"` gives `[15,15]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"00010203"` | `[0,0]` |
@@ -5770,9 +6016,11 @@ BitConverter.ToUInt16(bytes,0)
 
 **Answer**
 
-The host reads little endian while the protocol uses network order. Specify wire byte order.
+**Cause.** The host reads little endian while the protocol uses network order.
 
-**Real-world example**
+**Correction.** Specify wire byte order.
+
+**Real-world example** — corrected fragment
 
 ```text
 BinaryPrimitives.ReadUInt16BigEndian(bytes)
@@ -5823,6 +6071,8 @@ var result = decimal.Round(decimal.Parse(x),2,MidpointRounding.ToEven);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "12.345"`, the result is `12.34`. Changing only `x` to `"12.355"` gives `12.36`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"12.345"` | `12.34` |
@@ -5871,6 +6121,8 @@ var x = "12.345";
 var result = decimal.Parse(x)-decimal.Truncate(decimal.Parse(x));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "12.345"`, the result is `0.345`. Changing only `x` to `"12.355"` gives `0.355`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5921,6 +6173,8 @@ var result = decimal.Parse(x).Scale;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "12.345"`, the result is `3`. Changing only `x` to `"0"` gives `0`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"12.345"` | `3` |
@@ -5969,6 +6223,8 @@ var x = "12.345";
 var result = decimal.Ceiling(decimal.Parse(x)*100m);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "12.345"`, the result is `1235`. Changing only `x` to `"12.355"` gives `1236`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6019,6 +6275,8 @@ var result = decimal.Parse(x).ToString("#,##0.00;(#,##0.00);'zero'",CultureInfo.
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 6 Unicode code points and the displayed result contains 5. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"12.345"` | `"12.35"` |
@@ -6058,15 +6316,19 @@ Math.Round(2.345m,2)
 
 **Answer**
 
-The default midpoint policy selects the even neighbor. Use the specified away-from-zero rule.
+**Cause.** The default midpoint policy selects the even neighbor.
 
-**Real-world example**
+**Correction.** Use the specified away-from-zero rule.
+
+**Real-world example** — corrected fragment
 
 ```text
 Math.Round(2.345m,2,MidpointRounding.AwayFromZero)
 ```
 
-**Regression check** — Assert both positive and negative midpoints. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Assert both positive and negative midpoints.
+
+**Worked check.** At two decimal places 2.345 is halfway. The even neighbor is 2.34 and rounding away from zero yields 2.35.
 
 **Official documentation**
 
@@ -6110,6 +6372,8 @@ var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).TryGetProperty("id",out var id) ? id.ValueKind.ToString() : "absent";
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 25 Unicode code points and the displayed result contains 6. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6160,6 +6424,8 @@ var result = JsonSerializer.Deserialize<JsonElement>(x).EnumerateObject().Count(
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}"`, the result is `2`. Changing only `x` to `"{\"id\":null}"` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"{\"id\":7,\"tags\":[\"x\",\"y\"]}"` | `2` |
@@ -6208,6 +6474,8 @@ var x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}";
 var result = JsonSerializer.Deserialize<JsonElement>(x).TryGetProperty("tags",out var tags) && tags.ValueKind==JsonValueKind.Array ? tags.GetArrayLength() : -1;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}"`, the result is `2`. Changing only `x` to `"{\"id\":null}"` gives `-1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6258,6 +6526,8 @@ var result = JsonSerializer.Deserialize<JsonElement>(x).EnumerateObject().Where(
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}"`, the result is `[]`. Changing only `x` to `"{\"id\":null}"` gives `["id"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"{\"id\":7,\"tags\":[\"x\",\"y\"]}"` | `[]` |
@@ -6307,6 +6577,8 @@ var result = JsonSerializer.Deserialize<JsonElement>(x).EnumerateObject().ToDict
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "{\"id\":7,\"tags\":[\"x\",\"y\"]}"`, the result is `{"id":"7","tags":"[\"x\",\"y\"]"}`. Changing only `x` to `"{\"id\":null}"` gives `{"id":"null"}`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"{\"id\":7,\"tags\":[\"x\",\"y\"]}"` | `{"id":"7","tags":"[\"x\",\"y\"]"}` |
@@ -6346,15 +6618,19 @@ using var doc = JsonDocument.Parse(json); return doc.RootElement;
 
 **Answer**
 
-The element borrows storage from a disposed document. Detach the returned value.
+**Cause.** The element borrows storage from a disposed document.
 
-**Real-world example**
+**Correction.** Detach the returned value.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 using var doc = JsonDocument.Parse(json); return doc.RootElement.Clone();
 ```
 
-**Regression check** — Access nested properties after the method returns. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
+**Regression check** — Access nested properties after the method returns.
+
+**Worked check.** Dispose the document before reading the returned element. A detached copy should remain usable.
 
 **Official documentation**
 
@@ -6398,6 +6674,8 @@ var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = XElement.Parse(x).Elements("item").Select(e => e.Value);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "<r><item id='1'>A</item><item>B</item></r>"`, the result is `["A","B"]`. Changing only `x` to `"<r><group><item id='2'>C</item></group></r>"` gives `[]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6446,6 +6724,8 @@ var result = XElement.Parse(x).Descendants("item").Select(e => (int?)e.Attribute
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "<r><item id='1'>A</item><item>B</item></r>"`, the result is `[1,-1]`. Changing only `x` to `"<r><group><item id='2'>C</item></group></r>"` gives `[2]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `[1,-1]` |
@@ -6492,6 +6772,8 @@ var x = "<r><item id='1'>A</item><item>B</item></r>";
 var result = string.Join("/",XElement.Parse(x).DescendantsAndSelf().Select(e => e.Name.LocalName));
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "<r><item id='1'>A</item><item>B</item></r>"`, the result is `"r/item/item"`. Changing only `x` to `"<r><group><item id='2'>C</item></group></r>"` gives `"r/group/item"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6540,6 +6822,8 @@ var result = XElement.Parse(x).DescendantsAndSelf().Count(e => !e.HasElements);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "<r><item id='1'>A</item><item>B</item></r>"`, the result is `2`. Changing only `x` to `"<r><group><item id='2'>C</item></group></r>"` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `2` |
@@ -6587,6 +6871,8 @@ var result = XElement.Parse(x).Descendants("item").Select(e => e.Parent!.Name.Lo
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "<r><item id='1'>A</item><item>B</item></r>"`, the result is `["r","r"]`. Changing only `x` to `"<r><group><item id='2'>C</item></group></r>"` gives `["group"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"<r><item id='1'>A</item><item>B</item></r>"` | `["r","r"]` |
@@ -6624,15 +6910,19 @@ doc.Descendants("Line")
 
 **Answer**
 
-The default namespace contributes to the expanded element name. Query by namespace URI.
+**Cause.** The default namespace contributes to the expanded element name.
 
-**Real-world example**
+**Correction.** Query by namespace URI.
+
+**Real-world example** — corrected fragment
 
 ```text
 XNamespace ns = "urn:invoice"; return doc.Descendants(ns + "Line");
 ```
 
-**Regression check** — Switch between prefixed and default namespaces. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Switch between prefixed and default namespaces.
+
+**Worked check.** Two elements named Line can belong to different namespaces. Match both the namespace URI and local name.
 
 **Official documentation**
 
@@ -6676,6 +6966,8 @@ var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(x).GetLeftPart(UriPartial.Authority);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 19. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6724,6 +7016,8 @@ var result = new Uri(x).Segments;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "https://Example.COM:443/a%20b/c?q=1#top"`, the result is `["/","a%20b/","c"]`. Changing only `x` to `"http://localhost:8080/"` gives `["/"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `["/","a%20b/","c"]` |
@@ -6770,6 +7064,8 @@ var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = !new Uri(x).IsDefaultPort;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "https://Example.COM:443/a%20b/c?q=1#top"`, the result is `false`. Changing only `x` to `"http://localhost:8080/"` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6818,6 +7114,8 @@ var result = Path.GetExtension(new Uri(x).AbsolutePath);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 0. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `""` |
@@ -6864,6 +7162,8 @@ var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new Uri(new Uri(x),"next.json").AbsoluteUri;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 35. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -6912,6 +7212,8 @@ var result = Uri.EscapeDataString(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 59. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"https%3A%2F%2FExample.COM%3A443%2Fa%2520b%2Fc%3Fq%3D1%23top"` |
@@ -6958,6 +7260,8 @@ var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = Uri.UnescapeDataString(new Uri(x).AbsolutePath);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 6. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7006,6 +7310,8 @@ var result = new Uri(x).Port;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "https://Example.COM:443/a%20b/c?q=1#top"`, the result is `443`. Changing only `x` to `"http://localhost:8080/"` gives `8080`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `443` |
@@ -7052,6 +7358,8 @@ var x = "https://Example.COM:443/a%20b/c?q=1#top";
 var result = new UriBuilder(x){Fragment=""}.Uri.AbsoluteUri;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 31. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7100,6 +7408,8 @@ var result = new Uri(x).IdnHost;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 39 Unicode code points and the displayed result contains 11. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://Example.COM:443/a%20b/c?q=1#top"` | `"example.com"` |
@@ -7137,15 +7447,19 @@ new Uri(new Uri("https://example.org/v2"), "orders")
 
 **Answer**
 
-Resolution replaces the last path segment. End a directory base with a slash.
+**Cause.** Resolution replaces the last path segment.
 
-**Real-world example**
+**Correction.** End a directory base with a slash.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 new Uri(new Uri("https://example.org/v2/"), "orders")
 ```
 
-**Regression check** — Assert the exact absolute path. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Assert the exact absolute path.
+
+**Worked check.** Resolving orders against a base ending in /api/ keeps the prefix. A leading slash starts again at the host root.
 
 **Official documentation**
 
@@ -7189,6 +7503,8 @@ var x = "archive.tar.gz";
 var result = Path.ChangeExtension(x,"bak");
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** The input contains 14 Unicode code points and the displayed result contains 15. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7240,6 +7556,8 @@ var result = Path.GetFileNameWithoutExtension(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 14 Unicode code points and the displayed result contains 11. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"archive.tar.gz"` | `"archive.tar"` |
@@ -7289,6 +7607,8 @@ var x = "archive.tar.gz";
 var result = Path.EndsInDirectorySeparator(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "archive.tar.gz"`, the result is `false`. Changing only `x` to `"logs/"` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7340,6 +7660,8 @@ var result = Path.GetDirectoryName(x)?.Replace('\\','/');
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 14 Unicode code points and the displayed result contains 0. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"archive.tar.gz"` | `""` |
@@ -7390,6 +7712,8 @@ var result = Path.HasExtension(x);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "archive.tar.gz"`, the result is `true`. Changing only `x` to `"README"` gives `false`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"archive.tar.gz"` | `true` |
@@ -7430,15 +7754,19 @@ Path.Combine(root, "/logs")
 
 **Answer**
 
-A rooted later argument discards the base path. Use a fixed relative child for this internal folder.
+**Cause.** A rooted later argument discards the base path.
 
-**Real-world example**
+**Correction.** Use a fixed relative child for this internal folder.
+
+**Real-world example** — corrected fragment
 
 ```text
 Path.Combine(root, "logs")
 ```
 
-**Regression check** — Check the location under two different roots. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Check the location under two different roots.
+
+**Worked check.** A rooted second path can discard the intended directory. Check the resolved destination before writing.
 
 **Official documentation**
 
@@ -7482,6 +7810,8 @@ var x = "127.0.0.1";
 var result = IPAddress.TryParse(x,out var ip) && IPAddress.IsLoopback(ip);
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "127.0.0.1"`, the result is `true`. Changing only `x` to `"192.0.2.1"` gives `false`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7532,6 +7862,8 @@ var result = IPAddress.TryParse(x,out var ip) ? ip.AddressFamily.ToString() : "i
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 9 Unicode code points and the displayed result contains 12. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"127.0.0.1"` | `"InterNetwork"` |
@@ -7580,6 +7912,8 @@ var x = "127.0.0.1";
 var result = IPAddress.TryParse(x,out var ip) ? (ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4() : ip).ToString() : null;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "127.0.0.1"`, the result is `"127.0.0.1"`. Changing only `x` to `"192.0.2.1"` gives `"192.0.2.1"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7630,6 +7964,8 @@ var result = IPAddress.TryParse(x,out var ip) ? Convert.ToHexString(ip.GetAddres
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 9 Unicode code points and the displayed result contains 8. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"127.0.0.1"` | `"7F000001"` |
@@ -7669,9 +8005,11 @@ ip.ToString() == "127.0.0.1"
 
 **Answer**
 
-String comparison recognizes a single address. Use semantic loopback detection.
+**Cause.** String comparison recognizes a single address.
 
-**Real-world example**
+**Correction.** Use semantic loopback detection.
+
+**Real-world example** — corrected fragment
 
 ```text
 IPAddress.IsLoopback(ip)
@@ -7722,6 +8060,8 @@ var result = new MemoryStream(Encoding.UTF8.GetBytes(x)).ReadByte();
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "ABC"`, the result is `65`. Changing only `x` to `"é"` gives `195`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"ABC"` | `65` |
@@ -7770,6 +8110,8 @@ var x = "ABC";
 var result = new MemoryStream(Encoding.UTF8.GetBytes(x)).Capacity;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
+
+**Walkthrough.** With `x = "ABC"`, the result is `3`. Changing only `x` to `"é"` gives `2`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -7820,6 +8162,8 @@ var result = new MemoryStream(Encoding.UTF8.GetBytes(x),0,Math.Min(2,Encoding.UT
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** The input contains 3 Unicode code points and the displayed result contains 4. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"ABC"` | `"QUI="` |
@@ -7869,6 +8213,8 @@ var result = new MemoryStream(Encoding.UTF8.GetBytes(x),false).CanWrite;
 Console.WriteLine(JsonSerializer.Serialize(result));
 ```
 
+**Walkthrough.** With `x = "ABC"`, the result is `false`. `"é"` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `"ABC"` | `false` |
@@ -7907,15 +8253,19 @@ await stream.CopyToAsync(target);
 
 **Answer**
 
-The MemoryStream cursor sits at the end after writing. Rewind the seekable source before copying.
+**Cause.** The MemoryStream cursor sits at the end after writing.
 
-**Real-world example**
+**Correction.** Rewind the seekable source before copying.
+
+**Real-world example** — corrected fragment
 
 ```text
 stream.Position = 0; await stream.CopyToAsync(target);
 ```
 
-**Regression check** — Compare destination bytes to the serialized buffer. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Compare destination bytes to the serialized buffer.
+
+**Worked check.** After writing 100 bytes the cursor sits at 100. Reading from there returns zero until the position is reset.
 
 **Official documentation**
 

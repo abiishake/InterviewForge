@@ -15,9 +15,11 @@ How do you choose between List, Dictionary, HashSet, SortedDictionary, Immutable
 
 **Answer**
 
-Start from the access pattern and thread-safety need. `List<T>`: ordered, index access O(1), append amortised O(1), search O(n). `Dictionary<K,V>`: key lookup O(1) average - the default for lookups. `HashSet<T>`: membership and set operations. `SortedDictionary`/`SortedSet`: ordered iteration and range queries, O(log n). `Queue<T>`/`Stack<T>`/`LinkedList<T>` for FIFO/LIFO/frequent middle inserts. **Immutable** collections (`ImmutableArray<T>`, `ImmutableDictionary`) give safe sharing and snapshots, at some allocation cost. **Frozen** collections (`FrozenDictionary`, `FrozenSet`, .NET 8+) are built once and optimised for the fastest reads - ideal for configuration/reference data loaded at startup. **Concurrent** collections (`ConcurrentDictionary`, `ConcurrentQueue`, `BlockingCollection`, `Channel<T>`) when several threads mutate; the plain collections are not thread-safe. Pre-size with capacity when the count is known, avoid `LINQ` in hot loops, and never expose mutable internals - return `IReadOnlyList<T>`.
+Start from the access pattern and thread-safety need. `List<T>`: ordered, index access O(1), append amortised O(1), search O(n). `Dictionary<K,V>`: key lookup O(1) average - the default for lookups. `HashSet<T>`: membership and set operations. `SortedDictionary`/`SortedSet`: ordered iteration and range queries, O(log n). `Queue<T>`/`Stack<T>`/`LinkedList<T>` for FIFO/LIFO/frequent middle inserts. **Immutable** collections (`ImmutableArray<T>`, `ImmutableDictionary`) give safe sharing and snapshots, at some allocation cost. **Frozen** collections (`FrozenDictionary`, `FrozenSet`, .NET 8+) are built once and optimised for the fastest reads - ideal for configuration/reference data loaded at startup. **Concurrent** collections (`ConcurrentDictionary`, `ConcurrentQueue`, `BlockingCollection`, `Channel<T>`) when several threads mutate; the plain collections are not thread-safe.
 
-Real-world example: build a lookup once at startup and read it lock-free for every request.
+Pre-size with capacity when the count is known, avoid `LINQ` in hot loops, and never expose mutable internals - return `IReadOnlyList<T>`.
+
+**Real-world example** — build a lookup once at startup and read it lock-free for every request.
 
 ```csharp
 public sealed class CountryLookup
@@ -60,9 +62,11 @@ What are Span<T>, Memory<T> and ArrayPool<T>, and when should you use them?
 
 **Answer**
 
-`Span<T>`/`ReadOnlySpan<T>` are `ref struct` views over contiguous memory (array, stack, native or a string slice) with no allocation, so slicing and parsing become zero-copy. Because they can live on the stack they cannot be fields of classes, boxed, captured by lambdas or used across `await`. `Memory<T>`/`ReadOnlyMemory<T>` are the heap-friendly equivalent that *can* be stored and used in async code; call `.Span` to get a span when you do the work. `ArrayPool<T>.Shared` rents reusable arrays to avoid large allocations (always `Return` in `finally`; rented arrays may be larger than requested and contain old data, so track the length and clear sensitive data). `stackalloc` with a span creates small temporary buffers on the stack. Use them for parsers, protocols, serialization and hot paths proven by a profiler - not everywhere; readability matters. Guidelines: prefer `ReadOnlySpan<char>` for string parsing (`int.Parse(span)`), own-vs-borrow semantics must be clear for `Memory<T>`.
+`Span<T>`/`ReadOnlySpan<T>` are `ref struct` views over contiguous memory (array, stack, native or a string slice) with no allocation, so slicing and parsing become zero-copy. Because they can live on the stack they cannot be fields of classes, boxed, captured by lambdas or used across `await`. `Memory<T>`/`ReadOnlyMemory<T>` are the heap-friendly equivalent that *can* be stored and used in async code; call `.Span` to get a span when you do the work. `ArrayPool<T>.Shared` rents reusable arrays to avoid large allocations (always `Return` in `finally`; rented arrays may be larger than requested and contain old data, so track the length and clear sensitive data). `stackalloc` with a span creates small temporary buffers on the stack.
 
-Real-world example: parse "key=value;key2=value2" without allocating substrings.
+Use them for parsers, protocols, serialization and hot paths proven by a profiler - not everywhere; readability matters. Guidelines: prefer `ReadOnlySpan<char>` for string parsing (`int.Parse(span)`), own-vs-borrow semantics must be clear for `Memory<T>`.
+
+**Real-world example** — parse "key=value;key2=value2" without allocating substrings.
 
 ```csharp
 static Dictionary<string, string> ParsePairs(ReadOnlySpan<char> input)
@@ -109,9 +113,13 @@ What is the difference between structs and classes, and when do record structs, 
 
 **Answer**
 
-Classes are reference types (heap-allocated, reference equality by default, nullable, inheritance). Structs are value types: copied on assignment, stored inline (stack/array/field), no inheritance, default value is all-zeros, and **boxing** happens when treated as an interface/object. Prefer a struct only for small (about 16 bytes), immutable, short-lived values with value semantics (coordinates, money, ids). Make it `readonly struct` to guarantee immutability and avoid defensive copies; use `in` parameters carefully for larger readonly structs. `record struct` adds value equality, `with` expressions and `ToString`; `record class` gives the same for reference types (DTOs, domain value objects). A `ref struct` (Span<T>) is stack-only. Pitfalls: mutable structs in collections (modifying a copy), default(T) validity, large structs copied repeatedly, and equality on structs without `IEquatable<T>` (slow, boxing).
+Classes are reference types (heap-allocated, reference equality by default, nullable, inheritance). Structs are value types: copied on assignment, stored inline (stack/array/field), no inheritance, default value is all-zeros, and **boxing** happens when treated as an interface/object.
 
-Real-world example: a value-object `Money` as a readonly record struct with validation.
+Prefer a struct only for small (about 16 bytes), immutable, short-lived values with value semantics (coordinates, money, ids). Make it `readonly struct` to guarantee immutability and avoid defensive copies; use `in` parameters carefully for larger readonly structs. `record struct` adds value equality, `with` expressions and `ToString`; `record class` gives the same for reference types (DTOs, domain value objects).
+
+A `ref struct` (Span<T>) is stack-only. Pitfalls: mutable structs in collections (modifying a copy), default(T) validity, large structs copied repeatedly, and equality on structs without `IEquatable<T>` (slow, boxing).
+
+**Real-world example** — a value-object `Money` as a readonly record struct with validation.
 
 ```csharp
 public readonly record struct Money(decimal Amount, string Currency)
@@ -156,7 +164,7 @@ What are generic math and covariance/contravariance in .NET generics?
 
 **Covariance** (`out T`) lets a `IEnumerable<Derived>` be used as `IEnumerable<Base>` because T only flows *out*; **contravariance** (`in T`) lets an `Action<Base>` be used as `Action<Derived>` because T only flows *in*. Variance applies to generic **interfaces and delegates** only (not classes, not `List<T>`, which is invariant because it both reads and writes) and not to value-type arguments. It explains why `IReadOnlyList<Dog>` converts to `IReadOnlyList<Animal>` but `List<Dog>` does not convert to `List<Animal>` (that would allow adding a Cat). **Generic math** (.NET 7+, C# 11) adds `static abstract` interface members and interfaces such as `INumber<T>`, `IAdditionOperators<T,T,T>` and `IParsable<T>`, so one algorithm works across `int`, `double`, `decimal` or your own struct without boxing or duplicated overloads. Constrain with `where T : INumber<T>`, use `T.Zero` and operators directly. Typical uses: numeric libraries, aggregations, parsers; the cost is more complex signatures, so use it where duplication is real.
 
-Real-world example: one Sum/Average implementation for every numeric type, and a variance-friendly handler interface.
+**Real-world example** — one Sum/Average implementation for every numeric type, and a variance-friendly handler interface.
 
 ```csharp
 public static T Sum<T>(IEnumerable<T> values) where T : INumber<T>
@@ -198,9 +206,13 @@ How do delegates, events, the observer pattern and IObservable work, and how do 
 
 **Answer**
 
-A **delegate** is a type-safe function reference (`Func<>`, `Action<>`, custom); a **multicast** delegate invokes a list of handlers. An **event** is a delegate field exposed so outside code can only `+=`/`-=`, while the owner raises it (`Changed?.Invoke(this, args)` - copy-safe and null-safe). Convention: `EventHandler<TEventArgs>`, `sender, args`. This is the language form of the **observer pattern**; `IObservable<T>/IObserver<T>` (and Rx.NET) formalise it as streams with `OnNext/OnError/OnCompleted` and composable operators (Throttle, Buffer, Merge). **Leaks**: a publisher holds strong references to subscribers, so a long-lived publisher (static event, singleton service) keeps short-lived subscribers (view models, scoped objects) alive until they unsubscribe. Fix by unsubscribing (`-=`, `IDisposable` subscriptions), weak events (`WeakReferenceMessenger`), or scoping lifetimes. Also: handlers run synchronously on the raising thread, an exception in one handler stops the rest, and async handlers should be `Func<Task>` events invoked with care (`async void` is only for UI event handlers).
+A **delegate** is a type-safe function reference (`Func<>`, `Action<>`, custom); a **multicast** delegate invokes a list of handlers. An **event** is a delegate field exposed so outside code can only `+=`/`-=`, while the owner raises it (`Changed?.Invoke(this, args)` - copy-safe and null-safe).
 
-Real-world example: a service event with a disposable subscription so subscribers can detach.
+Convention: `EventHandler<TEventArgs>`, `sender, args`. This is the language form of the **observer pattern**; `IObservable<T>/IObserver<T>` (and Rx.NET) formalise it as streams with `OnNext/OnError/OnCompleted` and composable operators (Throttle, Buffer, Merge). **Leaks**: a publisher holds strong references to subscribers, so a long-lived publisher (static event, singleton service) keeps short-lived subscribers (view models, scoped objects) alive until they unsubscribe.
+
+Fix by unsubscribing (`-=`, `IDisposable` subscriptions), weak events (`WeakReferenceMessenger`), or scoping lifetimes. Also: handlers run synchronously on the raising thread, an exception in one handler stops the rest, and async handlers should be `Func<Task>` events invoked with care (`async void` is only for UI event handlers).
+
+**Real-world example** — a service event with a disposable subscription so subscribers can detach.
 
 ```csharp
 public sealed class PriceFeed
@@ -244,7 +256,9 @@ What are the advantages of generics over object-based collections, and how do ne
 
 **Answer**
 
-Generic types have type parameters as placeholders (`List<T>`, `Dictionary<TKey,TValue>`, generic methods and delegates). Advantages: compile-time type safety instead of runtime casts and `InvalidCastException`; no boxing of value types, which makes `List<int>` much faster and lighter than `ArrayList` (the docs' sort comparison shows the generic list clearly ahead); less code duplication; and the runtime keeps the closed type distinct (`List<int>` is not `List<string>`). The CLR treats a type nested in a generic type as generic itself, even if it declares no type parameters, because it depends on the enclosing type's parameters. `Nullable<T>` is a generic struct that lets value types hold null.
+Generic types have type parameters as placeholders (`List<T>`, `Dictionary<TKey,TValue>`, generic methods and delegates). Advantages: compile-time type safety instead of runtime casts and `InvalidCastException`; no boxing of value types, which makes `List<int>` much faster and lighter than `ArrayList` (the docs' sort comparison shows the generic list clearly ahead); less code duplication; and the runtime keeps the closed type distinct (`List<int>` is not `List<string>`).
+
+The CLR treats a type nested in a generic type as generic itself, even if it declares no type parameters, because it depends on the enclosing type's parameters. `Nullable<T>` is a generic struct that lets value types hold null.
 
 **Real-world example** a generic cache avoids boxing and casts.
 
@@ -282,7 +296,9 @@ Explain covariance and contravariance in generic interfaces and delegates.
 
 **Answer**
 
-Variance describes reference conversions between constructed generic types whose type arguments are related by inheritance. **Covariance** (`out T`) lets `IEnumerable<Derived>` be used where `IEnumerable<Base>` is expected; it is allowed when `T` is used only as an output (`IEnumerable<T>`, `IEnumerator<T>`, `IQueryable<T>`, `IGrouping`). **Contravariance** (`in T`) lets `IComparer<Base>` be used as `IComparer<Derived>`; it is allowed when `T` is used only as an input (`IComparer<T>`, `IComparable<T>`, `IEqualityComparer<T>`). `Func<in T, out TResult>` has contravariant parameters and covariant return; `Action<in T>` is contravariant. Variance applies only to interfaces and delegates, only to reference-type arguments, and `List<T>` and arrays are not variant in a type-safe way (array covariance can throw `ArrayTypeMismatchException`).
+Variance describes reference conversions between constructed generic types whose type arguments are related by inheritance. **Covariance** (`out T`) lets `IEnumerable<Derived>` be used where `IEnumerable<Base>` is expected; it is allowed when `T` is used only as an output (`IEnumerable<T>`, `IEnumerator<T>`, `IQueryable<T>`, `IGrouping`). **Contravariance** (`in T`) lets `IComparer<Base>` be used as `IComparer<Derived>`; it is allowed when `T` is used only as an input (`IComparer<T>`, `IComparable<T>`, `IEqualityComparer<T>`). `Func<in T, out TResult>` has contravariant parameters and covariant return; `Action<in T>` is contravariant.
+
+Variance applies only to interfaces and delegates, only to reference-type arguments, and `List<T>` and arrays are not variant in a type-safe way (array covariance can throw `ArrayTypeMismatchException`).
 
 **Real-world example** covariance on `IEnumerable<out T>`, contravariance on `IComparer<in T>`.
 
@@ -321,7 +337,9 @@ How do IEquatable<T>, IComparable<T> and the default comparers affect collection
 
 **Answer**
 
-`Contains`, `IndexOf`, `Remove` and dictionary/hash-set lookups use an equality comparer, by default `EqualityComparer<T>.Default`, which uses `IEquatable<T>` if implemented and otherwise `Equals(object)`/`GetHashCode`. `Sort` and `BinarySearch` use an ordering comparer, `Comparer<T>.Default`, based on `IComparable<T>`; pass an `IComparer<T>`/`Comparison<T>` for other orderings. If you override `Equals` you must override `GetHashCode` consistently, and keys must not mutate while in a hash collection. Implement `IEquatable<T>` on structs to avoid boxing. Hashing and ordering use the same comparer contract, so a custom `IEqualityComparer<T>` (for example `StringComparer.OrdinalIgnoreCase`) changes both.
+`Contains`, `IndexOf`, `Remove` and dictionary/hash-set lookups use an equality comparer, by default `EqualityComparer<T>.Default`, which uses `IEquatable<T>` if implemented and otherwise `Equals(object)`/`GetHashCode`. `Sort` and `BinarySearch` use an ordering comparer, `Comparer<T>.Default`, based on `IComparable<T>`; pass an `IComparer<T>`/`Comparison<T>` for other orderings.
+
+If you override `Equals` you must override `GetHashCode` consistently, and keys must not mutate while in a hash collection. Implement `IEquatable<T>` on structs to avoid boxing. Hashing and ordering use the same comparer contract, so a custom `IEqualityComparer<T>` (for example `StringComparer.OrdinalIgnoreCase`) changes both.
 
 **Real-world example** a struct key with `IEquatable<T>` avoids boxing in dictionaries.
 
@@ -359,7 +377,13 @@ What is boxing in .NET, where does it happen without you writing a cast, and how
 
 **Answer**
 
-Boxing copies a value type into a new heap object so it can be treated as `object` or as an interface; unboxing copies it back. Each box is an allocation and a later GC cost, and changes made to the box do not affect the original value. Common hidden sources: passing a struct to an `object` parameter (`Console.WriteLine(object)`, `string.Format`, logging APIs with `params object[]`); non-generic collections such as `ArrayList` and `Hashtable`; storing or calling a struct through an interface variable (`IComparable c = 5`); a struct that does not override `Equals`/`GetHashCode`, so `ValueType.Equals` boxes and uses reflection when it is a dictionary key; and enum operations in older code paths. Generics with constraints (`where T : IEquatable<T>`) avoid boxing because the JIT generates specialised code for value types. C# 10 interpolated string handlers avoid boxing when you build strings with `$"..."`. To find boxing, look for `box` in IL, measure with BenchmarkDotNet's `[MemoryDiagnoser]`, or use an allocation profile (`dotnet-trace` or Visual Studio's allocation tool).
+Boxing copies a value type into a new heap object so it can be treated as `object` or as an interface; unboxing copies it back. Each box is an allocation and a later GC cost, and changes made to the box do not affect the original value.
+
+Common hidden sources: passing a struct to an `object` parameter (`Console.WriteLine(object)`, `string.Format`, logging APIs with `params object[]`); non-generic collections such as `ArrayList` and `Hashtable`; storing or calling a struct through an interface variable (`IComparable c = 5`); a struct that does not override `Equals`/`GetHashCode`, so `ValueType.Equals` boxes and uses reflection when it is a dictionary key; and enum operations in older code paths.
+
+Generics with constraints (`where T : IEquatable<T>`) avoid boxing because the JIT generates specialised code for value types. C# 10 interpolated string handlers avoid boxing when you build strings with `$"..."`.
+
+To find boxing, look for `box` in IL, measure with BenchmarkDotNet's `[MemoryDiagnoser]`, or use an allocation profile (`dotnet-trace` or Visual Studio's allocation tool).
 
 **Real-world example** — a struct key that boxed on every dictionary lookup.
 
@@ -406,7 +430,9 @@ Which thread-safe collections does .NET provide and when do you use each?
 
 **Answer**
 
-`System.Collections.Concurrent` provides scalable thread-safe collections that use fine-grained locking and lock-free techniques (SpinLock, SpinWait, SemaphoreSlim, CountdownEvent) rather than one big lock: `ConcurrentDictionary<TKey,TValue>` (use `GetOrAdd`/`AddOrUpdate`; factory delegates may run more than once), `ConcurrentQueue<T>`, `ConcurrentStack<T>`, `ConcurrentBag<T>` (unordered, good for object pools), and `BlockingCollection<T>` (a bounded, blocking producer/consumer wrapper over any `IProducerConsumerCollection<T>`). The old `System.Collections` types only offer a `Synchronized` wrapper, which is not truly scalable. For async pipelines prefer `Channel<T>`, and for read-mostly shared data prefer immutable collections or `FrozenDictionary`.
+`System.Collections.Concurrent` provides scalable thread-safe collections that use fine-grained locking and lock-free techniques (SpinLock, SpinWait, SemaphoreSlim, CountdownEvent) rather than one big lock: `ConcurrentDictionary<TKey,TValue>` (use `GetOrAdd`/`AddOrUpdate`; factory delegates may run more than once), `ConcurrentQueue<T>`, `ConcurrentStack<T>`, `ConcurrentBag<T>` (unordered, good for object pools), and `BlockingCollection<T>` (a bounded, blocking producer/consumer wrapper over any `IProducerConsumerCollection<T>`).
+
+The old `System.Collections` types only offer a `Synchronized` wrapper, which is not truly scalable. For async pipelines prefer `Channel<T>`, and for read-mostly shared data prefer immutable collections or `FrozenDictionary`.
 
 **Real-world example** `ConcurrentDictionary.GetOrAdd` and a bounded producer/consumer.
 
@@ -444,7 +470,11 @@ How do events work in .NET and what is the standard event pattern?
 
 **Answer**
 
-An event is a message an object sends to signal that something happened; the sender does not know who handles it. Events are built on delegates. The standard pattern is `event EventHandler<TEventArgs> ThresholdReached;`, where the handler signature is `(object? sender, TEventArgs e)` and the data class ends with `EventArgs`; custom delegate types are only for legacy compatibility. Raise it with a protected virtual `OnThresholdReached` that calls `Handler?.Invoke(this, e)` (copy-and-null-check is thread-safe because delegates are immutable). Subscribers use `+=`/`-=`; handlers can be static (class lifetime) or dynamic. Unsubscribing matters: a long-lived publisher keeps subscribers alive, which is a classic memory leak. A class with many events can use event properties backed by an `EventHandlerList` to avoid allocating one field per event per instance.
+An event is a message an object sends to signal that something happened; the sender does not know who handles it. Events are built on delegates. The standard pattern is `event EventHandler<TEventArgs> ThresholdReached;`, where the handler signature is `(object? sender, TEventArgs e)` and the data class ends with `EventArgs`; custom delegate types are only for legacy compatibility.
+
+Raise it with a protected virtual `OnThresholdReached` that calls `Handler?.Invoke(this, e)` (copy-and-null-check is thread-safe because delegates are immutable). Subscribers use `+=`/`-=`; handlers can be static (class lifetime) or dynamic.
+
+Unsubscribing matters: a long-lived publisher keeps subscribers alive, which is a classic memory leak. A class with many events can use event properties backed by an `EventHandlerList` to avoid allocating one field per event per instance.
 
 **Real-world example** the standard event pattern.
 
@@ -485,7 +515,11 @@ What is the observer pattern with IObservable<T> and IObserver<T>, and what are 
 
 **Answer**
 
-The observer pattern gives a provider (subject) push-based notification to subscribed observers. In .NET, `IObservable<T>.Subscribe(IObserver<T>)` returns an `IDisposable` used to unsubscribe, and observers implement `OnNext`, `OnError` and `OnCompleted`. Best practices: consider events (single app), `IAsyncEnumerable<T>` (async pull) or `Channel<T>` before this pattern; use a dedicated type for notification data; do not depend on the order observers are notified; make `Subscribe` and `Dispose` thread-safe; treat `OnError` as informational and call it only when updates cannot continue; do not unregister observers inside `Subscribe`; document any additional contract. Reactive Extensions builds operators on these interfaces.
+The observer pattern gives a provider (subject) push-based notification to subscribed observers. In .NET, `IObservable<T>.Subscribe(IObserver<T>)` returns an `IDisposable` used to unsubscribe, and observers implement `OnNext`, `OnError` and `OnCompleted`.
+
+Best practices: consider events (single app), `IAsyncEnumerable<T>` (async pull) or `Channel<T>` before this pattern; use a dedicated type for notification data; do not depend on the order observers are notified; make `Subscribe` and `Dispose` thread-safe; treat `OnError` as informational and call it only when updates cannot continue; do not unregister observers inside `Subscribe`; document any additional contract.
+
+Reactive Extensions builds operators on these interfaces.
 
 **Real-world example** a minimal observer with an unsubscribe token.
 
@@ -525,7 +559,11 @@ How should you handle and throw exceptions in .NET?
 
 **Answer**
 
-Use exceptions for exceptional conditions, not control flow (prefer `TryParse`-style APIs for expected failures). Catch specific types, most specific first, only where you can act, and use `finally` or `using` for cleanup. Rethrow with `throw;` (preserves the stack trace), never `throw ex;`; wrap with a new exception passing the original as `InnerException`. Use `ArgumentNullException.ThrowIfNull` and related guard helpers for arguments, and standard exception types before inventing new ones; derive custom exceptions from `Exception` with the standard constructors. Use exception filters (`when`) to select without unwinding. Do not catch `Exception` and swallow it; let unexpected exceptions reach a global handler, and log once. In async code, exceptions are captured in the returned `Task`.
+Use exceptions for exceptional conditions, not control flow (prefer `TryParse`-style APIs for expected failures). Catch specific types, most specific first, only where you can act, and use `finally` or `using` for cleanup.
+
+Rethrow with `throw;` (preserves the stack trace), never `throw ex;`; wrap with a new exception passing the original as `InnerException`. Use `ArgumentNullException.ThrowIfNull` and related guard helpers for arguments, and standard exception types before inventing new ones; derive custom exceptions from `Exception` with the standard constructors.
+
+Use exception filters (`when`) to select without unwinding. Do not catch `Exception` and swallow it; let unexpected exceptions reach a global handler, and log once. In async code, exceptions are captured in the returned `Task`.
 
 **Real-world example** catch narrowly, preserve the stack, use `finally`/`using` for cleanup.
 
@@ -564,7 +602,11 @@ What are attributes and how does reflection read them?
 
 **Answer**
 
-Attributes attach declarative metadata to assemblies, types, members and parameters. A custom attribute is a class deriving from `System.Attribute`, named with an `Attribute` suffix and constrained by `[AttributeUsage]` (targets, `AllowMultiple`, `Inherited`). It is stored in assembly metadata and does nothing by itself: frameworks read it with reflection, for example `Attribute.GetCustomAttribute`, `MemberInfo.GetCustomAttributes` or `IsDefined`, and act on it (serialization names, validation, DI keys). Reflection also lets you inspect and invoke types at run time, at a cost: it is slower than direct calls and unfriendly to trimming and Native AOT, which is why source generators are replacing it for serializers, regex, logging and configuration binding.
+Attributes attach declarative metadata to assemblies, types, members and parameters. A custom attribute is a class deriving from `System.Attribute`, named with an `Attribute` suffix and constrained by `[AttributeUsage]` (targets, `AllowMultiple`, `Inherited`).
+
+It is stored in assembly metadata and does nothing by itself: frameworks read it with reflection, for example `Attribute.GetCustomAttribute`, `MemberInfo.GetCustomAttributes` or `IsDefined`, and act on it (serialization names, validation, DI keys).
+
+Reflection also lets you inspect and invoke types at run time, at a cost: it is slower than direct calls and unfriendly to trimming and Native AOT, which is why source generators are replacing it for serializers, regex, logging and configuration binding.
 
 **Real-world example** define an attribute and read it with reflection.
 
@@ -605,9 +647,11 @@ return packet.AsMemory(0,16);
 
 **Answer**
 
-The view keeps the large backing array reachable. Copy a small header when its lifetime exceeds the packet.
+**Cause.** The view keeps the large backing array reachable.
 
-**Real-world example**
+**Correction.** Copy a small header when its lifetime exceeds the packet.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return packet.AsSpan(0,16).ToArray();

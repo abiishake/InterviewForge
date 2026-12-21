@@ -59,6 +59,8 @@ foreach (PaymentMethod m in new PaymentMethod[] { new CardPayment(), new BankTra
 
 `new SavingsAccount("ACC-1", 0.02m)` with a balance of 100 throws `Insufficient funds in ACC-1` for `Withdraw(500m)`. No caller can set `Balance` directly.
 
+**Worked example.** Withdraw through an Account reference. The base method protects the balance while the concrete account determines any overridden fee.
+
 **Official documentation**
 
 - [Object-oriented programming (C#)](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/tutorials/oop)
@@ -123,6 +125,8 @@ public sealed record Circle(double Radius) : Shape("Circle") { public override d
 
 Keep overloads semantically identical (same meaning, different input shapes). If behaviour must depend on the run-time type, use `virtual`/`override`, pattern matching or a visitor, not overloads.
 
+**Worked example.** Changing the argument type can select another overload at compile time. Changing the runtime receiver can select another override of the same signature.
+
 **Official documentation**
 
 - [Member overloading (design guidelines)](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/member-overloading)
@@ -176,7 +180,9 @@ Base.Hidden
 Derived.Hidden
 ```
 
-`override` replaces the base implementation in the virtual method table, so **every** call ends up in `Derived.Virtual`, whatever the variable's type. `new` does not override anything: it declares a **second, unrelated** method that happens to share the name. Which one runs depends on the **compile-time type of the variable**: `Base` gives `Base.Hidden`, `Derived` gives `Derived.Hidden`. Without the `new` keyword the code still compiles, but the compiler warns (CS0108) that the member hides an inherited one. `new` only silences that warning; it does not change the behaviour.
+`override` replaces the base implementation in the virtual method table, so **every** call ends up in `Derived.Virtual`, whatever the variable's type. `new` does not override anything: it declares a **second, unrelated** method that happens to share the name.
+
+Which one runs depends on the **compile-time type of the variable**: `Base` gives `Base.Hidden`, `Derived` gives `Derived.Hidden`. Without the `new` keyword the code still compiles, but the compiler warns (CS0108) that the member hides an inherited one. `new` only silences that warning; it does not change the behaviour.
 
 **Real-world example** — a library adds `Hidden()` to a base class in a later version while your subclass already has a method of that name. Calls made through the base type (for example by a framework that only knows `Base`) now skip your code. This bug only appears in production paths that use the base type.
 
@@ -215,7 +221,9 @@ What does "prefer composition over inheritance" mean, when is inheritance still 
 
 **Inheritance** models an *is-a* relationship and reuses the base class's implementation. That couples the subclass to the base class's internals: a change in the base (a new call order, a new virtual call) can break every subclass. This is the **fragile base class** problem. It is also fixed at compile time, and C# allows only one base class. **Composition** models *has-a*: an object holds other objects behind interfaces and delegates work to them. Behaviour can be combined and swapped at run time (or through dependency injection) and tested in isolation.
 
-Use **inheritance** when there is a true, stable *is-a* relationship and the base class was designed for extension (template methods, framework types such as `ControllerBase`, `BackgroundService`, `DbContext`). Use **composition** for adding cross-cutting behaviour (retries, caching, logging), for combining several capabilities, and whenever you are tempted to subclass a class only to reuse code.
+Use **inheritance** when there is a true, stable *is-a* relationship and the base class was designed for extension (template methods, framework types such as `ControllerBase`, `BackgroundService`, `DbContext`).
+
+Use **composition** for adding cross-cutting behaviour (retries, caching, logging), for combining several capabilities, and whenever you are tempted to subclass a class only to reuse code.
 
 **Real-world example** — retries as a decorator: it wraps any `INotifier` instead of creating `RetryingEmailNotifier`, `RetryingSmsNotifier` and so on.
 
@@ -275,7 +283,9 @@ List the C# access modifiers, explain `protected internal` versus `private prote
 | `private protected` | derived types **in the same assembly** only (an intersection) |
 | `file` (C# 11) | the declaring source file only, for top-level types |
 
-Defaults: members of classes and structs are `private`, top-level types are `internal`, and interface members are `public`. Encapsulation means choosing the **narrowest** access that works: keep state `private`, expose behaviour through methods, keep implementation types `internal`, and use `[InternalsVisibleTo]` for test assemblies instead of making things `public`. A `private set` (or `init`) on a property keeps it readable while controlling who can change it.
+Defaults: members of classes and structs are `private`, top-level types are `internal`, and interface members are `public`. Encapsulation means choosing the **narrowest** access that works: keep state `private`, expose behaviour through methods, keep implementation types `internal`, and use `[InternalsVisibleTo]` for test assemblies instead of making things `public`.
+
+A `private set` (or `init`) on a property keeps it readable while controlling who can change it.
 
 **Real-world example** — a library whose extension point is open to subclasses everywhere, while a helper is only shared inside the assembly.
 
@@ -345,6 +355,8 @@ Console.WriteLine(Sum([1, 2, 3])); Console.WriteLine(Sum([1.5, 2.5])); // 6, 4
 
 Output observed on .NET 10 as commented. Note that `Counter` keeps its value for the whole process, which is exactly what makes such classes awkward in tests.
 
+**Worked example.** Two instances can carry different balances. A static balance would make the second account see the first account’s changes.
+
 **Official documentation**
 
 - [Static classes and static class members](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/static-classes-and-static-class-members)
@@ -399,7 +411,11 @@ Child.Describe sees _name = Child field initializer
 Child constructor
 ```
 
-C# runs **field initializers from the most derived class to the base** and then **constructor bodies from the base down**. `Child`'s initializers run first, then the `base(...)` call passes control to `Parent`: its initializers, then its constructor body. Only then does the `Child` constructor body run. Because a virtual call already dispatches to the most derived override, `Parent`'s constructor runs `Child.Describe` **before the `Child` constructor body has executed**. Here it happens to see the initialized `_name`. A field assigned in the `Child` constructor body would still be `null` or `0`. This is why the CA2214 analyzer rule says not to call overridable methods in constructors. (Java initialises derived fields later, so the same code there would print `null`, a common interview contrast.)
+C# runs **field initializers from the most derived class to the base** and then **constructor bodies from the base down**. `Child`'s initializers run first, then the `base(...)` call passes control to `Parent`: its initializers, then its constructor body.
+
+Only then does the `Child` constructor body run. Because a virtual call already dispatches to the most derived override, `Parent`'s constructor runs `Child.Describe` **before the `Child` constructor body has executed**.
+
+Here it happens to see the initialized `_name`. A field assigned in the `Child` constructor body would still be `null` or `0`. This is why the CA2214 analyzer rule says not to call overridable methods in constructors. (Java initialises derived fields later, so the same code there would print `null`, a common interview contrast.)
 
 **Real-world example** — a base view model calls `virtual LoadDefaults()` in its constructor, and the derived class reads a service it only assigns in its own constructor body, so it gets a `NullReferenceException`. Fix it by passing dependencies to the base constructor, using a factory method, or initialising lazily:
 
@@ -470,6 +486,8 @@ sink.WriteError("boom");                       // ERROR: boom
 ```
 
 Output observed on .NET 10. In interviews, say also when **not** to use default methods: as a substitute for abstract base classes holding shared logic, or when behaviour would differ surprisingly between calls through the class and through the interface.
+
+**Worked example.** Cast the same object to each interface and invoke its member. The interface reference selects which explicit implementation is visible.
 
 **Official documentation**
 

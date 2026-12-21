@@ -34,7 +34,7 @@ SELECT avg(relevant) filter(where rank<=3) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `avg` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(1,0,80)` changes `0.333333` to `0.5`. Removing only `(5,1,50)` leaves the result at `0.333333`.
 
 **Official documentation**
 
@@ -80,7 +80,7 @@ SELECT 1.0/min(rank) filter(where relevant) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `1.0/min` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(2,1,35)` changes `0.5` to `0.25`. Removing only `(5,1,50)` leaves the result at `0.5`.
 
 **Official documentation**
 
@@ -126,7 +126,7 @@ SELECT 1.0*sum(relevant*(rank>2))/sum(relevant) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `1.0*sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(2,1,35)` changes `0.666667` to `1.0`. Removing only `(3,0,100)` leaves the result at `0.666667`.
 
 **Official documentation**
 
@@ -172,7 +172,7 @@ SELECT sum(tokens) filter(where not relevant) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(1,0,80)` changes `180` to `100`. Removing only `(5,1,50)` leaves the result at `180`.
 
 **Official documentation**
 
@@ -218,7 +218,7 @@ SELECT Max(tokens) filter(where relevant) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `Max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(5,1,50)` changes `50` to `35`. Removing only `(4,1,25)` leaves the result at `50`.
 
 **Official documentation**
 
@@ -264,7 +264,7 @@ SELECT count(*) filter(where (select sum(b.tokens) from d b where b.rank<=d.rank
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `count` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(1,0,80)` changes `2` to `3`. Removing only `(5,1,50)` leaves the result at `2`.
 
 **Official documentation**
 
@@ -310,7 +310,7 @@ SELECT sum(tokens) filter(where rank<(select min(rank) from d where relevant)) A
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(1,0,80)` changes `80` to `NULL`. Removing only `(5,1,50)` leaves the result at `80`.
 
 **Official documentation**
 
@@ -356,7 +356,7 @@ SELECT 1.0*sum(tokens*rank*relevant)/sum(tokens*relevant) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `1.0*sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(2,1,35)` changes `3.818182` to `4.666667`. Removing only `(3,0,100)` leaves the result at `3.818182`.
 
 **Official documentation**
 
@@ -402,7 +402,7 @@ SELECT count(*) filter(where relevant and exists(select 1 from d b where b.rank=
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `count` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(4,1,25)` changes `1` to `0`. Removing only `(3,0,100)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -448,7 +448,7 @@ SELECT sum(relevant) filter(where rank not in(select rank from d order by tokens
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `rank,relevant,tokens`. Removing only `(1,0,80)` changes `3` to `2`. Removing only `(5,1,50)` changes `3` to `2`.
 
 **Official documentation**
 
@@ -480,9 +480,11 @@ score = 4 / 5
 
 **Answer**
 
-Four relevant passages among five hits measures precision while ten are relevant overall. Measure recall against all labeled relevant passages.
+**Cause.** Four relevant passages among five hits measures precision while ten are relevant overall.
 
-**Real-world example**
+**Correction.** Measure recall against all labeled relevant passages.
+
+**Real-world example** — corrected fragment
 
 ```python
 recall = 4 / 10
@@ -537,7 +539,7 @@ SELECT sum(4*prompt-3*cached+8*generated) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(100,70,20)` changes `2390` to `2040`. Removing only `(200,0,35)` changes `2390` to `1310`.
 
 **Official documentation**
 
@@ -583,7 +585,7 @@ SELECT 1.0*sum(cached)/sum(prompt) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `1.0*sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(100,70,20)` changes `0.319149` to `0.216216`. Removing only `(0,0,15)` leaves the result at `0.319149`.
 
 **Official documentation**
 
@@ -629,7 +631,7 @@ SELECT max(prompt+generated) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(200,0,35)` changes `235` to `120`. Removing only `(50,50,50)` leaves the result at `235`.
 
 **Official documentation**
 
@@ -675,7 +677,7 @@ SELECT sum(generated) filter(where prompt=cached) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(0,0,15)` changes `65` to `50`. Removing only `(200,0,35)` leaves the result at `65`.
 
 **Official documentation**
 
@@ -721,7 +723,7 @@ SELECT avg(1.0*generated/nullif(prompt,0)) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `avg` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(100,70,20)` changes `0.34375` to `0.391667`. Removing only `(0,0,15)` leaves the result at `0.34375`.
 
 **Official documentation**
 
@@ -767,7 +769,7 @@ SELECT sum((generated+15)/16) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(100,70,20)` changes `10` to `8`. Removing only `(120,30,0)` leaves the result at `10`.
 
 **Official documentation**
 
@@ -813,7 +815,7 @@ SELECT sum(max(0,256-prompt-generated)) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(100,70,20)` changes `690` to `554`. Removing only `(200,0,35)` changes `690` to `669`.
 
 **Official documentation**
 
@@ -859,7 +861,7 @@ SELECT sum(prompt-cached) filter(where generated=0) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(120,30,0)` changes `90` to `NULL`. Removing only `(200,0,35)` leaves the result at `90`.
 
 **Official documentation**
 
@@ -905,7 +907,7 @@ SELECT sum(prompt+80>200) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(200,0,35)` changes `1` to `0`. Removing only `(50,50,50)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -951,7 +953,7 @@ SELECT max(abs(prompt-cached-generated)) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `prompt,cached,generated`. Removing only `(200,0,35)` changes `165` to `90`. Removing only `(50,50,50)` leaves the result at `165`.
 
 **Official documentation**
 
@@ -983,9 +985,11 @@ latency = .3
 
 **Answer**
 
-The first token takes 300 ms and another 100 tokens stream at 20 per second. Include the remaining generation time.
+**Cause.** The first token takes 300 ms and another 100 tokens stream at 20 per second.
 
-**Real-world example**
+**Correction.** Include the remaining generation time.
+
+**Real-world example** — corrected fragment
 
 ```python
 latency = .3 + 100 / 20
@@ -1040,7 +1044,7 @@ SELECT count(distinct tool) filter(where step<(select min(step) from d where ok)
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `count` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(1,10,0)` changes `1` to `0`. Removing only `(6,30,1)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -1086,7 +1090,7 @@ SELECT sum(exists(select 1 from d b where b.step=d.step-1 and b.tool<>d.tool)) A
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(2,10,1)` changes `3` to `2`. Removing only `(6,30,1)` leaves the result at `3`.
 
 **Official documentation**
 
@@ -1132,7 +1136,7 @@ SELECT sum(not ok and step=(select max(b.step) from d b where b.tool=d.tool)) AS
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(4,10,0)` changes `1` to `0`. Removing only `(5,30,0)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -1178,7 +1182,7 @@ SELECT sum(ok and exists(select 1 from d b where b.step=d.step-1 and b.tool=d.to
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(1,10,0)` changes `2` to `1`. Removing only `(4,10,0)` leaves the result at `2`.
 
 **Official documentation**
 
@@ -1224,7 +1228,7 @@ SELECT max(step-(select min(b.step) from d b where b.tool=d.tool)) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(1,10,0)` changes `3` to `2`. Removing only `(6,30,1)` leaves the result at `3`.
 
 **Official documentation**
 
@@ -1270,7 +1274,7 @@ SELECT sum(ok and step>4) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(6,30,1)` changes `1` to `0`. Removing only `(5,30,0)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -1316,7 +1320,7 @@ SELECT 1.0*count(distinct case when not ok then tool end)/count(distinct tool) A
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `1.0*count` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(3,20,1)` changes `0.666667` to `1.0`. Removing only `(6,30,1)` leaves the result at `0.666667`.
 
 **Official documentation**
 
@@ -1362,7 +1366,7 @@ SELECT min(step) filter(where exists(select 1 from d b where b.tool=d.tool and b
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `min` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(1,10,0)` changes `2` to `4`. Removing only `(6,30,1)` leaves the result at `2`.
 
 **Official documentation**
 
@@ -1408,7 +1412,7 @@ SELECT sum(not ok and exists(select 1 from d b where b.tool=d.tool and b.step<d.
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(2,10,1)` changes `1` to `0`. Removing only `(6,30,1)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -1454,7 +1458,7 @@ SELECT count(*)-count(distinct tool) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `count` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `step,tool,ok`. Removing only `(1,10,0)` changes `3` to `2`. Removing only `(3,20,1)` leaves the result at `3`.
 
 **Official documentation**
 
@@ -1486,9 +1490,11 @@ success = 98 / 100
 
 **Answer**
 
-98 completed tasks include 18 rescued by retries. Separate first-attempt success from eventual success.
+**Cause.** 98 completed tasks include 18 rescued by retries.
 
-**Real-world example**
+**Correction.** Separate first-attempt success from eventual success.
+
+**Real-world example** — corrected fragment
 
 ```python
 first_pass = (98 - 18) / 100
@@ -1543,7 +1549,7 @@ SELECT max(12-arrived) filter(where started is null) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(7,null,null)` changes `5` to `NULL`. Removing only `(5,7,11)` leaves the result at `5`.
 
 **Official documentation**
 
@@ -1589,7 +1595,7 @@ SELECT avg(ended-started) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `avg` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` changes `3.75` to `3.666667`. Removing only `(7,null,null)` leaves the result at `3.75`.
 
 **Official documentation**
 
@@ -1635,7 +1641,7 @@ SELECT sum(coalesce(started,12)-arrived) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` changes `17` to `13`. Removing only `(7,null,null)` changes `17` to `12`.
 
 **Official documentation**
 
@@ -1681,7 +1687,7 @@ SELECT max((select count(*) from d b where b.started<=d.started and b.ended>d.st
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` leaves the result at `2`. Removing only `(7,null,null)` leaves the result at `2`.
 
 **Official documentation**
 
@@ -1727,7 +1733,7 @@ SELECT sum(exists(select 1 from d b where b.arrived>d.arrived and b.started<d.st
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` changes `2` to `1`. Removing only `(7,null,null)` leaves the result at `2`.
 
 **Official documentation**
 
@@ -1773,7 +1779,7 @@ SELECT count(*) filter(where started in(select ended from d)) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `count` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` changes `1` to `0`. Removing only `(7,null,null)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -1819,7 +1825,7 @@ SELECT sum(started-arrived>ended-started) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(3,8,12)` changes `1` to `0`. Removing only `(7,null,null)` leaves the result at `1`.
 
 **Official documentation**
 
@@ -1865,7 +1871,7 @@ SELECT sum(max(0,min(9,ended)-max(4,started))) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` changes `8` to `4`. Removing only `(7,null,null)` leaves the result at `8`.
 
 **Official documentation**
 
@@ -1911,7 +1917,7 @@ SELECT sum(arrived<=3 and coalesce(started,13)>3) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `sum` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(0,4,8)` changes `2` to `1`. Removing only `(7,null,null)` leaves the result at `2`.
 
 **Official documentation**
 
@@ -1957,7 +1963,7 @@ SELECT max(ended-arrived) filter(where arrived<4) AS metric
 FROM d;
 ```
 
-**Verification** — use the sample as a regression fixture. Check the input grain before introducing joins. A one-to-many join can duplicate the observations that feed `max` and silently change the meaning of a report. Test an empty input separately and decide whether a missing value should be displayed as zero.
+**Trace the rows.** Read each tuple as `arrived,started,ended`. Removing only `(3,8,12)` changes `9` to `8`. Removing only `(7,null,null)` leaves the result at `9`.
 
 **Official documentation**
 
@@ -1988,9 +1994,11 @@ elapsed = end - start
 
 **Answer**
 
-The timer starts at dequeue and misses 12 seconds of waiting before 2 seconds of processing. Track from enqueue using comparable clocks.
+**Cause.** The timer starts at dequeue and misses 12 seconds of waiting before 2 seconds of processing.
 
-**Real-world example**
+**Correction.** Track from enqueue using comparable clocks.
+
+**Real-world example** — corrected fragment
 
 ```python
 elapsed = end - enqueued

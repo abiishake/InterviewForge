@@ -17,9 +17,13 @@ How do `angular.json`, build configurations and environment-specific settings wo
 
 **Answer**
 
-`angular.json` is the workspace configuration: each **project** has `architect` targets (`build`, `serve`, `test`, `lint`, `extract-i18n`), each target has a **builder**, default `options`, and named **configurations** (typically `production` and `development`) that override those options. Select one with `--configuration production` (or `-c`); `ng build` uses `production` by default and `ng serve` uses `development`. A configuration can enable optimization, `outputHashing`, budgets, source maps and `fileReplacements` (swap `environment.ts` for `environment.prod.ts`). Option names are dash-case on the CLI and camelCase in the file. Some options (`assets`, `styles`, `scripts`) can only be set in the file or with `ng config`. Environment files are **compile-time** and baked into the bundle, so they must never hold secrets; for deploy-time values load a `config.json` at startup (see the runtime config pattern).
+`angular.json` is the workspace configuration: each **project** has `architect` targets (`build`, `serve`, `test`, `lint`, `extract-i18n`), each target has a **builder**, default `options`, and named **configurations** (typically `production` and `development`) that override those options.
 
-Real-world example: a staging configuration that extends production.
+Select one with `--configuration production` (or `-c`); `ng build` uses `production` by default and `ng serve` uses `development`. A configuration can enable optimization, `outputHashing`, budgets, source maps and `fileReplacements` (swap `environment.ts` for `environment.prod.ts`).
+
+Option names are dash-case on the CLI and camelCase in the file. Some options (`assets`, `styles`, `scripts`) can only be set in the file or with `ng config`. Environment files are **compile-time** and baked into the bundle, so they must never hold secrets; for deploy-time values load a `config.json` at startup (see the runtime config pattern).
+
+**Real-world example** — a staging configuration that extends production.
 
 ```json
 {
@@ -69,9 +73,11 @@ Which `ng serve` options do you use for local development against an API, HTTPS 
 
 **Answer**
 
-`ng serve` builds in the development configuration and serves with live reload (a Vite dev server for the `application` builder in v17). Useful options: `--port` and `--open`; `--host 0.0.0.0` to test from a phone on the LAN (development only); `--ssl` with `--ssl-cert/--ssl-key` for secure cookies, service workers and `Secure` cookie testing; `--proxy-config proxy.conf.json` to forward `/api` to the backend and avoid CORS; `--configuration` to serve with another config; `--hmr` (hot module replacement, for styles and templates); `--poll` for file systems that do not emit change events (network drives, some containers); and `--verbose`. In SSR projects remember the dev server also runs the server entry. Never expose a dev server to the internet.
+`ng serve` builds in the development configuration and serves with live reload (a Vite dev server for the `application` builder in v17). Useful options: `--port` and `--open`; `--host 0.0.0.0` to test from a phone on the LAN (development only); `--ssl` with `--ssl-cert/--ssl-key` for secure cookies, service workers and `Secure` cookie testing; `--proxy-config proxy.conf.json` to forward `/api` to the backend and avoid CORS; `--configuration` to serve with another config; `--hmr` (hot module replacement, for styles and templates); `--poll` for file systems that do not emit change events (network drives, some containers); and `--verbose`.
 
-Real-world example: HTTPS dev server with an API proxy that rewrites the path.
+In SSR projects remember the dev server also runs the server entry. Never expose a dev server to the internet.
+
+**Real-world example** — HTTPS dev server with an API proxy that rewrites the path.
 
 ```json
 {
@@ -110,9 +116,13 @@ How does `ng update` work, and what are the important flags (`--allow-dirty`, `-
 
 **Answer**
 
-`ng update` updates packages and **runs migration schematics** shipped by those packages, so your source is rewritten for breaking changes. Without arguments it lists what can be updated; `ng update @angular/core@17 @angular/cli@17` moves both together (update **one major at a time**, taking the latest patch). By default it refuses to run on a **dirty** git tree (`--allow-dirty` overrides, which makes reviewing changes harder); `--create-commits` (`-C`) records one commit per package update and migration, which makes review and bisecting easy; `--force` ignores peer-dependency conflicts (use with care and verify afterwards); `--migrate-only` runs only a package's migrations (with `--from`/`--to` versions) after you installed the packages manually; `--next` targets prereleases. Always read the Angular Update Guide checklist for your version pair, update Angular-related third-party libraries in the same step, then build and test.
+`ng update` updates packages and **runs migration schematics** shipped by those packages, so your source is rewritten for breaking changes. Without arguments it lists what can be updated; `ng update @angular/core@17 @angular/cli@17` moves both together (update **one major at a time**, taking the latest patch).
 
-Real-world example: a controlled upgrade.
+By default it refuses to run on a **dirty** git tree (`--allow-dirty` overrides, which makes reviewing changes harder); `--create-commits` (`-C`) records one commit per package update and migration, which makes review and bisecting easy; `--force` ignores peer-dependency conflicts (use with care and verify afterwards); `--migrate-only` runs only a package's migrations (with `--from`/`--to` versions) after you installed the packages manually; `--next` targets prereleases.
+
+Always read the Angular Update Guide checklist for your version pair, update Angular-related third-party libraries in the same step, then build and test.
+
+**Real-world example** — a controlled upgrade.
 
 ```powershell
 git switch -c upgrade/ng17
@@ -151,7 +161,7 @@ What do `ng generate`, `ng add` and schematics do, and how do you tune their def
 
 **Schematics** are code generators and code transformers (they can create files and also modify existing ones). `ng generate component|service|directive|pipe|guard|interceptor|resolver|library|...` runs a schematic; useful flags include `--standalone`, `--skip-tests`, `--inline-template`, `--change-detection OnPush`, `--flat`, `--dry-run` (preview) and `--path`/`--project`. `ng add <package>` installs a package **and runs its setup schematic** (for example `@angular/material`, `@angular/pwa`, `@angular/ssr`, `@ngrx/store`), editing `angular.json`, `main.ts` and styles. Set team-wide defaults in the workspace (`schematics` section of `angular.json`) so every generated component is standalone and OnPush, and write custom schematics for repetitive scaffolding or migrations. Dry-run first when the target is a shared workspace.
 
-Real-world example: defaults and common commands.
+**Real-world example** — defaults and common commands.
 
 ```json
 {
@@ -195,9 +205,13 @@ What is the Angular CLI disk cache, and how do `ng test`, `ng lint`, `ng e2e` an
 
 **Answer**
 
-The CLI keeps a **persistent disk cache** (default `.angular/cache`) so repeat builds and tests reuse previous work; by default it is enabled only for **local** environments (`environment: local`) and not on CI, configurable under `cli.cache` (`enabled`, `path`, `environment: all | local | ci`) or toggled with `ng cache enable|disable|clean|info`. On CI you can persist the cache directory between runs to speed builds, but invalidate it on dependency or Angular upgrades. A typical pipeline: `npm ci`, `ng lint`, `ng test --no-watch --no-progress --browsers=ChromeHeadless --code-coverage`, `ng build -c production`, then an e2e run (the CLI has no built-in e2e runner now that Protractor is gone: `ng e2e` needs a package added with `ng add`, such as Cypress or Playwright), then deploy. `ng deploy` delegates to a deployment builder you added with `ng add` (Firebase, Azure Static Web Apps, GitHub Pages, and others). Fail the build on lint errors and budget violations.
+The CLI keeps a **persistent disk cache** (default `.angular/cache`) so repeat builds and tests reuse previous work; by default it is enabled only for **local** environments (`environment: local`) and not on CI, configurable under `cli.cache` (`enabled`, `path`, `environment: all | local | ci`) or toggled with `ng cache enable|disable|clean|info`.
 
-Real-world example: pipeline commands and cache config.
+On CI you can persist the cache directory between runs to speed builds, but invalidate it on dependency or Angular upgrades. A typical pipeline: `npm ci`, `ng lint`, `ng test --no-watch --no-progress --browsers=ChromeHeadless --code-coverage`, `ng build -c production`, then an e2e run (the CLI has no built-in e2e runner now that Protractor is gone: `ng e2e` needs a package added with `ng add`, such as Cypress or Playwright), then deploy. `ng deploy` delegates to a deployment builder you added with `ng add` (Firebase, Azure Static Web Apps, GitHub Pages, and others).
+
+Fail the build on lint errors and budget violations.
+
+**Real-world example** — pipeline commands and cache config.
 
 ```json
 { "cli": { "cache": { "enabled": true, "path": ".angular/cache", "environment": "all" } } }
@@ -242,9 +256,11 @@ ng build
 
 **Answer**
 
-The default configuration selects production replacements in this workspace. Name the configured staging target explicitly.
+**Cause.** The default configuration selects production replacements in this workspace.
 
-**Real-world example**
+**Correction.** Name the configured staging target explicitly.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 ng build --configuration staging
@@ -282,9 +298,11 @@ How do you use `@Input` options (`required`, `alias`, `transform`), and how do t
 
 **Answer**
 
-Since Angular 16 the `@Input()` decorator takes an options object. `required: true` makes the compiler fail when a parent omits the binding. `alias` exposes a different public name than the property name (use sparingly, since it hides the real name). `transform` is a pure function applied to the incoming value before it is stored, so a parent can pass the loose type the HTML allows and the component receives the clean type; the built-in `booleanAttribute` and `numberAttribute` fix the classic `<app-x disabled>` (empty string) case. Transform functions must be **pure and statically analyzable**. Signal inputs (`input()`, `input.required()`, 17.1+) offer the same ideas (`transform`, `alias`) and expose the value as a read-only signal usable in `computed` and `effect`, which replaces `ngOnChanges` and setters for most uses.
+Since Angular 16 the `@Input()` decorator takes an options object. `required: true` makes the compiler fail when a parent omits the binding. `alias` exposes a different public name than the property name (use sparingly, since it hides the real name). `transform` is a pure function applied to the incoming value before it is stored, so a parent can pass the loose type the HTML allows and the component receives the clean type; the built-in `booleanAttribute` and `numberAttribute` fix the classic `<app-x disabled>` (empty string) case.
 
-Real-world example: a button with a coerced boolean and numeric attribute.
+Transform functions must be **pure and statically analyzable**. Signal inputs (`input()`, `input.required()`, 17.1+) offer the same ideas (`transform`, `alias`) and expose the value as a read-only signal usable in `computed` and `effect`, which replaces `ngOnChanges` and setters for most uses.
+
+**Real-world example** — a button with a coerced boolean and numeric attribute.
 
 ```ts
 @Component({ selector: "app-pager", standalone: true, template: `<button [disabled]="disabled">Page {{ page }}</button>` })
@@ -302,6 +320,8 @@ export class PagerSignalComponent {
   label = computed(() => `Page ${this.page()} of ${Math.ceil(100 / this.pageSize())}`);
 }
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -328,9 +348,17 @@ How do you handle uncaught errors globally in Angular using `ErrorHandler`?
 
 **Answer**
 
-Angular routes uncaught errors from templates, lifecycle hooks, event handlers and failed `async` pipe or promise rejections in the zone to the injectable `ErrorHandler`, whose default implementation logs to the console. Replace it with your own class (`{ provide: ErrorHandler, useClass: GlobalErrorHandler }`) to send errors to a monitoring service (Application Insights, Sentry), show a friendly message and attach context (route, user id, correlation id, release). Things it does **not** see: errors in observables without an error callback (they are thrown asynchronously and reported as unhandled), errors outside the zone, and HTTP errors you already handled. Keep the handler tiny and resilient (it must never throw), do not log secrets or personal data, de-duplicate repeated errors, and combine it with an HTTP error interceptor and `window.onerror`/`unhandledrejection` for non-Angular code. Add `RouterOutlet` error pages for navigation errors via `withNavigationErrorHandler`.
+Angular routes uncaught errors from templates, lifecycle hooks, event handlers and failed `async` pipe or promise rejections in the zone to the injectable `ErrorHandler`, whose default implementation logs to the console.
 
-Real-world example: a global handler that reports and notifies.
+Replace it with your own class (`{ provide: ErrorHandler, useClass: GlobalErrorHandler }`) to send errors to a monitoring service (Application Insights, Sentry), show a friendly message and attach context (route, user id, correlation id, release).
+
+Things it does **not** see: errors in observables without an error callback (they are thrown asynchronously and reported as unhandled), errors outside the zone, and HTTP errors you already handled.
+
+Keep the handler tiny and resilient (it must never throw), do not log secrets or personal data, de-duplicate repeated errors, and combine it with an HTTP error interceptor and `window.onerror`/`unhandledrejection` for non-Angular code.
+
+Add `RouterOutlet` error pages for navigation errors via `withNavigationErrorHandler`.
+
+**Real-world example** — a global handler that reports and notifies.
 
 ```ts
 @Injectable()
@@ -353,6 +381,8 @@ export class GlobalErrorHandler implements ErrorHandler {
 
 export const appConfig: ApplicationConfig = { providers: [{ provide: ErrorHandler, useClass: GlobalErrorHandler }] };
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -379,9 +409,13 @@ How do you run startup logic with `APP_INITIALIZER` and `ENVIRONMENT_INITIALIZER
 
 **Answer**
 
-`APP_INITIALIZER` is a multi token whose factory returns a function; if that function returns a **Promise or Observable**, bootstrapping **waits** until it completes, so the first render sees loaded configuration, the current user or feature flags. `ENVIRONMENT_INITIALIZER` runs a function when an environment injector is created (root or lazy route) and is meant for synchronous setup (registering icons, starting a service). Both are `multi: true`. Risks: a slow or failing initializer **blocks or breaks the whole app start**, so set timeouts, catch errors and fall back to defaults, keep them parallel and small, never do work that is not needed before the first render (defer it instead), and be careful about SSR where initializers run on the server too. In v17 you provide them as `{ provide: APP_INITIALIZER, multi: true, useFactory, deps }`; later versions add `provideAppInitializer`.
+`APP_INITIALIZER` is a multi token whose factory returns a function; if that function returns a **Promise or Observable**, bootstrapping **waits** until it completes, so the first render sees loaded configuration, the current user or feature flags. `ENVIRONMENT_INITIALIZER` runs a function when an environment injector is created (root or lazy route) and is meant for synchronous setup (registering icons, starting a service).
 
-Real-world example: load runtime config and the current user before rendering.
+Both are `multi: true`. Risks: a slow or failing initializer **blocks or breaks the whole app start**, so set timeouts, catch errors and fall back to defaults, keep them parallel and small, never do work that is not needed before the first render (defer it instead), and be careful about SSR where initializers run on the server too.
+
+In v17 you provide them as `{ provide: APP_INITIALIZER, multi: true, useFactory, deps }`; later versions add `provideAppInitializer`.
+
+**Real-world example** — load runtime config and the current user before rendering.
 
 ```ts
 export function initApp(): () => Promise<void> {
@@ -404,6 +438,8 @@ export const appConfig: ApplicationConfig = {
   ],
 };
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -430,9 +466,11 @@ How do you write SSR-safe code using `DOCUMENT`, `PLATFORM_ID`, `isPlatformBrows
 
 **Answer**
 
-On the server there is no real `window`, `localStorage` or layout, so referencing browser globals at class-load or construction time breaks server rendering. Inject abstractions instead: `DOCUMENT` (the document for the current platform, usable on both) instead of the global `document`; `PLATFORM_ID` with `isPlatformBrowser`/`isPlatformServer` to branch; `afterNextRender` for browser-only DOM work; and a storage abstraction token (browser storage in the client, an in-memory fallback on the server). `Title` and `Meta` services set the document title and meta tags in a way that **serializes into the server HTML**, which matters for SEO and link previews (prefer the router's `title` option for page titles). Avoid reading dimensions or cookies synchronously during render, and use `TransferState`/HTTP transfer cache to prevent refetching data the server already loaded.
+On the server there is no real `window`, `localStorage` or layout, so referencing browser globals at class-load or construction time breaks server rendering. Inject abstractions instead: `DOCUMENT` (the document for the current platform, usable on both) instead of the global `document`; `PLATFORM_ID` with `isPlatformBrowser`/`isPlatformServer` to branch; `afterNextRender` for browser-only DOM work; and a storage abstraction token (browser storage in the client, an in-memory fallback on the server). `Title` and `Meta` services set the document title and meta tags in a way that **serializes into the server HTML**, which matters for SEO and link previews (prefer the router's `title` option for page titles).
 
-Real-world example: SEO tags on a detail page, plus a safe client-only call.
+Avoid reading dimensions or cookies synchronously during render, and use `TransferState`/HTTP transfer cache to prevent refetching data the server already loaded.
+
+**Real-world example** — SEO tags on a detail page, plus a safe client-only call.
 
 ```ts
 @Component({ selector: "app-claim-detail", standalone: true, template: `...` })
@@ -457,6 +495,8 @@ export class ClaimDetailComponent {
   }
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -483,9 +523,13 @@ What do `ApplicationRef`, `ComponentRef` and `EnvironmentInjector` let you do, a
 
 **Answer**
 
-`ApplicationRef` represents the running application: `tick()` runs change detection for all attached views, `isStable` reports when no tasks are pending (used by SSR, e2e tools and service worker registration strategies), and `attachView`/`bootstrap` add root views. Application code rarely needs it, but it is how you wait for stability (`appRef.isStable.pipe(first(Boolean))`) before a heavy post-render task. `ComponentRef` is a handle to a dynamically created component: `instance`, `setInput()`, `changeDetectorRef`, `hostView`, `onDestroy()` and `destroy()`; you obtain it from `ViewContainerRef.createComponent` or the standalone `createComponent`. `EnvironmentInjector` is the injector for the root or a lazy route; `createEnvironmentInjector` builds a child to scope providers for a dynamic feature, and `runInInjectionContext` lets you call `inject()` against it. Together they enable programmatic overlays, portals and micro-frontend hosting, at the cost of manual lifecycle management (you must destroy what you create).
+`ApplicationRef` represents the running application: `tick()` runs change detection for all attached views, `isStable` reports when no tasks are pending (used by SSR, e2e tools and service worker registration strategies), and `attachView`/`bootstrap` add root views.
 
-Real-world example: creating a standalone overlay component outside the normal tree with its own providers.
+Application code rarely needs it, but it is how you wait for stability (`appRef.isStable.pipe(first(Boolean))`) before a heavy post-render task. `ComponentRef` is a handle to a dynamically created component: `instance`, `setInput()`, `changeDetectorRef`, `hostView`, `onDestroy()` and `destroy()`; you obtain it from `ViewContainerRef.createComponent` or the standalone `createComponent`. `EnvironmentInjector` is the injector for the root or a lazy route; `createEnvironmentInjector` builds a child to scope providers for a dynamic feature, and `runInInjectionContext` lets you call `inject()` against it.
+
+Together they enable programmatic overlays, portals and micro-frontend hosting, at the cost of manual lifecycle management (you must destroy what you create).
+
+**Real-world example** — creating a standalone overlay component outside the normal tree with its own providers.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -505,6 +549,8 @@ export class OverlayService {
   }
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -535,9 +581,11 @@ constructor(){this.load(this.id())}
 
 **Answer**
 
-Required inputs are unavailable at construction. Read the initial value after Angular initializes inputs.
+**Cause.** Required inputs are unavailable at construction.
 
-**Real-world example**
+**Correction.** Read the initial value after Angular initializes inputs.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 ngOnInit(){this.load(this.id())}

@@ -17,9 +17,15 @@ What do `cache` and `cacheSignal` do in React Server Components, and how do they
 
 **Answer**
 
-`cache(fn)` returns a **memoized** version of `fn` that is shared for the duration of **one server request**: when several Server Components call the cached function with the same arguments, the work (a database query, an expensive computation) runs once and the result is reused; React invalidates all caches on every new request. Call `cache` at **module level**, not inside components (each `cache()` call makes a separate cache). Arguments are compared by identity for objects, so pass primitives or the same object reference. Errors are cached too. It is **for Server Components only**. This lets sibling components fetch what they need independently (data colocation) without prop drilling or duplicated queries. `cacheSignal()` returns an `AbortSignal` that aborts **when the cache lifetime ends** (render finished, aborted or failed), so you can cancel in-flight requests and ignore errors from cancellation. Extended `fetch` memoization in frameworks is a similar idea built into the framework; use `cache` for non-fetch calls such as ORM queries.
+`cache(fn)` returns a **memoized** version of `fn` that is shared for the duration of **one server request**: when several Server Components call the cached function with the same arguments, the work (a database query, an expensive computation) runs once and the result is reused; React invalidates all caches on every new request.
 
-Real-world example: sharing one user lookup across layout, header and page.
+Call `cache` at **module level**, not inside components (each `cache()` call makes a separate cache). Arguments are compared by identity for objects, so pass primitives or the same object reference.
+
+Errors are cached too. It is **for Server Components only**. This lets sibling components fetch what they need independently (data colocation) without prop drilling or duplicated queries. `cacheSignal()` returns an `AbortSignal` that aborts **when the cache lifetime ends** (render finished, aborted or failed), so you can cancel in-flight requests and ignore errors from cancellation.
+
+Extended `fetch` memoization in frameworks is a similar idea built into the framework; use `cache` for non-fetch calls such as ORM queries.
+
+**Real-world example** — sharing one user lookup across layout, header and page.
 
 ```tsx
 // data.ts (module level)
@@ -60,9 +66,13 @@ How do `experimental_taintObjectReference` and `experimental_taintUniqueValue` h
 
 **Answer**
 
-In a Server Components app, anything you pass as **props to a Client Component** is serialized into the HTML or RSC payload and sent to the browser. The experimental taint APIs (only on the experimental channel and only in Server Components) register values that must **never** cross that boundary: `taintObjectReference(message, obj)` blocks a specific **object instance** (a whole `user` record); `taintUniqueValue(message, lifetimeObject, value)` blocks a unique **string, bigint or typed array** such as a token or API key, for as long as the lifetime object lives (typically `process`). If the tainted value is passed to a Client Component, React throws with your message. They only catch **simple mistakes**: a clone, spread or derived value (`{...user}`, `token.slice(0, 8)`, `JSON.stringify`) is a new, untainted value, so they are a safety net, **not a security boundary**. Real protection comes from architecture: a **data access layer** that returns minimal DTOs (never raw records), keeping secrets in server-only modules (`import "server-only"`), authorization checks in the data layer, and never putting secrets in environment variables exposed with the client prefix.
+In a Server Components app, anything you pass as **props to a Client Component** is serialized into the HTML or RSC payload and sent to the browser. The experimental taint APIs (only on the experimental channel and only in Server Components) register values that must **never** cross that boundary: `taintObjectReference(message, obj)` blocks a specific **object instance** (a whole `user` record); `taintUniqueValue(message, lifetimeObject, value)` blocks a unique **string, bigint or typed array** such as a token or API key, for as long as the lifetime object lives (typically `process`).
 
-Real-world example: a data access layer with a safety net.
+If the tainted value is passed to a Client Component, React throws with your message. They only catch **simple mistakes**: a clone, spread or derived value (`{...user}`, `token.slice(0, 8)`, `JSON.stringify`) is a new, untainted value, so they are a safety net, **not a security boundary**.
+
+Real protection comes from architecture: a **data access layer** that returns minimal DTOs (never raw records), keeping secrets in server-only modules (`import "server-only"`), authorization checks in the data layer, and never putting secrets in environment variables exposed with the client prefix.
+
+**Real-world example** — a data access layer with a safety net.
 
 ```tsx
 import "server-only";                                           // build error if imported from a Client Component
@@ -109,9 +119,13 @@ What is the Owner Stack, how does it differ from the Component Stack, and how do
 
 **Answer**
 
-The **Component Stack** lists every component from the error point up to the root as they are nested in the **render tree**. The **Owner Stack** instead lists the components that **created** the element where the problem occurred (the chain of components that rendered `<SubComponent />` with their own JSX), skipping components that merely forwarded `children` and DOM wrappers. It points at who is **responsible** for passing the bad props or creating the element, which is usually more useful. `captureOwnerStack()` (React 19.1+) returns the current Owner Stack as a string in **development only** (`null` in production, and `null` when not available), and it works during render, in effects, in React event handlers and in root error callbacks (`onCaughtError`, `onUncaughtError`, `onRecoverableError`). Typical use: enrich a custom **error overlay** or log, for example by intercepting `console.error` and appending the owner stack. Never rely on it in production code paths or ship its output to users.
+The **Component Stack** lists every component from the error point up to the root as they are nested in the **render tree**. The **Owner Stack** instead lists the components that **created** the element where the problem occurred (the chain of components that rendered `<SubComponent />` with their own JSX), skipping components that merely forwarded `children` and DOM wrappers.
 
-Real-world example: appending the owner stack to console errors in a development overlay.
+It points at who is **responsible** for passing the bad props or creating the element, which is usually more useful. `captureOwnerStack()` (React 19.1+) returns the current Owner Stack as a string in **development only** (`null` in production, and `null` when not available), and it works during render, in effects, in React event handlers and in root error callbacks (`onCaughtError`, `onUncaughtError`, `onRecoverableError`).
+
+Typical use: enrich a custom **error overlay** or log, for example by intercepting `console.error` and appending the owner stack. Never rely on it in production code paths or ship its output to users.
+
+**Real-world example** — appending the owner stack to console errors in a development overlay.
 
 ```tsx
 import { captureOwnerStack } from "react";
@@ -156,9 +170,13 @@ How do **Actions** in `useTransition` / `startTransition` work in React 19, and 
 
 **Answer**
 
-An **Action** is a function (sync or async) called inside `startTransition`. React 19 lets that function be **async**: `isPending` becomes `true` on the first call and stays `true` until all Actions finish and the final state renders, the UI stays interactive, and state updates made **after an `await`** must be wrapped in another `startTransition` to remain part of the Transition (a known limitation: updates after `await` lose the Transition context). Actions give you pending state, error handling through **error boundaries** (a thrown error in an Action surfaces to the nearest boundary), and integration with `useOptimistic`. **Limitations**: actions in a Transition are **not queued in order**, so quick successive calls can finish out of order and the earlier result may overwrite the later one; for ordered submissions use `useActionState` (which queues actions sequentially) or `<form action>`, or implement your own queue and abort logic. A Transition cannot control text inputs (use urgent state for those). Prefer Actions for mutations triggered by events (save, delete, like) rather than for fetching data on render.
+An **Action** is a function (sync or async) called inside `startTransition`. React 19 lets that function be **async**: `isPending` becomes `true` on the first call and stays `true` until all Actions finish and the final state renders, the UI stays interactive, and state updates made **after an `await`** must be wrapped in another `startTransition` to remain part of the Transition (a known limitation: updates after `await` lose the Transition context).
 
-Real-world example: a quantity update with pending state and the correct post-await handling.
+Actions give you pending state, error handling through **error boundaries** (a thrown error in an Action surfaces to the nearest boundary), and integration with `useOptimistic`. **Limitations**: actions in a Transition are **not queued in order**, so quick successive calls can finish out of order and the earlier result may overwrite the later one; for ordered submissions use `useActionState` (which queues actions sequentially) or `<form action>`, or implement your own queue and abort logic.
+
+A Transition cannot control text inputs (use urgent state for those). Prefer Actions for mutations triggered by events (save, delete, like) rather than for fetching data on render.
+
+**Real-world example** — a quantity update with pending state and the correct post-await handling.
 
 ```tsx
 function Quantity({ line }: { line: CartLine }) {
@@ -182,6 +200,8 @@ function Quantity({ line }: { line: CartLine }) {
   </>;
 }
 ```
+
+**Example walkthrough.** A handler sees the state from the render that created it. A queued update affects the next render, so reading the same variable immediately can show the old value.
 
 **Official documentation**
 
@@ -208,9 +228,13 @@ What practical code changes does React 19 bring when migrating from React 18, ba
 
 **Answer**
 
-Highlights an interviewer expects you to know: **`ref` is a prop** for function components, so `forwardRef` is no longer required (and ref callbacks can return **cleanup** functions); **`<Context>` can be rendered directly as the provider** (`<ThemeContext value={...}>`) instead of `<ThemeContext.Provider>`; new APIs **`use`**, **`useActionState`**, **`useOptimistic`** and **form Actions** (`<form action={fn}>`) simplify mutations; `useTransition` supports **async Actions**; `useDeferredValue` accepts an **`initialValue`**; document metadata (`<title>`, `<meta>`, `<link>`) can be rendered **inside components** and is hoisted to `<head>`; and `cache`/Server Components are stable in frameworks. Removals and tightening: `propTypes` and `defaultProps` for function components are no longer supported (use TypeScript defaults), string refs and legacy context are gone, `ReactDOM.render`/`hydrate` were replaced by `createRoot`/`hydrateRoot`, and Strict Mode also re-runs ref callbacks. Migrate with the official codemods, upgrade libraries first, and test hydration warnings, which are now more informative.
+Highlights an interviewer expects you to know: **`ref` is a prop** for function components, so `forwardRef` is no longer required (and ref callbacks can return **cleanup** functions); **`<Context>` can be rendered directly as the provider** (`<ThemeContext value={...}>`) instead of `<ThemeContext.Provider>`; new APIs **`use`**, **`useActionState`**, **`useOptimistic`** and **form Actions** (`<form action={fn}>`) simplify mutations; `useTransition` supports **async Actions**; `useDeferredValue` accepts an **`initialValue`**; document metadata (`<title>`, `<meta>`, `<link>`) can be rendered **inside components** and is hoisted to `<head>`; and `cache`/Server Components are stable in frameworks.
 
-Real-world example: before and after for context, refs and defaults.
+Removals and tightening: `propTypes` and `defaultProps` for function components are no longer supported (use TypeScript defaults), string refs and legacy context are gone, `ReactDOM.render`/`hydrate` were replaced by `createRoot`/`hydrateRoot`, and Strict Mode also re-runs ref callbacks.
+
+Migrate with the official codemods, upgrade libraries first, and test hydration warnings, which are now more informative.
+
+**Real-world example** — before and after for context, refs and defaults.
 
 ```tsx
 // React 18
@@ -261,9 +285,11 @@ renderToStaticMarkup(<App/>)
 
 **Answer**
 
-Static markup lacks the React hydration contract. Render hydratable HTML and use matching client props.
+**Cause.** Static markup lacks the React hydration contract.
 
-**Real-world example**
+**Correction.** Render hydratable HTML and use matching client props.
+
+**Real-world example** — corrected fragment
 
 ```tsx
 const html=renderToString(<App/>);

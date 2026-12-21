@@ -15,9 +15,11 @@ What is the difference between `interface` and `type`, and which should you use?
 
 **Answer**
 
-Both describe the shape of data and are structurally typed. `interface` supports **declaration merging** (several declarations of the same name combine) and `extends`, and gives clearer error messages for object shapes. `type` can name anything: unions, intersections, tuples, primitives, mapped and conditional types. A reasonable rule: use `interface` for public object contracts and class shapes that others may extend or augment, and `type` for unions and computed types. Be consistent within a codebase and do not agonise over it.
+Both describe the shape of data and are structurally typed. `interface` supports **declaration merging** (several declarations of the same name combine) and `extends`, and gives clearer error messages for object shapes. `type` can name anything: unions, intersections, tuples, primitives, mapped and conditional types.
 
-Real-world example: API DTOs as interfaces, a status union as a type, and augmenting a library type via merging.
+A reasonable rule: use `interface` for public object contracts and class shapes that others may extend or augment, and `type` for unions and computed types. Be consistent within a codebase and do not agonise over it.
+
+**Real-world example** — API DTOs as interfaces, a status union as a type, and augmenting a library type via merging.
 
 ```ts
 interface ClaimDto {
@@ -65,9 +67,11 @@ Explain `any`, `unknown` and `never`, and why `unknown` is safer than `any`.
 
 **Answer**
 
-`any` switches off type checking and spreads silently. `unknown` is the type-safe top type: any value can be assigned to it, but you must **narrow** it (typeof, instanceof, a type guard or schema parse) before use. `never` is the empty type: the return type of functions that never return, and the type left after exhaustive narrowing, which gives compile-time **exhaustiveness checks**. Treat all external data (JSON, `catch` variables with `useUnknownInCatchVariables`, `postMessage`) as `unknown`.
+`any` switches off type checking and spreads silently. `unknown` is the type-safe top type: any value can be assigned to it, but you must **narrow** it (typeof, instanceof, a type guard or schema parse) before use. `never` is the empty type: the return type of functions that never return, and the type left after exhaustive narrowing, which gives compile-time **exhaustiveness checks**.
 
-Real-world example: a safe error handler and an exhaustive reducer.
+Treat all external data (JSON, `catch` variables with `useUnknownInCatchVariables`, `postMessage`) as `unknown`.
+
+**Real-world example** — a safe error handler and an exhaustive reducer.
 
 ```ts
 function toMessage(err: unknown): string {
@@ -116,9 +120,11 @@ How do union types, type narrowing and discriminated unions work?
 
 **Answer**
 
-A union (`A | B`) means a value is one of several types; TypeScript only allows operations valid for all members until you **narrow** with `typeof`, `instanceof`, `in`, equality checks, truthiness or user-defined type guards (`x is Foo`). A **discriminated union** adds a literal-typed tag property (`kind`, `type`, `status`), so a `switch` on the tag narrows to exactly one member. It models state machines and API results without optional-property soup and illegal states.
+A union (`A | B`) means a value is one of several types; TypeScript only allows operations valid for all members until you **narrow** with `typeof`, `instanceof`, `in`, equality checks, truthiness or user-defined type guards (`x is Foo`).
 
-Real-world example: modelling async data so a component cannot read `data` while loading.
+A **discriminated union** adds a literal-typed tag property (`kind`, `type`, `status`), so a `switch` on the tag narrows to exactly one member. It models state machines and API results without optional-property soup and illegal states.
+
+**Real-world example** — modelling async data so a component cannot read `data` while loading.
 
 ```ts
 type Remote<T> =
@@ -169,7 +175,7 @@ What do `as const`, `satisfies`, `readonly` and literal types give you?
 
 By default object literals widen (`"GET"` becomes `string`). `as const` freezes a literal into its narrowest readonly type, which lets you derive unions from runtime constants and avoid duplicating lists. `satisfies` checks that a value conforms to a type **without widening** it, keeping precise inference while still catching mistakes. `readonly` properties and `ReadonlyArray` prevent mutation at compile time only (there is no runtime effect, unlike `Object.freeze`).
 
-Real-world example: one source of truth for roles and route config.
+**Real-world example** — one source of truth for roles and route config.
 
 ```ts
 export const ROLES = ["admin", "adjuster", "viewer"] as const;
@@ -212,9 +218,11 @@ What is structural typing, and what are excess property checks and variance?
 
 **Answer**
 
-TypeScript is **structurally typed**: a value is assignable to a type if it has at least the required members, regardless of declared names. Fresh object literals get **excess property checks**, which catch typos, but the check does not apply when assigning a variable. Function parameters are checked contravariantly under `strictFunctionTypes` (method-style declarations remain bivariant). Structural typing means two unrelated types (`UserId` and `OrderId` both `string`) are interchangeable unless you use branding.
+TypeScript is **structurally typed**: a value is assignable to a type if it has at least the required members, regardless of declared names. Fresh object literals get **excess property checks**, which catch typos, but the check does not apply when assigning a variable.
 
-Real-world example: a typo caught by excess property checks and a leak when it is bypassed.
+Function parameters are checked contravariantly under `strictFunctionTypes` (method-style declarations remain bivariant). Structural typing means two unrelated types (`UserId` and `OrderId` both `string`) are interchangeable unless you use branding.
+
+**Real-world example** — a typo caught by excess property checks and a leak when it is bypassed.
 
 ```ts
 interface CreateClaim { policyId: string; amount: number }
@@ -231,6 +239,8 @@ type Handler<T> = (value: T) => void;
 const logAny: Handler<unknown> = (v) => console.log(v);
 const logString: Handler<string> = logAny;   // OK
 ```
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -262,9 +272,11 @@ const first:number=items[0];
 
 **Answer**
 
-Unchecked index access assumes a value exists. Enable noUncheckedIndexedAccess and handle absence.
+**Cause.** Unchecked index access assumes a value exists.
 
-**Real-world example**
+**Correction.** Enable noUncheckedIndexedAccess and handle absence.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 const first=items[0]; if(first===undefined) throw Error('empty');
@@ -300,9 +312,11 @@ How do generics and constraints work, and when are they overused?
 
 **Answer**
 
-Generics parameterise types so a function or class keeps the relationship between input and output types (`identity<T>(x: T): T`). Constraints (`T extends { id: string }`) let you use members of `T`, and `keyof` plus indexed access types express relations between keys and values. Defaults (`<T = string>`) make type parameters optional. A generic is overused when it appears only once in a signature (it could be a plain type) or when explicit type arguments are needed everywhere because inference fails.
+Generics parameterise types so a function or class keeps the relationship between input and output types (`identity<T>(x: T): T`). Constraints (`T extends { id: string }`) let you use members of `T`, and `keyof` plus indexed access types express relations between keys and values.
 
-Real-world example: a typed repository helper and a type-safe property getter.
+Defaults (`<T = string>`) make type parameters optional. A generic is overused when it appears only once in a signature (it could be a plain type) or when explicit type arguments are needed everywhere because inference fails.
+
+**Real-world example** — a typed repository helper and a type-safe property getter.
 
 ```ts
 interface Entity { id: string }
@@ -323,6 +337,8 @@ function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
 const amounts = pluck([{ id: "c1", amount: 50 }], "amount");   // number[]
 // pluck(items, "amout")  -> compile error
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -349,9 +365,11 @@ Which built-in utility types do you use most (`Partial`, `Pick`, `Omit`, `Record
 
 **Answer**
 
-Utility types derive new types from existing ones so models stay in sync. `Partial<T>` makes all properties optional (patch payloads), `Required<T>` the opposite, `Readonly<T>` blocks assignment, `Pick`/`Omit` select or drop keys, `Record<K, V>` builds dictionaries and exhaustive maps. Derive request/response types from one entity type rather than hand-copying fields, so that a new field is automatically reflected or flagged by the compiler.
+Utility types derive new types from existing ones so models stay in sync. `Partial<T>` makes all properties optional (patch payloads), `Required<T>` the opposite, `Readonly<T>` blocks assignment, `Pick`/`Omit` select or drop keys, `Record<K, V>` builds dictionaries and exhaustive maps.
 
-Real-world example: create, patch and read models derived from a single entity.
+Derive request/response types from one entity type rather than hand-copying fields, so that a new field is automatically reflected or flagged by the compiler.
+
+**Real-world example** — create, patch and read models derived from a single entity.
 
 ```ts
 interface Claim {
@@ -376,6 +394,8 @@ function patchClaim(id: string, changes: UpdateClaimRequest) {
   return fetch(`/api/claims/${id}`, { method: "PATCH", body: JSON.stringify(changes) });
 }
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -402,9 +422,11 @@ How do `ReturnType`, `Parameters`, `Awaited` and `NonNullable` help you avoid du
 
 **Answer**
 
-They infer types from values so there is a single source of truth. `ReturnType<typeof fn>` and `Parameters<typeof fn>` reflect a function signature, `Awaited<T>` unwraps promises (including nested), `NonNullable<T>` removes `null` and `undefined`, and `InstanceType`/`ConstructorParameters` do the same for classes. They are particularly useful for wrappers, test helpers and derived store types, but should not be used to hide poorly designed public types.
+They infer types from values so there is a single source of truth. `ReturnType<typeof fn>` and `Parameters<typeof fn>` reflect a function signature, `Awaited<T>` unwraps promises (including nested), `NonNullable<T>` removes `null` and `undefined`, and `InstanceType`/`ConstructorParameters` do the same for classes.
 
-Real-world example: typing a wrapper that adds logging and a derived store state type.
+They are particularly useful for wrappers, test helpers and derived store types, but should not be used to hide poorly designed public types.
+
+**Real-world example** — typing a wrapper that adds logging and a derived store state type.
 
 ```ts
 async function fetchClaim(id: string, includeNotes = false) {
@@ -453,9 +475,11 @@ How do you write a generic, type-safe API client or event emitter?
 
 **Answer**
 
-Describe the contract once as a map type (endpoint or event name to payload) and let generics with `keyof` constraints connect the name to its payload and response. Callers get autocompletion for names and compile errors for wrong payloads, while the implementation stays small. This is the pattern behind typed event buses, RPC clients and Redux action creators.
+Describe the contract once as a map type (endpoint or event name to payload) and let generics with `keyof` constraints connect the name to its payload and response. Callers get autocompletion for names and compile errors for wrong payloads, while the implementation stays small.
 
-Real-world example: a typed event bus for UI modules and a typed endpoint map.
+This is the pattern behind typed event buses, RPC clients and Redux action creators.
+
+**Real-world example** — a typed event bus for UI modules and a typed endpoint map.
 
 ```ts
 type Events = {
@@ -480,6 +504,8 @@ bus.emit("claim:submitted", { claimId: "c1", amount: 120 });
 bus.emit("user:signedOut");
 // bus.emit("claim:submitted", { claimId: 1 });   // compile error
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -511,9 +537,11 @@ function first(xs:any[]):any{return xs[0]}
 
 **Answer**
 
-Any removes the relation between input and output. Capture the element type and model absence.
+**Cause.** Any removes the relation between input and output.
 
-**Real-world example**
+**Correction.** Capture the element type and model absence.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 function first<T>(xs:readonly T[]):T|undefined{return xs[0]}
@@ -549,9 +577,11 @@ What are conditional types and `infer`, and where are they useful?
 
 **Answer**
 
-A conditional type `T extends U ? X : Y` selects a type based on a relationship. With `infer` you can capture a part of a matched type (a promise's value, a function's return type, an array's element). Conditional types are **distributive** over naked union type parameters (use `[T] extends [U]` to disable). They underpin `ReturnType`, `Awaited` and `Exclude`. Use them in library-style helpers, not in everyday application code where they hurt readability and compile time.
+A conditional type `T extends U ? X : Y` selects a type based on a relationship. With `infer` you can capture a part of a matched type (a promise's value, a function's return type, an array's element).
 
-Real-world example: unwrapping API envelopes and extracting a union member.
+Conditional types are **distributive** over naked union type parameters (use `[T] extends [U]` to disable). They underpin `ReturnType`, `Awaited` and `Exclude`. Use them in library-style helpers, not in everyday application code where they hurt readability and compile time.
+
+**Real-world example** — unwrapping API envelopes and extracting a union member.
 
 ```ts
 type ApiEnvelope<T> = { data: T; traceId: string };
@@ -572,6 +602,8 @@ type Deleted = OfType<"deleted">;                // { type: "deleted"; id: strin
 type NonFunctionKeys<T> = { [K in keyof T]: T[K] extends Function ? never : K }[keyof T];
 interface Claim { id: string; amount: number }
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -598,9 +630,11 @@ What are mapped types, key remapping and template literal types?
 
 **Answer**
 
-A mapped type iterates over keys (`{ [K in keyof T]: ... }`) and can add or remove modifiers (`readonly`, `?`, with `-` to remove). Key remapping with `as` renames or filters keys. Template literal types compose string literal types (`` `on${Capitalize<K>}` ``) and can model route params, CSS tokens and event names. These features let you generate APIs like getters or handler maps from a single model.
+A mapped type iterates over keys (`{ [K in keyof T]: ... }`) and can add or remove modifiers (`readonly`, `?`, with `-` to remove). Key remapping with `as` renames or filters keys. Template literal types compose string literal types (`` `on${Capitalize<K>}` ``) and can model route params, CSS tokens and event names.
 
-Real-world example: auto-generating form-field change handlers and typed route params.
+These features let you generate APIs like getters or handler maps from a single model.
+
+**Real-world example** — auto-generating form-field change handlers and typed route params.
 
 ```ts
 type Getters<T> = { [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K] };
@@ -621,6 +655,8 @@ function buildUrl<S extends string>(route: S, params: Record<RouteParams<S>, str
 }
 buildUrl("/policies/:policyId/claims/:claimId", { policyId: "p1", claimId: "c9" });
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -647,9 +683,11 @@ What are branded (nominal) types and how do they prevent bugs?
 
 **Answer**
 
-Because TypeScript is structural, `UserId` and `OrderId` (both `string`) are interchangeable, so a function can silently receive the wrong id. A **brand** adds a phantom property (`string & { readonly __brand: "UserId" }`) that exists only in the type system. Values are created through a validating constructor, so the brand also records "this has been validated". The cost is zero at runtime, and it prevents argument-order bugs, mixing currencies or passing unvalidated input.
+Because TypeScript is structural, `UserId` and `OrderId` (both `string`) are interchangeable, so a function can silently receive the wrong id. A **brand** adds a phantom property (`string & { readonly __brand: "UserId" }`) that exists only in the type system.
 
-Real-world example: preventing a swap of policy and claim ids and enforcing validated email addresses.
+Values are created through a validating constructor, so the brand also records "this has been validated". The cost is zero at runtime, and it prevents argument-order bugs, mixing currencies or passing unvalidated input.
+
+**Real-world example** — preventing a swap of policy and claim ids and enforcing validated email addresses.
 
 ```ts
 type Brand<T, B extends string> = T & { readonly __brand: B };
@@ -698,9 +736,11 @@ How do you narrow safely with type predicates, assertion functions and exhaustiv
 
 **Answer**
 
-A type predicate (`x is T`) tells the compiler that a boolean function narrows its argument; the compiler trusts it, so the body must be correct. An assertion function (`asserts x is T`) throws if the check fails and narrows afterwards. Combine both with exhaustive `never` checks so that adding a union member causes compile errors where it is not handled. For external data prefer a schema validator (Zod, Valibot) rather than hand-written guards, which can drift from reality.
+A type predicate (`x is T`) tells the compiler that a boolean function narrows its argument; the compiler trusts it, so the body must be correct. An assertion function (`asserts x is T`) throws if the check fails and narrows afterwards.
 
-Real-world example: filtering nulls from arrays and asserting a configuration at start-up.
+Combine both with exhaustive `never` checks so that adding a union member causes compile errors where it is not handled. For external data prefer a schema validator (Zod, Valibot) rather than hand-written guards, which can drift from reality.
+
+**Real-world example** — filtering nulls from arrays and asserting a configuration at start-up.
 
 ```ts
 const maybeNames: Array<string | null | undefined> = ["a", null, "b"];
@@ -724,6 +764,8 @@ function area(s: Shape): number {
 }
 function assertNever(x: never): never { throw new Error(`Unhandled: ${JSON.stringify(x)}`); }
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -755,9 +797,11 @@ type Job={done:boolean;result?:string};
 
 **Answer**
 
-Independent properties allow success without data. Encode the invariant as a discriminated union.
+**Cause.** Independent properties allow success without data.
 
-**Real-world example**
+**Correction.** Encode the invariant as a discriminated union.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Job={done:false}|{done:true;result:string};
@@ -793,9 +837,13 @@ Which `tsconfig` strictness options matter, and how do you migrate a JavaScript 
 
 **Answer**
 
-Turn on `"strict": true`; the most valuable members are `strictNullChecks`, `noImplicitAny` and `strictFunctionTypes`. Add `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride` and `useUnknownInCatchVariables` for extra safety. For a migration: enable `allowJs` and `checkJs` gradually, rename files to `.ts` leaf-first, start with relaxed settings and ratchet up per directory (project references or per-folder tsconfig), generate types for API contracts, and block `any` regressions with ESLint. Do not do a big-bang rewrite.
+Turn on `"strict": true`; the most valuable members are `strictNullChecks`, `noImplicitAny` and `strictFunctionTypes`. Add `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride` and `useUnknownInCatchVariables` for extra safety.
 
-Real-world example: a strict base config and incremental adoption.
+For a migration: enable `allowJs` and `checkJs` gradually, rename files to `.ts` leaf-first, start with relaxed settings and ratchet up per directory (project references or per-folder tsconfig), generate types for API contracts, and block `any` regressions with ESLint.
+
+Do not do a big-bang rewrite.
+
+**Real-world example** — a strict base config and incremental adoption.
 
 ```json
 {
@@ -851,9 +899,11 @@ How do you type untrusted runtime data, such as API responses, safely?
 
 **Answer**
 
-Types are erased at runtime, so `await res.json() as Claim` is a promise, not a check. Validate at the boundary with a schema library (Zod, Valibot, io-ts) and **derive** the static type from the schema (`z.infer`), so there is one definition. Fail loudly with a good error, log the validation issue, and decide whether to reject or coerce. Alternatively generate clients from the backend's OpenAPI document so contract changes surface at compile time.
+Types are erased at runtime, so `await res.json() as Claim` is a promise, not a check. Validate at the boundary with a schema library (Zod, Valibot, io-ts) and **derive** the static type from the schema (`z.infer`), so there is one definition.
 
-Real-world example: validating a response from an ASP.NET Core endpoint with Zod.
+Fail loudly with a good error, log the validation issue, and decide whether to reject or coerce. Alternatively generate clients from the backend's OpenAPI document so contract changes surface at compile time.
+
+**Real-world example** — validating a response from an ASP.NET Core endpoint with Zod.
 
 ```ts
 import { z } from "zod";
@@ -903,9 +953,11 @@ Enums versus union types versus `as const` objects: which should you choose?
 
 **Answer**
 
-Regular `enum`s emit runtime code, numeric enums accept any number (before TS 5) and `const enum` conflicts with `isolatedModules`. String literal unions have no runtime footprint, work naturally with JSON and are easy to narrow. When you need both a runtime list and a type, use an `as const` object or array and derive the union. Use a real `enum` mostly for interop with existing code. Reverse mapping exists only in numeric enums.
+Regular `enum`s emit runtime code, numeric enums accept any number (before TS 5) and `const enum` conflicts with `isolatedModules`. String literal unions have no runtime footprint, work naturally with JSON and are easy to narrow.
 
-Real-world example: statuses shared by the UI dropdown and the API contract.
+When you need both a runtime list and a type, use an `as const` object or array and derive the union. Use a real `enum` mostly for interop with existing code. Reverse mapping exists only in numeric enums.
+
+**Real-world example** — statuses shared by the UI dropdown and the API contract.
 
 ```ts
 export const ClaimStatus = {
@@ -923,6 +975,8 @@ function canEdit(status: ClaimStatus) { return status === ClaimStatus.Draft; }
 enum Priority { Low, Medium, High }
 console.log(Priority[0]);          // "Low" (numeric enums have a reverse mapping)
 ```
+
+**Example walkthrough.** For a type with only id and name, the legal keys form a two-member union. A string received from a request still needs a runtime check.
 
 **Official documentation**
 
@@ -949,9 +1003,11 @@ How do you write and consume declaration files (`.d.ts`), module augmentation an
 
 **Answer**
 
-`.d.ts` files describe types for JavaScript code that has no types of its own. Install `@types/*` packages for popular libraries, write local declarations for untyped modules (`declare module "x"`), and **augment** existing modules or globals to add fields (for example `window.dataLayer` or a custom property on a library's interface). Keep `skipLibCheck` on for speed, but do not use `declare module "*"` as a blanket `any`. Make sure ambient files are included by `tsconfig` and that augmentation files contain a top-level `import` or `export` so they are modules.
+`.d.ts` files describe types for JavaScript code that has no types of its own. Install `@types/*` packages for popular libraries, write local declarations for untyped modules (`declare module "x"`), and **augment** existing modules or globals to add fields (for example `window.dataLayer` or a custom property on a library's interface).
 
-Real-world example: typing a vendor script and extending Vite's environment variables.
+Keep `skipLibCheck` on for speed, but do not use `declare module "*"` as a blanket `any`. Make sure ambient files are included by `tsconfig` and that augmentation files contain a top-level `import` or `export` so they are modules.
+
+**Real-world example** — typing a vendor script and extending Vite's environment variables.
 
 ```ts
 // src/types/vendor.d.ts
@@ -1008,9 +1064,11 @@ const user=JSON.parse(raw) as User;
 
 **Answer**
 
-A type assertion performs no runtime validation. Parse to unknown and check the complete schema.
+**Cause.** A type assertion performs no runtime validation.
 
-**Real-world example**
+**Correction.** Parse to unknown and check the complete schema.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 const value:unknown=JSON.parse(raw); const user=UserSchema.parse(value);

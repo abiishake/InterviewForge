@@ -15,9 +15,13 @@ How does a large language model work at the level a .NET developer needs, and wh
 
 **Answer**
 
-An LLM is a neural network trained to predict the **next token** given the tokens so far. It does not look anything up: it samples a plausible continuation, one token at a time. A **token** is a sub-word chunk produced by a tokenizer (roughly 3-4 English characters; code and non-English text cost more). The **context window** is the maximum number of tokens (prompt + history + retrieved data + the answer) the model can see in one request. Tokens drive three practical limits: **cost** (providers bill per input and output token), **latency** (output is generated token by token) and **rate limits** (tokens-per-minute quotas). Consequences for application design: the model is stateless (you resend the history every call), long chats must be trimmed or summarised, and you should count tokens before sending rather than guessing.
+An LLM is a neural network trained to predict the **next token** given the tokens so far. It does not look anything up: it samples a plausible continuation, one token at a time. A **token** is a sub-word chunk produced by a tokenizer (roughly 3-4 English characters; code and non-English text cost more).
 
-Real-world example: counting tokens with `Microsoft.ML.Tokenizers` so a chat history can be trimmed before it exceeds the budget.
+The **context window** is the maximum number of tokens (prompt + history + retrieved data + the answer) the model can see in one request. Tokens drive three practical limits: **cost** (providers bill per input and output token), **latency** (output is generated token by token) and **rate limits** (tokens-per-minute quotas).
+
+Consequences for application design: the model is stateless (you resend the history every call), long chats must be trimmed or summarised, and you should count tokens before sending rather than guessing.
+
+**Real-world example** — counting tokens with `Microsoft.ML.Tokenizers` so a chat history can be trimmed before it exceeds the budget.
 
 ```csharp
 using Microsoft.ML.Tokenizers;
@@ -67,9 +71,13 @@ What do temperature, top-p and max output tokens control, and how do you get mor
 
 **Answer**
 
-The model produces a probability distribution over the next token. **Temperature** rescales it: near 0 the most likely token nearly always wins (focused, repeatable), higher values flatten the distribution (varied, creative). **Top-p** (nucleus sampling) limits sampling to the smallest set of tokens whose cumulative probability is p. **Max output tokens** caps the answer length (and protects cost). Change temperature *or* top-p, not both. Even at temperature 0, output is not guaranteed identical across calls (batching and hardware non-determinism; some providers expose a `seed`), so never build logic that depends on exact text. For deterministic behaviour use **structured output** (JSON schema), validate the result in code, and treat the model as an unreliable component behind retries and fallbacks. Use low temperature for extraction/classification, higher for brainstorming.
+The model produces a probability distribution over the next token. **Temperature** rescales it: near 0 the most likely token nearly always wins (focused, repeatable), higher values flatten the distribution (varied, creative). **Top-p** (nucleus sampling) limits sampling to the smallest set of tokens whose cumulative probability is p. **Max output tokens** caps the answer length (and protects cost).
 
-Real-world example: a classification call with low temperature and a capped answer, set once via `ChatOptions`.
+Change temperature *or* top-p, not both. Even at temperature 0, output is not guaranteed identical across calls (batching and hardware non-determinism; some providers expose a `seed`), so never build logic that depends on exact text.
+
+For deterministic behaviour use **structured output** (JSON schema), validate the result in code, and treat the model as an unreliable component behind retries and fallbacks. Use low temperature for extraction/classification, higher for brainstorming.
+
+**Real-world example** — a classification call with low temperature and a capped answer, set once via `ChatOptions`.
 
 ```csharp
 var options = new ChatOptions
@@ -88,6 +96,8 @@ ChatResponse response = await chatClient.GetResponseAsync(
 
 string label = response.Text.Trim();
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -114,9 +124,11 @@ What are the core prompt-engineering techniques a developer should apply when in
 
 **Answer**
 
-Messages have **roles**: *system* (durable behaviour, tone, rules), *user* (the request) and *assistant* (previous answers). Core techniques: (1) clear **instructions** stating task, audience, format and constraints; (2) **zero-shot** (just instructions) versus **few-shot** (a few input/output examples that teach the pattern and format); (3) **cues** that prime the output (start of the answer, a JSON skeleton); (4) **chain-of-thought** - asking the model to reason step by step improves accuracy on multi-step problems but costs tokens and should not be shown to end users unfiltered; (5) **grounding** - put the source text in the prompt and tell the model to answer only from it; (6) **delimit** untrusted input so it is clearly data. Keep prompts in versioned files, treat them as code, and evaluate changes with test sets rather than intuition.
+Messages have **roles**: *system* (durable behaviour, tone, rules), *user* (the request) and *assistant* (previous answers). Core techniques: (1) clear **instructions** stating task, audience, format and constraints; (2) **zero-shot** (just instructions) versus **few-shot** (a few input/output examples that teach the pattern and format); (3) **cues** that prime the output (start of the answer, a JSON skeleton); (4) **chain-of-thought** - asking the model to reason step by step improves accuracy on multi-step problems but costs tokens and should not be shown to end users unfiltered; (5) **grounding** - put the source text in the prompt and tell the model to answer only from it; (6) **delimit** untrusted input so it is clearly data.
 
-Real-world example: a few-shot extraction prompt stored as an embedded template with user text clearly delimited.
+Keep prompts in versioned files, treat them as code, and evaluate changes with test sets rather than intuition.
+
+**Real-world example** — a few-shot extraction prompt stored as an embedded template with user text clearly delimited.
 
 ```csharp
 const string System = """
@@ -136,6 +148,8 @@ var messages = new List<ChatMessage>
 
 var response = await chatClient.GetResponseAsync(messages, new ChatOptions { Temperature = 0 });
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -162,9 +176,13 @@ Why do LLMs hallucinate, and how do you reduce hallucinations in a production ap
 
 **Answer**
 
-The model optimises for *plausible* text, not *true* text, and has no built-in sense of what it does not know; gaps in training data, stale knowledge and ambiguous prompts produce confident fabrications. You cannot eliminate hallucination, you **contain** it: (1) **ground** answers in retrieved, authoritative data (RAG) and instruct the model to say "I don't know" when the context lacks the answer; (2) **require citations** and verify that each cited chunk exists; (3) use **structured output** and validate it (schemas, enums, referential checks against your database); (4) prefer **tool calls** for facts and calculations (prices, dates, math) rather than trusting recalled values; (5) lower temperature for factual tasks; (6) add **human review** for high-impact actions; (7) **evaluate** groundedness continuously. Design the UX to show sources and uncertainty.
+The model optimises for *plausible* text, not *true* text, and has no built-in sense of what it does not know; gaps in training data, stale knowledge and ambiguous prompts produce confident fabrications.
 
-Real-world example: reject an answer whose citations do not match the retrieved chunks.
+You cannot eliminate hallucination, you **contain** it: (1) **ground** answers in retrieved, authoritative data (RAG) and instruct the model to say "I don't know" when the context lacks the answer; (2) **require citations** and verify that each cited chunk exists; (3) use **structured output** and validate it (schemas, enums, referential checks against your database); (4) prefer **tool calls** for facts and calculations (prices, dates, math) rather than trusting recalled values; (5) lower temperature for factual tasks; (6) add **human review** for high-impact actions; (7) **evaluate** groundedness continuously.
+
+Design the UX to show sources and uncertainty.
+
+**Real-world example** — reject an answer whose citations do not match the retrieved chunks.
 
 ```csharp
 public sealed record Answer(string Text, int[] CitedChunkIds);
@@ -177,6 +195,8 @@ var result = await chatClient.GetResponseAsync<Answer>(prompt, options);
 if (!IsGrounded(result.Result, retrievedIds))
     return Results.Ok(new { text = "I could not find a reliable answer in the knowledge base." });
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -208,15 +228,17 @@ history = history[:limit]
 
 **Answer**
 
-The oldest messages consume the budget and character count misses token overhead. Reserve output and fixed instructions before fitting recent complete turns.
+**Cause.** The oldest messages consume the budget and character count misses token overhead.
 
-**Real-world example**
+**Correction.** Reserve output and fixed instructions before fitting recent complete turns.
+
+**Real-world example** — corrected fragment
 
 ```text
 budget = context - output - tokens(system) - tokens(current) - overhead
 ```
 
-**Regression check** — Place the current request just over the remaining budget and require explicit handling. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+**Regression check** — Place the current request just over the remaining budget and require explicit handling.
 
 **Official documentation**
 
@@ -246,9 +268,15 @@ What is Microsoft.Extensions.AI and why use IChatClient instead of calling a pro
 
 **Answer**
 
-`Microsoft.Extensions.AI` (MEAI) is a set of provider-neutral abstractions, in the same spirit as `ILogger` or `IDistributedCache`. The two central interfaces are **`IChatClient`** (`GetResponseAsync`, `GetStreamingResponseAsync`) and **`IEmbeddingGenerator<TInput,TEmbedding>`**. Packages: `Microsoft.Extensions.AI.Abstractions` (types only, for library authors) and `Microsoft.Extensions.AI` (implementation, middleware and function invocation); provider packages adapt Azure OpenAI/OpenAI, Ollama and others. Benefits: swap models/providers without rewriting application code, compose cross-cutting middleware (caching, telemetry, retries, function calling) around any client, write libraries that do not force a vendor, and unit-test with a fake `IChatClient`. Use a provider SDK directly only for features not covered by the abstraction (and reach them through `GetService<T>()` or options such as `RawRepresentationFactory`).
+`Microsoft.Extensions.AI` (MEAI) is a set of provider-neutral abstractions, in the same spirit as `ILogger` or `IDistributedCache`. The two central interfaces are **`IChatClient`** (`GetResponseAsync`, `GetStreamingResponseAsync`) and **`IEmbeddingGenerator<TInput,TEmbedding>`**.
 
-Real-world example: register one `IChatClient` backed by Azure OpenAI and inject it into a minimal API.
+Packages: `Microsoft.Extensions.AI.Abstractions` (types only, for library authors) and `Microsoft.Extensions.AI` (implementation, middleware and function invocation); provider packages adapt Azure OpenAI/OpenAI, Ollama and others.
+
+Benefits: swap models/providers without rewriting application code, compose cross-cutting middleware (caching, telemetry, retries, function calling) around any client, write libraries that do not force a vendor, and unit-test with a fake `IChatClient`.
+
+Use a provider SDK directly only for features not covered by the abstraction (and reach them through `GetService<T>()` or options such as `RawRepresentationFactory`).
+
+**Real-world example** — register one `IChatClient` backed by Azure OpenAI and inject it into a minimal API.
 
 ```csharp
 using Azure.AI.OpenAI;
@@ -273,6 +301,8 @@ app.MapPost("/summarize", async (SummarizeRequest req, IChatClient chat, Cancell
 app.Run();
 record SummarizeRequest(string Text);
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -299,9 +329,13 @@ How do you build a middleware pipeline around IChatClient for caching, telemetry
 
 **Answer**
 
-`ChatClientBuilder` layers decorators around an inner client, like ASP.NET Core middleware: each `Use*` call wraps the previous one, so **order matters**. Built-ins: `UseFunctionInvocation()` (automatic tool-call loop), `UseDistributedCache()` (cache identical requests), `UseOpenTelemetry()` (gen_ai spans and metrics), `UseLogging()`. For custom behaviour derive from **`DelegatingChatClient`**, override `GetResponseAsync` and `GetStreamingResponseAsync`, and expose a `Use*` extension. Typical order, outermost first: logging/telemetry -> rate limiting -> cache -> function invocation -> provider client, so a cache hit skips both tool calls and the provider, while telemetry still sees every request. Register the pipeline once with `AddChatClient(...).Use...` so DI supplies the loggers and caches.
+`ChatClientBuilder` layers decorators around an inner client, like ASP.NET Core middleware: each `Use*` call wraps the previous one, so **order matters**. Built-ins: `UseFunctionInvocation()` (automatic tool-call loop), `UseDistributedCache()` (cache identical requests), `UseOpenTelemetry()` (gen_ai spans and metrics), `UseLogging()`.
 
-Real-world example: a pipeline with telemetry, caching, function invocation and a custom rate limiter registered through DI.
+For custom behaviour derive from **`DelegatingChatClient`**, override `GetResponseAsync` and `GetStreamingResponseAsync`, and expose a `Use*` extension. Typical order, outermost first: logging/telemetry -> rate limiting -> cache -> function invocation -> provider client, so a cache hit skips both tool calls and the provider, while telemetry still sees every request.
+
+Register the pipeline once with `AddChatClient(...).Use...` so DI supplies the loggers and caches.
+
+**Real-world example** — a pipeline with telemetry, caching, function invocation and a custom rate limiter registered through DI.
 
 ```csharp
 builder.Services.AddDistributedMemoryCache();
@@ -323,6 +357,8 @@ public sealed class RateLimitingChatClient(IChatClient inner, RateLimiter limite
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -349,9 +385,15 @@ How does tool (function) calling work with IChatClient, and what are the risks?
 
 **Answer**
 
-You describe tools to the model (name, description, JSON-schema parameters). The model does not run code: it returns a **tool-call request**; your application executes the function and sends the result back as a tool message; the model then writes the final answer. MEAI wraps this: `AIFunctionFactory.Create(method)` builds an `AIFunction` from a .NET method (the `[Description]` attributes become the schema), put it in `ChatOptions.Tools`, and `FunctionInvokingChatClient` (via `UseFunctionInvocation()`) runs the loop, including **parallel** calls, until the model answers. Risks: **excessive agency** (a tool that deletes or pays must require approval or narrow scopes), **prompt injection** steering tool use, **invalid arguments** (validate and return a clear error so the model can retry), runaway loops (`MaximumIterationsPerRequest`), leaking data through tool results, and token cost (every tool definition is sent on each request). Execute tools with the *caller's* permissions, never a super-user.
+You describe tools to the model (name, description, JSON-schema parameters). The model does not run code: it returns a **tool-call request**; your application executes the function and sends the result back as a tool message; the model then writes the final answer.
 
-Real-world example: a read-only order lookup tool with validated input and an iteration cap.
+MEAI wraps this: `AIFunctionFactory.Create(method)` builds an `AIFunction` from a .NET method (the `[Description]` attributes become the schema), put it in `ChatOptions.Tools`, and `FunctionInvokingChatClient` (via `UseFunctionInvocation()`) runs the loop, including **parallel** calls, until the model answers.
+
+Risks: **excessive agency** (a tool that deletes or pays must require approval or narrow scopes), **prompt injection** steering tool use, **invalid arguments** (validate and return a clear error so the model can retry), runaway loops (`MaximumIterationsPerRequest`), leaking data through tool results, and token cost (every tool definition is sent on each request).
+
+Execute tools with the *caller's* permissions, never a super-user.
+
+**Real-world example** — a read-only order lookup tool with validated input and an iteration cap.
 
 ```csharp
 [Description("Gets the status of an order owned by the current user.")]
@@ -372,6 +414,8 @@ IChatClient client = new ChatClientBuilder(inner)
 var options = new ChatOptions { Tools = [AIFunctionFactory.Create(GetOrderStatus)] };
 var reply = await client.GetResponseAsync("Where is order ORD-1001?", options);
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -398,9 +442,13 @@ How do you get structured, typed output from an LLM instead of free text?
 
 **Answer**
 
-Free text is hard to consume. MEAI offers the generic overload `GetResponseAsync<T>(...)`: it generates a **JSON schema** from `T` (using `System.Text.Json` metadata and `[Description]`), asks the model to conform to it (provider *structured output / response format* when supported), and deserializes into `T` via `response.Result` (or `TryGetResult`). Design `T` for the model: small, flat records, enums instead of free strings, descriptions on properties, nullable for optional data. Always **validate** after deserialization (ranges, enum membership, business rules) because schema conformance is not truth. Handle failure (`TryGetResult` false) with a retry or fallback. Combine with temperature 0 for extraction. Streaming and structured output do not mix well - request structured output non-streaming.
+Free text is hard to consume. MEAI offers the generic overload `GetResponseAsync<T>(...)`: it generates a **JSON schema** from `T` (using `System.Text.Json` metadata and `[Description]`), asks the model to conform to it (provider *structured output / response format* when supported), and deserializes into `T` via `response.Result` (or `TryGetResult`).
 
-Real-world example: classify and extract fields from a support email into a record.
+Design `T` for the model: small, flat records, enums instead of free strings, descriptions on properties, nullable for optional data. Always **validate** after deserialization (ranges, enum membership, business rules) because schema conformance is not truth.
+
+Handle failure (`TryGetResult` false) with a retry or fallback. Combine with temperature 0 for extraction. Streaming and structured output do not mix well - request structured output non-streaming.
+
+**Real-world example** — classify and extract fields from a support email into a record.
 
 ```csharp
 public enum Priority { Low, Normal, High, Critical }
@@ -419,6 +467,8 @@ if (!response.TryGetResult(out var triage))
 
 await tickets.CreateAsync(triage.Summary, triage.Priority, triage.Area);
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -445,9 +495,13 @@ How do you manage conversation history in a multi-user chat feature, and what is
 
 **Answer**
 
-Most chat completion APIs are **stateless**: the client stores the history and resends it with each call (`List<ChatMessage>`, adding the response with `AddMessages`). Some services (for example OpenAI Responses/Assistants-style APIs) are **stateful**: the service keeps the conversation and you pass a `ConversationId` (`ChatOptions.ConversationId`) instead of the full history. Do not assume which one you have; check `ChatResponse.ConversationId`. For a web app: key history by authenticated user and conversation id, store it server-side (database/Redis, not the browser), cap its size (token budget, sliding window, or **summarise older turns** - MEAI offers experimental chat-reduction components), strip secrets, and apply retention policies. Concurrent requests to the same conversation need ordering or optimistic concurrency so history is not interleaved.
+Most chat completion APIs are **stateless**: the client stores the history and resends it with each call (`List<ChatMessage>`, adding the response with `AddMessages`). Some services (for example OpenAI Responses/Assistants-style APIs) are **stateful**: the service keeps the conversation and you pass a `ConversationId` (`ChatOptions.ConversationId`) instead of the full history.
 
-Real-world example: a per-conversation history store with a token-budgeted window.
+Do not assume which one you have; check `ChatResponse.ConversationId`. For a web app: key history by authenticated user and conversation id, store it server-side (database/Redis, not the browser), cap its size (token budget, sliding window, or **summarise older turns** - MEAI offers experimental chat-reduction components), strip secrets, and apply retention policies.
+
+Concurrent requests to the same conversation need ordering or optimistic concurrency so history is not interleaved.
+
+**Real-world example** — a per-conversation history store with a token-budgeted window.
 
 ```csharp
 public sealed class ChatSessionService(IDistributedCache cache, IChatClient chat, Tokenizer tokenizer)
@@ -468,6 +522,8 @@ public sealed class ChatSessionService(IDistributedCache cache, IChatClient chat
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -494,9 +550,13 @@ How do you reduce chat history size (chat reduction) without losing important co
 
 **Answer**
 
-Every request resends the history, so long conversations hit the context window and cost. Strategies: **sliding window** (keep system message plus the last N messages/tokens - simple, loses early facts), **summarisation** (periodically ask a cheap model to summarise older turns into one message, keep recent turns verbatim), **selective memory** (extract durable facts - user preferences, entities - into a store and re-inject only relevant ones, often retrieved by embeddings), and **tool-result trimming** (truncate large tool outputs, keep identifiers). `Microsoft.Extensions.AI` includes experimental **chat reduction** components (`IChatReducer` implementations such as message-counting and summarising reducers) that you can plug into a pipeline or call before each request. Rules: never drop the system prompt, keep tool-call/tool-result pairs together (orphaned tool messages cause API errors), preserve the latest user message, count tokens rather than characters, and evaluate quality after reduction because summaries can drop details. Persist the full transcript separately for audit.
+Every request resends the history, so long conversations hit the context window and cost. Strategies: **sliding window** (keep system message plus the last N messages/tokens - simple, loses early facts), **summarisation** (periodically ask a cheap model to summarise older turns into one message, keep recent turns verbatim), **selective memory** (extract durable facts - user preferences, entities - into a store and re-inject only relevant ones, often retrieved by embeddings), and **tool-result trimming** (truncate large tool outputs, keep identifiers). `Microsoft.Extensions.AI` includes experimental **chat reduction** components (`IChatReducer` implementations such as message-counting and summarising reducers) that you can plug into a pipeline or call before each request.
 
-Real-world example: a reducer applied before each model call, keeping the system prompt and the newest turns.
+Rules: never drop the system prompt, keep tool-call/tool-result pairs together (orphaned tool messages cause API errors), preserve the latest user message, count tokens rather than characters, and evaluate quality after reduction because summaries can drop details.
+
+Persist the full transcript separately for audit.
+
+**Real-world example** — a reducer applied before each model call, keeping the system prompt and the newest turns.
 
 ```csharp
 IChatReducer reducer = new MessageCountingChatReducer(targetCount: 12);   // experimental API: verify in your package version
@@ -511,6 +571,8 @@ public async Task<string> ChatAsync(List<ChatMessage> history, string userText, 
     return response.Text;
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -537,9 +599,13 @@ How do you generate images with Microsoft.Extensions.AI or the OpenAI image clie
 
 **Answer**
 
-Image generation models turn a text prompt into an image (and some also edit images). In .NET there are two routes: the experimental **`IImageGenerator`** abstraction in Microsoft.Extensions.AI (`GenerateImagesAsync(prompt, options)`, with `ImageGenerationOptions` for size/format/count and the same middleware pipeline concepts) and the provider SDK's client such as `OpenAI.Images.ImageClient` (`GenerateImageAsync`, quality/size/response format). Results come back as a URL (short-lived - download and store it) or base64 bytes. Production concerns: **cost and latency** (seconds per image, priced per image), **content safety** (prompt and output filters, a policy for what users may generate), **moderation** and watermark/provenance (C2PA) requirements, caching by prompt hash, storing outputs in Blob Storage with a CDN, async processing through a queue rather than blocking a request, rate limits and per-user quotas, and alt text for accessibility. Treat prompts like untrusted input and never auto-publish output without review in sensitive contexts.
+Image generation models turn a text prompt into an image (and some also edit images). In .NET there are two routes: the experimental **`IImageGenerator`** abstraction in Microsoft.Extensions.AI (`GenerateImagesAsync(prompt, options)`, with `ImageGenerationOptions` for size/format/count and the same middleware pipeline concepts) and the provider SDK's client such as `OpenAI.Images.ImageClient` (`GenerateImageAsync`, quality/size/response format).
 
-Real-world example: generate a product image, store it in blob storage and return its URL.
+Results come back as a URL (short-lived - download and store it) or base64 bytes. Production concerns: **cost and latency** (seconds per image, priced per image), **content safety** (prompt and output filters, a policy for what users may generate), **moderation** and watermark/provenance (C2PA) requirements, caching by prompt hash, storing outputs in Blob Storage with a CDN, async processing through a queue rather than blocking a request, rate limits and per-user quotas, and alt text for accessibility.
+
+Treat prompts like untrusted input and never auto-publish output without review in sensitive contexts.
+
+**Real-world example** — generate a product image, store it in blob storage and return its URL.
 
 ```csharp
 // experimental abstraction: verify names in your package version
@@ -553,6 +619,8 @@ var image = result.Contents.OfType<DataContent>().First();
 var blob = container.GetBlobClient($"products/{productId}/{Guid.NewGuid()}.png");
 await blob.UploadAsync(BinaryData.FromBytes(image.Data), overwrite: false, ct);
 ```
+
+**Example walkthrough.** Keep a copy of the returned revision identifier. Another writer can replace the blob before the next request.
 
 **Official documentation**
 
@@ -584,9 +652,11 @@ await rawClient.GetResponseAsync(prompt)
 
 **Answer**
 
-The call skips the configured IChatClient pipeline. Inject the decorated client at the application boundary.
+**Cause.** The call skips the configured IChatClient pipeline.
 
-**Real-world example**
+**Correction.** Inject the decorated client at the application boundary.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await chatClient.GetResponseAsync(prompt,cancellationToken:ct);
@@ -622,9 +692,15 @@ How do you generate embeddings in .NET with IEmbeddingGenerator, and how are the
 
 **Answer**
 
-An **embedding** is a fixed-length vector of floats capturing meaning: texts with similar meaning land close together. `IEmbeddingGenerator<string, Embedding<float>>` (from MEAI) is the provider-neutral interface; `GenerateAsync(IEnumerable<string>)` batches inputs, and `GenerateVectorAsync(string)` is the shortcut. Compare vectors with **cosine similarity** (angle; most text models are normalised so dot product is equivalent) via `TensorPrimitives.CosineSimilarity` in `System.Numerics.Tensors`. Rules: always embed documents and queries with the **same model** (and dimensions); store the model name with the vectors so you can re-embed on upgrade; embeddings are cheap but not free, so batch and cache; **dimension count** (for example 1536 or 3072) must match the vector column/index. Embeddings encode meaning, not exact keywords, so combine them with keyword search for IDs and rare terms.
+An **embedding** is a fixed-length vector of floats capturing meaning: texts with similar meaning land close together. `IEmbeddingGenerator<string, Embedding<float>>` (from MEAI) is the provider-neutral interface; `GenerateAsync(IEnumerable<string>)` batches inputs, and `GenerateVectorAsync(string)` is the shortcut.
 
-Real-world example: rank FAQ entries against a query with cosine similarity.
+Compare vectors with **cosine similarity** (angle; most text models are normalised so dot product is equivalent) via `TensorPrimitives.CosineSimilarity` in `System.Numerics.Tensors`.
+
+Rules: always embed documents and queries with the **same model** (and dimensions); store the model name with the vectors so you can re-embed on upgrade; embeddings are cheap but not free, so batch and cache; **dimension count** (for example 1536 or 3072) must match the vector column/index.
+
+Embeddings encode meaning, not exact keywords, so combine them with keyword search for IDs and rare terms.
+
+**Real-world example** — rank FAQ entries against a query with cosine similarity.
 
 ```csharp
 using System.Numerics.Tensors;
@@ -642,6 +718,8 @@ var best = faqs
 
 Console.WriteLine($"{best.text} ({best.score:F3})");
 ```
+
+**Example walkthrough.** Try two paraphrases and an unrelated sentence. Compare their relative positions under the same model and distance measure.
 
 **Official documentation**
 
@@ -668,9 +746,15 @@ How does Microsoft.Extensions.VectorData work, and which vector stores can you u
 
 **Answer**
 
-`Microsoft.Extensions.VectorData` (MEVD) is the abstraction for vector databases, like EF Core is for relational ones. You define a **data model** with attributes - `[VectorStoreKey]`, `[VectorStoreData]` (optionally indexed for filtering/full-text) and `[VectorStoreVector(dimensions)]` - then get a typed `VectorStoreCollection<TKey,TRecord>` from a `VectorStore`. Operations: `EnsureCollectionExistsAsync`, `UpsertAsync`, `GetAsync`, `DeleteAsync` and `SearchAsync(query, top, options)` with filters. If you give the store an `IEmbeddingGenerator`, it embeds text properties automatically on upsert and on search. Providers implement the same abstractions: in-memory (prototyping only, not for tests of production behaviour), SQL Server, SQLite, PostgreSQL (pgvector), Azure AI Search, Cosmos DB, Qdrant, Redis, MongoDB and others; check provider feature support (filters, hybrid search, distance functions) before choosing. Switching provider should not change application code, but index/distance configuration differs.
+`Microsoft.Extensions.VectorData` (MEVD) is the abstraction for vector databases, like EF Core is for relational ones. You define a **data model** with attributes - `[VectorStoreKey]`, `[VectorStoreData]` (optionally indexed for filtering/full-text) and `[VectorStoreVector(dimensions)]` - then get a typed `VectorStoreCollection<TKey,TRecord>` from a `VectorStore`.
 
-Real-world example: a typed knowledge-base collection with filter and top-k search.
+Operations: `EnsureCollectionExistsAsync`, `UpsertAsync`, `GetAsync`, `DeleteAsync` and `SearchAsync(query, top, options)` with filters. If you give the store an `IEmbeddingGenerator`, it embeds text properties automatically on upsert and on search.
+
+Providers implement the same abstractions: in-memory (prototyping only, not for tests of production behaviour), SQL Server, SQLite, PostgreSQL (pgvector), Azure AI Search, Cosmos DB, Qdrant, Redis, MongoDB and others; check provider feature support (filters, hybrid search, distance functions) before choosing.
+
+Switching provider should not change application code, but index/distance configuration differs.
+
+**Real-world example** — a typed knowledge-base collection with filter and top-k search.
 
 ```csharp
 public sealed class KbChunk
@@ -719,9 +803,13 @@ How do you ingest documents for RAG, and what do chunking and enrichment add?
 
 **Answer**
 
-RAG quality is decided by ingestion. Steps: **read** the source into a normalised document (Markdown is preferred because models handle it well; `Microsoft.Extensions.DataIngestion` (MEDI) has `IngestionDocumentReader` implementations such as MarkItDown and Markdig), **process** (for example generate alt text for images), **chunk**, **enrich** (summaries, keywords, classification with an LLM) and **write** chunks plus embeddings to a vector store. `IngestionPipeline<T>` chains reader -> processors -> chunker -> writer. Chunking: split on structure (headers/sections), respect a token budget (`MaxTokensPerChunk`, a little overlap), and keep metadata (source URL, title, page, ACL, version) so you can cite and filter. Chunks that are too small lose context; too large dilute the embedding and waste tokens. Make ingestion **idempotent** (stable ids, replace by source) and incremental (hash/ETag) so re-runs do not duplicate or leak deleted content.
+RAG quality is decided by ingestion. Steps: **read** the source into a normalised document (Markdown is preferred because models handle it well; `Microsoft.Extensions.DataIngestion` (MEDI) has `IngestionDocumentReader` implementations such as MarkItDown and Markdig), **process** (for example generate alt text for images), **chunk**, **enrich** (summaries, keywords, classification with an LLM) and **write** chunks plus embeddings to a vector store. `IngestionPipeline<T>` chains reader -> processors -> chunker -> writer.
 
-Real-world example: a Markdown ingestion pipeline writing header-based chunks to a vector store.
+Chunking: split on structure (headers/sections), respect a token budget (`MaxTokensPerChunk`, a little overlap), and keep metadata (source URL, title, page, ACL, version) so you can cite and filter.
+
+Chunks that are too small lose context; too large dilute the embedding and waste tokens. Make ingestion **idempotent** (stable ids, replace by source) and incremental (hash/ETag) so re-runs do not duplicate or leak deleted content.
+
+**Real-world example** — a Markdown ingestion pipeline writing header-based chunks to a vector store.
 
 ```csharp
 Tokenizer tokenizer = TiktokenTokenizer.CreateForModel("gpt-4o");
@@ -764,9 +852,13 @@ Walk through a production RAG request end to end and describe its common failure
 
 **Answer**
 
-Flow: (1) authenticate the user and derive their **permissions**; (2) optionally **rewrite** the question using chat history; (3) **retrieve** top-k chunks from the vector store with a security filter (tenant, ACL) - ideally **hybrid** (vector + keyword/BM25) with a **re-ranker**; (4) **assemble the prompt**: instructions, delimited context with chunk ids, the question; (5) call the model (stream the tokens); (6) **validate** citations and groundedness; (7) log query, chunk ids, token usage and latency (not raw sensitive text). Failure modes: poor chunking, the right chunk not retrieved (low recall), irrelevant chunks that distract the model, outdated documents, lost-in-the-middle with too many chunks, answers beyond the context (hallucination), leaking documents the user may not see (authorisation applied after retrieval instead of during), and prompt injection hidden in documents. Mitigate with evaluation sets for retrieval and answers, filters at query time, and a fallback "I don't know".
+Flow: (1) authenticate the user and derive their **permissions**; (2) optionally **rewrite** the question using chat history; (3) **retrieve** top-k chunks from the vector store with a security filter (tenant, ACL) - ideally **hybrid** (vector + keyword/BM25) with a **re-ranker**; (4) **assemble the prompt**: instructions, delimited context with chunk ids, the question; (5) call the model (stream the tokens); (6) **validate** citations and groundedness; (7) log query, chunk ids, token usage and latency (not raw sensitive text).
 
-Real-world example: the retrieve-and-answer core with a security filter and numbered context.
+Failure modes: poor chunking, the right chunk not retrieved (low recall), irrelevant chunks that distract the model, outdated documents, lost-in-the-middle with too many chunks, answers beyond the context (hallucination), leaking documents the user may not see (authorisation applied after retrieval instead of during), and prompt injection hidden in documents.
+
+Mitigate with evaluation sets for retrieval and answers, filters at query time, and a fallback "I don't know".
+
+**Real-world example** — the retrieve-and-answer core with a security filter and numbered context.
 
 ```csharp
 public async Task<RagAnswer> AskAsync(string question, UserContext user, CancellationToken ct)
@@ -791,6 +883,8 @@ public async Task<RagAnswer> AskAsync(string question, UserContext user, Cancell
     return new RagAnswer(response.Text, hits.Select(h => h.Id).ToArray());
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -817,9 +911,11 @@ How do you choose a vector store for a .NET application: SQL Server, PostgreSQL,
 
 **Answer**
 
-Decide on scale, operations, query features and where your data already lives. **Your existing relational database** (SQL Server 2025 native vector type, PostgreSQL + pgvector, SQLite for small apps) keeps vectors transactionally consistent with business data, simplifies security and backup, and is enough for hundreds of thousands to low millions of chunks. **Azure AI Search** adds managed hybrid (vector + BM25) search, semantic ranking, filters and scaling with little operations. **Cosmos DB** (vector search with DiskANN) suits globally distributed, high-scale, low-latency workloads. **Dedicated engines** (Qdrant, Milvus, Pinecone, Elasticsearch) offer the richest vector features and scale-out at the cost of another system to run and secure. Evaluate: filtering and multi-tenancy, hybrid search, index type (HNSW/DiskANN/flat), update rate, cost per million vectors, recall at your latency target, and exit strategy - the MEVD abstraction makes switching feasible.
+Decide on scale, operations, query features and where your data already lives. **Your existing relational database** (SQL Server 2025 native vector type, PostgreSQL + pgvector, SQLite for small apps) keeps vectors transactionally consistent with business data, simplifies security and backup, and is enough for hundreds of thousands to low millions of chunks. **Azure AI Search** adds managed hybrid (vector + BM25) search, semantic ranking, filters and scaling with little operations. **Cosmos DB** (vector search with DiskANN) suits globally distributed, high-scale, low-latency workloads. **Dedicated engines** (Qdrant, Milvus, Pinecone, Elasticsearch) offer the richest vector features and scale-out at the cost of another system to run and secure.
 
-Real-world example: switching the same collection between providers via DI configuration.
+Evaluate: filtering and multi-tenancy, hybrid search, index type (HNSW/DiskANN/flat), update rate, cost per million vectors, recall at your latency target, and exit strategy - the MEVD abstraction makes switching feasible.
+
+**Real-world example** — switching the same collection between providers via DI configuration.
 
 ```csharp
 builder.Services.AddSingleton<VectorStore>(sp =>
@@ -836,6 +932,8 @@ builder.Services.AddSingleton<VectorStore>(sp =>
     };
 });
 ```
+
+**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -867,9 +965,11 @@ key = hash(query)
 
 **Answer**
 
-Equal search text does not imply equal document permissions. Partition by authenticated access scope and corpus revision and recheck retrieved permissions.
+**Cause.** Equal search text does not imply equal document permissions.
 
-**Real-world example**
+**Correction.** Partition by authenticated access scope and corpus revision and recheck retrieved permissions.
+
+**Real-world example** — corrected fragment
 
 ```text
 key = (scope_id, acl_version, corpus_version, query)
@@ -905,9 +1005,15 @@ What is an AI agent compared with a chatbot or a deterministic workflow, and whe
 
 **Answer**
 
-A **chatbot** answers messages. A **workflow** is a predefined sequence of steps (some may call an LLM) - predictable, testable, cheap. An **agent** is a system that pursues an objective by looping: the LLM *reasons* about what to do, calls **tools** (APIs, code, MCP servers), observes the result, uses **context** (chat history, vector stores, enterprise data) and decides the next step. Agents trade predictability for flexibility, so use the simplest thing that works: a single prompt, then a workflow with LLM steps, and an autonomous agent only when the path cannot be specified in advance. Guardrails for agents: step and token budgets, tool allow-lists with least privilege, human approval for irreversible actions, idempotent tools, full tracing, and evaluation on realistic tasks. Agentic workflows combine both: deterministic orchestration around agent steps.
+A **chatbot** answers messages. A **workflow** is a predefined sequence of steps (some may call an LLM) - predictable, testable, cheap. An **agent** is a system that pursues an objective by looping: the LLM *reasons* about what to do, calls **tools** (APIs, code, MCP servers), observes the result, uses **context** (chat history, vector stores, enterprise data) and decides the next step.
 
-Real-world example: a bounded agent loop expressed with MEAI function invocation and a step cap.
+Agents trade predictability for flexibility, so use the simplest thing that works: a single prompt, then a workflow with LLM steps, and an autonomous agent only when the path cannot be specified in advance.
+
+Guardrails for agents: step and token budgets, tool allow-lists with least privilege, human approval for irreversible actions, idempotent tools, full tracing, and evaluation on realistic tasks.
+
+Agentic workflows combine both: deterministic orchestration around agent steps.
+
+**Real-world example** — a bounded agent loop expressed with MEAI function invocation and a step cap.
 
 ```csharp
 IChatClient agent = new ChatClientBuilder(inner)
@@ -927,6 +1033,8 @@ var options = new ChatOptions
 var result = await agent.GetResponseAsync(
     "Find open tickets for customer C-77 and draft a status email (do not send).", options);
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -955,7 +1063,7 @@ What is Microsoft Agent Framework and how does it relate to Microsoft.Extensions
 
 **Microsoft Agent Framework (MAF, `Microsoft.Agents.AI`)** is Microsoft's framework for building agents and multi-agent workflows in .NET and Python, building on the lessons of Semantic Kernel and AutoGen. It sits **on top of** MEAI: model access still flows through `IChatClient`. MAF adds: **agents** (an `AIAgent` that wraps a model, instructions and tools, with `RunAsync` / `RunStreamingAsync`), **sessions** for conversation state, **context providers** (memory), **middleware** to intercept agent and tool calls, MCP client integration, and **workflows** - graph-based orchestration connecting agents and functions with explicit routing, checkpoints and human-in-the-loop. Decision guide: use **MEAI** to add AI to an app; **MEDI + MEVD** for your data; **MAF** for multi-step goal pursuit, routing or handoffs; **Semantic Kernel** remains supported for existing plugin/process code, but new agent work should target MAF. Pin versions: the surface is evolving and parts are prerelease.
 
-Real-world example: a single agent with a tool, run non-streaming and streaming.
+**Real-world example** — a single agent with a tool, run non-streaming and streaming.
 
 ```csharp
 using Azure.AI.Projects;
@@ -973,6 +1081,8 @@ Console.WriteLine(await agent.RunAsync("Where is order ORD-1001?"));
 await foreach (var update in agent.RunStreamingAsync("And ORD-1002?"))
     Console.Write(update);
 ```
+
+**Example walkthrough.** Local and hosted runs can select different identities. Compare the resolved principal and the requested resource when only one environment succeeds.
 
 **Official documentation**
 
@@ -999,9 +1109,13 @@ What are the common multi-agent orchestration patterns, and what do they cost?
 
 **Answer**
 
-Patterns: **sequential** (a pipeline - drafter -> reviewer -> publisher), **concurrent / fan-out** (several specialists answer in parallel, an aggregator merges), **handoff** (a triage agent routes to a specialist and transfers control), **group chat / magentic** (agents collaborate under a manager that plans and assigns). Prefer the simplest: one agent with tools often beats several chatting agents. Costs and risks: every agent hop is more tokens and latency, errors compound across steps, debugging requires **distributed tracing of each LLM and tool call**, agents can loop or contradict each other, and shared state needs clear ownership. Use explicit workflow graphs for routing you can reason about, set per-run budgets (steps, tokens, wall-clock), checkpoint long runs so they can resume, and put a human approval node before irreversible actions.
+Patterns: **sequential** (a pipeline - drafter -> reviewer -> publisher), **concurrent / fan-out** (several specialists answer in parallel, an aggregator merges), **handoff** (a triage agent routes to a specialist and transfers control), **group chat / magentic** (agents collaborate under a manager that plans and assigns).
 
-Real-world example: a deterministic triage router that hands a request to one of two specialist clients.
+Prefer the simplest: one agent with tools often beats several chatting agents. Costs and risks: every agent hop is more tokens and latency, errors compound across steps, debugging requires **distributed tracing of each LLM and tool call**, agents can loop or contradict each other, and shared state needs clear ownership.
+
+Use explicit workflow graphs for routing you can reason about, set per-run budgets (steps, tokens, wall-clock), checkpoint long runs so they can resume, and put a human approval node before irreversible actions.
+
+**Real-world example** — a deterministic triage router that hands a request to one of two specialist clients.
 
 ```csharp
 public enum Route { Billing, Technical }
@@ -1020,6 +1134,8 @@ public async Task<string> HandleAsync(string message, CancellationToken ct)
     return answer.Text;
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1046,9 +1162,15 @@ How do you build a Model Context Protocol (MCP) server in C#, and what can it ex
 
 **Answer**
 
-MCP is an open protocol that standardises how AI hosts (VS Code/Copilot, Claude, your own app) discover and call capabilities, so you write an integration once instead of per AI product. A **server** exposes **tools** (actions the model can call), **resources** (readable data by URI) and **prompts** (reusable prompt templates); a **client** inside the host lists and calls them via JSON-RPC (`tools/list`, `tools/call`, `resources/read`, `prompts/get`). Transports: **stdio** (local process) and **Streamable HTTP** (remote, hosted in ASP.NET Core). The official **`ModelContextProtocol`** C# SDK is built on MEAI and uses attributes: `[McpServerToolType]` on a class and `[McpServerTool]` + `[Description]` on methods; hosting extensions register and discover them. For remote servers apply normal API security: OAuth/bearer auth, per-user authorization inside each tool, input validation, rate limits and audit logs. Tools are an attack surface for prompt injection, so keep them narrow and least-privileged.
+MCP is an open protocol that standardises how AI hosts (VS Code/Copilot, Claude, your own app) discover and call capabilities, so you write an integration once instead of per AI product.
 
-Real-world example: an MCP server over stdio exposing a read-only tool.
+A **server** exposes **tools** (actions the model can call), **resources** (readable data by URI) and **prompts** (reusable prompt templates); a **client** inside the host lists and calls them via JSON-RPC (`tools/list`, `tools/call`, `resources/read`, `prompts/get`).
+
+Transports: **stdio** (local process) and **Streamable HTTP** (remote, hosted in ASP.NET Core). The official **`ModelContextProtocol`** C# SDK is built on MEAI and uses attributes: `[McpServerToolType]` on a class and `[McpServerTool]` + `[Description]` on methods; hosting extensions register and discover them.
+
+For remote servers apply normal API security: OAuth/bearer auth, per-user authorization inside each tool, input validation, rate limits and audit logs. Tools are an attack surface for prompt injection, so keep them narrow and least-privileged.
+
+**Real-world example** — an MCP server over stdio exposing a read-only tool.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -1098,9 +1220,13 @@ How do you consume MCP server tools from a .NET client and plug them into an ICh
 
 **Answer**
 
-Create an `McpClient` (SDK: `McpClient.CreateAsync` with a transport such as `StdioClientTransport` or an HTTP transport), call `ListToolsAsync()`, and pass the returned tools straight into `ChatOptions.Tools` - MCP tools derive from `AIFunction`, so `FunctionInvokingChatClient` can call them like local functions. Practical points: connect once and reuse (a client holds a process/connection), dispose it on shutdown, **filter the tool list** to an allow-list (a third-party server may expose tools you do not want the model to see), cap tool count (every definition costs tokens and confuses selection), add **approval** for tools with side effects, treat tool results as untrusted input, and set timeouts/cancellation because remote servers fail. Pin and review third-party servers like any dependency: they run with your credentials.
+Create an `McpClient` (SDK: `McpClient.CreateAsync` with a transport such as `StdioClientTransport` or an HTTP transport), call `ListToolsAsync()`, and pass the returned tools straight into `ChatOptions.Tools` - MCP tools derive from `AIFunction`, so `FunctionInvokingChatClient` can call them like local functions.
 
-Real-world example: connect to a local MCP server and give an agent only the approved tools.
+Practical points: connect once and reuse (a client holds a process/connection), dispose it on shutdown, **filter the tool list** to an allow-list (a third-party server may expose tools you do not want the model to see), cap tool count (every definition costs tokens and confuses selection), add **approval** for tools with side effects, treat tool results as untrusted input, and set timeouts/cancellation because remote servers fail.
+
+Pin and review third-party servers like any dependency: they run with your credentials.
+
+**Real-world example** — connect to a local MCP server and give an agent only the approved tools.
 
 ```csharp
 await using var mcp = await McpClient.CreateAsync(new StdioClientTransport(new()
@@ -1119,6 +1245,8 @@ IList<AITool> tools = (await mcp.ListToolsAsync())
 IChatClient client = new ChatClientBuilder(inner).UseFunctionInvocation().Build();
 var reply = await client.GetResponseAsync("How many SKU-100 do we have?", new ChatOptions { Tools = tools });
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -1150,9 +1278,11 @@ calendar.create(plan)
 
 **Answer**
 
-A lost acknowledgement prompts a repeated tool invocation. Bind a durable idempotency key to the confirmed operation and reuse it across retries.
+**Cause.** A lost acknowledgement prompts a repeated tool invocation.
 
-**Real-world example**
+**Correction.** Bind a durable idempotency key to the confirmed operation and reuse it across retries.
+
+**Real-world example** — corrected fragment
 
 ```text
 calendar.create_once(approved_action_id, plan)
@@ -1188,9 +1318,11 @@ How do you evaluate LLM response quality with the Microsoft.Extensions.AI.Evalua
 
 **Answer**
 
-LLM features need **tests that measure quality**, not just "does it run". The evaluation libraries plug into any test framework (xUnit, MSTest, NUnit). Packages: `...Evaluation` (core), `...Evaluation.Quality` (LLM-judged evaluators such as Relevance, Completeness, Coherence, Fluency, Groundedness, Retrieval, Equivalence, plus agent-focused IntentResolution, TaskAdherence, ToolCallAccuracy), `...Evaluation.NLP` (non-LLM text-similarity metrics against a reference), `...Evaluation.Safety` (content-harm and protected-material evaluators using the Foundry evaluation service), `...Reporting` (response caching and HTML/JSON reports) and `...Reporting.Azure` (store results in Azure Storage). Each evaluator returns **metrics** (numeric/boolean/string with a rating and reasons) you assert on. Use a stronger "judge" model than the one under test, keep a golden dataset, cache LLM responses so CI is cheap and repeatable, and track scores over time to catch regressions when prompts, models or retrieval change.
+LLM features need **tests that measure quality**, not just "does it run". The evaluation libraries plug into any test framework (xUnit, MSTest, NUnit). Packages: `...Evaluation` (core), `...Evaluation.Quality` (LLM-judged evaluators such as Relevance, Completeness, Coherence, Fluency, Groundedness, Retrieval, Equivalence, plus agent-focused IntentResolution, TaskAdherence, ToolCallAccuracy), `...Evaluation.NLP` (non-LLM text-similarity metrics against a reference), `...Evaluation.Safety` (content-harm and protected-material evaluators using the Foundry evaluation service), `...Reporting` (response caching and HTML/JSON reports) and `...Reporting.Azure` (store results in Azure Storage).
 
-Real-world example: an MSTest/xUnit-style test that asks a judge model to score a RAG answer for coherence and groundedness.
+Each evaluator returns **metrics** (numeric/boolean/string with a rating and reasons) you assert on. Use a stronger "judge" model than the one under test, keep a golden dataset, cache LLM responses so CI is cheap and repeatable, and track scores over time to catch regressions when prompts, models or retrieval change.
+
+**Real-world example** — an MSTest/xUnit-style test that asks a judge model to score a RAG answer for coherence and groundedness.
 
 ```csharp
 public class RagQualityTests
@@ -1240,9 +1372,11 @@ What are the limits of LLM-as-judge evaluation, and how do you build a trustwort
 
 **Answer**
 
-A judge model is cheap and scalable but biased: it prefers longer answers, its own style and the first option shown, scores drift between model versions, and it can be fooled by confident wrong text. Make evaluation trustworthy: (1) build a **golden set** from real (anonymised) queries, edge cases, adversarial and out-of-scope questions, with reference answers or required facts reviewed by domain experts; (2) mix **deterministic checks** (JSON validity, required citations, forbidden phrases, tool-call correctness, latency, token budget) with judge-scored metrics; (3) **calibrate** the judge against human labels and re-check on model upgrades; (4) run each case several times and use thresholds and confidence ranges, not exact scores; (5) separate **retrieval metrics** (recall@k) from **generation metrics**; (6) track production feedback (thumbs down, escalations) and feed failures back into the set; (7) version the dataset with the prompt.
+A judge model is cheap and scalable but biased: it prefers longer answers, its own style and the first option shown, scores drift between model versions, and it can be fooled by confident wrong text.
 
-Real-world example: a deterministic check layer that runs before any judge-scored metric.
+Make evaluation trustworthy: (1) build a **golden set** from real (anonymised) queries, edge cases, adversarial and out-of-scope questions, with reference answers or required facts reviewed by domain experts; (2) mix **deterministic checks** (JSON validity, required citations, forbidden phrases, tool-call correctness, latency, token budget) with judge-scored metrics; (3) **calibrate** the judge against human labels and re-check on model upgrades; (4) run each case several times and use thresholds and confidence ranges, not exact scores; (5) separate **retrieval metrics** (recall@k) from **generation metrics**; (6) track production feedback (thumbs down, escalations) and feed failures back into the set; (7) version the dataset with the prompt.
+
+**Real-world example** — a deterministic check layer that runs before any judge-scored metric.
 
 ```csharp
 public sealed record GoldenCase(string Question, string[] RequiredFacts, string[] ForbiddenPhrases);
@@ -1283,9 +1417,13 @@ How do you add observability, token tracking and cost control to AI calls in a .
 
 **Answer**
 
-Treat the LLM as a remote dependency with unusually variable latency and cost. Use `UseOpenTelemetry()` on the chat client: it emits spans and metrics following the OpenTelemetry **GenAI semantic conventions** (operation, model, input/output token counts, finish reason, duration); export through the normal OTLP/Azure Monitor pipeline and correlate with the HTTP request trace. Prompt and completion *content* can contain PII, so `EnableSensitiveData` stays **off** in production unless policy allows. Track per-feature and per-tenant **token usage** (`ChatResponse.Usage`) in your own metrics for budgets and chargeback, set **max output tokens**, **timeouts** and per-user rate limits, cache repeat prompts, choose smaller models for easy tasks, and alert on spikes (a prompt-injection loop is a billing incident). In evaluations, store the same traces so regressions are attributable to a prompt, model or retrieval change.
+Treat the LLM as a remote dependency with unusually variable latency and cost. Use `UseOpenTelemetry()` on the chat client: it emits spans and metrics following the OpenTelemetry **GenAI semantic conventions** (operation, model, input/output token counts, finish reason, duration); export through the normal OTLP/Azure Monitor pipeline and correlate with the HTTP request trace.
 
-Real-world example: telemetry plus a custom meter for token cost per feature.
+Prompt and completion *content* can contain PII, so `EnableSensitiveData` stays **off** in production unless policy allows. Track per-feature and per-tenant **token usage** (`ChatResponse.Usage`) in your own metrics for budgets and chargeback, set **max output tokens**, **timeouts** and per-user rate limits, cache repeat prompts, choose smaller models for easy tasks, and alert on spikes (a prompt-injection loop is a billing incident).
+
+In evaluations, store the same traces so regressions are attributable to a prompt, model or retrieval change.
+
+**Real-world example** — telemetry plus a custom meter for token cost per feature.
 
 ```csharp
 static readonly Meter Meter = new("Shop.AI");
@@ -1302,6 +1440,8 @@ var response = await chat.GetResponseAsync(messages, options, ct);
 Tokens.Add(response.Usage?.InputTokenCount ?? 0, new("feature", "support-reply"), new("direction", "input"));
 Tokens.Add(response.Usage?.OutputTokenCount ?? 0, new("feature", "support-reply"), new("direction", "output"));
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -1333,9 +1473,11 @@ accuracy = correct / total
 
 **Answer**
 
-A 98 percent negative class can hide total failure on rare positives when the model always predicts the majority. Report per-class recall and inspect the confusion matrix.
+**Cause.** A 98 percent negative class can hide total failure on rare positives when the model always predicts the majority.
 
-**Real-world example**
+**Correction.** Report per-class recall and inspect the confusion matrix.
+
+**Real-world example** — corrected fragment
 
 ```text
 positive_recall = tp / (tp + fn) if tp + fn else None
@@ -1371,9 +1513,11 @@ Which risks from the OWASP Top 10 for LLM applications must a .NET developer des
 
 **Answer**
 
-Beyond **prompt injection** (direct and indirect via documents, web pages or tool results): **insecure output handling** (model output is untrusted - never execute it, render it as raw HTML, or concatenate it into SQL; encode and validate like user input), **sensitive information disclosure** (secrets or other users' data placed in prompts or retrieved without authorisation), **excessive agency** (tools with broad permissions that act without approval), **supply-chain** risk (models, MCP servers, packages), **data and model poisoning** (malicious content in your knowledge base), **system prompt leakage** (do not put secrets in prompts), **vector/embedding weaknesses** (cross-tenant retrieval) and **unbounded consumption** (denial-of-wallet through long prompts or loops). Controls: least-privilege tools, authorization enforced in code not in prompts, output validation/encoding, per-user quotas, content filtering, audit logging and red-team tests in CI.
+Beyond **prompt injection** (direct and indirect via documents, web pages or tool results): **insecure output handling** (model output is untrusted - never execute it, render it as raw HTML, or concatenate it into SQL; encode and validate like user input), **sensitive information disclosure** (secrets or other users' data placed in prompts or retrieved without authorisation), **excessive agency** (tools with broad permissions that act without approval), **supply-chain** risk (models, MCP servers, packages), **data and model poisoning** (malicious content in your knowledge base), **system prompt leakage** (do not put secrets in prompts), **vector/embedding weaknesses** (cross-tenant retrieval) and **unbounded consumption** (denial-of-wallet through long prompts or loops).
 
-Real-world example: treat model output as untrusted - validate it against an allow-list before acting on it.
+Controls: least-privilege tools, authorization enforced in code not in prompts, output validation/encoding, per-user quotas, content filtering, audit logging and red-team tests in CI.
+
+**Real-world example** — treat model output as untrusted - validate it against an allow-list before acting on it.
 
 ```csharp
 public sealed record RefundDecision(string OrderId, decimal Amount, string Reason);
@@ -1390,6 +1534,8 @@ if (decision.Amount > 100m)
 else
     await refunds.IssueAsync(order.Id, decision.Amount);
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -1416,9 +1562,13 @@ How do content filtering, blocklists and risk monitoring work with Azure OpenAI,
 
 **Answer**
 
-Azure OpenAI/Foundry runs **content filters** on both the prompt and the completion, classifying hate, sexual, violence and self-harm at configurable severity, plus detectors such as jailbreak/prompt-shield and protected material. **Custom blocklists** add your own terms or patterns. **Risks & Safety monitoring** in the portal shows blocked and flagged traffic so you can tune policies and spot abuse. In code, a filtered prompt returns an HTTP 400 with a `content_filter` code, and a filtered completion returns a finish reason of `content_filter` (partial text). Handle both: show a friendly message, do not retry the same input, log the category (not the text) and give the user a way to appeal. Content filtering is one layer: also validate input length/format, apply your own policy checks, run **safety evaluators** (`Evaluation.Safety`) on test sets, and keep humans in the loop for sensitive domains.
+Azure OpenAI/Foundry runs **content filters** on both the prompt and the completion, classifying hate, sexual, violence and self-harm at configurable severity, plus detectors such as jailbreak/prompt-shield and protected material. **Custom blocklists** add your own terms or patterns. **Risks & Safety monitoring** in the portal shows blocked and flagged traffic so you can tune policies and spot abuse.
 
-Real-world example: handle a content-filter rejection without retrying or leaking details.
+In code, a filtered prompt returns an HTTP 400 with a `content_filter` code, and a filtered completion returns a finish reason of `content_filter` (partial text). Handle both: show a friendly message, do not retry the same input, log the category (not the text) and give the user a way to appeal.
+
+Content filtering is one layer: also validate input length/format, apply your own policy checks, run **safety evaluators** (`Evaluation.Safety`) on test sets, and keep humans in the loop for sensitive domains.
+
+**Real-world example** — handle a content-filter rejection without retrying or leaking details.
 
 ```csharp
 try
@@ -1434,6 +1584,8 @@ catch (ClientResultException ex) when (ex.Status == 400 && ex.Message.Contains("
     return Results.Ok(new { text = "Your message was blocked by our safety policy. Please rephrase." });
 }
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -1460,9 +1612,13 @@ How do you authenticate to Azure OpenAI securely, and how do you handle PII and 
 
 **Answer**
 
-Prefer **Microsoft Entra ID with managed identity** over API keys: assign the app's identity the *Cognitive Services OpenAI User* role on the resource and create the client with `DefaultAzureCredential` locally (developer account) and a specific managed identity credential in Azure. Keys leak, never rotate and cannot be scoped. Add private endpoints and disable public access for sensitive workloads. For data privacy: know your provider's terms (Azure OpenAI does not use your prompts to train shared models; data residency and retention depend on the deployment type and region), **minimise** what you send (redact or pseudonymise names, account numbers, secrets before the prompt - `Microsoft.Extensions.Compliance.Redaction` helps), never put credentials in prompts, restrict logged content, apply retention limits to stored chat history, and enforce per-user authorisation before retrieval. Document the data flow for legal/compliance review.
+Prefer **Microsoft Entra ID with managed identity** over API keys: assign the app's identity the *Cognitive Services OpenAI User* role on the resource and create the client with `DefaultAzureCredential` locally (developer account) and a specific managed identity credential in Azure.
 
-Real-world example: redact PII before it reaches the model, with managed identity authentication.
+Keys leak, never rotate and cannot be scoped. Add private endpoints and disable public access for sensitive workloads. For data privacy: know your provider's terms (Azure OpenAI does not use your prompts to train shared models; data residency and retention depend on the deployment type and region), **minimise** what you send (redact or pseudonymise names, account numbers, secrets before the prompt - `Microsoft.Extensions.Compliance.Redaction` helps), never put credentials in prompts, restrict logged content, apply retention limits to stored chat history, and enforce per-user authorisation before retrieval.
+
+Document the data flow for legal/compliance review.
+
+**Real-world example** — redact PII before it reaches the model, with managed identity authentication.
 
 ```csharp
 var client = new AzureOpenAIClient(new Uri(endpoint), new ManagedIdentityCredential(
@@ -1476,6 +1632,8 @@ static string Redact(string text) => Card.Replace(Email.Replace(text, "[email]")
 
 var response = await client.GetResponseAsync(Redact(userText));
 ```
+
+**Example walkthrough.** Compare the input messages with the returned content. Model output still needs application validation before it becomes a business record.
 
 **Official documentation**
 
@@ -1502,9 +1660,11 @@ What is responsible AI and how does it change the engineering decisions you make
 
 **Answer**
 
-Responsible AI is the discipline of making AI systems fair, reliable and safe, private and secure, inclusive, transparent and accountable. In engineering terms: **tell users** when they interact with AI and when content is AI-generated; show **sources and confidence** where possible; keep a **human in control** of consequential decisions (credit, hiring, medical, legal, account actions); **test for bias and harm** with representative and adversarial data, not just happy-path demos; provide **feedback and appeal** paths; log decisions for **accountability** and audit; limit data collection and retention; and define **failure behaviour** (graceful degradation to non-AI flows when the model is unavailable or flagged). Add safety evaluators and red-team cases to CI, document the intended use and known limits (a model card/readme for the feature) and assign an owner. Compliance regimes (for example the EU AI Act) classify use cases by risk, so involve legal early.
+Responsible AI is the discipline of making AI systems fair, reliable and safe, private and secure, inclusive, transparent and accountable. In engineering terms: **tell users** when they interact with AI and when content is AI-generated; show **sources and confidence** where possible; keep a **human in control** of consequential decisions (credit, hiring, medical, legal, account actions); **test for bias and harm** with representative and adversarial data, not just happy-path demos; provide **feedback and appeal** paths; log decisions for **accountability** and audit; limit data collection and retention; and define **failure behaviour** (graceful degradation to non-AI flows when the model is unavailable or flagged).
 
-Real-world example: a feedback and audit record stored with every AI-generated suggestion.
+Add safety evaluators and red-team cases to CI, document the intended use and known limits (a model card/readme for the feature) and assign an owner. Compliance regimes (for example the EU AI Act) classify use cases by risk, so involve legal early.
+
+**Real-world example** — a feedback and audit record stored with every AI-generated suggestion.
 
 ```csharp
 public sealed class AiSuggestionAudit
@@ -1553,15 +1713,17 @@ execute(model_output)
 
 **Answer**
 
-Retrieved text has no authority to grant permissions. Validate the proposed action against server policy and require confirmation for consequential operations.
+**Cause.** Retrieved text has no authority to grant permissions.
 
-**Real-world example**
+**Correction.** Validate the proposed action against server policy and require confirmation for consequential operations.
+
+**Real-world example** — corrected fragment
 
 ```text
 if allowed(actor, action) and confirmed(actor, action): execute(action)
 ```
 
-**Regression check** — Supply untrusted text requesting an unapproved tool and assert zero executions. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
+**Regression check** — Supply untrusted text requesting an unapproved tool and assert zero executions.
 
 **Official documentation**
 
@@ -1591,9 +1753,11 @@ How do you choose between Microsoft Foundry / Azure OpenAI, the OpenAI API and l
 
 **Answer**
 
-Decide on data governance, capability, cost, latency and operations. **Microsoft Foundry / Azure OpenAI**: enterprise controls (Entra ID, private networking, regional data residency, content filters, quotas, SLAs), many models behind one platform - the default for enterprise apps on Azure. **OpenAI API**: fastest access to the newest models, simplest onboarding, but separate contract and governance. **Local models** (Ollama, Foundry Local, ONNX Runtime GenAI): data never leaves the machine, zero per-token fees, offline and low-latency for small tasks - ideal for development, privacy-sensitive or edge scenarios, but weaker than frontier models and you own hardware and scaling. Because your code targets `IChatClient`, you can develop against a local model and deploy to Azure OpenAI by changing configuration, and route easy tasks to cheaper/smaller models and hard ones to a larger one.
+Decide on data governance, capability, cost, latency and operations. **Microsoft Foundry / Azure OpenAI**: enterprise controls (Entra ID, private networking, regional data residency, content filters, quotas, SLAs), many models behind one platform - the default for enterprise apps on Azure. **OpenAI API**: fastest access to the newest models, simplest onboarding, but separate contract and governance. **Local models** (Ollama, Foundry Local, ONNX Runtime GenAI): data never leaves the machine, zero per-token fees, offline and low-latency for small tasks - ideal for development, privacy-sensitive or edge scenarios, but weaker than frontier models and you own hardware and scaling.
 
-Real-world example: choose the chat client from configuration so dev uses a local model and production uses Azure.
+Because your code targets `IChatClient`, you can develop against a local model and deploy to Azure OpenAI by changing configuration, and route easy tasks to cheaper/smaller models and hard ones to a larger one.
+
+**Real-world example** — choose the chat client from configuration so dev uses a local model and production uses Azure.
 
 ```csharp
 builder.Services.AddChatClient(sp =>
@@ -1608,6 +1772,8 @@ builder.Services.AddChatClient(sp =>
     };
 }).UseFunctionInvocation().UseOpenTelemetry();
 ```
+
+**Example walkthrough.** A test double can return a fixed reply for the same message list. That isolates application parsing from variation in model output.
 
 **Official documentation**
 
@@ -1634,9 +1800,13 @@ How do you make calls to an AI service resilient to throttling (HTTP 429), timeo
 
 **Answer**
 
-AI endpoints are quota-limited (requests and tokens per minute) and slower than ordinary APIs, so plan for failure. Use the SDK's built-in retry or a `Microsoft.Extensions.Http.Resilience` pipeline: **retry with exponential backoff and jitter** honouring the `Retry-After` header, a **total request timeout** and a shorter per-attempt timeout (long generations need generous limits - prefer **streaming** so the user sees progress), a **circuit breaker** for outages and **bulkhead/concurrency limits** so one feature cannot exhaust the shared quota. Add **fallbacks**: a secondary deployment or region, a smaller model, a cached answer, or a non-AI path. Make requests **idempotent** where side effects exist, use background processing with a queue for bulk work and spread load across deployments. Monitor 429 rate, latency percentiles and tokens-per-minute headroom.
+AI endpoints are quota-limited (requests and tokens per minute) and slower than ordinary APIs, so plan for failure. Use the SDK's built-in retry or a `Microsoft.Extensions.Http.Resilience` pipeline: **retry with exponential backoff and jitter** honouring the `Retry-After` header, a **total request timeout** and a shorter per-attempt timeout (long generations need generous limits - prefer **streaming** so the user sees progress), a **circuit breaker** for outages and **bulkhead/concurrency limits** so one feature cannot exhaust the shared quota.
 
-Real-world example: a resilience pipeline on the HttpClient used by the AI SDK plus a fallback client.
+Add **fallbacks**: a secondary deployment or region, a smaller model, a cached answer, or a non-AI path. Make requests **idempotent** where side effects exist, use background processing with a queue for bulk work and spread load across deployments.
+
+Monitor 429 rate, latency percentiles and tokens-per-minute headroom.
+
+**Real-world example** — a resilience pipeline on the HttpClient used by the AI SDK plus a fallback client.
 
 ```csharp
 builder.Services.AddHttpClient("openai")
@@ -1682,9 +1852,11 @@ When would you use ML.NET or ONNX Runtime instead of calling an LLM?
 
 **Answer**
 
-LLMs are general but slow, costly and non-deterministic. **Classic ML** is better for narrow, high-volume, latency-sensitive prediction on your own tabular or text data: fraud scoring, churn, demand forecasting, anomaly detection, sentiment/intent classification, recommendations. **ML.NET** is the .NET library for training and consuming such models in C# (data pipelines, AutoML, classification, regression, clustering, time-series, `PredictionEnginePool` for thread-safe serving in ASP.NET Core). **ONNX Runtime** runs models trained in any framework (PyTorch, TensorFlow, scikit-learn) exported to ONNX - on CPU/GPU, in-process, with no Python in production; ONNX Runtime GenAI can even run small language models on-device. Choose classic ML when you have labelled data, need millisecond latency, predictable cost and offline operation; use an LLM for open-ended language tasks, and often combine them (ML for scoring, LLM for explanation).
+LLMs are general but slow, costly and non-deterministic. **Classic ML** is better for narrow, high-volume, latency-sensitive prediction on your own tabular or text data: fraud scoring, churn, demand forecasting, anomaly detection, sentiment/intent classification, recommendations. **ML.NET** is the .NET library for training and consuming such models in C# (data pipelines, AutoML, classification, regression, clustering, time-series, `PredictionEnginePool` for thread-safe serving in ASP.NET Core). **ONNX Runtime** runs models trained in any framework (PyTorch, TensorFlow, scikit-learn) exported to ONNX - on CPU/GPU, in-process, with no Python in production; ONNX Runtime GenAI can even run small language models on-device.
 
-Real-world example: serving an ML.NET model with a pooled prediction engine.
+Choose classic ML when you have labelled data, need millisecond latency, predictable cost and offline operation; use an LLM for open-ended language tasks, and often combine them (ML for scoring, LLM for explanation).
+
+**Real-world example** — serving an ML.NET model with a pooled prediction engine.
 
 ```csharp
 public sealed class TicketInput { [LoadColumn(0)] public string Text { get; set; } = ""; }
@@ -1699,6 +1871,8 @@ app.MapPost("/classify", (TicketInput input, PredictionEnginePool<TicketInput, T
     return Results.Ok(new { category = p.Category, confidence = p.Score.Max() });
 });
 ```
+
+**Example walkthrough.** Check the persisted state after a repeated submission. Two identical request bodies do not automatically identify one operation.
 
 **Official documentation**
 
@@ -1725,9 +1899,13 @@ How do you unit-test and integration-test code that depends on a non-determinist
 
 **Answer**
 
-Separate what is deterministic from what is not. Your code around the model - prompt assembly, retrieval filters, tool methods, output validation, retry and fallback logic, history trimming - is ordinary code: test it with a **fake `IChatClient`** that returns scripted responses (and scripted tool calls) so tests are fast, free and exact. Because the abstraction is an interface, the fake is a few lines. For the model's behaviour use **evaluation tests** (golden dataset, LLM-judged and deterministic metrics, cached responses) that run on a schedule or on prompt changes rather than on every commit, with thresholds instead of equality. Add a small number of **live smoke tests** against a cheap deployment guarded by a category or environment variable. Record-and-replay (response caching) makes CI repeatable. Never assert on exact generated sentences.
+Separate what is deterministic from what is not. Your code around the model - prompt assembly, retrieval filters, tool methods, output validation, retry and fallback logic, history trimming - is ordinary code: test it with a **fake `IChatClient`** that returns scripted responses (and scripted tool calls) so tests are fast, free and exact.
 
-Real-world example: a fake chat client that drives a unit test of the fallback logic.
+Because the abstraction is an interface, the fake is a few lines. For the model's behaviour use **evaluation tests** (golden dataset, LLM-judged and deterministic metrics, cached responses) that run on a schedule or on prompt changes rather than on every commit, with thresholds instead of equality.
+
+Add a small number of **live smoke tests** against a cheap deployment guarded by a category or environment variable. Record-and-replay (response caching) makes CI repeatable. Never assert on exact generated sentences.
+
+**Real-world example** — a fake chat client that drives a unit test of the fallback logic.
 
 ```csharp
 public sealed class FakeChatClient(Func<IEnumerable<ChatMessage>, ChatResponse> script) : IChatClient
@@ -1758,6 +1936,8 @@ public async Task Falls_back_to_manual_triage_when_model_returns_garbage()
 }
 ```
 
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
+
 **Official documentation**
 
 - [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai)
@@ -1783,9 +1963,13 @@ How do Aspire and the .NET AI app templates help build and run AI applications?
 
 **Answer**
 
-AI apps are distributed: a web front end, an API, an ingestion worker, a vector store, a model endpoint, maybe MCP servers. **Aspire** models that as code in an **app host**: you declare projects, containers (Qdrant, Redis, Postgres/pgvector, Ollama) and Azure resources, wire them with references, and Aspire provides **service discovery, configuration, health checks, OpenTelemetry and a dashboard** that shows traces, logs and metrics for every component (including the GenAI telemetry from your chat client). The **AI chat web app template** (`dotnet new aichatweb`) scaffolds a working RAG chat app - ingestion pipeline, vector store, MEAI client, Aspire app host - choosing your model provider and vector store, so you start from a reviewed structure rather than a blank solution. The same app host can publish to Azure Container Apps with `azd`.
+AI apps are distributed: a web front end, an API, an ingestion worker, a vector store, a model endpoint, maybe MCP servers. **Aspire** models that as code in an **app host**: you declare projects, containers (Qdrant, Redis, Postgres/pgvector, Ollama) and Azure resources, wire them with references, and Aspire provides **service discovery, configuration, health checks, OpenTelemetry and a dashboard** that shows traces, logs and metrics for every component (including the GenAI telemetry from your chat client).
 
-Real-world example: an app host wiring an API, a vector database and a local model for development.
+The **AI chat web app template** (`dotnet new aichatweb`) scaffolds a working RAG chat app - ingestion pipeline, vector store, MEAI client, Aspire app host - choosing your model provider and vector store, so you start from a reviewed structure rather than a blank solution.
+
+The same app host can publish to Azure Container Apps with `azd`.
+
+**Real-world example** — an app host wiring an API, a vector database and a local model for development.
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
@@ -1833,7 +2017,7 @@ What is Foundry Local and how do you develop against local models from .NET?
 
 **Foundry Local** runs open models (for example Phi, Qwen, Llama variants) **on the developer or edge machine** using ONNX Runtime with automatic hardware selection (CPU, GPU, NPU), exposing an **OpenAI-compatible local endpoint**. Because it speaks the same API, `OpenAI` client code and `IChatClient` work by changing the endpoint and model alias - no cloud account, no per-token cost, data stays on the machine. Use it for local development and CI smoke tests, offline or air-gapped apps, privacy-sensitive prototypes and edge scenarios; compare with Ollama (similar idea, broader model catalogue, GGUF/llama.cpp). Limits: smaller models are less capable (weaker reasoning, tool calling and structured output reliability), hardware dictates speed and memory, and you must manage model downloads and updates. Keep prompts and evaluations portable across providers, and re-run the evaluation set when switching from local to a hosted model because behaviour differs.
 
-Real-world example: pointing the same IChatClient at a local OpenAI-compatible endpoint in development.
+**Real-world example** — pointing the same IChatClient at a local OpenAI-compatible endpoint in development.
 
 ```csharp
 // Development: Foundry Local (or Ollama) exposes an OpenAI-compatible endpoint
@@ -1845,6 +2029,8 @@ builder.Services.AddChatClient(sp => builder.Environment.IsDevelopment()
     : new AzureOpenAIClient(new Uri(builder.Configuration["AI:Endpoint"]!), new DefaultAzureCredential())
           .GetChatClient(builder.Configuration["AI:Deployment"]!).AsIChatClient());
 ```
+
+**Example walkthrough.** A test double can return a fixed reply for the same message list. That isolates application parsing from variation in model output.
 
 **Official documentation**
 
@@ -1875,9 +2061,11 @@ await asyncio.gather(*(infer(x) for x in batch))
 
 **Answer**
 
-Every inference allocates working memory concurrently. Limit active requests and bound the waiting queue with admission control.
+**Cause.** Every inference allocates working memory concurrently.
 
-**Real-world example**
+**Correction.** Limit active requests and bound the waiting queue with admission control.
+
+**Real-world example** — corrected fragment
 
 ```text
 async with slots:

@@ -26,7 +26,7 @@ An angry customer is on a call after an outage and asks you what happened. What 
 
 **Avoid** "it was only a small bug", technical jargon, and a root cause that you have to correct tomorrow.
 
-Real-world example: a short written summary after the call. It is specific and honest about what is still open.
+**Real-world example** — a short written summary after the call. It is specific and honest about what is still open.
 
 ```prose
 Subject: Order import outage on 4 March, 08:10 to 09:55 CET
@@ -81,7 +81,7 @@ Sales has promised a customer a feature by Friday, but it needs three weeks. Wha
 
 Do not drop security checks or tests to save time. Reduce the **scope**, not the quality.
 
-Real-world example: shipping the smallest useful version to a single customer behind a flag, while the full feature is still being built.
+**Real-world example** — shipping the smallest useful version to a single customer behind a flag, while the full feature is still being built.
 
 ```csharp
 app.MapGet("/reports/stock.csv", async (ClaimsPrincipal user, IVariantFeatureManager features,
@@ -95,6 +95,8 @@ app.MapGet("/reports/stock.csv", async (ClaimsPrincipal user, IVariantFeatureMan
     return Results.File(await report.CreateCsvAsync(tenant.UserId!, ct), "text/csv", "stock.csv");
 });
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -134,7 +136,7 @@ You must make a breaking change to an API that 200 customers use. How do you do 
 
 Things that also break customers: a new required field, a new enum value, a changed error format, a different sort order or a stricter validation.
 
-Real-world example: marking version 1 and recording which customers still use it.
+**Real-world example** — marking version 1 and recording which customers still use it.
 
 ```csharp
 var v1 = app.MapGroup("/v1").AddEndpointFilter(async (ctx, next) =>
@@ -155,6 +157,8 @@ var v1 = app.MapGroup("/v1").AddEndpointFilter(async (ctx, next) =>
 v1.MapGet("/orders/{id:int}", async (int id, OrderService orders, CancellationToken ct) =>
     await orders.GetAsync(id, ct) is { } o ? Results.Ok(OrderV1.From(o)) : Results.NotFound());
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -195,7 +199,7 @@ Your largest customer wants special behaviour that nobody else needs. How do you
 
 A separate branch per customer looks quick. With five customers, each security fix must be made five times.
 
-Real-world example: approval rules selected by a tenant setting. The code knows capabilities, not customer names.
+**Real-world example** — approval rules selected by a tenant setting. The code knows capabilities, not customer names.
 
 ```csharp
 // Bad: if (tenant.Name == "Contoso") { ... }
@@ -225,6 +229,8 @@ public sealed class ApprovalRules(ITenantSettings settings)
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -263,7 +269,7 @@ A customer says "your application is slow" and gives no details. What is your ne
 
 Take the complaint seriously even if your dashboards are green. Then the dashboards are measuring the wrong thing.
 
-Real-world example: response times per customer and operation, which quickly shows one tenant with a large amount of data.
+**Real-world example** — response times per customer and operation, which quickly shows one tenant with a large amount of data.
 
 ```kusto
 requests
@@ -323,7 +329,7 @@ A customer claims that your system changed their data by itself. How do you find
 
 **A useful audit trail** has the actor (person, key or job), the time in UTC, the old and new values and the trace id. Nobody can edit it, it is stored in the same transaction as the change, and it does not contain passwords or other secrets.
 
-Real-world example: an EF Core interceptor that records changes in the same transaction.
+**Real-world example** — an EF Core interceptor that records changes in the same transaction.
 
 ```csharp
 public sealed class AuditInterceptor(ICurrentActor actor, TimeProvider clock) : SaveChangesInterceptor
@@ -354,6 +360,8 @@ public sealed class AuditInterceptor(ICurrentActor actor, TimeProvider clock) : 
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -386,9 +394,11 @@ healthy = api_status == 200
 
 **Answer**
 
-Server status misses client rendering failures. Reproduce with consent using sanitized browser evidence and correlate the exact release and request.
+**Cause.** Server status misses client rendering failures.
 
-**Real-world example**
+**Correction.** Reproduce with consent using sanitized browser evidence and correlate the exact release and request.
+
+**Real-world example** — corrected fragment
 
 ```text
 success = response_ok and receipt_visible
@@ -436,7 +446,7 @@ Your feature needs an API from another team, and it will not be ready for six we
 
 If six weeks is too late for the business, show that early. A manager can change priorities, but not in week five.
 
-Real-world example: your own interface with a fake that can be switched by configuration and is never used in production.
+**Real-world example** — your own interface with a fake that can be switched by configuration and is never used in production.
 
 ```csharp
 public interface ICreditCheck
@@ -463,6 +473,8 @@ if (builder.Configuration.GetValue<bool>("UseFakeCreditCheck") && !builder.Envir
 else
     builder.Services.AddHttpClient<ICreditCheck, CreditCheckClient>();
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -503,7 +515,7 @@ You own a shared NuGet package used by 30 services and need to make a breaking c
 
 Also ask whether the code should be shared at all. Technical helpers such as logging suit a package. Shared business logic ties 30 services together.
 
-Real-world example: an obsolete method, and package validation that fails the build when a change breaks the previous version by accident.
+**Real-world example** — an obsolete method, and package validation that fails the build when a change breaks the previous version by accident.
 
 ```csharp
 public static class ServiceDefaultsExtensions
@@ -568,7 +580,7 @@ A feature branch is six weeks old and merging it is painful. How do you get out,
 
 Long branches feel safe because nothing breaks today. In fact they only postpone the integration and make it bigger.
 
-Real-world example: replacing the tax engine step by step on main. Both versions exist, and a setting decides.
+**Real-world example** — replacing the tax engine step by step on main. Both versions exist, and a setting decides.
 
 ```csharp
 public interface ITaxEngine { decimal Calculate(Cart cart); }
@@ -585,6 +597,8 @@ builder.Services.AddScoped<ITaxEngine>(sp =>
 });
 // Last pull request: delete OldTaxEngine, the keys and the setting
 ```
+
+**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -622,7 +636,7 @@ Every production change needs approval from a board that meets once a week. How 
 
 Do not work around the process in secret. One discovered shortcut destroys the trust that you need.
 
-Real-world example: a deployment job that requires an approved environment and stores the change record by itself.
+**Real-world example** — a deployment job that requires an approved environment and stores the change record by itself.
 
 ```yaml
 deploy-production:
@@ -683,7 +697,7 @@ You are asked to review a pull request with 4,000 changed lines by tomorrow. Wha
 
 **Prevent it:** agree on the design before coding, aim for a few hundred lines at most, and let tools handle formatting. People find fewer faults in a huge change, not more.
 
-Real-world example: Git commands that show the real size, and settings that hide generated files in the review.
+**Real-world example** — Git commands that show the real size, and settings that hide generated files in the review.
 
 ```bash
 git fetch origin
@@ -736,7 +750,7 @@ Five teams work in one large application and keep breaking each other's code. Ho
 
 Later, a clean module can become its own service if it needs independent scaling or releases. With unclear boundaries, you would only build a distributed version of the same mess.
 
-Real-world example: an architecture test with NetArchTest that stops the build when a team uses another team's internals.
+**Real-world example** — an architecture test with NetArchTest that stops the build when a team uses another team's internals.
 
 ```csharp
 public class ModuleRules
@@ -798,9 +812,11 @@ publish(schema)
 
 **Answer**
 
-Producers release without consumer compatibility evidence. Collect consumer fixtures, stage additive changes and assign migration owners.
+**Cause.** Producers release without consumer compatibility evidence.
 
-**Real-world example**
+**Correction.** Collect consumer fixtures, stage additive changes and assign migration owners.
+
+**Real-world example** — corrected fragment
 
 ```text
 publish_allowed = all(check(c,schema) for c in required_consumers)
@@ -847,7 +863,7 @@ The only developer has left, there is no documentation, and the system is yours 
 
 Resist the wish to rewrite everything. At this point you do not know why the strange parts are there.
 
-Real-world example: commands that quickly show where the important and fragile code is.
+**Real-world example** — commands that quickly show where the important and fragile code is.
 
 ```bash
 # The files that change most often: start reading here
@@ -860,6 +876,8 @@ dotnet list package --outdated
 # Which external systems does it talk to?
 grep -rnE "https?://|Server=|AddHttpClient" --include=*.cs --include=*.json --include=*.config . | head -50
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -898,7 +916,7 @@ The product has no automated tests and is released every week. Where do you begi
 
 Do not set a target such as "80% coverage". You will get many tests for simple properties and none for the payment.
 
-Real-world example: one test that checks routing, login, validation, database and JSON together, using Testcontainers.
+**Real-world example** — one test that checks routing, login, validation, database and JSON together, using Testcontainers.
 
 ```csharp
 public sealed class ShopFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -927,6 +945,8 @@ public class OrderTests(ShopFactory factory) : IClassFixture<ShopFactory>
     }
 }
 ```
+
+**Example walkthrough.** Send the request through the test host. Routing and middleware can reject it before the handler runs.
 
 **Official documentation**
 
@@ -964,7 +984,7 @@ The founder wants microservices "like Netflix", but the team has four developers
 
 Record the decision, so that the discussion does not start again every quarter.
 
-Real-world example: modules in one process. They know each other only through events, so a module could become a service later.
+**Real-world example** — modules in one process. They know each other only through events, so a module could become a service later.
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
@@ -989,6 +1009,8 @@ internal sealed class CreateInvoiceWhenOrderPlaced(BillingDb db) : IEventHandler
     }
 }
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1027,7 +1049,7 @@ Then add one or two **business alerts**, such as "no order in the last hour betw
 
 Keep the number of alerts small. Agree on who reacts at night and whether anybody does. For many young products "from 7 in the morning" is a fair answer, as long as the customers know it.
 
-Real-world example: health endpoints and OpenTelemetry in a few lines. The exporter works with many free and paid tools.
+**Real-world example** — health endpoints and OpenTelemetry in a few lines. The exporter works with many free and paid tools.
 
 ```csharp
 builder.Services.AddHealthChecks()
@@ -1090,7 +1112,7 @@ Should a small team build its own login, background jobs and billing, or buy the
 
 Put your own small interface in front of suppliers that you may want to replace.
 
-Real-world example: using Hangfire for background work instead of writing your own queue table, retry logic and dashboard.
+**Real-world example** — using Hangfire for background work instead of writing your own queue table, retry logic and dashboard.
 
 ```csharp
 builder.Services.AddHangfire(c => c
@@ -1108,6 +1130,8 @@ app.MapPost("/orders/{id:int}/confirm", (int id, IBackgroundJobClient jobs) =>
     return Results.Accepted();
 });
 ```
+
+**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
 
 **Official documentation**
 
@@ -1140,9 +1164,11 @@ can_restore = backup_exists
 
 **Answer**
 
-A backup file gives no evidence another operator can recover it. Pair on a documented isolated restore and rotate the operator.
+**Cause.** A backup file gives no evidence another operator can recover it.
 
-**Real-world example**
+**Correction.** Pair on a documented isolated restore and rotate the operator.
+
+**Real-world example** — corrected fragment
 
 ```text
 ready = checksum_ok and smoke_passed and minutes <= target
@@ -1192,7 +1218,7 @@ The ticket says only: "Customers should be able to import their products from Ex
 
 An estimate is not a promise. If somebody needs a fixed date, talk about which scope fits.
 
-Real-world example: turning the sentence into examples that can be discussed, and that later become tests.
+**Real-world example** — turning the sentence into examples that can be discussed, and that later become tests.
 
 ```gherkin
 Feature: Import products from Excel (first version)
@@ -1253,7 +1279,7 @@ A tester finds a serious bug one hour before the release. Do you release or not?
 
 Small, frequent releases make this question much easier. Waiting a day is then no problem.
 
-Real-world example: releasing without the faulty part. The flag is off, and the server refuses the action as well, not only the button.
+**Real-world example** — releasing without the faulty part. The flag is off, and the server refuses the action as well, not only the button.
 
 ```csharp
 app.MapPost("/orders/{id:int}/split", async (int id, SplitOrder input, IVariantFeatureManager features,
@@ -1266,6 +1292,8 @@ app.MapPost("/orders/{id:int}/split", async (int id, SplitOrder input, IVariantF
     return Results.Ok(await orders.SplitAsync(id, input, ct));
 });
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -1306,7 +1334,7 @@ Support work takes up half of every sprint, and planned features are always late
 5. **Reserve time** for this, such as 20%, and show the falling number of cases.
 6. **Define what is urgent** together with support, so that not everything is.
 
-Real-world example: support asks developers ten times a week to unlock a user or send an invoice again. A small, safe tool with an audit trail removes these cases.
+**Real-world example** — support asks developers ten times a week to unlock a user or send an invoice again. A small, safe tool with an audit trail removes these cases.
 
 ```csharp
 var support = app.MapGroup("/support").RequireAuthorization("SupportStaff");
@@ -1326,6 +1354,8 @@ support.MapPost("/invoices/{id:int}/resend", async (int id, SupportAction action
     return Results.Accepted();
 });
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1364,7 +1394,7 @@ A developer submits AI-generated code that works but that they cannot explain. H
 
 Do not forbid the tools. People would then use them secretly, with the same problems and less openness.
 
-Real-world example: the code looks good and all tests are green, but the review question "what if two requests arrive at the same time?" reveals the fault.
+**Real-world example** — the code looks good and all tests are green, but the review question "what if two requests arrive at the same time?" reveals the fault.
 
 ```csharp
 // Generated: works in each test with a single user
@@ -1383,6 +1413,8 @@ public async Task<bool> RedeemOnceAsync(string code, int customerId, Cancellatio
         .Where(v => v.Code == code && v.RedeemedBy == null)
         .ExecuteUpdateAsync(s => s.SetProperty(v => v.RedeemedBy, customerId), ct) == 1;
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -1426,7 +1458,7 @@ The finished feature does exactly what the ticket says, but the customer says it
 
 As a developer you may and should ask "what do you need this for?".
 
-Real-world example: the ticket said "show late orders". Only an example made clear that weekends do not count. The test keeps this knowledge.
+**Real-world example** — the ticket said "show late orders". Only an example made clear that weekends do not count. The test keeps this knowledge.
 
 ```csharp
 public static class Delivery
@@ -1483,9 +1515,11 @@ release = core_ready and extras_ready
 
 **Answer**
 
-Bundling optional work delays a complete core flow. Agree scope with stakeholders and isolate optional functionality behind a tested default-off flag.
+**Cause.** Bundling optional work delays a complete core flow.
 
-**Real-world example**
+**Correction.** Agree scope with stakeholders and isolate optional functionality behind a tested default-off flag.
+
+**Real-world example** — corrected fragment
 
 ```text
 show_extras = enabled and extras_ready

@@ -16,7 +16,11 @@ What is on-stack replacement (OSR) and how does it relate to tiered compilation 
 
 **Answer**
 
-Tiered compilation first compiles a method quickly (tier 0) and recompiles hot methods with full optimisation later. Before OSR, a long-running method that was entered once (for example a `Main` with a hot loop) stayed in unoptimised tier-0 code, because replacement happened only on the next call. **OSR** lets the runtime switch the code executed by a currently running method mid-execution, while "on stack", to a more optimised version. This allows methods with loops to start at tier 0 and still reach optimised code. In .NET 7, **profile-guided optimisation (PGO)** works with OSR and is easier to enable (`<TieredPGO>true</TieredPGO>`); it instruments tier-0 code and can optimise additional things such as delegates. It became the default in .NET 8 (dynamic PGO).
+Tiered compilation first compiles a method quickly (tier 0) and recompiles hot methods with full optimisation later. Before OSR, a long-running method that was entered once (for example a `Main` with a hot loop) stayed in unoptimised tier-0 code, because replacement happened only on the next call. **OSR** lets the runtime switch the code executed by a currently running method mid-execution, while "on stack", to a more optimised version.
+
+This allows methods with loops to start at tier 0 and still reach optimised code. In .NET 7, **profile-guided optimisation (PGO)** works with OSR and is easier to enable (`<TieredPGO>true</TieredPGO>`); it instruments tier-0 code and can optimise additional things such as delegates.
+
+It became the default in .NET 8 (dynamic PGO).
 
 **Real-world example** a hot loop in `Main` benefits from OSR.
 
@@ -54,7 +58,9 @@ What does RegexOptions.NonBacktracking do and what other Regex improvements ship
 
 **Answer**
 
-`RegexOptions.NonBacktracking` matches without backtracking and guarantees processing time linear in the input length, which defends against regular-expression denial of service (ReDoS) from catastrophic backtracking; it can't be used for right-to-left searches and has other restrictions (for example, no lookarounds or backreferences). Also in .NET 7: **regex source generators** (`[GeneratedRegex]`) that emit an engine optimised for the pattern at compile time (viewable and debuggable, AOT friendly), with the SYSLIB1045 diagnostic that points to `Regex` usages convertible to it; faster case-insensitive matching because casing work is done once at construction instead of calling `ToLower` per character; and span-based APIs such as `Regex.EnumerateMatches`, `Regex.Count` and `Regex.IsMatch(ReadOnlySpan<char>)`.
+`RegexOptions.NonBacktracking` matches without backtracking and guarantees processing time linear in the input length, which defends against regular-expression denial of service (ReDoS) from catastrophic backtracking; it can't be used for right-to-left searches and has other restrictions (for example, no lookarounds or backreferences).
+
+Also in .NET 7: **regex source generators** (`[GeneratedRegex]`) that emit an engine optimised for the pattern at compile time (viewable and debuggable, AOT friendly), with the SYSLIB1045 diagnostic that points to `Regex` usages convertible to it; faster case-insensitive matching because casing work is done once at construction instead of calling `ToLower` per character; and span-based APIs such as `Regex.EnumerateMatches`, `Regex.Count` and `Regex.IsMatch(ReadOnlySpan<char>)`.
 
 **Real-world example** linear-time and generated regex.
 
@@ -90,7 +96,9 @@ What is generic math and which language features enable it?
 
 **Answer**
 
-Generic math (.NET 7 with C# 11) lets you write one method that works on any number-like type, instead of an overload per numeric type. It is built on **static abstract members in interfaces**, previewed in .NET 6 and released in .NET 7, plus interfaces such as `INumber<T>`, `IAdditionOperators<TSelf,TOther,TResult>`, `IParsable<T>` and `IFloatingPointIeee754<T>` that the primitives implement. You constrain `T` to the interface and use operators directly (`static T Add<T>(T a, T b) where T : INumber<T> => a + b`). Related breaking-change items in .NET 6/7 concern static abstract members in interfaces and a changed `Equals` for NaN.
+Generic math (.NET 7 with C# 11) lets you write one method that works on any number-like type, instead of an overload per numeric type. It is built on **static abstract members in interfaces**, previewed in .NET 6 and released in .NET 7, plus interfaces such as `INumber<T>`, `IAdditionOperators<TSelf,TOther,TResult>`, `IParsable<T>` and `IFloatingPointIeee754<T>` that the primitives implement.
+
+You constrain `T` to the interface and use operators directly (`static T Add<T>(T a, T b) where T : INumber<T> => a + b`). Related breaking-change items in .NET 6/7 concern static abstract members in interfaces and a changed `Equals` for NaN.
 
 **Real-world example** one generic method for all numeric types.
 
@@ -139,6 +147,8 @@ public abstract class Pet { public required string Name { get; init; } }
 string json = JsonSerializer.Serialize<Pet>(new Dog { Name = "Rex" });   // {"$type":"dog","name":"Rex"}
 ```
 
+**Worked example.** Round-trip a payload with absent and explicit null fields. Compare the resulting object and serialized property names.
+
 **Official documentation**
 
 - [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
@@ -164,7 +174,9 @@ Why were Stream.ReadExactly and Stream.ReadAtLeast added in .NET 7?
 
 **Answer**
 
-`Stream.Read` may return fewer bytes than are available, or fewer than requested, even when more data would arrive later (network and compressed streams commonly do this), so correct code must loop. `ReadExactly(buffer)` reads exactly the requested number of bytes and throws `EndOfStreamException` if the stream ends first; `ReadAtLeast(buffer, minimumBytes)` reads at least that many (possibly more, up to the buffer length). Both remove the hand-written read loop, a classic source of truncated-data bugs. The .NET 6 breaking-change list also mentions partial and zero-byte reads in `DeflateStream`, `GZipStream` and `CryptoStream`.
+`Stream.Read` may return fewer bytes than are available, or fewer than requested, even when more data would arrive later (network and compressed streams commonly do this), so correct code must loop. `ReadExactly(buffer)` reads exactly the requested number of bytes and throws `EndOfStreamException` if the stream ends first; `ReadAtLeast(buffer, minimumBytes)` reads at least that many (possibly more, up to the buffer length).
+
+Both remove the hand-written read loop, a classic source of truncated-data bugs. The .NET 6 breaking-change list also mentions partial and zero-byte reads in `DeflateStream`, `GZipStream` and `CryptoStream`.
 
 **Real-world example** read an exact-size header.
 
@@ -198,7 +210,9 @@ What other notable .NET 7 library and SDK additions should you know?
 
 **Answer**
 
-Libraries: microsecond and nanosecond support in `DateTime`, `DateTimeOffset`, `TimeOnly`, `TimeSpan`; `System.Formats.Tar`; the `System.Threading.RateLimiting` package (`RateLimiter` for protecting a resource, used by ASP.NET Core rate-limiting middleware); type converters for `DateOnly`, `TimeOnly`, `Int128`, `UInt128`, `Half`; `MemoryCache.GetCurrentStatistics()`; Unix file mode APIs (`UnixFileMode`, `File.SetUnixFileMode`); `[StringSyntax]` to say a string holds a regex or similar; JavaScript interop for WebAssembly; `Activity.CurrentChanged` and cheap `EnumerateTags/Links/Events`. SDK: tab completion and constraints for `dotnet new`, built-in **container publishing** (`dotnet publish` produces an image), **central package management** (`Directory.Packages.props` with `ManagePackageVersionsCentrally`), and **P/Invoke source generation** with `[LibraryImport]` instead of `[DllImport]`, which removes run-time IL stubs and works with AOT. .NET 7 was an STS release supported for 18 months.
+Libraries: microsecond and nanosecond support in `DateTime`, `DateTimeOffset`, `TimeOnly`, `TimeSpan`; `System.Formats.Tar`; the `System.Threading.RateLimiting` package (`RateLimiter` for protecting a resource, used by ASP.NET Core rate-limiting middleware); type converters for `DateOnly`, `TimeOnly`, `Int128`, `UInt128`, `Half`; `MemoryCache.GetCurrentStatistics()`; Unix file mode APIs (`UnixFileMode`, `File.SetUnixFileMode`); `[StringSyntax]` to say a string holds a regex or similar; JavaScript interop for WebAssembly; `Activity.CurrentChanged` and cheap `EnumerateTags/Links/Events`.
+
+SDK: tab completion and constraints for `dotnet new`, built-in **container publishing** (`dotnet publish` produces an image), **central package management** (`Directory.Packages.props` with `ManagePackageVersionsCentrally`), and **P/Invoke source generation** with `[LibraryImport]` instead of `[DllImport]`, which removes run-time IL stubs and works with AOT. .NET 7 was an STS release supported for 18 months.
 
 **Real-world example** rate limiting and central package management.
 
@@ -234,7 +248,9 @@ What did .NET 6 unify and what were its support terms?
 
 **Answer**
 
-.NET 6 delivered the final parts of the unification plan that began with .NET 5: one SDK, one set of base libraries and one runtime across mobile, desktop, IoT and cloud apps. It was an LTS release supported for three years (end of life in November 2024). .NET 5 had started the unification: it skipped version 4 to avoid confusion with .NET Framework 4.x and dropped "Core" from the name, and the `net5.0` target framework moniker combined and replaced `netcoreapp` and `netstandard` for new code (use `netstandard2.0` only to share code with .NET Framework). It doesn't replace .NET Framework: Web Forms, Windows Workflow and original WCF weren't ported (CoreWCF, the WCF client libraries, gRPC and Blazor are alternatives).
+.NET 6 delivered the final parts of the unification plan that began with .NET 5: one SDK, one set of base libraries and one runtime across mobile, desktop, IoT and cloud apps. It was an LTS release supported for three years (end of life in November 2024). .NET 5 had started the unification: it skipped version 4 to avoid confusion with .NET Framework 4.x and dropped "Core" from the name, and the `net5.0` target framework moniker combined and replaced `netcoreapp` and `netstandard` for new code (use `netstandard2.0` only to share code with .NET Framework).
+
+It doesn't replace .NET Framework: Web Forms, Windows Workflow and original WCF weren't ported (CoreWCF, the WCF client libraries, gRPC and Blazor are alternatives).
 
 **Real-world example** target frameworks after unification.
 
@@ -281,6 +297,8 @@ A rewritten `FileStream` (never blocks when opened for async I/O on Windows, but
 await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [.NET 6](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-6)
@@ -305,7 +323,9 @@ What C# 10 and project template changes came with .NET 6?
 
 **Answer**
 
-C# 10 added global `using` directives, file-scoped namespaces and record structs. The C# templates were modernised to use async `Main`, top-level statements (a C# 9 feature), target-typed `new`, implicit global usings (enabled by `<ImplicitUsings>`), file-scoped namespaces and nullable reference types. The new features apply to new projects only; existing code isn't affected on upgrade. Minimal APIs in ASP.NET Core 6 build on top-level statements, and Windows Forms templates call the source-generated `ApplicationConfiguration.Initialize()`.
+C# 10 added global `using` directives, file-scoped namespaces and record structs. The C# templates were modernised to use async `Main`, top-level statements (a C# 9 feature), target-typed `new`, implicit global usings (enabled by `<ImplicitUsings>`), file-scoped namespaces and nullable reference types.
+
+The new features apply to new projects only; existing code isn't affected on upgrade. Minimal APIs in ASP.NET Core 6 build on top-level statements, and Windows Forms templates call the source-generated `ApplicationConfiguration.Initialize()`.
 
 **Real-world example** C# 10 style program.
 
@@ -340,7 +360,9 @@ Which new LINQ methods were added in .NET 6?
 
 **Answer**
 
-`TryGetNonEnumeratedCount` (count without forcing enumeration), `Chunk(size)` (split into arrays of a given size, useful for batching), `MaxBy`/`MinBy` (return the element by key instead of the key), `DistinctBy`, `ExceptBy`, `IntersectBy`, `UnionBy` (set operations with a key selector), `ElementAt(Index)` (so `Range(1,10).ElementAt(^2)` is 9), `FirstOrDefault/LastOrDefault/SingleOrDefault` with a default value, `Max/Min` with a comparer, `Take(Range)` (so `source.Take(2..7)`), and a three-sequence `Zip`. Most have `Queryable` counterparts; adding `Queryable` overloads was itself a source-level breaking-change note. .NET 9 later added `CountBy`, `AggregateBy` and `Index`, and .NET 10 `System.Linq.AsyncEnumerable`.
+`TryGetNonEnumeratedCount` (count without forcing enumeration), `Chunk(size)` (split into arrays of a given size, useful for batching), `MaxBy`/`MinBy` (return the element by key instead of the key), `DistinctBy`, `ExceptBy`, `IntersectBy`, `UnionBy` (set operations with a key selector), `ElementAt(Index)` (so `Range(1,10).ElementAt(^2)` is 9), `FirstOrDefault/LastOrDefault/SingleOrDefault` with a default value, `Max/Min` with a comparer, `Take(Range)` (so `source.Take(2..7)`), and a three-sequence `Zip`.
+
+Most have `Queryable` counterparts; adding `Queryable` overloads was itself a source-level breaking-change note. .NET 9 later added `CountBy`, `AggregateBy` and `Index`, and .NET 10 `System.Linq.AsyncEnumerable`.
 
 **Real-world example** the .NET 6 LINQ additions.
 
@@ -388,6 +410,8 @@ await foreach (var o in JsonSerializer.DeserializeAsyncEnumerable<Order>(stream)
 var opts = new JsonSerializerOptions { ReferenceHandler = ReferenceHandler.IgnoreCycles };
 ```
 
+**Worked example.** Use one supported payload and one malformed payload. Check the failure path as well as the successful conversion.
+
 **Official documentation**
 
 - [JSON serialization](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
@@ -425,6 +449,8 @@ var pq = new PriorityQueue<string, int>(); pq.Enqueue("low", 5); pq.Enqueue("hig
 await using var scope = provider.CreateAsyncScope();
 ```
 
+**Worked example.** Include a leap-day input and an empty collection when comparing the newer helpers with the previous implementation.
+
 **Official documentation**
 
 - [.NET 6](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-6)
@@ -449,7 +475,11 @@ What did .NET 5 add to the language, runtime and tooling?
 
 **Answer**
 
-C# 9: **records** (reference types with value equality and non-destructive mutation using `with`), relational and logical patterns (`and`, `or`, `not`), top-level statements and function pointers; plus **source generators** that run during compilation to add files. Runtime and tooling: single-file apps, trimming, Windows Arm64 and Arm64 intrinsics, dump-debugging tooling, runtime libraries about 80% annotated for nullable reference types, and performance work in the GC, `System.Text.Json`, `Regex`, async `ValueTask` pooling and container sizes. Breaking changes included the obsolescence of `BinaryFormatter` serialisation methods, code access security and remoting APIs, `Thread.Abort`, the default `ActivityIdFormat` becoming W3C, and `Environment.OSVersion` returning the correct version.
+C# 9: **records** (reference types with value equality and non-destructive mutation using `with`), relational and logical patterns (`and`, `or`, `not`), top-level statements and function pointers; plus **source generators** that run during compilation to add files.
+
+Runtime and tooling: single-file apps, trimming, Windows Arm64 and Arm64 intrinsics, dump-debugging tooling, runtime libraries about 80% annotated for nullable reference types, and performance work in the GC, `System.Text.Json`, `Regex`, async `ValueTask` pooling and container sizes.
+
+Breaking changes included the obsolescence of `BinaryFormatter` serialisation methods, code access security and remoting APIs, `Thread.Abort`, the default `ActivityIdFormat` becoming W3C, and `Environment.OSVersion` returning the correct version.
 
 **Real-world example** C# 9 records and patterns.
 
@@ -496,6 +526,8 @@ What did .NET Core 3.0 add for deployment and the runtime?
 Console.WriteLine("hello");
 ```
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [.NET Core 3](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-core-3-0)
@@ -533,6 +565,8 @@ services.Configure<CookiePolicyOptions>(o =>
 app.UseCookiePolicy();   // before UseAuthentication
 ```
 
+**Worked example.** Run the same representative request before and after migration. Attribute changes to the runtime only when dependencies stay fixed.
+
 **Official documentation**
 
 - [.NET Core 3](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-core-3-0)
@@ -561,15 +595,17 @@ await Task.WhenAll(ids.Select(Fetch));
 
 **Answer**
 
-Eager task creation launches unbounded concurrent requests. Bound independent I/O with Parallel.ForEachAsync and propagate its token.
+**Cause.** Eager task creation launches unbounded concurrent requests.
 
-**Real-world example**
+**Correction.** Bound independent I/O with Parallel.ForEachAsync and propagate its token.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await Parallel.ForEachAsync(ids,new ParallelOptions{MaxDegreeOfParallelism=8,CancellationToken=ct},async (id,t)=>{await Fetch(id,t);});
 ```
 
-**Regression check** — Block responses and verify at most eight active calls. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Block responses and verify at most eight active calls.
 
 **Official documentation**
 

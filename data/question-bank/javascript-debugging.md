@@ -31,6 +31,8 @@ Specify base ten explicitly in a one-argument wrapper. Reject invalid fields sep
 const result = ["10","10","10"].map(s => parseInt(s, 10));
 ```
 
+**Worked example.** The second callback receives index 1. Passing that index as the radix makes the parse invalid.
+
 **Official documentation**
 
 - [MDN — Array.map](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map)
@@ -75,6 +77,8 @@ grid[0][1] = 1;
 const result = grid.map(row => row[1]);
 ```
 
+**Worked example.** Compare the row references before editing. Repeating one object creates several paths to the same mutable value.
+
 **Official documentation**
 
 - [MDN — Array.fill](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/fill)
@@ -114,6 +118,8 @@ If only the maximum matters, a running maximum avoids sorting the entire leaderb
 ```javascript
 const result = [9, 100, 12].sort((a,b) => a-b).at(-1);
 ```
+
+**Example walkthrough.** Test 9 and 100 together. Text order and numeric order disagree on that pair, making a missing numeric comparator easy to spot.
 
 **Official documentation**
 
@@ -158,6 +164,8 @@ const save = async id => id;
 const result = await Promise.all([1,2].map(save));
 ```
 
+**Example walkthrough.** Start two tasks with different delays. Successful results follow input order. One rejection can settle the combined promise while the other task keeps running.
+
 **Official documentation**
 
 - [MDN — Array.forEach](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/forEach)
@@ -199,6 +207,8 @@ const total = lines => lines.reduce((sum, line) => sum + line.cents, 0);
 const result = [total([]), total([{cents:50}])];
 ```
 
+**Worked example.** A sum seeded with zero has a defined empty result. Without a seed there is no first item to initialize the accumulator.
+
 **Official documentation**
 
 - [MDN — Array.reduce](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce)
@@ -239,6 +249,8 @@ For a dense list, check length before every. For sparse input, materialize missi
 const valid = xs => xs.length > 0 && Array.from(xs).every(x => x?.passed === true);
 const result = [valid([]), valid(Array(1)), valid([{passed:true}])];
 ```
+
+**Worked example.** An empty list has zero failing elements. Require a positive length separately when at least one inspection is mandatory.
 
 **Official documentation**
 
@@ -282,6 +294,8 @@ const xs = [2, NaN, 4];
 const result = xs.findIndex(Number.isNaN);
 ```
 
+**Worked example.** NaN fails strict equality even against itself. A predicate using Number.isNaN can locate it.
+
 **Official documentation**
 
 - [MDN — Array.includes](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes)
@@ -322,6 +336,8 @@ Convert each day to a dense array before concatenation. Use an explicit placehol
 const days = [["A", , "B"], ["C"]];
 const result = days.flatMap(day => Array.from(day, x => x ?? null));
 ```
+
+**Worked example.** A hole has no stored value. Removing it moves later entries left and breaks their original time-slot indexes.
 
 **Official documentation**
 
@@ -367,6 +383,8 @@ const preview = tracks.toSorted((a,b) => a-b);
 const result = [tracks[0], preview[0], tracks === preview];
 ```
 
+**Worked example.** Keep the initial ID sequence and compare it after rendering the preview. Sorting a copy preserves that sequence.
+
 **Official documentation**
 
 - [MDN — Array.toSorted](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/toSorted)
@@ -410,6 +428,8 @@ const rows = Array.from({length:3}, (_, i) => ({id:i}));
 const result = rows.map(r => r.id);
 ```
 
+**Worked example.** An array of length three can have no assigned entries. Mapping skips holes, so count callback executions too.
+
 **Official documentation**
 
 - [MDN — Array.from](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/from)
@@ -452,6 +472,8 @@ const accepts = x => Array.isArray(x) && x.every(Number.isFinite);
 const result = [accepts([1]), accepts({length:1}), accepts(["1"])];
 ```
 
+**Worked example.** A length and numbered properties support indexing but do not establish array identity.
+
 **Official documentation**
 
 - [MDN — Array.isArray](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/isArray)
@@ -492,6 +514,8 @@ Normalize both ingestion and lookup keys to NFC when the product requires canoni
 const keys = ["\u00e9","e\u0301"].map(x => x.normalize("NFC"));
 const result = new Set(keys).size;
 ```
+
+**Worked example.** Compare the code points of a composed accent and a base letter followed by a combining mark. Normalize before using them as keys.
 
 **Official documentation**
 
@@ -534,6 +558,8 @@ const segmenter = new Intl.Segmenter("en", {granularity:"grapheme"});
 const result = [...segmenter.segment("e\u0301")].length;
 ```
 
+**Worked example.** A supplementary character occupies two UTF-16 units. Iterating code points keeps that pair together.
+
 **Official documentation**
 
 - [MDN — String.split](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/split)
@@ -574,6 +600,8 @@ Use a replacement function that returns the provided text. Its return value is i
 const value = "$&";
 const result = "A NAME NAME".replaceAll("NAME", () => value);
 ```
+
+**Worked example.** A replacement callback returns literal text. A replacement string instead interprets dollar substitution tokens.
 
 **Official documentation**
 
@@ -616,6 +644,8 @@ const ids = ["9007199254740992","9007199254740993"];
 const result = [new Set(ids).size, BigInt(ids[1])-BigInt(ids[0])];
 ```
 
+**Worked example.** Consecutive integers above the safe range can round to the same Number. Keep external identifiers as strings from ingestion onward.
+
 **Official documentation**
 
 - [MDN — Number.isSafeInteger](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/isSafeInteger)
@@ -656,6 +686,8 @@ Define the API contract for omitted fields versus explicit nulls. In a form, a d
 const patch = (dirty, name) => dirty ? {name:name ?? null} : {};
 const result = [JSON.stringify(patch(false)), JSON.stringify(patch(true))];
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -699,6 +731,8 @@ const re = /^A$/;
 const result = ["A","A","A"].map(s => re.test(s));
 ```
 
+**Worked example.** A successful global match advances lastIndex. Repeating the same test can therefore start past the matching text.
+
 **Official documentation**
 
 - [MDN — RegExp.test](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/test)
@@ -740,6 +774,8 @@ For repeated fields use the multi-value interface of the original form or query 
 const params = new URLSearchParams("tag=red&tag=blue");
 const result = params.getAll("tag");
 ```
+
+**Worked example.** Two values under the same key require a collection. A single object property can retain only one of them.
 
 **Official documentation**
 
@@ -785,6 +821,8 @@ flags.beta = false;
 const result = Object.hasOwn(flags,"beta") ? flags.beta : true;
 ```
 
+**Worked example.** A user key can shadow an inherited method. Call the membership helper independently of the dictionary.
+
 **Official documentation**
 
 - [MDN — Object.hasOwn](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwn)
@@ -825,6 +863,8 @@ Keep a date-only business value as a validated calendar string. Store an instant
 const booking = {day:"2026-01-01", startsAt:"2026-01-01T00:00:00+05:30"};
 const result = booking.day;
 ```
+
+**Worked example.** UTC midnight is still the preceding evening in a negative offset. Keep date-only values independent of local clock conversion.
 
 **Official documentation**
 
@@ -872,6 +912,8 @@ const result = await Promise.resolve("saved").finally(async () => {
 });
 ```
 
+**Worked example.** Throwing from finally replaces the earlier success. Track cleanup failure separately if the original value must survive.
+
 **Official documentation**
 
 - [MDN — Promise.finally](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/finally)
@@ -914,6 +956,8 @@ const people = [{dept:7},{dept:7}];
 const result = Map.groupBy(people, p => p.dept).get(7).length;
 ```
 
+**Worked example.** Compare two department objects with equal IDs. Grouping by object identity differs from grouping by a shared scalar ID.
+
 **Official documentation**
 
 - [MDN — Map.groupBy](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/groupBy)
@@ -942,9 +986,11 @@ const sorted = rows.sort(compare);
 
 **Answer**
 
-Sorting mutates the source array. Copy before sorting.
+**Cause.** Sorting mutates the source array.
 
-**Real-world example**
+**Correction.** Copy before sorting.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 const sorted = [...rows].sort(compare);

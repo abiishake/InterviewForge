@@ -17,9 +17,13 @@ Exactly when is an `OnPush` component and its subtree checked or skipped?
 
 **Answer**
 
-An OnPush subtree is checked when (1) its root receives a **new input value** through a template binding (compared with `===`/`Object.is`), (2) an event handled in the root or in any of its descendants fires (event binding, output, `@HostListener`, even if those descendants are not OnPush), (3) you call `markForCheck`/`detectChanges` (or an `async` pipe emits, which calls `markForCheck`), or (4) a signal read in its template changes. When an event fires in an OnPush component, Angular marks that component **and all its ancestors** dirty up to the root, so the path to the root is checked even if ancestors are OnPush, while sibling OnPush subtrees that received no new inputs are skipped. Consequences: mutating an object that a child holds by reference does not refresh the child, `setTimeout` or a service change alone does not mark an OnPush view dirty, and OnPush pays off most at the roots of large subtrees.
+An OnPush subtree is checked when (1) its root receives a **new input value** through a template binding (compared with `===`/`Object.is`), (2) an event handled in the root or in any of its descendants fires (event binding, output, `@HostListener`, even if those descendants are not OnPush), (3) you call `markForCheck`/`detectChanges` (or an `async` pipe emits, which calls `markForCheck`), or (4) a signal read in its template changes.
 
-Real-world example: the classic mutation bug and its fixes.
+When an event fires in an OnPush component, Angular marks that component **and all its ancestors** dirty up to the root, so the path to the root is checked even if ancestors are OnPush, while sibling OnPush subtrees that received no new inputs are skipped.
+
+Consequences: mutating an object that a child holds by reference does not refresh the child, `setTimeout` or a service change alone does not mark an OnPush view dirty, and OnPush pays off most at the roots of large subtrees.
+
+**Real-world example** — the classic mutation bug and its fixes.
 
 ```ts
 @Component({ selector: "app-claim-row", standalone: true, changeDetection: ChangeDetectionStrategy.OnPush, template: `{{ claim.status }}` })
@@ -61,9 +65,13 @@ What is zone pollution, how do you detect it, and how does `runOutsideAngular` f
 
 **Answer**
 
-Zone.js patches async APIs (timers, events, XHR, promises) and notifies Angular, which then runs change detection after each task. **Zone pollution** is when code that does not change application state (polling timers, `requestAnimationFrame`, chart or map libraries, `mousemove`/`scroll` handlers, third-party widgets) triggers many pointless change detection runs. Spot it in **Angular DevTools**' profiler as long runs of consecutive change detection bars sourced from `setTimeout`, `setInterval`, `requestAnimationFrame` or event handlers. Fix it by running such code in `NgZone.runOutsideAngular`, and re-enter with `NgZone.run` (or update a signal) only when the UI must change. Zoneless change detection (only possible in v17 through the `ngZone: 'noop'` option with manual notifications, a dedicated experimental provider arrived later and it has since stabilized) removes the problem at the root by only reacting to signals and explicit notifications.
+Zone.js patches async APIs (timers, events, XHR, promises) and notifies Angular, which then runs change detection after each task. **Zone pollution** is when code that does not change application state (polling timers, `requestAnimationFrame`, chart or map libraries, `mousemove`/`scroll` handlers, third-party widgets) triggers many pointless change detection runs.
 
-Real-world example: a map library and a scroll listener that only occasionally updates the UI.
+Spot it in **Angular DevTools**' profiler as long runs of consecutive change detection bars sourced from `setTimeout`, `setInterval`, `requestAnimationFrame` or event handlers. Fix it by running such code in `NgZone.runOutsideAngular`, and re-enter with `NgZone.run` (or update a signal) only when the UI must change.
+
+Zoneless change detection (only possible in v17 through the `ngZone: 'noop'` option with manual notifications, a dedicated experimental provider arrived later and it has since stabilized) removes the problem at the root by only reacting to signals and explicit notifications.
+
+**Real-world example** — a map library and a scroll listener that only occasionally updates the UI.
 
 ```ts
 @Component({ selector: "app-map", standalone: true, template: `<div #host></div><p>Visible markers: {{ visible() }}</p>` })
@@ -85,6 +93,8 @@ export class MapComponent {
   }
 }
 ```
+
+**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
 
 **Official documentation**
 
@@ -111,9 +121,13 @@ A screen feels slow during typing. How do you find and remove slow computations 
 
 **Answer**
 
-Angular runs template expressions and the `ngDoCheck`, `ngOnChanges`, `ngAfterContentChecked` and `ngAfterViewChecked` hooks synchronously in every pass, so one slow expression slows the entire app. Use **Angular DevTools' profiler** to record a cycle, click the slow bar and see which component's template or hook consumed the time. Then, in order of preference: (1) fix the algorithm, (2) move the work out of the template into a `computed()` signal or a **pure pipe** so it runs only when inputs change, (3) memoize pure functions when several argument sets recur (pure pipes only remember the last result), (4) debounce or move heavy work to a web worker, (5) avoid forced reflows (layout reads such as `offsetHeight`) in hooks that run every pass, and (6) paginate or virtualize big lists. Avoid calling methods or getters that do real work from templates.
+Angular runs template expressions and the `ngDoCheck`, `ngOnChanges`, `ngAfterContentChecked` and `ngAfterViewChecked` hooks synchronously in every pass, so one slow expression slows the entire app.
 
-Real-world example: a per-row method that re-sorted and re-formatted data on every keystroke.
+Use **Angular DevTools' profiler** to record a cycle, click the slow bar and see which component's template or hook consumed the time. Then, in order of preference: (1) fix the algorithm, (2) move the work out of the template into a `computed()` signal or a **pure pipe** so it runs only when inputs change, (3) memoize pure functions when several argument sets recur (pure pipes only remember the last result), (4) debounce or move heavy work to a web worker, (5) avoid forced reflows (layout reads such as `offsetHeight`) in hooks that run every pass, and (6) paginate or virtualize big lists.
+
+Avoid calling methods or getters that do real work from templates.
+
+**Real-world example** — a per-row method that re-sorted and re-formatted data on every keystroke.
 
 ```ts
 // SLOW: runs for every row on every change detection pass
@@ -129,6 +143,8 @@ scores = computed(() => new Map(this.claims().map(c => [c.id, heavyModel(c)])));
 export class RiskPipe implements PipeTransform { transform(c: Claim) { return heavyModel(c); } }
 // <li>{{ c | risk }}</li>
 ```
+
+**Example walkthrough.** Change a dependency and read the derived value twice. The first read recomputes if necessary, and the next can reuse the result.
 
 **Official documentation**
 
@@ -155,9 +171,11 @@ What do `markForCheck`, `detectChanges`, `detach` and `reattach` on `ChangeDetec
 
 **Answer**
 
-`markForCheck()` marks the component and its ancestors to be checked in the **next** normal pass (what the `async` pipe does); it is the usual tool in OnPush components after a non-signal state change. `detectChanges()` runs change detection **synchronously** on this view and its children right now, useful in tests, in code running outside the zone, or when you must read the rendered DOM immediately; do not call it in loops or inside hooks that already run during a pass. `detach()` removes the view from the change detection tree so it is never checked until `reattach()`, and `checkNoChanges()` is the development-only verification pass. Detaching is an advanced optimization for very hot, mostly static views (for example a view that updates on a timer you control); in most apps OnPush plus signals is simpler and safer.
+`markForCheck()` marks the component and its ancestors to be checked in the **next** normal pass (what the `async` pipe does); it is the usual tool in OnPush components after a non-signal state change. `detectChanges()` runs change detection **synchronously** on this view and its children right now, useful in tests, in code running outside the zone, or when you must read the rendered DOM immediately; do not call it in loops or inside hooks that already run during a pass. `detach()` removes the view from the change detection tree so it is never checked until `reattach()`, and `checkNoChanges()` is the development-only verification pass.
 
-Real-world example: a ticker updated at a fixed interval by manual `detectChanges`, detached from the normal tree.
+Detaching is an advanced optimization for very hot, mostly static views (for example a view that updates on a timer you control); in most apps OnPush plus signals is simpler and safer.
+
+**Real-world example** — a ticker updated at a fixed interval by manual `detectChanges`, detached from the normal tree.
 
 ```ts
 @Component({ selector: "app-ticker", standalone: true, template: `{{ price }}` })
@@ -179,6 +197,8 @@ export class TickerComponent implements OnInit, OnDestroy {
 // OnPush + RxJS (non-signal) alternative: after setting a field in a subscribe callback
 // this.cdr.markForCheck();
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -210,9 +230,11 @@ this.user.name=name;
 
 **Answer**
 
-The input reference stays unchanged when the parent mutates the object. Replace the input value during the parent update.
+**Cause.** The input reference stays unchanged when the parent mutates the object.
 
-**Real-world example**
+**Correction.** Replace the input value during the parent update.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 this.user={...this.user,name};
@@ -252,7 +274,7 @@ What is the difference between AOT and JIT compilation in Angular, and what does
 
 **AOT** (ahead-of-time) compiles templates and decorators to JavaScript at **build time**; **JIT** compiles in the browser at runtime. AOT is the default for `ng build` and `ng serve` since Angular 9 (Ivy). Benefits: faster rendering (no compiler shipped or run in the browser), smaller bundles, earlier detection of template errors (unknown elements and properties, wrong binding types, missing pipes), better tree shaking, and a security gain because templates are compiled before they reach the browser (no runtime template compilation from strings). JIT still appears in unit tests historically and in dynamically compiled templates, which should be avoided. AOT requires templates to be statically analyzable: private members cannot be used from the template, and metadata expressions must be compile-time evaluable.
 
-Real-world example: a template error caught at build time rather than as a production runtime error.
+**Real-world example** — a template error caught at build time rather than as a production runtime error.
 
 ```ts
 @Component({
@@ -293,9 +315,15 @@ What do `strictTemplates` and Angular strict mode enable, and why should you tur
 
 **Answer**
 
-Template type-checking has three levels: **basic** (top-level expressions only), **full** (`fullTemplateTypeCheck`, deprecated) and **strict** (`strictTemplates: true`), a superset that checks inputs and outputs types, `ngFor`/`@for` item types, `$event` types, pipe results, and safe-navigation and nullish usage, and that is what makes `*ngIf`-narrowing and generic components safe. New CLI projects are generated in **strict mode**: TypeScript `strict`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `forceConsistentCasingInFileNames`, plus the Angular options `strictTemplates`, `strictInjectionParameters` and `strictInputAccessModifiers`, and tighter default bundle budgets. Turn it on for existing apps gradually (fix errors in one area, then enable) because the extra errors are usually real bugs (`undefined` being passed to a required input, wrong `$event` types). Extended diagnostics (such as the missing `@Component` import or `[(ngModel)]` banana-in-box mistakes) add further checks.
+Template type-checking has three levels: **basic** (top-level expressions only), **full** (`fullTemplateTypeCheck`, deprecated) and **strict** (`strictTemplates: true`), a superset that checks inputs and outputs types, `ngFor`/`@for` item types, `$event` types, pipe results, and safe-navigation and nullish usage, and that is what makes `*ngIf`-narrowing and generic components safe.
 
-Real-world example: configuration and a bug that strict templates reveals.
+New CLI projects are generated in **strict mode**: TypeScript `strict`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `forceConsistentCasingInFileNames`, plus the Angular options `strictTemplates`, `strictInjectionParameters` and `strictInputAccessModifiers`, and tighter default bundle budgets.
+
+Turn it on for existing apps gradually (fix errors in one area, then enable) because the extra errors are usually real bugs (`undefined` being passed to a required input, wrong `$event` types).
+
+Extended diagnostics (such as the missing `@Component` import or `[(ngModel)]` banana-in-box mistakes) add further checks.
+
+**Real-world example** — configuration and a bug that strict templates reveals.
 
 ```jsonc
 // tsconfig.json
@@ -341,9 +369,13 @@ How does the esbuild-based application builder (Angular 17) change builds, and h
 
 **Answer**
 
-Angular 17 introduced the `application` builder, which uses **esbuild** and a **Vite** dev server, and is the default for new apps (and migratable for existing ones). It builds much faster than the Webpack `browser` builder, supports SSR and prerendering in the same pipeline, and still produces differential output through the `browserslist`. Keep bundles in check by: setting `budgets` in `angular.json` (`initial`, `anyComponentStyle`, `anyScript`) so CI fails when a limit is exceeded; analyzing with `--stats-json` and a visualizer (esbuild analyzer or source-map-explorer); lazy loading routes and `@defer` blocks; avoiding large libraries (import single functions, such as `lodash-es` per function) and unneeded locales; removing unused polyfills; using `NgOptimizedImage`; and preferring tree-shakable `providedIn` services. Verify with a production build, since dev builds are not representative.
+Angular 17 introduced the `application` builder, which uses **esbuild** and a **Vite** dev server, and is the default for new apps (and migratable for existing ones). It builds much faster than the Webpack `browser` builder, supports SSR and prerendering in the same pipeline, and still produces differential output through the `browserslist`.
 
-Real-world example: budgets that fail the build and the build config.
+Keep bundles in check by: setting `budgets` in `angular.json` (`initial`, `anyComponentStyle`, `anyScript`) so CI fails when a limit is exceeded; analyzing with `--stats-json` and a visualizer (esbuild analyzer or source-map-explorer); lazy loading routes and `@defer` blocks; avoiding large libraries (import single functions, such as `lodash-es` per function) and unneeded locales; removing unused polyfills; using `NgOptimizedImage`; and preferring tree-shakable `providedIn` services.
+
+Verify with a production build, since dev builds are not representative.
+
+**Real-world example** — budgets that fail the build and the build config.
 
 ```json
 {
@@ -390,9 +422,15 @@ How do you keep an Angular application up to date, and how do you handle depreca
 
 **Answer**
 
-Angular ships a major version about every six months, with each version supported for about 18 months (6 months active, 12 months LTS), and breaking changes are announced as **deprecations** one or more majors in advance. Upgrade **one major version at a time** using the Angular Update Guide (`update.angular.io`) and `ng update @angular/core@N @angular/cli@N`, which runs schematics that migrate code automatically. Commit a clean working tree first, update third-party libraries to compatible versions, run the unit and e2e tests and a production build after each step, and read the deprecations list for APIs you use (for example `NgModules` style APIs, `HttpClientModule`, router class guards). Make small frequent upgrades rather than rare big ones; pin TypeScript and Node versions to the supported matrix, and use `ng update --force` only deliberately. Automated dependency PRs and a staging environment catch regressions early.
+Angular ships a major version about every six months, with each version supported for about 18 months (6 months active, 12 months LTS), and breaking changes are announced as **deprecations** one or more majors in advance.
 
-Real-world example: a safe upgrade sequence.
+Upgrade **one major version at a time** using the Angular Update Guide (`update.angular.io`) and `ng update @angular/core@N @angular/cli@N`, which runs schematics that migrate code automatically.
+
+Commit a clean working tree first, update third-party libraries to compatible versions, run the unit and e2e tests and a production build after each step, and read the deprecations list for APIs you use (for example `NgModules` style APIs, `HttpClientModule`, router class guards).
+
+Make small frequent upgrades rather than rare big ones; pin TypeScript and Node versions to the supported matrix, and use `ng update --force` only deliberately. Automated dependency PRs and a staging environment catch regressions early.
+
+**Real-world example** — a safe upgrade sequence.
 
 ```powershell
 git switch -c upgrade/angular-17
@@ -430,9 +468,13 @@ How do you build and publish a reusable Angular library, and what is the Angular
 
 **Answer**
 
-Create a library project with `ng generate library` (built by **ng-packagr**) in a workspace next to an app that consumes it through a path mapping. The **Angular Package Format (APF)** defines what is published: partially compiled Ivy code (`partial` compilation, which lets the consuming app's compiler finish it so the library works across Angular minor versions), ES module outputs (`fesm2022`), type declarations, and `exports` entries in `package.json`, with **secondary entry points** (`@scope/lib/button`) so consumers can import only what they need and tree-shake the rest. Rules: declare Angular and RxJS as **peerDependencies**, expose a deliberate public API in `public-api.ts`, do not depend on app-specific providers, mark services `providedIn: 'root'` or provide them through `provideX()` functions, keep side effects out for `sideEffects: false`, and ship schematics (`ng add`) where setup is non-trivial. Test with `ng build`, then link or pack the output.
+Create a library project with `ng generate library` (built by **ng-packagr**) in a workspace next to an app that consumes it through a path mapping. The **Angular Package Format (APF)** defines what is published: partially compiled Ivy code (`partial` compilation, which lets the consuming app's compiler finish it so the library works across Angular minor versions), ES module outputs (`fesm2022`), type declarations, and `exports` entries in `package.json`, with **secondary entry points** (`@scope/lib/button`) so consumers can import only what they need and tree-shake the rest.
 
-Real-world example: a library's public API and package metadata.
+Rules: declare Angular and RxJS as **peerDependencies**, expose a deliberate public API in `public-api.ts`, do not depend on app-specific providers, mark services `providedIn: 'root'` or provide them through `provideX()` functions, keep side effects out for `sideEffects: false`, and ship schematics (`ng add`) where setup is non-trivial.
+
+Test with `ng build`, then link or pack the output.
+
+**Real-world example** — a library's public API and package metadata.
 
 ```ts
 // public-api.ts
@@ -477,9 +519,11 @@ What conventions does the Angular style guide recommend for structuring and nami
 
 **Answer**
 
-Key points from the official style guide: follow the **single responsibility** principle (one concept per file, keep files small, functions short); name files by feature and type with dashes (`claim-list.component.ts`, `claims.service.ts`, `claim-status.pipe.ts`) and give selectors a consistent app prefix (`app-claim-list` for components, camelCase `appHighlight` for directives); organize by **feature**, not by type, using the **LIFT** idea (Locate code quickly, Identify code at a glance, keep the **F**lattest structure, **T**ry to be DRY); keep components thin and put logic in services; use `providedIn` and `@Injectable()` for services; prefer inputs/outputs naming without prefixes; use `readonly` and private members; avoid logic in templates; and avoid `any`. Linting (`ng lint` with `angular-eslint`) and Prettier automate these rules. Modern guidance adds standalone components, signals and the `inject()` function.
+Key points from the official style guide: follow the **single responsibility** principle (one concept per file, keep files small, functions short); name files by feature and type with dashes (`claim-list.component.ts`, `claims.service.ts`, `claim-status.pipe.ts`) and give selectors a consistent app prefix (`app-claim-list` for components, camelCase `appHighlight` for directives); organize by **feature**, not by type, using the **LIFT** idea (Locate code quickly, Identify code at a glance, keep the **F**lattest structure, **T**ry to be DRY); keep components thin and put logic in services; use `providedIn` and `@Injectable()` for services; prefer inputs/outputs naming without prefixes; use `readonly` and private members; avoid logic in templates; and avoid `any`.
 
-Real-world example: a feature-folder layout.
+Linting (`ng lint` with `angular-eslint`) and Prettier automate these rules. Modern guidance adds standalone components, signals and the `inject()` function.
+
+**Real-world example** — a feature-folder layout.
 
 ```
 src/app/
@@ -525,9 +569,11 @@ A release accepts a doubled initial bundle. Reproduce the symptom, explain the b
 
 **Answer**
 
-CI has no size threshold. Set a production initial bundle budget and run that configuration in CI.
+**Cause.** CI has no size threshold.
 
-**Real-world example**
+**Correction.** Set a production initial bundle budget and run that configuration in CI.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 "budgets":[{"type":"initial","maximumError":"500kb"}]

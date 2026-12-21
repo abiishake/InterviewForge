@@ -48,7 +48,9 @@ Dev
 
 **Date range:** `>=` and `<` work for any date type and can use an index. `YEAR(OrderDate) = 2026` cannot seek on that index.
 
-Real-world example: a "win back inactive customers" email that silently goes to nobody, because one imported order has no customer id.
+**Real-world example** — a "win back inactive customers" email that silently goes to nobody, because one imported order has no customer id.
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -111,7 +113,9 @@ MonthStart  Revenue
 - The half-open range keeps the sale on 31 January at 23:30. `BETWEEN '2026-01-01' AND '2026-01-31'` would lose it, because the end value means midnight.
 - `COUNT(*)` would return 1 for an empty month, since the outer row still exists. Count a column from the right-hand table instead.
 
-Real-world example: a chart that draws a straight line from January to March because February is missing, hiding a whole month with no sales.
+**Real-world example** — a chart that draws a straight line from January to March because February is missing, hiding a whole month with no sales.
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -169,7 +173,9 @@ South   1     1        0          0.0
 
 **Compared with `PIVOT`:** conditional aggregation reads the table once, can mix counts, sums and ratios, and works in almost every database. `PIVOT` is shorter for a single measure. Both need the column list in advance, so unknown columns require dynamic SQL, or pivoting in the application or report.
 
-Real-world example: an operations dashboard that shows open, shipped and cancelled orders side by side with a single scan instead of three queries.
+**Real-world example** — an operations dashboard that shows open, shipped and cancelled orders side by side with a single scan instead of three queries.
+
+**Example walkthrough.** BY Mark the grouping key on each surviving row. Rows with the same key contribute to one output row, so an extra grouping column can split a total.
 
 **Official documentation**
 
@@ -232,7 +238,9 @@ OrderId  Sold    Paid    Outstanding
 
 **How to spot it:** compare `COUNT(*)` before and after adding each join. If the row count grows and you did not expect it, the join is on a key that is not unique.
 
-Real-world example: a finance report that was correct for years, until the business allowed split payments and revenue "grew" overnight.
+**Real-world example** — a finance report that was correct for years, until the business allowed split payments and revenue "grew" overnight.
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -300,7 +308,9 @@ WHERE NOT EXISTS (
 
 **Empty bundle:** the two versions differ. The first returns nobody and the second returns everyone. Ask which one the business expects.
 
-Real-world example: finding candidates who hold **all** required certificates, or users who have every permission that a role needs.
+**Real-world example** — finding candidates who hold **all** required certificates, or users who have every permission that a role needs.
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -332,9 +342,11 @@ SELECT SUM(won)/COUNT(*) FROM leads
 
 **Answer**
 
-Integer division truncates ratios. Promote before division and handle empty groups.
+**Cause.** Integer division truncates ratios.
 
-**Real-world example**
+**Correction.** Promote before division and handle empty groups.
+
+**Real-world example** — corrected fragment
 
 ```sql
 SELECT 1.0*SUM(won)/NULLIF(COUNT(*),0) FROM leads
@@ -408,7 +420,9 @@ IT    Dev    80
 
 You need the CTE because window functions are calculated after `WHERE`, so you cannot filter on them at the same level.
 
-Real-world example: price comparison pages that show the second cheapest offer for each product, where two shops often have the same price.
+**Real-world example** — price comparison pages that show the second cheapest offer for each product, where two shops often have the same price.
+
+**Example walkthrough.** Scores 9, 9 and 7 receive ranks 1, 1 and 2. The next distinct score advances the rank by one.
 
 **Official documentation**
 
@@ -468,7 +482,9 @@ AccountId  Id  Amount  Balance  Avg3
 
 An index on `(AccountId, TxDate, Id) INCLUDE (Amount)` removes the sort.
 
-Real-world example: a bank statement where two payments on the same day must each show their own balance.
+**Real-world example** — a bank statement where two payments on the same day must each show their own balance.
+
+**Example walkthrough.** BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Official documentation**
 
@@ -544,7 +560,9 @@ UserId  StartDay    Length
 
 **Before coding, ask:** which time zone defines a "day", and which streak wins a tie? This solution picks the most recent.
 
-Real-world example: the streak counter in a learning app, or finding the longest period a machine ran without a failure.
+**Real-world example** — the streak counter in a learning app, or finding the longest period a machine ran without a failure.
+
+**Example walkthrough.** Two equal sort values still receive different positions. Add a unique tie-breaker if the identity of the first row matters.
 
 **Official documentation**
 
@@ -611,7 +629,9 @@ UserId  SessionNo  StartsAt  EndsAt  Views
 - `DATEDIFF(MINUTE, a, b)` counts minute **boundaries**, not elapsed minutes. From 10:00:00 to 10:30:59 it returns 30, so `> 30` would miss a gap that is almost 31 minutes long. Comparing with `DATEADD` is exact.
 - The pattern "mark the start, then run a total" solves any grouping based on the previous row: price changes, status periods, sensor alarms.
 
-Real-world example: web analytics that report visits and average visit length from raw page view events.
+**Real-world example** — web analytics that report visits and average visit length from raw page view events.
+
+**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
 
 **Official documentation**
 
@@ -676,7 +696,9 @@ Pro      2026-03-01  300      NULL
 
 For year-over-year on complete data, use `LAG(Revenue, 12)`.
 
-Real-world example: a management dashboard where a product launched last month should show "new", not "0% growth".
+**Real-world example** — a management dashboard where a product launched last month should show "new", not "0% growth".
+
+**Example walkthrough.** The first row in each partition has no predecessor. Inspect its fallback before interpreting the first difference.
 
 **Official documentation**
 
@@ -743,7 +765,9 @@ RoomId  BusyFrom  BusyUntil  Bookings
 
 **Related check:** two intervals overlap when `a.Start < b.End AND a.End > b.Start`. Learn this one by heart, because booking systems need it everywhere.
 
-Real-world example: calculating how many hours a meeting room or machine was really in use, without counting overlapping bookings twice.
+**Real-world example** — calculating how many hours a meeting room or machine was really in use, without counting overlapping bookings twice.
+
+**Example walkthrough.** BY The window calculation restarts at each partition boundary. Each original row keeps its identity even when several share the same total.
 
 **Official documentation**
 
@@ -775,9 +799,11 @@ RANK() OVER(ORDER BY score DESC)
 
 **Answer**
 
-Ties consume ordinal positions. Use dense ranking for consecutive distinct scores.
+**Cause.** Ties consume ordinal positions.
 
-**Real-world example**
+**Correction.** Use dense ranking for consecutive distinct scores.
+
+**Real-world example** — corrected fragment
 
 ```sql
 DENSE_RANK() OVER(ORDER BY score DESC)
@@ -850,7 +876,9 @@ Url       Hits
 
 Keep the unique constraint in every version. Locks protect this code, and the constraint protects the data from all other code.
 
-Real-world example: counters, user settings and "last seen" rows, where the bug appears only under load and looks random.
+**Real-world example** — counters, user settings and "last seen" rows, where the bug appears only under load and looks random.
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -914,7 +942,9 @@ Id  Payload
 
 **Index:** a filtered index on `Id WHERE Status = 'Waiting'` stays small even after millions of finished jobs.
 
-Real-world example: an outbox table read by three instances of a background service. It is a good choice up to hundreds of messages a second. Beyond that, or when many consumers need the same message, use a broker.
+**Real-world example** — an outbox table read by three instances of a background service. It is a good choice up to hundreds of messages a second. Beyond that, or when many consumers need the same message, use a broker.
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -982,7 +1012,7 @@ RowsLeft  Batches
 
 Check foreign keys with cascading deletes and triggers first, because they multiply the work.
 
-Real-world example: a nightly clean-up that ran for months, then blocked checkout for 20 minutes after a holiday because there was three times as much to delete.
+**Real-world example** — a nightly clean-up that ran for months, then blocked checkout for 20 minutes after a holiday because there was three times as much to delete.
 
 **Official documentation**
 
@@ -1052,7 +1082,9 @@ B          40
 - A `CHECK (Qty >= 0)` constraint is the safety net for code that forgets.
 - **Deadlocks:** A to B and B to A at the same time lock the rows in opposite order. Always update them in a fixed order, for example by warehouse code, and retry on error 1205.
 
-Real-world example: the last 30 units promised to two stores during a sale.
+**Real-world example** — the last 30 units promised to two stores during a sale.
+
+**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -1084,9 +1116,11 @@ UPDATE Items SET Qty=Qty-1 WHERE Id=@id
 
 **Answer**
 
-A previous availability read can become stale. Guard the decrement atomically and inspect affected rows.
+**Cause.** A previous availability read can become stale.
 
-**Real-world example**
+**Correction.** Guard the decrement atomically and inspect affected rows.
+
+**Real-world example** — corrected fragment
 
 ```sql
 UPDATE Items SET Qty=Qty-1 WHERE Id=@id AND Qty>0
@@ -1162,7 +1196,9 @@ Q  Id
 
 **How to find these:** look in the plan for a scan where you expected a seek, a warning about `CONVERT_IMPLICIT`, or a large gap between rows read and rows returned.
 
-Real-world example: an email lookup that took 900 ms because EF Core sent `nvarchar` to a `varchar` column. Setting `IsUnicode(false)` in the mapping fixed it.
+**Real-world example** — an email lookup that took 900 ms because EF Core sent `nvarchar` to a `varchar` column. Setting `IsUnicode(false)` in the mapping fixed it.
+
+**Example walkthrough.** ALL If both branches return the same row, both copies survive. A later SUM will include both contributions.
 
 **Official documentation**
 
@@ -1233,7 +1269,9 @@ The seek now returns rows already sorted, so the lookup and the sort are both go
 
 **If you need relief right now:** force yesterday's plan in Query Store, or clear only this plan from the cache. `OPTION (RECOMPILE)` also works, at the cost of compiling each time. Updating statistics may help, but often only because it triggers a recompile.
 
-Real-world example: a customer page that timed out on Monday mornings, only for the largest customer, after weekend index maintenance removed the cached plan.
+**Real-world example** — a customer page that timed out on Monday mornings, only for the largest customer, after weekend index maintenance removed the cached plan.
+
+**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -1303,7 +1341,7 @@ Id  OrderCount  Status
 
 **Where to look:** the `system_health` Extended Events session keeps recent deadlock graphs by default.
 
-Real-world example: a deadlock that appeared only during the nightly customer import, because that was the one job that updated the tables the other way round.
+**Real-world example** — a deadlock that appeared only during the nightly customer import, because that was the one job that updated the tables the other way round.
 
 **Official documentation**
 
@@ -1370,7 +1408,9 @@ Id  Title
 
 **If people really need page numbers,** limit the depth or improve the filters. Almost nobody reads page 5,000. It is usually a crawler or an export, and an export should be a background job.
 
-Real-world example: a public API whose database load halved after its `page` parameter was replaced by an opaque cursor containing the last date and id.
+**Real-world example** — a public API whose database load halved after its `page` parameter was replaced by an opaque cursor containing the last date and id.
+
+**Example walkthrough.** BY The first sort expression decides the order until two values tie. Only then can later sort expressions break the tie.
 
 **Official documentation**
 
@@ -1435,7 +1475,9 @@ Id  Total
 
 **In EF Core** you get option 2 for free by building the query step by step: `if (status != null) query = query.Where(o => o.Status == status);`. Writing the `IS NULL OR` version inside a single `Where` brings the problem back.
 
-Real-world example: an admin search with 12 optional filters, where one shared plan made "search by order number" scan 80 million rows.
+**Real-world example** — an admin search with 12 optional filters, where one shared plan made "search by order number" scan 80 million rows.
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -1466,9 +1508,11 @@ WHERE FORMAT(Created,'yyyyMMdd')=@day
 
 **Answer**
 
-Per-row formatting obscures the indexed range. Use typed date bounds.
+**Cause.** Per-row formatting obscures the indexed range.
 
-**Real-world example**
+**Correction.** Use typed date bounds.
+
+**Real-world example** — corrected fragment
 
 ```sql
 WHERE Created>=@day AND Created<DATEADD(day,1,@day)

@@ -15,7 +15,13 @@ What are the core ADO.NET objects, and how do the connected and disconnected mod
 
 **Answer**
 
-ADO.NET is the base data access layer in .NET. The **connected** model uses `SqlConnection`, `SqlCommand` and `SqlDataReader`: a forward-only, read-only stream that holds the connection open while you read; it is fast and memory-light and ideal for large result sets. The **disconnected** model uses `SqlDataAdapter`, `DataSet` and `DataTable`: the adapter fills an in-memory copy, the connection is released, you edit rows (each tracks its state and original values), and `adapter.Update` pushes the changes back with generated or custom insert, update and delete commands. DataSets suit older UI binding and offline editing but are heavyweight and untyped unless you use typed datasets. ORMs such as Entity Framework and Dapper sit on top of these types. Use `ExecuteScalar` for single values, `ExecuteNonQuery` for DML, and `ExecuteReader` for result sets, and always use async variants in web code.
+ADO.NET is the base data access layer in .NET. The **connected** model uses `SqlConnection`, `SqlCommand` and `SqlDataReader`: a forward-only, read-only stream that holds the connection open while you read; it is fast and memory-light and ideal for large result sets.
+
+The **disconnected** model uses `SqlDataAdapter`, `DataSet` and `DataTable`: the adapter fills an in-memory copy, the connection is released, you edit rows (each tracks its state and original values), and `adapter.Update` pushes the changes back with generated or custom insert, update and delete commands.
+
+DataSets suit older UI binding and offline editing but are heavyweight and untyped unless you use typed datasets. ORMs such as Entity Framework and Dapper sit on top of these types.
+
+Use `ExecuteScalar` for single values, `ExecuteNonQuery` for DML, and `ExecuteReader` for result sets, and always use async variants in web code.
 
 **Real-world example**
 
@@ -53,7 +59,13 @@ How does ADO.NET connection pooling work, and what causes pool exhaustion?
 
 **Answer**
 
-Opening a physical database connection is expensive, so ADO.NET keeps a **pool** per distinct connection string (and identity). `Open()` takes an idle connection from the pool, and `Close()` or `Dispose()` returns it rather than closing the socket; the default maximum is 100 connections. If code opens connections and does not close them (missing `using`, an exception path that skips disposal, a `DataReader` left open, long transactions), the pool empties and new requests wait until the timeout, producing "Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool". Prevention: always wrap connections, commands and readers in `using`, open late and close early, do not hold a connection while calling slow services or while rendering the page, avoid creating connection strings with different text per user (that creates separate pools), and tune `Max Pool Size` only after fixing leaks. Diagnose with performance counters or `sys.dm_exec_sessions`/`sp_who2` showing many sleeping connections from the app.
+Opening a physical database connection is expensive, so ADO.NET keeps a **pool** per distinct connection string (and identity). `Open()` takes an idle connection from the pool, and `Close()` or `Dispose()` returns it rather than closing the socket; the default maximum is 100 connections.
+
+If code opens connections and does not close them (missing `using`, an exception path that skips disposal, a `DataReader` left open, long transactions), the pool empties and new requests wait until the timeout, producing "Timeout expired.
+
+The timeout period elapsed prior to obtaining a connection from the pool". Prevention: always wrap connections, commands and readers in `using`, open late and close early, do not hold a connection while calling slow services or while rendering the page, avoid creating connection strings with different text per user (that creates separate pools), and tune `Max Pool Size` only after fixing leaks.
+
+Diagnose with performance counters or `sys.dm_exec_sessions`/`sp_who2` showing many sleeping connections from the app.
 
 **Real-world example**
 
@@ -93,7 +105,13 @@ How do you call stored procedures and manage transactions safely from ADO.NET?
 
 **Answer**
 
-Set `CommandType.StoredProcedure`, use **parameters** (never string concatenation, to prevent SQL injection and to allow plan reuse), give each parameter an explicit type and size, and read output parameters and return values after execution. For multi-statement work use a **local transaction** (`conn.BeginTransaction()`, assign it to each command, `Commit`/`Rollback`) or `TransactionScope`, which can escalate to a distributed transaction (MSDTC) if more than one resource manager or connection is involved, so keep scopes small and on one connection when possible. Choose the isolation level deliberately and keep transactions short to reduce blocking. Handle `SqlException` by number: deadlock (1205) can be retried, duplicate key (2627, 2601) maps to a business conflict, and timeouts (-2) need investigation, not blind retry. Benefits of stored procedures are plan reuse, permissions at the procedure level and fewer round trips, but logic spread between the database and the app is harder to test and version, so keep business rules in one place.
+Set `CommandType.StoredProcedure`, use **parameters** (never string concatenation, to prevent SQL injection and to allow plan reuse), give each parameter an explicit type and size, and read output parameters and return values after execution.
+
+For multi-statement work use a **local transaction** (`conn.BeginTransaction()`, assign it to each command, `Commit`/`Rollback`) or `TransactionScope`, which can escalate to a distributed transaction (MSDTC) if more than one resource manager or connection is involved, so keep scopes small and on one connection when possible.
+
+Choose the isolation level deliberately and keep transactions short to reduce blocking. Handle `SqlException` by number: deadlock (1205) can be retried, duplicate key (2627, 2601) maps to a business conflict, and timeouts (-2) need investigation, not blind retry.
+
+Benefits of stored procedures are plan reuse, permissions at the procedure level and fewer round trips, but logic spread between the database and the app is harder to test and version, so keep business rules in one place.
 
 **Real-world example**
 
@@ -110,6 +128,8 @@ try
 }
 catch { tx.Rollback(); throw; }
 ```
+
+**Example walkthrough.** If a later write fails, read the earlier row from a separate connection after rollback. Its absence is the evidence that the writes shared a transaction.
 
 **Official documentation**
 
@@ -136,7 +156,13 @@ How does ASP.NET MVC 5 with Razor work, and how does it differ from ASP.NET Core
 
 **Answer**
 
-ASP.NET MVC 5 runs on .NET Framework and IIS through `System.Web`. A request goes through routing (`RouteConfig`, attribute routes), a controller factory, **filters** (authorization, action, result, exception), **model binding and validation** (data annotations, `ModelState`), the action, and a **Razor** view rendered with HTML helpers, partial views and layouts, with bundling and minification through `System.Web.Optimization`. Configuration is in `Web.config` and `Global.asax`. **ASP.NET Core MVC** is a rewrite: cross-platform, a middleware pipeline, built-in dependency injection, `appsettings.json` and the options pattern, tag helpers and view components, Kestrel hosting, no `System.Web`, much better performance, and side-by-side deployment. Migrating means replacing `HttpContext.Current`, `Global.asax`, bundling, `Web.config` settings, `HttpModule`/`HttpHandler` code with middleware, and swapping libraries that target only .NET Framework. Use the .NET Upgrade Assistant and incremental strangler techniques (YARP) for large apps.
+ASP.NET MVC 5 runs on .NET Framework and IIS through `System.Web`. A request goes through routing (`RouteConfig`, attribute routes), a controller factory, **filters** (authorization, action, result, exception), **model binding and validation** (data annotations, `ModelState`), the action, and a **Razor** view rendered with HTML helpers, partial views and layouts, with bundling and minification through `System.Web.Optimization`.
+
+Configuration is in `Web.config` and `Global.asax`. **ASP.NET Core MVC** is a rewrite: cross-platform, a middleware pipeline, built-in dependency injection, `appsettings.json` and the options pattern, tag helpers and view components, Kestrel hosting, no `System.Web`, much better performance, and side-by-side deployment.
+
+Migrating means replacing `HttpContext.Current`, `Global.asax`, bundling, `Web.config` settings, `HttpModule`/`HttpHandler` code with middleware, and swapping libraries that target only .NET Framework.
+
+Use the .NET Upgrade Assistant and incremental strangler techniques (YARP) for large apps.
 
 **Real-world example**
 
@@ -154,6 +180,8 @@ public class OrdersController : Controller
     public async Task<IActionResult> Index() => View(await _db.Orders.ToListAsync());
 }
 ```
+
+**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
 
 **Official documentation**
 
@@ -180,7 +208,11 @@ How does ASP.NET Web API 2 work (routing, message handlers, OWIN) and how does i
 
 **Answer**
 
-Web API 2 (.NET Framework) offers **attribute routing** (`[Route]`, `[RoutePrefix]`), **content negotiation** with formatters (JSON.NET, XML), `IHttpActionResult` return types, **message handlers** (`DelegatingHandler`, a request/response pipeline similar to middleware), **filters** for authentication, authorisation and exceptions, and it can be self-hosted or hosted on IIS. **OWIN/Katana** decouples the app from `System.Web` with a middleware pipeline (`Startup.Configuration(IAppBuilder)`) used for authentication (cookies, OAuth bearer, OpenID Connect) and SignalR. ASP.NET Core unifies MVC and Web API into one framework with `ControllerBase`, `[ApiController]` (automatic model validation, binding inference, ProblemDetails), minimal APIs, built-in DI and middleware, `System.Text.Json`, and Kestrel. Differences to remember when migrating: `HttpResponseMessage` and `IHttpActionResult` become `ActionResult<T>`, `HttpConfiguration` registration becomes `Program.cs`, `ApiController` becomes `ControllerBase`, and message handlers become middleware or filters.
+Web API 2 (.NET Framework) offers **attribute routing** (`[Route]`, `[RoutePrefix]`), **content negotiation** with formatters (JSON.NET, XML), `IHttpActionResult` return types, **message handlers** (`DelegatingHandler`, a request/response pipeline similar to middleware), **filters** for authentication, authorisation and exceptions, and it can be self-hosted or hosted on IIS. **OWIN/Katana** decouples the app from `System.Web` with a middleware pipeline (`Startup.Configuration(IAppBuilder)`) used for authentication (cookies, OAuth bearer, OpenID Connect) and SignalR.
+
+ASP.NET Core unifies MVC and Web API into one framework with `ControllerBase`, `[ApiController]` (automatic model validation, binding inference, ProblemDetails), minimal APIs, built-in DI and middleware, `System.Text.Json`, and Kestrel.
+
+Differences to remember when migrating: `HttpResponseMessage` and `IHttpActionResult` become `ActionResult<T>`, `HttpConfiguration` registration becomes `Program.cs`, `ApiController` becomes `ControllerBase`, and message handlers become middleware or filters.
 
 **Real-world example**
 
@@ -198,6 +230,8 @@ config.MapHttpAttributeRoutes();
 config.MessageHandlers.Add(new ApiKeyHandler());
 // ASP.NET Core: the same idea is middleware (app.Use) or endpoint filters; controllers return IActionResult.
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -224,7 +258,13 @@ How do Entity Framework 6 and EF Core differ, and what must change when migratin
 
 **Answer**
 
-EF6 targets .NET Framework (and runs on .NET Core 3.0+ in compatibility mode) with an EDMX designer or Code First; EF Core is a rewrite that is lighter, faster, cross-platform and actively developed. Differences: **no EDMX** in Core, no automatic lazy loading unless you add proxies, **no implicit many-to-many** until EF Core 5 (now supported with skip navigations), **different query translation** (client evaluation is restricted, so some LINQ that silently ran in memory now throws), split queries and `AsNoTrackingWithIdentityResolution`, global query filters, owned types, value converters, compiled queries, bulk `ExecuteUpdate`/`ExecuteDelete`, and different migration tooling (`dotnet ef`) and model-building APIs (`OnModelCreating` Fluent API changes, `HasKey`, `HasColumnType`). Migration plan: switch to Code First or reverse-engineer the model, run tests, rewrite the queries that fail translation, review performance with logging, and consider moving gradually through the **EF6-on-.NET-Core** bridge before porting fully. Existing migrations history cannot be reused unchanged.
+EF6 targets .NET Framework (and runs on .NET Core 3.0+ in compatibility mode) with an EDMX designer or Code First; EF Core is a rewrite that is lighter, faster, cross-platform and actively developed.
+
+Differences: **no EDMX** in Core, no automatic lazy loading unless you add proxies, **no implicit many-to-many** until EF Core 5 (now supported with skip navigations), **different query translation** (client evaluation is restricted, so some LINQ that silently ran in memory now throws), split queries and `AsNoTrackingWithIdentityResolution`, global query filters, owned types, value converters, compiled queries, bulk `ExecuteUpdate`/`ExecuteDelete`, and different migration tooling (`dotnet ef`) and model-building APIs (`OnModelCreating` Fluent API changes, `HasKey`, `HasColumnType`).
+
+Migration plan: switch to Code First or reverse-engineer the model, run tests, rewrite the queries that fail translation, review performance with logging, and consider moving gradually through the **EF6-on-.NET-Core** bridge before porting fully.
+
+Existing migrations history cannot be reused unchanged.
 
 **Real-world example**
 
@@ -262,7 +302,13 @@ How did AJAX work in ASP.NET Web Forms (UpdatePanel, ScriptManager, page methods
 
 **Answer**
 
-In Web Forms, **UpdatePanel** with `ScriptManager` performs **partial-page postbacks**: the browser still submits the whole form including **ViewState**, the server runs the full page lifecycle, and only the HTML of the updated panels is sent back and swapped in. It is easy to adopt but heavy, couples UI to the lifecycle, can lose client-side state and breaks scripts bound to replaced elements (re-bind after `endRequest`). **Page methods** and `[WebMethod]` endpoints or ASMX/WCF services return JSON without the page lifecycle and are called with `$.ajax` or `fetch`. jQuery `$.ajax` calls to MVC actions or Web API give much leaner payloads. Modernise by moving data operations to JSON APIs (Web API or Core), replacing `UpdatePanel` areas with small client components (Vue, Angular, or plain `fetch`), shrinking ViewState (disable it where unused), and protecting endpoints with anti-forgery or token authentication and validation. Add progress and error handling for each call, because the postback model hid network errors.
+In Web Forms, **UpdatePanel** with `ScriptManager` performs **partial-page postbacks**: the browser still submits the whole form including **ViewState**, the server runs the full page lifecycle, and only the HTML of the updated panels is sent back and swapped in.
+
+It is easy to adopt but heavy, couples UI to the lifecycle, can lose client-side state and breaks scripts bound to replaced elements (re-bind after `endRequest`). **Page methods** and `[WebMethod]` endpoints or ASMX/WCF services return JSON without the page lifecycle and are called with `$.ajax` or `fetch`. jQuery `$.ajax` calls to MVC actions or Web API give much leaner payloads.
+
+Modernise by moving data operations to JSON APIs (Web API or Core), replacing `UpdatePanel` areas with small client components (Vue, Angular, or plain `fetch`), shrinking ViewState (disable it where unused), and protecting endpoints with anti-forgery or token authentication and validation.
+
+Add progress and error handling for each call, because the postback model hid network errors.
 
 **Real-world example**
 
@@ -277,6 +323,8 @@ const res = await fetch("/api/orders/42/status", {
 if (!res.ok) { showError(await res.text()); return; }   // the postback model hid network errors
 document.getElementById("status").textContent = (await res.json()).status;
 ```
+
+**Example walkthrough.** A missing object property and a property whose value is undefined can serialize identically. Inspect the original value when that distinction matters.
 
 **Official documentation**
 
@@ -314,6 +362,8 @@ Approach      Inventory screens and services, extract the business logic into AP
               keep the old and new UI running together behind a reverse proxy until the last page moves.
 ```
 
+**Worked example.** Inventory the browser features and dependencies each legacy screen requires before choosing its replacement.
+
 **Official documentation**
 
 - [AngularJS support](https://docs.angularjs.org/misc/version-support-status)
@@ -344,9 +394,11 @@ var data=LoadAsync().Result;
 
 **Answer**
 
-The blocked request thread holds the context needed by a continuation. Propagate asynchronous execution to the controller action.
+**Cause.** The blocked request thread holds the context needed by a continuation.
 
-**Real-world example**
+**Correction.** Propagate asynchronous execution to the controller action.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var data=await LoadAsync();
@@ -394,6 +446,8 @@ Architecture  Web UI -> API -> scheduling worker (queue) -> relational DB; audit
 Risks         Bad master data, optimistic estimates, long recalculation: cache and recalculate incrementally
 ```
 
+**Worked example.** Compare an estimate with observed completion time for a small and a large batch. Fixed setup time affects the smaller batch more.
+
 **Official documentation**
 
 - [Upgrade .NET apps overview](https://learn.microsoft.com/en-us/dotnet/core/porting/)
@@ -419,7 +473,13 @@ How would you design a data archiving platform like Viewbox that preserves data 
 
 **Answer**
 
-The priorities are **integrity, retention, and read-only access** over time. Pipeline: **extract** from each legacy source (database exports, files, ERP tables) with connectors, **validate** (row counts, checksums, referential checks), **transform** into a stable, documented archive format (normalised tables plus the original structure and metadata, so the data stays understandable without the old system), and **load** into immutable storage (write-once, WORM blob or database with restricted write access). Keep an **audit trail** of every import and access, hash the data to prove it has not changed, and apply **retention policies** per data class with legal-hold support and defensible deletion when the period ends. Provide a read-only **search and reporting** layer with fine-grained permissions (for auditors and tax authorities), data export in standard formats, and encryption at rest and in transit. Design for **long-term readability**: avoid proprietary formats, version the schema, and test restores regularly. In .NET, use an ASP.NET Web API and background workers for imports, MySQL or SQL Server for the archive catalogue, and queue-based processing so large loads can resume after failure.
+The priorities are **integrity, retention, and read-only access** over time. Pipeline: **extract** from each legacy source (database exports, files, ERP tables) with connectors, **validate** (row counts, checksums, referential checks), **transform** into a stable, documented archive format (normalised tables plus the original structure and metadata, so the data stays understandable without the old system), and **load** into immutable storage (write-once, WORM blob or database with restricted write access).
+
+Keep an **audit trail** of every import and access, hash the data to prove it has not changed, and apply **retention policies** per data class with legal-hold support and defensible deletion when the period ends.
+
+Provide a read-only **search and reporting** layer with fine-grained permissions (for auditors and tax authorities), data export in standard formats, and encryption at rest and in transit.
+
+Design for **long-term readability**: avoid proprietary formats, version the schema, and test restores regularly. In .NET, use an ASP.NET Web API and background workers for imports, MySQL or SQL Server for the archive catalogue, and queue-based processing so large loads can resume after failure.
 
 **Real-world example**
 
@@ -469,6 +529,8 @@ Phase 4  VMs: replicate (Azure Site Recovery), test failover, cut over, keep a r
 Phase 5  Optimise: right-size, reservations, decommission on-premises
 ```
 
+**Worked example.** Move one workflow behind a routing switch. Rehearse returning traffic to the old path before migrating the next workflow.
+
 **Official documentation**
 
 - [Cloud Adoption Framework — migration readiness](https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/migration/readiness-discovery-inventory)
@@ -494,7 +556,13 @@ How do you use AI coding assistants such as Claude Code, GitHub Copilot and Devi
 
 **Answer**
 
-Use each tool for what it is good at. **Copilot** (inline completion and chat) speeds up routine code and tests inside the IDE; **agentic tools such as Claude Code** read many files, run commands and tests, and can map unfamiliar code (entry points, call chains, data flow), explain a stack trace, and propose multi-file changes; **Devin-style autonomous agents** take a ticket and produce a pull request, which needs the strictest review. A responsible workflow: give the agent **context** (a project instruction file describing architecture, conventions, how to build and test), start with read-only exploration and ask for a written plan, make small scoped changes on a branch, require **tests** (characterisation tests around legacy behaviour before refactoring), run the build and the suite, and review every diff as if a junior wrote it. Guardrails: never paste secrets or customer data, check organisational policy on code leaving the network, restrict tool permissions and network access, treat content from tickets or web pages as untrusted input, and own the result: the engineer is accountable for correctness and licence compliance. You can extend the tools with **custom skills, sub-agents and MCP servers** (for example Azure DevOps) to encode team procedures such as bug triage. Measure value (time to fix, defect rate, review effort), not volume of code.
+Use each tool for what it is good at. **Copilot** (inline completion and chat) speeds up routine code and tests inside the IDE; **agentic tools such as Claude Code** read many files, run commands and tests, and can map unfamiliar code (entry points, call chains, data flow), explain a stack trace, and propose multi-file changes; **Devin-style autonomous agents** take a ticket and produce a pull request, which needs the strictest review.
+
+A responsible workflow: give the agent **context** (a project instruction file describing architecture, conventions, how to build and test), start with read-only exploration and ask for a written plan, make small scoped changes on a branch, require **tests** (characterisation tests around legacy behaviour before refactoring), run the build and the suite, and review every diff as if a junior wrote it.
+
+Guardrails: never paste secrets or customer data, check organisational policy on code leaving the network, restrict tool permissions and network access, treat content from tickets or web pages as untrusted input, and own the result: the engineer is accountable for correctness and licence compliance.
+
+You can extend the tools with **custom skills, sub-agents and MCP servers** (for example Azure DevOps) to encode team procedures such as bug triage. Measure value (time to fix, defect rate, review effort), not volume of code.
 
 **Real-world example**
 
@@ -531,7 +599,11 @@ How would you design a maintainable Selenium test suite for a legacy web applica
 
 **Answer**
 
-Use **Selenium WebDriver** (C# with NUnit or xUnit) and keep tests maintainable with the **Page Object pattern**: each page or component class exposes intention-revealing methods (`LoginAs`, `SearchCase`) and hides locators, so a UI change is fixed in one place. Prefer stable locators (`data-testid` or ids; with Web Forms set `ClientIDMode="Static"` or locate by a stable suffix because generated ids change), avoid brittle XPath and index-based selectors, and use **explicit waits** (`WebDriverWait` with `ExpectedConditions`) rather than `Thread.Sleep`, since legacy postbacks and UpdatePanels make timing unpredictable. Make tests independent: create their own data through API calls or database seeds, clean up afterwards, and never depend on order. Run in headless mode on CI (Selenium Grid or cloud providers for browser coverage), capture screenshots and logs on failure, retry only known infrastructure flakiness, and keep the suite **small and focused on critical journeys** because UI tests are slow; cover business rules with unit and API tests (the test pyramid). **Playwright** adds auto-waiting, tracing, built-in parallelism and multi-browser support, so it is often more reliable for new work, but Selenium remains common in established enterprise suites and has broad language and grid support.
+Use **Selenium WebDriver** (C# with NUnit or xUnit) and keep tests maintainable with the **Page Object pattern**: each page or component class exposes intention-revealing methods (`LoginAs`, `SearchCase`) and hides locators, so a UI change is fixed in one place.
+
+Prefer stable locators (`data-testid` or ids; with Web Forms set `ClientIDMode="Static"` or locate by a stable suffix because generated ids change), avoid brittle XPath and index-based selectors, and use **explicit waits** (`WebDriverWait` with `ExpectedConditions`) rather than `Thread.Sleep`, since legacy postbacks and UpdatePanels make timing unpredictable.
+
+Make tests independent: create their own data through API calls or database seeds, clean up afterwards, and never depend on order. Run in headless mode on CI (Selenium Grid or cloud providers for browser coverage), capture screenshots and logs on failure, retry only known infrastructure flakiness, and keep the suite **small and focused on critical journeys** because UI tests are slow; cover business rules with unit and API tests (the test pyramid). **Playwright** adds auto-waiting, tracing, built-in parallelism and multi-browser support, so it is often more reliable for new work, but Selenium remains common in established enterprise suites and has broad language and grid support.
 
 **Real-world example**
 
@@ -577,7 +649,9 @@ How would you triage a production bug by correlating the bug report, logs and th
 
 **Answer**
 
-Work from evidence to hypothesis. (1) **Understand the report**: expected vs actual behaviour, who, when, which tenant or case, build version, and how to reproduce. (2) **Collect runtime evidence** for that time window: application logs, ELMAH or similar error logs, database log tables, APM traces (Datadog, New Relic, Application Insights), and correlate by timestamp, user, request or correlation id. (3) **Trace the stack** to the exact code and read the lines, callers and recent changes (`git blame`, `git log`, linked pull requests). (4) **Form hypotheses** and test them: reproduce locally or in a lower environment, add a failing test, check data conditions (nulls, duplicates, encoding, time zones). (5) **Write the finding**: root cause, evidence (log lines, code reference), impact, scope (who else is affected), proposed fix and test, and the confidence level, separating facts from assumptions. A credible analysis can be verified by someone else from the evidence, and distinguishes the **trigger** from the **underlying defect**. After the fix, add monitoring or a regression test so the class of issue is caught earlier.
+Work from evidence to hypothesis. (1) **Understand the report**: expected vs actual behaviour, who, when, which tenant or case, build version, and how to reproduce. (2) **Collect runtime evidence** for that time window: application logs, ELMAH or similar error logs, database log tables, APM traces (Datadog, New Relic, Application Insights), and correlate by timestamp, user, request or correlation id. (3) **Trace the stack** to the exact code and read the lines, callers and recent changes (`git blame`, `git log`, linked pull requests). (4) **Form hypotheses** and test them: reproduce locally or in a lower environment, add a failing test, check data conditions (nulls, duplicates, encoding, time zones). (5) **Write the finding**: root cause, evidence (log lines, code reference), impact, scope (who else is affected), proposed fix and test, and the confidence level, separating facts from assumptions.
+
+A credible analysis can be verified by someone else from the evidence, and distinguishes the **trigger** from the **underlying defect**. After the fix, add monitoring or a regression test so the class of issue is caught earlier.
 
 **Real-world example**
 
@@ -620,9 +694,11 @@ coverage = migrated_rows / source_rows
 
 **Answer**
 
-Row counts can agree while values differ. Explain your reconciliation role and show anonymous before-and-after evidence with exception handling.
+**Cause.** Row counts can agree while values differ.
 
-**Real-world example**
+**Correction.** Explain your reconciliation role and show anonymous before-and-after evidence with exception handling.
+
+**Real-world example** — corrected fragment
 
 ```text
 mismatch = source_by_id.keys() ^ target_by_id.keys()

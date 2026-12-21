@@ -17,7 +17,7 @@ How do WebSockets, Server-Sent Events and long polling differ, and how does Sign
 
 **WebSockets** give a persistent full-duplex channel (binary or text) over one TCP connection: lowest latency, needs sticky-aware infrastructure. **Server-Sent Events (SSE)** are one-way server-to-client streams over plain HTTP with automatic reconnect and `Last-Event-ID`; simple and proxy-friendly, text only. **Long polling** repeatedly holds an HTTP request open and works everywhere but costs more. **SignalR** abstracts these: it negotiates WebSockets, falls back to SSE, then long polling, and adds hubs, groups, users, typed clients, reconnect and streaming. Use SSE for simple notifications and feeds, WebSockets/SignalR for chat, collaboration and dashboards with client-to-server traffic.
 
-Real-world example: the three transports side by side: SSE endpoint in ASP.NET Core and a SignalR client that forces WebSockets.
+**Real-world example** — the three transports side by side: SSE endpoint in ASP.NET Core and a SignalR client that forces WebSockets.
 
 ```csharp
 // Server-Sent Events (.NET 10 minimal API)
@@ -34,6 +34,8 @@ var conn = new HubConnectionBuilder()
     .WithUrl("https://api.example.com/hubs/prices", o => { o.SkipNegotiation = true; o.Transports = HttpTransportType.WebSockets; })
     .WithAutomaticReconnect().Build();
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -60,9 +62,11 @@ How do you scale SignalR across multiple servers and secure it?
 
 **Answer**
 
-Each client connection lives on one server, so a message sent from server A cannot reach a client on server B without a **backplane**: Redis backplane or the managed **Azure SignalR Service**, which also offloads the connections (thousands per unit). Without WebSockets-only negotiation you need sticky sessions; with `SkipNegotiation` and WebSockets (or Azure SignalR) you do not. Security: authenticate via cookie or JWT (browsers cannot set headers on WebSockets, so the token travels in the `access_token` query string and is read in `OnMessageReceived`), authorize hubs and methods with policies, validate input, limit message size and connections, and use groups for tenant isolation.
+Each client connection lives on one server, so a message sent from server A cannot reach a client on server B without a **backplane**: Redis backplane or the managed **Azure SignalR Service**, which also offloads the connections (thousands per unit).
 
-Real-world example: scaling a SignalR hub across instances with Azure SignalR Service.
+Without WebSockets-only negotiation you need sticky sessions; with `SkipNegotiation` and WebSockets (or Azure SignalR) you do not. Security: authenticate via cookie or JWT (browsers cannot set headers on WebSockets, so the token travels in the `access_token` query string and is read in `OnMessageReceived`), authorize hubs and methods with policies, validate input, limit message size and connections, and use groups for tenant isolation.
+
+**Real-world example** — scaling a SignalR hub across instances with Azure SignalR Service.
 
 ```csharp
 builder.Services.AddSignalR().AddAzureSignalR();
@@ -94,9 +98,13 @@ How would you design real-time order status updates for 100,000 users with Signa
 
 **Answer**
 
-Publish status changes as events (Service Bus/Kafka) and have a notification service consume them and push to clients through Azure SignalR Service, using the user id (`Clients.User(id)`) or a group per order. Treat real-time as a *hint*: the database remains the source of truth, clients fetch current state on connect and reconnect so missed messages do not matter. Keep payloads small (id and version), debounce bursts, use heartbeats and automatic reconnect with backoff, and monitor connection counts and message rates. If only one-way updates are needed, SSE is simpler and cheaper; if the audience is huge and updates are coarse, polling with caching can beat sockets.
+Publish status changes as events (Service Bus/Kafka) and have a notification service consume them and push to clients through Azure SignalR Service, using the user id (`Clients.User(id)`) or a group per order.
 
-Real-world example: pushing order updates to one user from a background consumer through IHubContext.
+Treat real-time as a *hint*: the database remains the source of truth, clients fetch current state on connect and reconnect so missed messages do not matter. Keep payloads small (id and version), debounce bursts, use heartbeats and automatic reconnect with backoff, and monitor connection counts and message rates.
+
+If only one-way updates are needed, SSE is simpler and cheaper; if the audience is huge and updates are coarse, polling with caching can beat sockets.
+
+**Real-world example** — pushing order updates to one user from a background consumer through IHubContext.
 
 ```csharp
 public sealed class OrderStatusConsumer(IHubContext<NotificationsHub> hub) : IConsumer<OrderStatusChanged>
@@ -107,6 +115,8 @@ public sealed class OrderStatusConsumer(IHubContext<NotificationsHub> hub) : ICo
 }
 // Client on (re)connect: GET /api/orders/{id} to load current state, then apply pushed updates whose Version is newer.
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -138,9 +148,11 @@ await connection.StartAsync();
 
 **Answer**
 
-Transport reconnection alone does not replay missed application events. Resubscribe and reconcile from an authorized durable cursor while deduplicating live events.
+**Cause.** Transport reconnection alone does not replay missed application events.
 
-**Real-world example**
+**Correction.** Resubscribe and reconcile from an authorized durable cursor while deduplicating live events.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await connection.InvokeAsync("Resume",roomId,lastSequence);
@@ -178,7 +190,7 @@ What are lazy loading, code splitting and tree shaking, and how do they reduce b
 
 **Code splitting** breaks the bundle into chunks loaded on demand, usually per route or heavy feature (`import()` dynamic imports, Angular `loadChildren`/`@defer`, React `lazy` + `Suspense`). **Lazy loading** is loading those chunks only when needed or when idle/visible. **Tree shaking** removes unused exports at build time, which relies on ES modules, side-effect-free packages (`sideEffects: false`) and avoiding barrel files and CommonJS. Combine with compression (Brotli), HTTP caching with hashed file names, preloading likely next routes, and a bundle analyzer (`source-map-explorer`, `webpack-bundle-analyzer`) to find heavy dependencies such as full lodash or moment locales. Track Core Web Vitals (LCP, INP) as the success metric.
 
-Real-world example: route-level lazy loading in Angular and React, plus @defer for a heavy widget.
+**Real-world example** — route-level lazy loading in Angular and React, plus @defer for a heavy widget.
 
 ```typescript
 // Angular
@@ -220,7 +232,7 @@ Explain SSR, hydration and static generation, and when each is worth the complex
 
 **CSR** ships an empty shell and renders in the browser: simple hosting, slow first paint and weak SEO. **SSR** renders HTML on the server per request for fast first content and SEO, then **hydration** attaches event handlers and state in the browser; costs are server compute, double rendering and hydration mismatches. **SSG** pre-renders at build time (best for stable content, CDN-cached), and **ISR/incremental** revalidates pages. Newer approaches (partial hydration, islands, React Server Components, Angular `@defer` with incremental hydration) ship less JavaScript. Choose SSR/SSG for public, SEO-sensitive pages, and plain CSR for authenticated internal dashboards where first paint matters less.
 
-Real-world example: opting a page into static prerendering versus per-request SSR in Angular.
+**Real-world example** — opting a page into static prerendering versus per-request SSR in Angular.
 
 ```typescript
 // angular.json: build with SSR + prerender static routes
@@ -260,7 +272,7 @@ What are microfrontends and Module Federation, and what are the trade-offs?
 
 **Microfrontends** split a large UI into independently built and deployed pieces owned by different teams, composed in a shell at build time, run time (Module Federation, import maps, single-spa) or server/edge. **Module Federation** lets one build expose modules that another loads at runtime, with shared singleton dependencies (React, Angular). Benefits: independent deployment and team autonomy for big organisations. Costs: duplicated bundles, version skew of shared libraries, inconsistent UX, harder routing/state sharing, heavier testing and observability. Mitigate with a design system, contract tests, shared auth and strict versioning. For a small team a modular monolith with lazy-loaded feature modules is usually better.
 
-Real-world example: a Module Federation host and remote with shared singletons (webpack).
+**Real-world example** — a Module Federation host and remote with shared singletons (webpack).
 
 ```javascript
 // remote (checkout team)
@@ -304,9 +316,15 @@ What is a PWA and which service-worker caching strategies would you use?
 
 **Answer**
 
-A **Progressive Web App** is a web app that is installable (web app manifest, HTTPS), works offline or on poor networks through a **service worker**, and can use push notifications and background sync. Caching strategies: *cache-first* for versioned static assets, *network-first* for fresh API data with cache fallback, *stale-while-revalidate* for content that tolerates short staleness. Handle updates deliberately (prompt the user to reload when a new service worker is waiting) and never cache authenticated or personal responses carelessly. Tools: Workbox, Angular `@angular/service-worker`. Verify with Lighthouse and test offline behaviour.
+A **Progressive Web App** is a web app that is installable (web app manifest, HTTPS), works offline or on poor networks through a **service worker**, and can use push notifications and background sync.
 
-Real-world example: a service worker using stale-while-revalidate for API reads and cache-first for assets (Workbox).
+Caching strategies: *cache-first* for versioned static assets, *network-first* for fresh API data with cache fallback, *stale-while-revalidate* for content that tolerates short staleness.
+
+Handle updates deliberately (prompt the user to reload when a new service worker is waiting) and never cache authenticated or personal responses carelessly. Tools: Workbox, Angular `@angular/service-worker`.
+
+Verify with Lighthouse and test offline behaviour.
+
+**Real-world example** — a service worker using stale-while-revalidate for API reads and cache-first for assets (Workbox).
 
 ```javascript
 import { registerRoute } from 'workbox-routing';
@@ -349,9 +367,11 @@ return pending ??= import("./chart.js");
 
 **Answer**
 
-The cache retains a rejected promise. Clear the application cache on rejection for transient load errors.
+**Cause.** The cache retains a rejected promise.
 
-**Real-world example**
+**Correction.** Clear the application cache on rejection for transient load errors.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return pending ??= import("./chart.js").catch(e=>{pending=undefined; throw e;});

@@ -23,11 +23,12 @@ Listen for `beforeinput` on `HTMLInputElement`. The TypeScript DOM event map ass
 function watch(target: HTMLInputElement) {
   const listener = (event: InputEvent) => console.log(event.inputType);
   target.addEventListener("beforeinput", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("beforeinput", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Typing a letter fires this before the field changes. Read the old value here and the updated value in input. Some edits cannot be cancelled. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -54,7 +55,9 @@ Mirror a user edit as the value changes. For a TypeScript component holding a re
 
 **Answer**
 
-Listen for `input` on `HTMLInputElement`. The TypeScript DOM event map in TypeScript 5.9 and earlier (the version this application's Angular frontend uses) associates that key with `Event`; TypeScript 6.0 changed it to `InputEvent`, which adds `inputType` and `data`. Typing the listener parameter as `Event` compiles on both, and the property `event.type` is available without asserting a more specific target type.
+Listen for `input` on `HTMLInputElement`. The TypeScript DOM event map in TypeScript 5.9 and earlier (the version this application's Angular frontend uses) associates that key with `Event`; TypeScript 6.0 changed it to `InputEvent`, which adds `inputType` and `data`.
+
+Typing the listener parameter as `Event` compiles on both, and the property `event.type` is available without asserting a more specific target type.
 
 **Real-world example** — editing and form events in a view with a disposable lifetime.
 
@@ -62,11 +65,12 @@ Listen for `input` on `HTMLInputElement`. The TypeScript DOM event map in TypeSc
 function watch(target: HTMLInputElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("input", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("input", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Type two letters without leaving the field. Watch the value grow twice before a blur can commit the edit. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -101,11 +105,12 @@ Listen for `change` on `HTMLInputElement`. The TypeScript DOM event map associat
 function watch(target: HTMLInputElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("change", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("change", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** In a text field, edit the value and tab away. A checkbox commits on toggle, so it need not wait for blur. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -140,11 +145,12 @@ Listen for `invalid` on `HTMLInputElement`. The TypeScript DOM event map associa
 function watch(target: HTMLInputElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("invalid", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("invalid", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Leave a required input empty and request validation. This fires on the invalid control and does not bubble to the form. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -179,11 +185,12 @@ Listen for `select` on `HTMLInputElement`. The TypeScript DOM event map associat
 function watch(target: HTMLInputElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("select", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("select", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Select part of the text without typing. The selection range changes while the field value stays the same. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -218,11 +225,12 @@ Listen for `focus` on `HTMLInputElement`. The TypeScript DOM event map associate
 function watch(target: HTMLInputElement) {
   const listener = (event: FocusEvent) => console.log(event.relatedTarget);
   target.addEventListener("focus", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("focus", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Focus a field without editing it. Focus describes the active control and says nothing about whether its value changed. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -257,11 +265,12 @@ Listen for `blur` on `HTMLInputElement`. The TypeScript DOM event map associates
 function watch(target: HTMLInputElement) {
   const listener = (event: FocusEvent) => console.log(event.relatedTarget);
   target.addEventListener("blur", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("blur", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Tab away without typing. Losing focus alone cannot prove the field needs saving. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -296,11 +305,12 @@ Listen for `focusin` on `HTMLInputElement`. The TypeScript DOM event map associa
 function watch(target: HTMLInputElement) {
   const listener = (event: FocusEvent) => console.log(event.relatedTarget);
   target.addEventListener("focusin", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("focusin", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Move focus into a nested input. A form can observe this bubbling event even though focus itself does not bubble. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -335,11 +345,12 @@ Listen for `focusout` on `HTMLInputElement`. The TypeScript DOM event map associ
 function watch(target: HTMLInputElement) {
   const listener = (event: FocusEvent) => console.log(event.relatedTarget);
   target.addEventListener("focusout", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("focusout", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Moving between two fields can trigger this while focus stays inside the form. Check relatedTarget before closing it. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -374,11 +385,12 @@ Listen for `keydown` on `HTMLInputElement`. The TypeScript DOM event map associa
 function watch(target: HTMLInputElement) {
   const listener = (event: KeyboardEvent) => console.log(event.key);
   target.addEventListener("keydown", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("keydown", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Hold a key down. Repeated notifications can share the same key, so inspect repeat for one-shot shortcuts. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -413,11 +425,12 @@ Listen for `keyup` on `HTMLInputElement`. The TypeScript DOM event map associate
 function watch(target: HTMLInputElement) {
   const listener = (event: KeyboardEvent) => console.log(event.key);
   target.addEventListener("keyup", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("keyup", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Holding a key may repeat keydown many times before the single release. Clear held-key state when the window loses focus too. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -452,11 +465,12 @@ Listen for `compositionstart` on `HTMLInputElement`. The TypeScript DOM event ma
 function watch(target: HTMLInputElement) {
   const listener = (event: CompositionEvent) => console.log(event.data);
   target.addEventListener("compositionstart", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("compositionstart", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** An input method has started building a character. Defer validation of the candidate until composition ends. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -491,11 +505,12 @@ Listen for `compositionupdate` on `HTMLInputElement`. The TypeScript DOM event m
 function watch(target: HTMLInputElement) {
   const listener = (event: CompositionEvent) => console.log(event.data);
   target.addEventListener("compositionupdate", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("compositionupdate", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A candidate may change several times during one input session. Wait for compositionend before treating it as final. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -530,11 +545,12 @@ Listen for `compositionend` on `HTMLInputElement`. The TypeScript DOM event map 
 function watch(target: HTMLInputElement) {
   const listener = (event: CompositionEvent) => console.log(event.data);
   target.addEventListener("compositionend", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("compositionend", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A composition session finished. Read the final field value on the corresponding input update before searching. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -569,11 +585,12 @@ Listen for `copy` on `HTMLInputElement`. The TypeScript DOM event map associates
 function watch(target: HTMLInputElement) {
   const listener = (event: ClipboardEvent) => console.log(event.clipboardData);
   target.addEventListener("copy", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("copy", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A selection can be copied without changing the field. A value-change listener would miss this operation. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -608,11 +625,12 @@ Listen for `paste` on `HTMLInputElement`. The TypeScript DOM event map associate
 function watch(target: HTMLInputElement) {
   const listener = (event: ClipboardEvent) => console.log(event.clipboardData);
   target.addEventListener("paste", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("paste", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The clipboard payload is available before insertion. Read the resulting field value from the later input event. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -647,11 +665,12 @@ Listen for `cut` on `HTMLInputElement`. The TypeScript DOM event map associates 
 function watch(target: HTMLInputElement) {
   const listener = (event: ClipboardEvent) => console.log(event.clipboardData);
   target.addEventListener("cut", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("cut", listener);
 }
 ```
 
-Use the input reference for the current value. Programmatic assignments do not reproduce the entire user editing sequence. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Read the selected range before the browser removes it. The later input event reflects the remaining text. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -683,9 +702,11 @@ editor.onkeyup = refresh;
 
 **Answer**
 
-Keyboard events miss paste and speech input. Observe actual edits and refresh explicitly for programmatic changes.
+**Cause.** Keyboard events miss paste and speech input.
 
-**Real-world example**
+**Correction.** Observe actual edits and refresh explicitly for programmatic changes.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 editor.addEventListener("input",refresh);
@@ -729,11 +750,12 @@ Listen for `formdata` on `HTMLFormElement`. The TypeScript DOM event map associa
 function watch(target: HTMLFormElement) {
   const listener = (event: FormDataEvent) => console.log(event.formData);
   target.addEventListener("formdata", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("formdata", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Construct FormData from a form. The entry list is available here even if no network request follows. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -768,11 +790,12 @@ Listen for `submit` on `HTMLFormElement`. The TypeScript DOM event map associate
 function watch(target: HTMLFormElement) {
   const listener = (event: SubmitEvent) => console.log(event.submitter);
   target.addEventListener("submit", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("submit", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Press Enter in a valid form. Submission can occur without clicking the button that a click-only handler watches. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -807,11 +830,12 @@ Listen for `reset` on `HTMLFormElement`. The TypeScript DOM event map associates
 function watch(target: HTMLFormElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("reset", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("reset", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Edit a field and reset the form. The listener runs before the default action restores the initial value. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -843,9 +867,11 @@ button.onclick = save;
 
 **Answer**
 
-A click handler covers only one submission path. Handle form submission and prevent default navigation synchronously.
+**Cause.** A click handler covers only one submission path.
 
-**Real-world example**
+**Correction.** Handle form submission and prevent default navigation synchronously.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 form.onsubmit=e=>{e.preventDefault(); save()};
@@ -889,11 +915,12 @@ Listen for `click` on `HTMLElement`. The TypeScript DOM event map associates tha
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("click", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("click", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A keyboard activation of a button can produce a click without a mouse press. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -928,11 +955,12 @@ Listen for `dblclick` on `HTMLElement`. The TypeScript DOM event map associates 
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("dblclick", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dblclick", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Two ordinary clicks can already have executed by the time the double click arrives. Avoid destructive work on the first click. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -967,11 +995,12 @@ Listen for `auxclick` on `HTMLElement`. The TypeScript DOM event map associates 
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("auxclick", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("auxclick", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Use the middle button. A primary-button click handler would miss this activation. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1006,11 +1035,12 @@ Listen for `contextmenu` on `HTMLElement`. The TypeScript DOM event map associat
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("contextmenu", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("contextmenu", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A keyboard can request a context menu too. Avoid assuming the pointer marks the active item. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1045,11 +1075,12 @@ Listen for `mousedown` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mousedown", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mousedown", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The press begins a possible drag. The user can still move away before completing a click. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1084,11 +1115,12 @@ Listen for `mouseup` on `HTMLElement`. The TypeScript DOM event map associates t
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mouseup", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mouseup", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Releasing outside the element may send the event elsewhere. Use pointer capture when tracking a drag. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1123,11 +1155,12 @@ Listen for `mouseenter` on `HTMLElement`. The TypeScript DOM event map associate
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mouseenter", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mouseenter", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Moving between children keeps the pointer inside the parent. The parent does not receive a new entry for every child. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1162,11 +1195,12 @@ Listen for `mouseleave` on `HTMLElement`. The TypeScript DOM event map associate
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mouseleave", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mouseleave", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The pointer must leave the element and its descendants. Moving between children keeps the parent active. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1201,11 +1235,12 @@ Listen for `mousemove` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mousemove", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mousemove", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A single gesture produces many coordinates. Coalesce expensive visual updates to the next animation frame. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1240,11 +1275,12 @@ Listen for `mouseover` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mouseover", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mouseover", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Crossing from the parent into a child can trigger a fresh bubbling notification. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1279,11 +1315,12 @@ Listen for `mouseout` on `HTMLElement`. The TypeScript DOM event map associates 
 function watch(target: HTMLElement) {
   const listener = (event: MouseEvent) => console.log(event.button);
   target.addEventListener("mouseout", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("mouseout", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Moving into a child can also produce this on the parent. Check relatedTarget before hiding a menu. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1318,11 +1355,12 @@ Listen for `wheel` on `HTMLElement`. The TypeScript DOM event map associates tha
 function watch(target: HTMLElement) {
   const listener = (event: WheelEvent) => console.log(event.deltaY);
   target.addEventListener("wheel", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("wheel", listener);
 }
 ```
 
-Check the origin of the event when controls are nested. An event on a child can also reach the parent during propagation. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A wheel gesture can zoom or hit a scroll boundary. Check the actual scroll position before inferring movement. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1354,9 +1392,11 @@ menu.onmouseout=closeMenu;
 
 **Answer**
 
-Mouseout bubbles during transitions between descendants. Use a boundary crossing event for the whole menu.
+**Cause.** Mouseout bubbles during transitions between descendants.
 
-**Real-world example**
+**Correction.** Use a boundary crossing event for the whole menu.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 menu.onmouseleave=closeMenu;
@@ -1400,11 +1440,12 @@ Listen for `pointerdown` on `HTMLElement`. The TypeScript DOM event map associat
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointerdown", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointerdown", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The press begins a possible drag. The user can still move away before completing a click. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1439,11 +1480,12 @@ Listen for `pointerup` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointerup", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointerup", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Releasing outside the element may send the event elsewhere. Use pointer capture when tracking a drag. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1478,11 +1520,12 @@ Listen for `pointermove` on `HTMLElement`. The TypeScript DOM event map associat
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointermove", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointermove", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A single gesture produces many coordinates. Coalesce expensive visual updates to the next animation frame. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1517,11 +1560,12 @@ Listen for `pointercancel` on `HTMLElement`. The TypeScript DOM event map associ
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointercancel", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointercancel", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A touch drag can become a browser scroll. Clear drag state here because pointerup may never arrive. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1556,11 +1600,12 @@ Listen for `pointerenter` on `HTMLElement`. The TypeScript DOM event map associa
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointerenter", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointerenter", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Moving between children keeps the pointer inside the parent. The parent does not receive a new entry for every child. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1595,11 +1640,12 @@ Listen for `pointerleave` on `HTMLElement`. The TypeScript DOM event map associa
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointerleave", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointerleave", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The pointer must leave the element and its descendants. Moving between children keeps the parent active. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1634,11 +1680,12 @@ Listen for `pointerover` on `HTMLElement`. The TypeScript DOM event map associat
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointerover", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointerover", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Crossing from the parent into a child can trigger a fresh bubbling notification. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1673,11 +1720,12 @@ Listen for `pointerout` on `HTMLElement`. The TypeScript DOM event map associate
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("pointerout", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pointerout", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Moving into a child can also produce this on the parent. Check relatedTarget before hiding a menu. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1712,11 +1760,12 @@ Listen for `gotpointercapture` on `HTMLElement`. The TypeScript DOM event map as
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("gotpointercapture", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("gotpointercapture", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** After capture, movement outside the handle can still reach it. Match pointerId to the active drag. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1751,11 +1800,12 @@ Listen for `lostpointercapture` on `HTMLElement`. The TypeScript DOM event map a
 function watch(target: HTMLElement) {
   const listener = (event: PointerEvent) => console.log(event.pointerId);
   target.addEventListener("lostpointercapture", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("lostpointercapture", listener);
 }
 ```
 
-Use the pointer identifier to keep simultaneous gestures separate. Clear gesture state on cancellation as well as release. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The drag handle no longer owns routing for this pointer. Release local drag state even if no final move arrived. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1787,9 +1837,11 @@ slider.onpointerdown=start;
 
 **Answer**
 
-Subsequent pointer events can target another element. Capture the active pointer and handle cancellation and lost capture.
+**Cause.** Subsequent pointer events can target another element.
 
-**Real-world example**
+**Correction.** Capture the active pointer and handle cancellation and lost capture.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 slider.onpointerdown=e=>{slider.setPointerCapture(e.pointerId); start(e)};
@@ -1833,11 +1885,12 @@ Listen for `dragstart` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("dragstart", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dragstart", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Populate dataTransfer while starting the drag. The drop target reads the transferred data later. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1872,11 +1925,12 @@ Listen for `dragend` on `HTMLElement`. The TypeScript DOM event map associates t
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("dragend", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dragend", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The source sees this even after cancellation. A finished drag alone cannot prove a successful drop. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1911,11 +1965,12 @@ Listen for `drag` on `HTMLElement`. The TypeScript DOM event map associates that
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("drag", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("drag", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The source receives repeated updates during the gesture. Commit the change only after a successful drop. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1950,11 +2005,12 @@ Listen for `dragenter` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("dragenter", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dragenter", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Entering a child can trigger another enter. Track the zone boundary to avoid flickering highlights. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -1989,11 +2045,12 @@ Listen for `dragleave` on `HTMLElement`. The TypeScript DOM event map associates
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("dragleave", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dragleave", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Moving into a descendant can look like leaving a zone. Check the destination before clearing feedback. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2028,11 +2085,12 @@ Listen for `dragover` on `HTMLElement`. The TypeScript DOM event map associates 
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("dragover", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dragover", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A valid drop zone usually calls preventDefault here. Logging alone leaves the browser free to reject the drop. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2067,11 +2125,12 @@ Listen for `drop` on `HTMLElement`. The TypeScript DOM event map associates that
 function watch(target: HTMLElement) {
   const listener = (event: DragEvent) => console.log(event.dataTransfer);
   target.addEventListener("drop", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("drop", listener);
 }
 ```
 
-Inspect transfer data only during the permitted stage of a drag. Treat content crossing into the page as untrusted. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Read dataTransfer here after accepting dragover. Recheck the payload before applying the edit. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2103,9 +2162,11 @@ zone.ondrop=receive;
 
 **Answer**
 
-The default dragover action keeps the target ineligible. Cancel dragover for acceptable items and prevent native drop navigation.
+**Cause.** The default dragover action keeps the target ineligible.
 
-**Real-world example**
+**Correction.** Cancel dragover for acceptable items and prevent native drop navigation.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 zone.ondragover=e=>e.preventDefault(); zone.ondrop=e=>{e.preventDefault(); receive(e)};
@@ -2149,11 +2210,12 @@ Listen for `loadedmetadata` on `HTMLVideoElement`. The TypeScript DOM event map 
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("loadedmetadata", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("loadedmetadata", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Duration and dimensions may now be available even if there is no decoded frame to display. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2188,11 +2250,12 @@ Listen for `loadeddata` on `HTMLVideoElement`. The TypeScript DOM event map asso
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("loadeddata", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("loadeddata", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The current frame is available. Later frames can still require buffering. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2227,11 +2290,12 @@ Listen for `loadstart` on `HTMLVideoElement`. The TypeScript DOM event map assoc
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("loadstart", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("loadstart", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation has begun. No complete result is available yet. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2266,11 +2330,12 @@ Listen for `canplay` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("canplay", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("canplay", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The player can start now but may pause later to buffer. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2305,11 +2370,12 @@ Listen for `canplaythrough` on `HTMLVideoElement`. The TypeScript DOM event map 
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("canplaythrough", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("canplaythrough", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** This is a buffering estimate. A slower connection after the event can still interrupt playback. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2344,11 +2410,12 @@ Listen for `play` on `HTMLVideoElement`. The TypeScript DOM event map associates
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("play", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("play", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The paused flag has cleared. Playback can still be waiting for data. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2383,11 +2450,12 @@ Listen for `playing` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("playing", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("playing", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Frames can advance again after buffering. A single play request can lead to multiple playing events. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2422,11 +2490,12 @@ Listen for `pause` on `HTMLVideoElement`. The TypeScript DOM event map associate
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("pause", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pause", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Check the current time. Pausing halfway leaves a resumable position and differs from reaching the end. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2461,11 +2530,12 @@ Listen for `waiting` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("waiting", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("waiting", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Playback needs more data. Keep the play intent so a later playing event can dismiss the spinner. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2500,11 +2570,12 @@ Listen for `stalled` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("stalled", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("stalled", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The browser is trying to fetch media but data has stopped arriving. Buffered frames might still play. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2539,11 +2610,12 @@ Listen for `suspend` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("suspend", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("suspend", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The browser deliberately paused fetching. It may already have enough data. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2578,11 +2650,12 @@ Listen for `progress` on `HTMLVideoElement`. The TypeScript DOM event map associ
 function watch(target: HTMLVideoElement) {
   const listener = (event: ProgressEvent) => console.log(event.loaded);
   target.addEventListener("progress", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("progress", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Bytes are arriving. Transfer progress and the current playback position measure different things. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2617,11 +2690,12 @@ Listen for `durationchange` on `HTMLVideoElement`. The TypeScript DOM event map 
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("durationchange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("durationchange", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A stream can acquire a finite duration after loading. Recompute the seek range using the new duration. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2656,11 +2730,12 @@ Listen for `timeupdate` on `HTMLVideoElement`. The TypeScript DOM event map asso
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("timeupdate", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("timeupdate", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Read currentTime on each update. Event frequency varies with load, so counting events cannot measure elapsed seconds. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2695,11 +2770,12 @@ Listen for `ratechange` on `HTMLVideoElement`. The TypeScript DOM event map asso
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("ratechange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("ratechange", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** At double speed, two seconds of media can pass in one second of wall time. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2734,11 +2810,12 @@ Listen for `volumechange` on `HTMLVideoElement`. The TypeScript DOM event map as
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("volumechange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("volumechange", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Muting can trigger this while volume remains unchanged. Read both muted and volume. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2773,11 +2850,12 @@ Listen for `seeking` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("seeking", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("seeking", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A new position was requested. Wait for seeked before treating the target frame as ready. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2812,11 +2890,12 @@ Listen for `seeked` on `HTMLVideoElement`. The TypeScript DOM event map associat
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("seeked", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("seeked", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The seek finished but the player may still be paused. Check paused before changing the play icon. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2851,11 +2930,12 @@ Listen for `ended` on `HTMLVideoElement`. The TypeScript DOM event map associate
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("ended", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("ended", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Reaching the end differs from pausing halfway. A looping player can start again without this notification. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2890,11 +2970,12 @@ Listen for `emptied` on `HTMLVideoElement`. The TypeScript DOM event map associa
 function watch(target: HTMLVideoElement) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("emptied", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("emptied", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Replacing the source can invalidate the old duration and buffered ranges. Clear those values before rendering the new item. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2929,11 +3010,12 @@ Listen for `abort` on `HTMLVideoElement`. The TypeScript DOM event map associate
 function watch(target: HTMLVideoElement) {
   const listener = (event: UIEvent) => console.log(event.type);
   target.addEventListener("abort", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("abort", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Cancellation is terminal for the current operation. Start a fresh operation for a retry. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -2968,11 +3050,12 @@ Listen for `error` on `HTMLVideoElement`. The TypeScript DOM event map associate
 function watch(target: HTMLVideoElement) {
   const listener = (event: ErrorEvent) => console.log(event.message);
   target.addEventListener("error", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("error", listener);
 }
 ```
 
-Read the playback state on the video element when the callback runs. Media events can recur after a source change. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation failed. Use the diagnostics available on the target before deciding whether retrying makes sense. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3004,9 +3087,11 @@ player.play(); showPlaying();
 
 **Answer**
 
-Playback permission can reject the returned promise. Await actual playback and offer a user gesture on refusal.
+**Cause.** Playback permission can reject the returned promise.
 
-**Real-world example**
+**Correction.** Await actual playback and offer a user gesture on refusal.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 try{await player.play(); showPlaying()}catch{showPlayButton()}
@@ -3050,11 +3135,12 @@ Listen for `animationstart` on `HTMLElement`. The TypeScript DOM event map assoc
 function watch(target: HTMLElement) {
   const listener = (event: AnimationEvent) => console.log(event.animationName);
   target.addEventListener("animationstart", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("animationstart", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A positive animation delay expires before this event. Compare registration time with actual motion. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3089,11 +3175,12 @@ Listen for `animationiteration` on `HTMLElement`. The TypeScript DOM event map a
 function watch(target: HTMLElement) {
   const listener = (event: AnimationEvent) => console.log(event.animationName);
   target.addEventListener("animationiteration", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("animationiteration", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A three-cycle animation normally crosses two iteration boundaries before its final end. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3128,11 +3215,12 @@ Listen for `animationend` on `HTMLElement`. The TypeScript DOM event map associa
 function watch(target: HTMLElement) {
   const listener = (event: AnimationEvent) => console.log(event.animationName);
   target.addEventListener("animationend", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("animationend", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Removing the animation early can skip this event. Cleanup needs a cancellation path too. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3164,9 +3252,11 @@ toast.onanimationend=dismiss;
 
 **Answer**
 
-Animation completion bubbles from descendants. Filter by originating element and animation name.
+**Cause.** Animation completion bubbles from descendants.
 
-**Real-world example**
+**Correction.** Filter by originating element and animation name.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 toast.onanimationend=e=>{if(e.target===toast && e.animationName==="exit") dismiss()};
@@ -3210,11 +3300,12 @@ Listen for `transitionrun` on `HTMLElement`. The TypeScript DOM event map associ
 function watch(target: HTMLElement) {
   const listener = (event: TransitionEvent) => console.log(event.propertyName);
   target.addEventListener("transitionrun", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("transitionrun", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A delayed transition can enter its run phase before visible interpolation starts. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3249,11 +3340,12 @@ Listen for `transitionstart` on `HTMLElement`. The TypeScript DOM event map asso
 function watch(target: HTMLElement) {
   const listener = (event: TransitionEvent) => console.log(event.propertyName);
   target.addEventListener("transitionstart", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("transitionstart", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** With a positive delay, this follows transitionrun once the delay has elapsed. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3288,11 +3380,12 @@ Listen for `transitionend` on `HTMLElement`. The TypeScript DOM event map associ
 function watch(target: HTMLElement) {
   const listener = (event: TransitionEvent) => console.log(event.propertyName);
   target.addEventListener("transitionend", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("transitionend", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Changing opacity and width can produce two events. Filter propertyName before removing the element. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3327,11 +3420,12 @@ Listen for `transitioncancel` on `HTMLElement`. The TypeScript DOM event map ass
 function watch(target: HTMLElement) {
   const listener = (event: TransitionEvent) => console.log(event.propertyName);
   target.addEventListener("transitioncancel", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("transitioncancel", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Reversing a transition midway may cancel it. Waiting for the original end alone can leave the UI stuck. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3363,9 +3457,11 @@ panel.ontransitionend=cleanup;
 
 **Answer**
 
-Each transitioned property emits an event. Choose the authoritative property and handle cancellation separately.
+**Cause.** Each transitioned property emits an event.
 
-**Real-world example**
+**Correction.** Choose the authoritative property and handle cancellation separately.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 panel.ontransitionend=e=>{if(e.target===panel && e.propertyName==="opacity") cleanup()};
@@ -3409,11 +3505,12 @@ Listen for `beforeunload` on `Window`. The TypeScript DOM event map associates t
 function watch(target: Window) {
   const listener = (event: BeforeUnloadEvent) => console.log(event.type);
   target.addEventListener("beforeunload", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("beforeunload", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Browsers may skip this on mobile. Save drafts earlier and reserve the prompt for unsaved edits. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3448,11 +3545,12 @@ Listen for `beforeprint` on `Window`. The TypeScript DOM event map associates th
 function watch(target: Window) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("beforeprint", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("beforeprint", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Expand collapsed content before the print layout is captured. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3487,11 +3585,12 @@ Listen for `afterprint` on `Window`. The TypeScript DOM event map associates tha
 function watch(target: Window) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("afterprint", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("afterprint", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Restore the normal layout even if the user closed preview without printing. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3526,11 +3625,12 @@ Listen for `hashchange` on `Window`. The TypeScript DOM event map associates tha
 function watch(target: Window) {
   const listener = (event: HashChangeEvent) => console.log(event.newURL);
   target.addEventListener("hashchange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("hashchange", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Change only the fragment using a link. Calling pushState directly does not generate this notification. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3565,11 +3665,12 @@ Listen for `languagechange` on `Window`. The TypeScript DOM event map associates
 function watch(target: Window) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("languagechange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("languagechange", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Reformat the same date after a language preference change. The stored instant stays fixed. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3604,11 +3705,12 @@ Listen for `message` on `Window`. The TypeScript DOM event map associates that k
 function watch(target: Window) {
   const listener = (event: MessageEvent) => console.log(event.data);
   target.addEventListener("message", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("message", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Receiving a message proves delivery to the handler. Validate the payload before updating the UI. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3643,11 +3745,12 @@ Listen for `messageerror` on `Window`. The TypeScript DOM event map associates t
 function watch(target: Window) {
   const listener = (event: MessageEvent) => console.log(event.data);
   target.addEventListener("messageerror", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("messageerror", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Deserialization failed before the ordinary message handler could consume the payload. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3682,11 +3785,12 @@ Listen for `offline` on `Window`. The TypeScript DOM event map associates that k
 function watch(target: Window) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("offline", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("offline", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The browser reports lost connectivity. Keep unsent edits locally until a later successful request. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3721,11 +3825,12 @@ Listen for `online` on `Window`. The TypeScript DOM event map associates that ke
 function watch(target: Window) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("online", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("online", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A restored network interface can still leave the API unreachable. Confirm with a real request before clearing retry state. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3760,11 +3865,12 @@ Listen for `pagehide` on `Window`. The TypeScript DOM event map associates that 
 function watch(target: Window) {
   const listener = (event: PageTransitionEvent) => console.log(event.persisted);
   target.addEventListener("pagehide", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pagehide", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Inspect persisted before discarding state. A cached page may return with its JavaScript objects intact. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3799,11 +3905,12 @@ Listen for `pageshow` on `Window`. The TypeScript DOM event map associates that 
 function watch(target: Window) {
   const listener = (event: PageTransitionEvent) => console.log(event.persisted);
   target.addEventListener("pageshow", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("pageshow", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Navigate back to a cached page. This can fire again without a fresh load. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3838,11 +3945,12 @@ Listen for `popstate` on `Window`. The TypeScript DOM event map associates that 
 function watch(target: Window) {
   const listener = (event: PopStateEvent) => console.log(event.state);
   target.addEventListener("popstate", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("popstate", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Going Back can activate a previous history entry. Calling pushState itself does not fire this event. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3877,11 +3985,12 @@ Listen for `rejectionhandled` on `Window`. The TypeScript DOM event map associat
 function watch(target: Window) {
   const listener = (event: PromiseRejectionEvent) => console.log(event.reason);
   target.addEventListener("rejectionhandled", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("rejectionhandled", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A catch handler arrived after the rejection was reported. Correlate both reports using the promise. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3916,11 +4025,12 @@ Listen for `unhandledrejection` on `Window`. The TypeScript DOM event map associ
 function watch(target: Window) {
   const listener = (event: PromiseRejectionEvent) => console.log(event.reason);
   target.addEventListener("unhandledrejection", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("unhandledrejection", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A rejected promise currently lacks a handler. A late catch can still produce rejectionhandled. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3955,11 +4065,12 @@ Listen for `storage` on `Window`. The TypeScript DOM event map associates that k
 function watch(target: Window) {
   const listener = (event: StorageEvent) => console.log(event.key);
   target.addEventListener("storage", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("storage", listener);
 }
 ```
 
-A page can survive a navigation in the browser cache. Guard against installing a second listener when restoring its state. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Write localStorage in one tab and observe a second same-origin tab. The writing tab does not receive its own event. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -3991,9 +4102,11 @@ window.onload=refresh;
 
 **Answer**
 
-A page restored from the back-forward cache may skip load. Refresh sensitive state on persisted restoration and revalidate server access.
+**Cause.** A page restored from the back-forward cache may skip load.
 
-**Real-world example**
+**Correction.** Refresh sensitive state on persisted restoration and revalidate server access.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 window.onpageshow=e=>{if(e.persisted) refresh()};
@@ -4037,11 +4150,12 @@ Listen for `DOMContentLoaded` on `Document`. The TypeScript DOM event map associ
 function watch(target: Document) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("DOMContentLoaded", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("DOMContentLoaded", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Parsing and deferred scripts have finished. Images can still be loading. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4076,11 +4190,12 @@ Listen for `readystatechange` on `Document`. The TypeScript DOM event map associ
 function watch(target: Document) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("readystatechange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("readystatechange", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Inspect readyState on each change. Interactive allows DOM access before all resources finish. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4115,11 +4230,12 @@ Listen for `visibilitychange` on `Document`. The TypeScript DOM event map associ
 function watch(target: Document) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("visibilitychange", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("visibilitychange", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Switch tabs and read document.visibilityState. The same event describes hiding and returning. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4151,9 +4267,11 @@ window.onblur=stop;
 
 **Answer**
 
-Focus and page visibility represent different states. Synchronize polling with visibility changes using idempotent start and stop.
+**Cause.** Focus and page visibility represent different states.
 
-**Real-world example**
+**Correction.** Synchronize polling with visibility changes using idempotent start and stop.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 document.onvisibilitychange=()=>document.hidden?stop():start();
@@ -4197,11 +4315,12 @@ Listen for `dataavailable` on `MediaRecorder`. The TypeScript DOM event map asso
 function watch(target: MediaRecorder) {
   const listener = (event: BlobEvent) => console.log(event.data);
   target.addEventListener("dataavailable", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("dataavailable", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Collect each blob in order. Stopping the recorder can deliver one final chunk before stop. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4236,11 +4355,12 @@ Listen for `resume` on `MediaRecorder`. The TypeScript DOM event map associates 
 function watch(target: MediaRecorder) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("resume", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("resume", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** New data can accumulate again after a recording pause. Existing chunks still belong to the same recording. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4275,11 +4395,12 @@ Listen for `start` on `MediaRecorder`. The TypeScript DOM event map associates t
 function watch(target: MediaRecorder) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("start", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("start", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Recording has begun. The first data chunk can arrive later. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4314,11 +4435,12 @@ Listen for `stop` on `MediaRecorder`. The TypeScript DOM event map associates th
 function watch(target: MediaRecorder) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("stop", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("stop", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The recorder delivers its last dataavailable before this point, so assemble the collected chunks here. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4350,9 +4472,11 @@ recorder.stop(); upload(chunks);
 
 **Answer**
 
-The final dataavailable event arrives asynchronously before stop fires. Upload from the stop handler after collecting chunks.
+**Cause.** The final dataavailable event arrives asynchronously before stop fires.
 
-**Real-world example**
+**Correction.** Upload from the stop handler after collecting chunks.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 recorder.onstop=()=>upload(chunks); recorder.stop();
@@ -4396,11 +4520,12 @@ Listen for `complete` on `IDBTransaction`. The TypeScript DOM event map associat
 function watch(target: IDBTransaction) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("complete", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("complete", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** An IndexedDB request may succeed before a later write fails. This transaction event confirms the group committed. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4435,11 +4560,12 @@ Listen for `abort` on `IDBTransaction`. The TypeScript DOM event map associates 
 function watch(target: IDBTransaction) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("abort", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("abort", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Cancellation is terminal for the current operation. Start a fresh operation for a retry. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4474,11 +4600,12 @@ Listen for `error` on `IDBTransaction`. The TypeScript DOM event map associates 
 function watch(target: IDBTransaction) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("error", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("error", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation failed. Use the diagnostics available on the target before deciding whether retrying makes sense. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4510,9 +4637,11 @@ request.onsuccess=showSaved;
 
 **Answer**
 
-One successful request does not guarantee transaction commit. Show success on transaction completion and handle abort.
+**Cause.** One successful request does not guarantee transaction commit.
 
-**Real-world example**
+**Correction.** Show success on transaction completion and handle abort.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 tx.oncomplete=showSaved; tx.onabort=showFailure;
@@ -4556,11 +4685,12 @@ Listen for `blocked` on `IDBOpenDBRequest`. The TypeScript DOM event map associa
 function watch(target: IDBOpenDBRequest) {
   const listener = (event: IDBVersionChangeEvent) => console.log(event.oldVersion);
   target.addEventListener("blocked", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("blocked", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Keep an older database connection open in another tab. The upgrade waits until blocking connections close. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4595,11 +4725,12 @@ Listen for `upgradeneeded` on `IDBOpenDBRequest`. The TypeScript DOM event map a
 function watch(target: IDBOpenDBRequest) {
   const listener = (event: IDBVersionChangeEvent) => console.log(event.oldVersion);
   target.addEventListener("upgradeneeded", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("upgradeneeded", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Open a higher database version. Perform schema changes in this version change transaction. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4634,11 +4765,12 @@ Listen for `success` on `IDBOpenDBRequest`. The TypeScript DOM event map associa
 function watch(target: IDBOpenDBRequest) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("success", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("success", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Read the request result here. A later failure can still roll back the enclosing transaction. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4670,9 +4802,11 @@ xhr.onprogress=update;
 
 **Answer**
 
-The main request target reports incoming response bytes. Listen on the upload object before sending and handle unknown totals.
+**Cause.** The main request target reports incoming response bytes.
 
-**Real-world example**
+**Correction.** Listen on the upload object before sending and handle unknown totals.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 xhr.upload.onprogress=e=>e.lengthComputable?percent(e.loaded/e.total):busy();
@@ -4716,11 +4850,12 @@ Listen for `error` on `Worker`. The TypeScript DOM event map associates that key
 function watch(target: Worker) {
   const listener = (event: ErrorEvent) => console.log(event.message);
   target.addEventListener("error", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("error", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation failed. Use the diagnostics available on the target before deciding whether retrying makes sense. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4755,11 +4890,12 @@ Listen for `message` on `Worker`. The TypeScript DOM event map associates that k
 function watch(target: Worker) {
   const listener = (event: MessageEvent) => console.log(event.data);
   target.addEventListener("message", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("message", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Receiving a message proves delivery to the handler. Validate the payload before updating the UI. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4794,11 +4930,12 @@ Listen for `messageerror` on `Worker`. The TypeScript DOM event map associates t
 function watch(target: Worker) {
   const listener = (event: MessageEvent) => console.log(event.data);
   target.addEventListener("messageerror", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("messageerror", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Deserialization failed before the ordinary message handler could consume the payload. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4830,9 +4967,11 @@ worker.postMessage(buffer,[buffer]);
 
 **Answer**
 
-Transfer detaches the sender's ArrayBuffer. Use structured cloning when both sides need independent bytes.
+**Cause.** Transfer detaches the sender's ArrayBuffer.
 
-**Real-world example**
+**Correction.** Use structured cloning when both sides need independent bytes.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 worker.postMessage(buffer);
@@ -4876,11 +5015,12 @@ Listen for `open` on `WebSocket`. The TypeScript DOM event map associates that k
 function watch(target: WebSocket) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("open", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("open", listener);
 }
 ```
 
-Check the socket instance when reconnecting. An old callback can arrive after a replacement connection has opened. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The connection is available. Application messages arrive separately and may still fail validation. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4915,11 +5055,12 @@ Listen for `close` on `WebSocket`. The TypeScript DOM event map associates that 
 function watch(target: WebSocket) {
   const listener = (event: CloseEvent) => console.log(event.code);
   target.addEventListener("close", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("close", listener);
 }
 ```
 
-Check the socket instance when reconnecting. An old callback can arrive after a replacement connection has opened. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Inspect the close code and reason before deciding whether to reconnect. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4954,11 +5095,12 @@ Listen for `message` on `WebSocket`. The TypeScript DOM event map associates tha
 function watch(target: WebSocket) {
   const listener = (event: MessageEvent) => console.log(event.data);
   target.addEventListener("message", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("message", listener);
 }
 ```
 
-Check the socket instance when reconnecting. An old callback can arrive after a replacement connection has opened. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Receiving a message proves delivery to the handler. Validate the payload before updating the UI. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -4993,11 +5135,12 @@ Listen for `error` on `WebSocket`. The TypeScript DOM event map associates that 
 function watch(target: WebSocket) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("error", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("error", listener);
 }
 ```
 
-Check the socket instance when reconnecting. An old callback can arrive after a replacement connection has opened. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation failed. Use the diagnostics available on the target before deciding whether retrying makes sense. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5029,9 +5172,11 @@ socket.send("hello");
 
 **Answer**
 
-A newly constructed socket can still be connecting. Send after the open event and handle early close separately.
+**Cause.** A newly constructed socket can still be connecting.
 
-**Real-world example**
+**Correction.** Send after the open event and handle early close separately.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 socket.addEventListener("open",()=>socket.send("hello"),{once:true});
@@ -5075,11 +5220,12 @@ Listen for `load` on `FileReader`. The TypeScript DOM event map associates that 
 function watch(target: FileReader) {
   const listener = (event: ProgressEvent<FileReader>) => console.log(event.type);
   target.addEventListener("load", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("load", listener);
 }
 ```
 
-Each reader has a lifecycle of its own. Guard against an older read updating the preview after a new file is selected. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A successful read now exposes the result. A cancelled read follows the abort path instead. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5114,11 +5260,12 @@ Listen for `loadend` on `FileReader`. The TypeScript DOM event map associates th
 function watch(target: FileReader) {
   const listener = (event: ProgressEvent<FileReader>) => console.log(event.type);
   target.addEventListener("loadend", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("loadend", listener);
 }
 ```
 
-Each reader has a lifecycle of its own. Guard against an older read updating the preview after a new file is selected. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** A failed or cancelled read also ends. Use this for cleanup and handle successful data separately. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5153,11 +5300,12 @@ Listen for `progress` on `FileReader`. The TypeScript DOM event map associates t
 function watch(target: FileReader) {
   const listener = (event: ProgressEvent<FileReader>) => console.log(event.type);
   target.addEventListener("progress", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("progress", listener);
 }
 ```
 
-Each reader has a lifecycle of its own. Guard against an older read updating the preview after a new file is selected. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Compare loaded with total only when lengthComputable is true. The final result belongs to the load handler. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5192,11 +5340,12 @@ Listen for `abort` on `FileReader`. The TypeScript DOM event map associates that
 function watch(target: FileReader) {
   const listener = (event: ProgressEvent<FileReader>) => console.log(event.type);
   target.addEventListener("abort", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("abort", listener);
 }
 ```
 
-Each reader has a lifecycle of its own. Guard against an older read updating the preview after a new file is selected. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Cancellation is terminal for the current operation. Start a fresh operation for a retry. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5231,11 +5380,12 @@ Listen for `error` on `FileReader`. The TypeScript DOM event map associates that
 function watch(target: FileReader) {
   const listener = (event: ProgressEvent<FileReader>) => console.log(event.type);
   target.addEventListener("error", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("error", listener);
 }
 ```
 
-Each reader has a lifecycle of its own. Guard against an older read updating the preview after a new file is selected. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation failed. Use the diagnostics available on the target before deciding whether retrying makes sense. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5270,11 +5420,12 @@ Listen for `loadstart` on `FileReader`. The TypeScript DOM event map associates 
 function watch(target: FileReader) {
   const listener = (event: ProgressEvent<FileReader>) => console.log(event.type);
   target.addEventListener("loadstart", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("loadstart", listener);
 }
 ```
 
-Each reader has a lifecycle of its own. Guard against an older read updating the preview after a new file is selected. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** The operation has begun. No complete result is available yet. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5306,9 +5457,11 @@ reader.readAsText(file); preview(reader.result);
 
 **Answer**
 
-FileReader completes asynchronously. Register success and error handlers before starting the read.
+**Cause.** FileReader completes asynchronously.
 
-**Real-world example**
+**Correction.** Register success and error handlers before starting the read.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 reader.onload=()=>preview(reader.result); reader.onerror=showError; reader.readAsText(file);
@@ -5352,11 +5505,12 @@ Listen for `abort` on `AbortSignal`. The TypeScript DOM event map associates tha
 function watch(target: AbortSignal) {
   const listener = (event: Event) => console.log(event.type);
   target.addEventListener("abort", listener);
+  // Keep the original function reference for teardown.
   return () => target.removeEventListener("abort", listener);
 }
 ```
 
-Keep the cleanup function with the component that owns the subscription. Call it on teardown so remounting the component cannot accumulate callbacks. Removal uses the same event name, function identity and capture setting as registration.
+**Walkthrough.** Abort the controller twice. The signal transitions only once. A listener attached after that transition must inspect aborted because the event is not replayed. Call the function returned by `watch` and repeat the action. This listener should now stay silent.
 
 **Official documentation**
 
@@ -5387,9 +5541,11 @@ fetch(url,{signal:previous.signal});
 
 **Answer**
 
-An aborted signal remains aborted for its lifetime. Create a fresh controller per search and cancel the prior one.
+**Cause.** An aborted signal remains aborted for its lifetime.
 
-**Real-world example**
+**Correction.** Create a fresh controller per search and cancel the prior one.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 previous.abort(); previous=new AbortController(); await fetch(url,{signal:previous.signal});

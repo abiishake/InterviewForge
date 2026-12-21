@@ -29,7 +29,7 @@ All 3 million customers now have the same status. It happened eight minutes ago 
 
 **Afterwards, no blame.** Ask why one person could do this: no permanent write access, scripts reviewed and run through a pipeline, and restores that are practised regularly.
 
-Real-world example: restoring an Azure SQL database to a point in time, then repairing the column from that copy.
+**Real-world example** — restoring an Azure SQL database to a point in time, then repairing the column from that copy.
 
 ```bash
 az sql db restore -g rg-shop -s shop-sql -n Shop \
@@ -89,7 +89,7 @@ Two employees edit the same customer, and the second save silently overwrites th
 
 You can also avoid many conflicts by saving only the changed fields, or with specific actions such as `ChangeAddress`.
 
-Real-world example: the detail that is often wrong. You must set the **original** value to the version the user saw, otherwise EF Core compares with the value it has just loaded and never finds a conflict.
+**Real-world example** — the detail that is often wrong. You must set the **original** value to the version the user saw, otherwise EF Core compares with the value it has just loaded and never finds a conflict.
 
 ```csharp
 public sealed class Customer
@@ -117,6 +117,8 @@ app.MapPut("/customers/{id:int}", async (int id, UpdateCustomer input, CrmDb db,
     }
 });
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -155,7 +157,7 @@ After a new feature, the log shows deadlocks several times an hour. How do you h
 
 With EF Core, a retry must repeat the **whole unit of work**. If you open your own transaction, wrap it in the execution strategy.
 
-Real-world example: a stock transfer that locks warehouses in a fixed order, so two opposite transfers can no longer wait for each other.
+**Real-world example** — a stock transfer that locks warehouses in a fixed order, so two opposite transfers can no longer wait for each other.
 
 ```csharp
 public Task TransferAsync(int fromId, int toId, int quantity, CancellationToken ct)
@@ -179,6 +181,8 @@ public Task TransferAsync(int fromId, int toId, int quantity, CancellationToken 
     });
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -220,7 +224,7 @@ To repair the missing orders now, compare both systems and publish the messages 
 
 MassTransit, NServiceBus and Wolverine have a ready-made outbox. Prefer one of them to your own.
 
-Real-world example: the order and its event are saved together, or not at all.
+**Real-world example** — the order and its event are saved together, or not at all.
 
 ```csharp
 public async Task PlaceAsync(Order order, CancellationToken ct)
@@ -249,6 +253,8 @@ public async Task PublishPendingAsync(CancellationToken ct)
     }
 }
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -287,7 +293,7 @@ A bug calculated the wrong VAT for a week. The bug is fixed, but what about the 
 
 Correct the sum that the customers were charged as well, not only the numbers in the database.
 
-Real-world example: a correction command that does nothing by default and can be started twice without harm.
+**Real-world example** — a correction command that does nothing by default and can be started twice without harm.
 
 ```csharp
 public async Task<CorrectionReport> RunAsync(bool apply, CancellationToken ct)
@@ -311,6 +317,8 @@ public async Task<CorrectionReport> RunAsync(bool apply, CancellationToken ct)
     return report;      // dry run: the same report, no changes
 }
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -350,7 +358,7 @@ The daily sales report shows some orders on the wrong day. What is the cause?
 - Use `DateOnly` for dates without a time, such as birthdays.
 - Never add 24 hours to get "tomorrow". Some days have 23 or 25 hours.
 
-Real-world example: calculating the limits of a business day. On 29 March 2026 the day in Berlin has only 23 hours, and the code is still right.
+**Real-world example** — calculating the limits of a business day. On 29 March 2026 the day in Berlin has only 23 hours, and the code is still right.
 
 ```csharp
 public static (DateTimeOffset From, DateTimeOffset To) BusinessDay(DateOnly day, string zoneId)
@@ -399,9 +407,11 @@ done = processed == expected
 
 **Answer**
 
-Duplicate processing can mask omissions. Pause dependent reports, reconcile distinct keys and replay gaps idempotently.
+**Cause.** Duplicate processing can mask omissions.
 
-**Real-world example**
+**Correction.** Pause dependent reports, reconcile distinct keys and replay gaps idempotently.
+
+**Real-world example** — corrected fragment
 
 ```text
 missing = expected_ids - processed_ids
@@ -447,7 +457,7 @@ A partner API answers with 429 Too Many Requests during your nightly sync. How d
 6. **Remember all instances.** Five workers with the same key share one limit.
 7. **Ask for a higher limit** if your real need is larger. This is often just an email.
 
-Real-world example: a limiter on our side plus a retry that follows `Retry-After`. The standard retry strategy for HTTP handles 429 and reads this header by itself.
+**Real-world example** — a limiter on our side plus a retry that follows `Retry-After`. The standard retry strategy for HTTP handles 429 and reads this header by itself.
 
 ```csharp
 builder.Services.AddHttpClient<PartnerClient>(c =>
@@ -507,7 +517,7 @@ A payment provider sends the same webhook twice and sometimes in the wrong order
 5. **Allow only valid changes of state:** a refunded payment cannot become "pending" again.
 6. **Compare every night** with the provider's list, because some webhooks never arrive.
 
-Real-world example: signature and storage in the endpoint. The unique key decides, not a check beforehand, because two deliveries can arrive at the same moment.
+**Real-world example** — signature and storage in the endpoint. The unique key decides, not a check beforehand, because two deliveries can arrive at the same moment.
 
 ```csharp
 app.MapPost("/webhooks/payments", async (HttpRequest request, ShopDb db, IOptions<WebhookOptions> opt,
@@ -535,6 +545,8 @@ app.MapPost("/webhooks/payments", async (HttpRequest request, ShopDb db, IOption
     return Results.Ok();      // a worker processes the inbox
 });
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -572,7 +584,7 @@ One broken message is retried forever and blocks all the messages behind it. Wha
 5. **Build a resend tool** before you need it, and make the processing idempotent.
 6. **If order matters,** use sessions, for example one per customer. Then a broken message blocks one customer and not everyone.
 
-Real-world example: an Azure Service Bus handler that treats both kinds of error differently.
+**Real-world example** — an Azure Service Bus handler that treats both kinds of error differently.
 
 ```csharp
 processor.ProcessMessageAsync += async args =>
@@ -598,6 +610,8 @@ processor.ProcessErrorAsync += args =>
 };
 await processor.StartProcessingAsync(ct);
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -637,7 +651,7 @@ A nightly file import fails at row 48,000 of 100,000. How should it have been bu
 
 Also expect files that are empty, incomplete, late, or in a different character set.
 
-Real-world example: a stream into the staging table with `SqlBulkCopy`, followed by one repeatable transfer.
+**Real-world example** — a stream into the staging table with `SqlBulkCopy`, followed by one repeatable transfer.
 
 ```csharp
 public async Task ImportAsync(Guid runId, IDataReader rows, CancellationToken ct)
@@ -671,6 +685,8 @@ public async Task ImportAsync(Guid runId, IDataReader rows, CancellationToken ct
     await cmd.ExecuteNonQueryAsync(ct);
 }
 ```
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -710,7 +726,7 @@ Some actions cannot be undone, such as a sent email. Put them at the end.
 
 A compensation is a new business action, not a rollback. The customer may see both the charge and the refund.
 
-Real-world example: a small state machine. The state is saved before the next command is sent through the outbox.
+**Real-world example** — a small state machine. The state is saved before the next command is sent through the outbox.
 
 ```csharp
 public sealed class OrderSaga(ShopDb db, IOutbox outbox)
@@ -737,6 +753,8 @@ public sealed class OrderSaga(ShopDb db, IOutbox outbox)
     }
 }
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -772,7 +790,7 @@ A slow downstream service makes your whole application slow, even pages that do 
 5. **Be careful with retries.** If three layers each try three times, the slow service gets up to 27 requests for each click.
 6. **Never hold a database transaction** while you wait for another service.
 
-Real-world example: recommendations with strict limits. The product page loads in any case.
+**Real-world example** — recommendations with strict limits. The product page loads in any case.
 
 ```csharp
 builder.Services.AddHttpClient<RecommendationClient>(c => c.BaseAddress = new("https://recommendations"))
@@ -798,6 +816,8 @@ private async Task<IReadOnlyList<ProductDto>> RecommendationsOrEmptyAsync(int id
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -828,9 +848,11 @@ amount = payload["total"]
 
 **Answer**
 
-The adapter assumes one immutable external schema. Quarantine incompatible payloads, contact the partner and deploy explicit version adapters.
+**Cause.** The adapter assumes one immutable external schema.
 
-**Real-world example**
+**Correction.** Quarantine incompatible payloads, contact the partner and deploy explicit version adapters.
+
+**Real-world example** — corrected fragment
 
 ```text
 amount = adapters[version].amount(payload)

@@ -34,6 +34,8 @@ const accepted: Target = {age:0};
 const rejected: Target = {age:"0"};
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -76,6 +78,8 @@ const accepted: Target = {x:0,y:0};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {x:0};
 ```
+
+**Compiler feedback without the directive.** `Property 'y' is missing in type '{ x: number; }' but required in type 'Required<{ x?: number | undefined; y?: number | undefined; }>'.`
 
 **Official documentation**
 
@@ -120,6 +124,8 @@ const accepted: Target = [1,2] as const;
 const rejected: Target = ["1"];
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -162,6 +168,8 @@ const accepted: Target = {en:"One",hi:"Ek"};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {en:"One"};
 ```
+
+**Compiler feedback without the directive.** `Property 'hi' is missing in type '{ en: string; }' but required in type 'Target'.`
 
 **Official documentation**
 
@@ -206,6 +214,8 @@ const accepted: Target = {id:1,email:"a"};
 const rejected: Target = {id:1,email:"a",secret:"x"};
 ```
 
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'secret' does not exist in type 'Target'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -248,6 +258,8 @@ const accepted: Target = {name:"Sam"};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {id:4,name:"Sam"};
 ```
+
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'id' does not exist in type 'Target'.`
 
 **Official documentation**
 
@@ -292,6 +304,8 @@ const accepted: Target = "draft";
 const rejected: Target = "archived";
 ```
 
+**Compiler feedback without the directive.** `Type '"archived"' is not assignable to type 'Target'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -334,6 +348,8 @@ const accepted: Target = 2;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "1";
 ```
+
+**Compiler feedback without the directive.** `Type '"1"' is not assignable to type 'Target'.`
 
 **Official documentation**
 
@@ -378,6 +394,8 @@ const accepted: Target = 0;
 const rejected: Target = null;
 ```
 
+**Compiler feedback without the directive.** `Type 'null' is not assignable to type 'number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -420,6 +438,8 @@ const accepted: Target = ["/orders"];
 // @ts-expect-error — incompatible initializer
 const rejected: Target = [2,"/orders"];
 ```
+
+**Compiler feedback without the directive.** `Type 'number' is not assignable to type 'string'.` `Type 'string' is not assignable to type 'number'.`
 
 **Official documentation**
 
@@ -464,6 +484,8 @@ const accepted: Target = {ok:true,code:200};
 const rejected: Target = {ok:false,code:500};
 ```
 
+**Compiler feedback without the directive.** `Type 'false' is not assignable to type 'true'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -506,6 +528,8 @@ const accepted: Target = ["thumbnail",4];
 // @ts-expect-error — incompatible initializer
 const rejected: Target = ["thumbnail"];
 ```
+
+**Compiler feedback without the directive.** `Type '[string]' is not assignable to type '[name: string, size: number]'.   Source has 1 element(s) but target requires 2.`
 
 **Official documentation**
 
@@ -550,6 +574,8 @@ const accepted: Target = new URL("https://example.org");
 const rejected: Target = URL;
 ```
 
+**Compiler feedback without the directive.** `Type '{ new (url: string | URL, base?: string | URL | undefined): URL; prototype: URL; canParse(url: string | URL, base?: string | URL | undefined): boolean; createObjectURL(obj: Blob | MediaSource): string; parse(url: string | URL, base?: string | ... 1 more ... | undefined): URL | null; revokeObjectURL(url: string): voi...' is missing the following properties from type 'URL': hash, host, hostname, href, and 9 more.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -592,6 +618,8 @@ const accepted: Target = 1;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = Promise.resolve(1);
 ```
+
+**Compiler feedback without the directive.** `Type 'Promise<number>' is not assignable to type 'number'.`
 
 **Official documentation**
 
@@ -636,6 +664,8 @@ const accepted: Target = {id:4};
 const rejected: Target = {n:4};
 ```
 
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'n' does not exist in type '{ id: number; }'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -679,6 +709,8 @@ const accepted: Target = n=>String(n);
 const rejected: Target = (s:string)=>s;
 ```
 
+**Compiler feedback without the directive.** `Type '(s: string) => string' is not assignable to type '(n: number) => string'.   Types of parameters 's' and 'n' are incompatible.     Type 'number' is not assignable to type 'string'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — TypeScript utility types](https://www.typescriptlang.org/docs/handbook/utility-types.html)
@@ -708,9 +740,11 @@ type Patch=Partial<Invoice>;
 
 **Answer**
 
-Partial makes every key optional including protected identifiers. Whitelist editable fields before optionalizing.
+**Cause.** Partial makes every key optional including protected identifiers.
 
-**Real-world example**
+**Correction.** Whitelist editable fields before optionalizing.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Patch=Partial<Pick<Invoice,'memo'|'due'>>;
@@ -765,6 +799,8 @@ const accepted: Target = {phone:["invalid"]};
 const rejected: Target = {email:"invalid"};
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'string[]'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
@@ -807,6 +843,8 @@ const accepted: Target = {id:1};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {id:2};
 ```
+
+**Compiler feedback without the directive.** `Type '2' is not assignable to type '1'.`
 
 **Official documentation**
 
@@ -853,6 +891,8 @@ const accepted: Target = {id:n=>n>0,name:s=>s.length>0};
 const rejected: Target = {id:(s:string)=>true,name:s=>true};
 ```
 
+**Compiler feedback without the directive.** `Type '(s: string) => true' is not assignable to type '(v: number) => boolean'.   Types of parameters 's' and 'v' are incompatible.     Type 'number' is not assignable to type 'string'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
@@ -897,6 +937,8 @@ const accepted: Target = {name:"A"};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {id:1};
 ```
+
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'id' does not exist in type 'Target'.`
 
 **Official documentation**
 
@@ -943,6 +985,8 @@ const accepted: Target = {getId:()=>1,getName:()=>"A"};
 const rejected: Target = {id:()=>1,name:()=>"A"};
 ```
 
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'id' does not exist in type 'Target'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
@@ -985,6 +1029,8 @@ const accepted: Target = {canView:true,canEdit:false};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {canView:true,canEdit:0};
 ```
+
+**Compiler feedback without the directive.** `Type 'number' is not assignable to type 'boolean'.`
 
 **Official documentation**
 
@@ -1033,6 +1079,8 @@ const accepted: Target = {add:e=>e.id,drop:e=>e.reason};
 const rejected: Target = {add:e=>e.reason,drop:e=>e.id};
 ```
 
+**Compiler feedback without the directive.** `Property 'reason' does not exist on type '{ kind: "add"; id: number; }'.` `Property 'id' does not exist on type '{ kind: "drop"; reason: string; }'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
@@ -1077,6 +1125,8 @@ const accepted: Target = {id:null,name:"A"};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {name:null};
 ```
+
+**Compiler feedback without the directive.** `Property 'id' is missing in type '{ name: null; }' but required in type 'Target'.`
 
 **Official documentation**
 
@@ -1123,6 +1173,8 @@ const accepted: Target = {id:[1,2],name:["a","b"]};
 const rejected: Target = {id:[1,"2"],name:["a","b"]};
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
@@ -1166,6 +1218,8 @@ const accepted: Target = {PUT:"put",POST:"post"};
 const rejected: Target = {PUT:"PUT",POST:"POST"};
 ```
 
+**Compiler feedback without the directive.** `Type '"PUT"' is not assignable to type '"put"'.` `Type '"POST"' is not assignable to type '"post"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Mapped types](https://www.typescriptlang.org/docs/handbook/2/mapped-types.html)
@@ -1195,9 +1249,11 @@ type Fields<T>={[K in keyof T]:string};
 
 **Answer**
 
-Homomorphic mapping preserves optional modifiers. Remove optionality explicitly.
+**Cause.** Homomorphic mapping preserves optional modifiers.
 
-**Real-world example**
+**Correction.** Remove optionality explicitly.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Fields<T>={[K in keyof T]-?:string};
@@ -1252,6 +1308,8 @@ const accepted: Target = "order:open";
 const rejected: Target = "open:order";
 ```
 
+**Compiler feedback without the directive.** `Type '"open:order"' is not assignable to type '"user:open" | "user:close" | "order:open" | "order:close"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
@@ -1295,6 +1353,8 @@ const accepted: Target = "/";
 const rejected: Target = "orders";
 ```
 
+**Compiler feedback without the directive.** `Type '"orders"' is not assignable to type ''/${string}''.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
@@ -1337,6 +1397,8 @@ const accepted: Target = "-1.5px";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "auto";
 ```
+
+**Compiler feedback without the directive.** `Type '"auto"' is not assignable to type ''${number}px''.`
 
 **Official documentation**
 
@@ -1383,6 +1445,8 @@ const accepted: Target = "idChanged";
 const rejected: Target = "userChanged";
 ```
 
+**Compiler feedback without the directive.** `Type '"userChanged"' is not assignable to type '"nameChanged" | "idChanged"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
@@ -1425,6 +1489,8 @@ const accepted: Target = "PROD";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "Prod";
 ```
+
+**Compiler feedback without the directive.** `Type '"Prod"' is not assignable to type '"PROD" | "DEV"'. Did you mean '"PROD"'?`
 
 **Official documentation**
 
@@ -1469,6 +1535,8 @@ const accepted: Target = "etag";
 const rejected: Target = "eTag";
 ```
 
+**Compiler feedback without the directive.** `Type '"eTag"' is not assignable to type '"x-trace" | "etag"'. Did you mean '"etag"'?`
+
 **Official documentation**
 
 - [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
@@ -1511,6 +1579,8 @@ const accepted: Target = "setPort";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "setport";
 ```
+
+**Compiler feedback without the directive.** `Type '"setport"' is not assignable to type '"setHost" | "setPort"'. Did you mean '"setPort"'?`
 
 **Official documentation**
 
@@ -1555,6 +1625,8 @@ const accepted: Target = "uRLReader";
 const rejected: Target = "urlReader";
 ```
 
+**Compiler feedback without the directive.** `Type '"urlReader"' is not assignable to type '"uRLReader"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
@@ -1597,6 +1669,8 @@ const accepted: Target = "404 missing";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "404missing";
 ```
+
+**Compiler feedback without the directive.** `Type '"404missing"' is not assignable to type ''200 ${string}' | '404 ${string}''.`
 
 **Official documentation**
 
@@ -1641,6 +1715,8 @@ const accepted: Target = "orderId";
 const rejected: Target = ":orderId";
 ```
 
+**Compiler feedback without the directive.** `Type '":orderId"' is not assignable to type '"orderId"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Template literal types](https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html)
@@ -1670,9 +1746,11 @@ type EventName=string;
 
 **Answer**
 
-A broad string permits invalid suffixes. Build names from string keys.
+**Cause.** A broad string permits invalid suffixes.
 
-**Real-world example**
+**Correction.** Build names from string keys.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type EventName=`${keyof Model & string}Changed`;
@@ -1727,6 +1805,8 @@ const accepted: Target = "ready";
 const rejected: Target = false;
 ```
 
+**Compiler feedback without the directive.** `Type 'false' is not assignable to type 'true | 1 | "ready"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
@@ -1771,6 +1851,8 @@ const accepted: Target = {id:1,name:"A"};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = [{id:1,name:"A"}];
 ```
+
+**Compiler feedback without the directive.** `Type '{ id: number; name: string; }[]' is missing the following properties from type 'User': id, name`
 
 **Official documentation**
 
@@ -1817,6 +1899,8 @@ const accepted: Target = "Ana";
 const rejected: Target = {name:"Ana"};
 ```
 
+**Compiler feedback without the directive.** `Type '{ name: string; }' is not assignable to type 'string'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
@@ -1860,6 +1944,8 @@ const accepted: Target = 200;
 const rejected: Target = 201;
 ```
 
+**Compiler feedback without the directive.** `Type '201' is not assignable to type '200'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
@@ -1902,6 +1988,8 @@ const accepted: Target = 201;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = 204;
 ```
+
+**Compiler feedback without the directive.** `Type '204' is not assignable to type '200 | 201'.`
 
 **Official documentation**
 
@@ -1950,6 +2038,8 @@ const accepted: Target = "drop";
 const rejected: Target = "delete";
 ```
 
+**Compiler feedback without the directive.** `Type '"delete"' is not assignable to type '"add" | "drop"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
@@ -1992,6 +2082,8 @@ const accepted: Target = undefined;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = null;
 ```
+
+**Compiler feedback without the directive.** `Type 'null' is not assignable to type 'string | undefined'.`
 
 **Official documentation**
 
@@ -2038,6 +2130,8 @@ const accepted: Target = {id:9,name:"Q"};
 const rejected: Target = {id:9};
 ```
 
+**Compiler feedback without the directive.** `Property 'name' is missing in type '{ id: number; }' but required in type 'User'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
@@ -2080,6 +2174,8 @@ const accepted: Target = 4;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = [4];
 ```
+
+**Compiler feedback without the directive.** `Type 'number[]' is not assignable to type 'number'.`
 
 **Official documentation**
 
@@ -2124,6 +2220,8 @@ const accepted: Target = 42;
 const rejected: Target = true;
 ```
 
+**Compiler feedback without the directive.** `Type 'boolean' is not assignable to type 'string | number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Indexed access](https://www.typescriptlang.org/docs/handbook/2/indexed-access-types.html)
@@ -2153,9 +2251,11 @@ type Status='new'|'done';
 
 **Answer**
 
-Duplicated literals miss the new paused state. Derive the property type directly.
+**Cause.** Duplicated literals miss the new paused state.
 
-**Real-world example**
+**Correction.** Derive the property type directly.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Status=Job['status'];
@@ -2212,6 +2312,8 @@ const accepted: Target = {id:2,name:"B"};
 const rejected: Target = [];
 ```
 
+**Compiler feedback without the directive.** `Type 'never[]' is missing the following properties from type 'User': id, name`
+
 **Official documentation**
 
 - [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
@@ -2257,6 +2359,8 @@ const accepted: Target = "b";
 const rejected: Target = 2;
 ```
 
+**Compiler feedback without the directive.** `Type '2' is not assignable to type 'Target'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
@@ -2299,6 +2403,8 @@ const accepted: Target = false;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = true;
 ```
+
+**Compiler feedback without the directive.** `Type 'true' is not assignable to type 'false'.`
 
 **Official documentation**
 
@@ -2343,6 +2449,8 @@ const accepted: Target = [3,false];
 const rejected: Target = ["a",3,false];
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.` `Type 'number' is not assignable to type 'boolean'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
@@ -2385,6 +2493,8 @@ const accepted: Target = 5;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "5";
 ```
+
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
 
 **Official documentation**
 
@@ -2429,6 +2539,8 @@ const accepted: Target = "optional";
 const rejected: Target = "required";
 ```
 
+**Compiler feedback without the directive.** `Type '"required"' is not assignable to type '"optional"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
@@ -2471,6 +2583,8 @@ const accepted: Target = "md";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = ".md";
 ```
+
+**Compiler feedback without the directive.** `Type '".md"' is not assignable to type '"md"'.`
 
 **Official documentation**
 
@@ -2517,6 +2631,8 @@ const accepted: Target = {id:1,name:"x"};
 const rejected: Target = {error:"bad"};
 ```
 
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'error' does not exist in type 'User'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
@@ -2559,6 +2675,8 @@ const accepted: Target = 0;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = 1;
 ```
+
+**Compiler feedback without the directive.** `Type '1' is not assignable to type '0'.`
 
 **Official documentation**
 
@@ -2603,6 +2721,8 @@ const accepted: Target = "empty";
 const rejected: Target = "value";
 ```
 
+**Compiler feedback without the directive.** `Type '"value"' is not assignable to type '"empty"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Conditional types](https://www.typescriptlang.org/docs/handbook/2/conditional-types.html)
@@ -2632,9 +2752,11 @@ type Check<T>=T extends string?1:0;
 
 **Answer**
 
-A naked parameter distributes over each union member. Wrap both operands to check the entire union.
+**Cause.** A naked parameter distributes over each union member.
 
-**Real-world example**
+**Correction.** Wrap both operands to check the entire union.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Check<T>=[T] extends [string]?1:0;
@@ -2689,6 +2811,8 @@ const accepted: Target = v=>v*2;
 const rejected: Target = (v,i,extra:number)=>extra;
 ```
 
+**Compiler feedback without the directive.** `Type '(v: any, i: any, extra: number) => number' is not assignable to type 'Target'.   Target signature provides too few arguments. Expected 3 or more, but got 2.` `Parameter 'v' implicitly has an 'any' type.` `Parameter 'i' implicitly has an 'any' type.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
@@ -2732,6 +2856,8 @@ const accepted: Target = ()=>42;
 const rejected: Target = 42;
 ```
 
+**Compiler feedback without the directive.** `Type 'number' is not assignable to type 'Target'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
@@ -2774,6 +2900,8 @@ const accepted: Target = v=>String(v);
 // @ts-expect-error — incompatible initializer
 const rejected: Target = (v:number)=>v.toFixed();
 ```
+
+**Compiler feedback without the directive.** `Type '(v: number) => string' is not assignable to type 'Target'.   Types of parameters 'v' and 'value' are incompatible.     Type 'number | undefined' is not assignable to type 'number'.       Type 'undefined' is not assignable to type 'number'.`
 
 **Official documentation**
 
@@ -2822,6 +2950,8 @@ const accepted: Target = e=>e.kind;
 const rejected: Target = (e:{kind:"add";id:number})=>e.id;
 ```
 
+**Compiler feedback without the directive.** `Type '(e: { kind: "add"; id: number; }) => number' is not assignable to type 'Target'.   Types of parameters 'e' and 'e' are incompatible.     Type 'EventRow' is not assignable to type '{ kind: "add"; id: number; }'.       Property 'id' is missing in type '{ kind: "drop"; reason: string; }' but required in type '{ kind: "add"; id: number; }'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
@@ -2864,6 +2994,8 @@ const accepted: Target = m=>m.length;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = (m:string,...codes:string[])=>{};
 ```
+
+**Compiler feedback without the directive.** `Type '(m: string, ...codes: string[]) => void' is not assignable to type 'Target'.   Types of parameters 'codes' and 'codes' are incompatible.     Type 'number' is not assignable to type 'string'.`
 
 **Official documentation**
 
@@ -2908,6 +3040,8 @@ const accepted: Target = Date;
 const rejected: Target = String;
 ```
 
+**Compiler feedback without the directive.** `Type 'StringConstructor' is not assignable to type 'Target'.   Type 'String' is missing the following properties from type 'Date': toDateString, toTimeString, toLocaleDateString, toLocaleTimeString, and 38 more.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
@@ -2950,6 +3084,8 @@ const accepted: Target = (v):v is string=>typeof v==="string";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = (v):boolean=>typeof v==="string";
 ```
+
+**Compiler feedback without the directive.** `Type '(v: unknown) => boolean' is not assignable to type 'Target'.   Signature '(v: unknown): boolean' must be a type predicate.`
 
 **Official documentation**
 
@@ -2994,6 +3130,8 @@ const accepted: Target = ()=>{throw Error("stop")};
 const rejected: Target = ()=>undefined;
 ```
 
+**Compiler feedback without the directive.** `Type 'undefined' is not assignable to type 'never'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
@@ -3036,6 +3174,8 @@ const accepted: Target = v=>v;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = ()=>0;
 ```
+
+**Compiler feedback without the directive.** `Type 'number' is not assignable to type 'T'.   'T' could be instantiated with an arbitrary type which could be unrelated to 'number'.`
 
 **Official documentation**
 
@@ -3080,6 +3220,8 @@ const accepted: Target = async()=>1;
 const rejected: Target = ()=>1;
 ```
 
+**Compiler feedback without the directive.** `Type 'number' is not assignable to type 'Promise<number>'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Function contracts](https://www.typescriptlang.org/docs/handbook/2/functions.html)
@@ -3109,9 +3251,11 @@ type Visit=(item:string,index?:number)=>void;
 
 **Answer**
 
-Optionality lets the caller omit the index. Require the argument when traversal always supplies it.
+**Cause.** Optionality lets the caller omit the index.
 
-**Real-world example**
+**Correction.** Require the argument when traversal always supplies it.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Visit=(item:string,index:number)=>void;
@@ -3166,6 +3310,8 @@ const accepted: Target = ["a"];
 const rejected: Target = [];
 ```
 
+**Compiler feedback without the directive.** `Type '[]' is not assignable to type 'Target'.   Source has 0 element(s) but target requires 1.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Object and tuple contracts](https://www.typescriptlang.org/docs/handbook/2/objects.html)
@@ -3208,6 +3354,8 @@ const accepted: Target = [1,2] as const;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = [1,2,3];
 ```
+
+**Compiler feedback without the directive.** `Type '[number, number, number]' is not assignable to type 'Target'.   Source has 3 element(s) but target allows only 2.`
 
 **Official documentation**
 
@@ -3252,6 +3400,8 @@ const accepted: Target = [1];
 const rejected: Target = ["kg"];
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Object and tuple contracts](https://www.typescriptlang.org/docs/handbook/2/objects.html)
@@ -3294,6 +3444,8 @@ const accepted: Target = {trace:"A",elapsed:0};
 // @ts-expect-error — incompatible initializer
 const rejected: Target = {elapsed:1};
 ```
+
+**Compiler feedback without the directive.** `Type '{ elapsed: number; }' is not assignable to type 'Target'.   Property 'trace' is missing in type '{ elapsed: number; }' but required in type '{ trace: string; }'.`
 
 **Official documentation**
 
@@ -3338,6 +3490,8 @@ const accepted: Target = {sample:1};
 const rejected: Target = {sample:"1"};
 ```
 
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Object and tuple contracts](https://www.typescriptlang.org/docs/handbook/2/objects.html)
@@ -3380,6 +3534,8 @@ const accepted: Target = [1,2];
 // @ts-expect-error — incompatible initializer
 const rejected: Target = ([1,2] as readonly number[]);
 ```
+
+**Compiler feedback without the directive.** `The type 'readonly number[]' is 'readonly' and cannot be assigned to the mutable type 'Target'.`
 
 **Official documentation**
 
@@ -3426,6 +3582,8 @@ const accepted: Target = {id:1,name:"R"};
 const rejected: Target = {name:"R"};
 ```
 
+**Compiler feedback without the directive.** `Property 'id' is missing in type '{ name: string; }' but required in type 'Readonly<User>'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Object and tuple contracts](https://www.typescriptlang.org/docs/handbook/2/objects.html)
@@ -3469,6 +3627,8 @@ const accepted: Target = {"data-code":42};
 const rejected: Target = {code:42};
 ```
 
+**Compiler feedback without the directive.** `Object literal may only specify known properties, and 'code' does not exist in type 'Target'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Object and tuple contracts](https://www.typescriptlang.org/docs/handbook/2/objects.html)
@@ -3498,9 +3658,11 @@ type Point=[number,number];
 
 **Answer**
 
-A mutable tuple exposes array mutators. Present a readonly tuple to consumers.
+**Cause.** A mutable tuple exposes array mutators.
 
-**Real-world example**
+**Correction.** Present a readonly tuple to consumers.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 type Point=readonly [number,number];
@@ -3559,6 +3721,8 @@ const accepted: Target = "kind";
 const rejected: Target = "reason";
 ```
 
+**Compiler feedback without the directive.** `Type '"reason"' is not assignable to type '"kind"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Key constraints](https://www.typescriptlang.org/docs/handbook/2/keyof-types.html)
@@ -3602,6 +3766,8 @@ const accepted: Target = 1;
 const rejected: Target = true;
 ```
 
+**Compiler feedback without the directive.** `Type 'boolean' is not assignable to type 'string | number'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Key constraints](https://www.typescriptlang.org/docs/handbook/2/keyof-types.html)
@@ -3644,6 +3810,8 @@ const accepted: Target = 0;
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "0";
 ```
+
+**Compiler feedback without the directive.** `Type 'string' is not assignable to type 'number'.`
 
 **Official documentation**
 
@@ -3690,6 +3858,8 @@ const accepted: Target = "name";
 const rejected: Target = "email";
 ```
 
+**Compiler feedback without the directive.** `Type '"email"' is not assignable to type 'keyof User'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Key constraints](https://www.typescriptlang.org/docs/handbook/2/keyof-types.html)
@@ -3732,6 +3902,8 @@ const accepted: Target = "id";
 // @ts-expect-error — incompatible initializer
 const rejected: Target = "_etag";
 ```
+
+**Compiler feedback without the directive.** `Type '"_etag"' is not assignable to type '"id"'.`
 
 **Official documentation**
 
@@ -3778,6 +3950,8 @@ const accepted: Target = "id";
 const rejected: Target = "price";
 ```
 
+**Compiler feedback without the directive.** `Type '"price"' is not assignable to type '"id"'.`
+
 **Official documentation**
 
 - [TypeScript Handbook — Key constraints](https://www.typescriptlang.org/docs/handbook/2/keyof-types.html)
@@ -3806,9 +3980,11 @@ function get<T>(o:T,k:keyof T){return o[k]}
 
 **Answer**
 
-The result covers every key on the object. Bind the selected key to a separate parameter.
+**Cause.** The result covers every key on the object.
 
-**Real-world example**
+**Correction.** Bind the selected key to a separate parameter.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 function get<T,K extends keyof T>(o:T,k:K):T[K]{return o[k]}

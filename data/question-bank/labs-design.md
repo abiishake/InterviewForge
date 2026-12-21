@@ -30,7 +30,7 @@ Check     Feed two distinct legacy outcomes
 Expected  each maps to its correct modern state or a review queue
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** If legacy codes A and B both become pending, the inverse mapping cannot reconstruct which decision was made.
 
 **Official documentation**
 
@@ -71,7 +71,7 @@ Check     Reconnect with the same operation URL
 Expected  one export and the current completion status
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** The session ends 390 seconds before generation finishes. Polling the saved operation URL avoids paying for a second export.
 
 **Official documentation**
 
@@ -112,7 +112,7 @@ Check     Request the same account from both clients
 Expected  different shapes with consistent entitlement decisions
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** A phone might need a balance while a desktop needs the full ledger. Both views should agree on the balance for the same revision.
 
 **Official documentation**
 
@@ -153,7 +153,7 @@ Check     Exhaust recommendation workers
 Expected  checkout still has an independently usable connection budget
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** Once every recommendation slot is busy, an independent checkout request should still obtain a worker.
 
 **Official documentation**
 
@@ -195,7 +195,7 @@ Check     Timeout only the offers dependency
 Expected  profile succeeds and missing offers are explicitly marked
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** An empty offers array means a successful lookup found nothing. A timeout leaves the answer unknown.
 
 **Official documentation**
 
@@ -235,7 +235,7 @@ Check     Compare compressed responses
 Expected  one transport encoding and matching decoded content
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** Compressing a second time spends CPU on bytes that already contain little redundancy.
 
 **Official documentation**
 
@@ -276,7 +276,7 @@ Check     Move the European route
 Expected  unaffected regions still use the previous backend
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** A routing change should move only the European traffic. Compare region labels on both sides of the switch.
 
 **Official documentation**
 
@@ -317,7 +317,7 @@ Check     Stop the local proxy
 Expected  the vendor process reports a bounded transport failure
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** A healthy application process can still be unreachable when every outgoing call passes through the failed proxy.
 
 **Official documentation**
 
@@ -358,7 +358,7 @@ Check     Pause log delivery
 Expected  bounded local buffering preserves the application's processing budget
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** A slow log sink should increase queue depth before it affects request latency. Bound the queue to protect memory.
 
 **Official documentation**
 
@@ -399,7 +399,7 @@ Check     Try a second object name with the same upload authorization
 Expected  the extra destination is outside its scope
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** A grant scoped to object A must fail for object B even when both objects share a container.
 
 **Official documentation**
 
@@ -440,7 +440,7 @@ Check     Take the API offline
 Expected  versioned public documentation still loads
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** A cached asset can load while a live data request fails. Show the age of any retained data.
 
 **Official documentation**
 
@@ -480,7 +480,7 @@ Check     Modify an invoice during cutover
 Expected  exactly one engine records the update
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** An invoice copied at revision 7 and updated to 8 during migration needs that later edit before switching reads.
 
 **Official documentation**
 
@@ -520,7 +520,7 @@ Check     Authenticate equal subject IDs from two trusted issuers
 Expected  two separate application identities
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** The same subject string in two issuers can identify different people. Use the issuer and subject together.
 
 **Official documentation**
 
@@ -560,7 +560,7 @@ Check     Interrupt a refresh halfway
 Expected  workers retain a complete previous snapshot
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** Publishing a partially refreshed snapshot can mix yesterday’s totals with today’s details.
 
 **Official documentation**
 
@@ -601,7 +601,7 @@ Check     Disable the catalog connection
 Expected  readiness fails while process liveness stays healthy
 ```
 
-Draw the request path and name the component responsible for each transformation. Simulate an unavailable dependency and specify what a caller should observe during that failure.
+**Why this test works.** If a catalog outage prevents an unrelated update, the two paths still share a runtime dependency.
 
 **Official documentation**
 
@@ -632,9 +632,11 @@ except TimeoutError: return []
 
 **Answer**
 
-Clients confuse unavailable data with an empty result. Expose an explicit unavailable state for optional data and fail required dependencies.
+**Cause.** Clients confuse unavailable data with an empty result.
 
-**Real-world example**
+**Correction.** Expose an explicit unavailable state for optional data and fail required dependencies.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return {"reviews":None,"status":"unavailable"}
@@ -685,7 +687,7 @@ Check     Complete a late revision-4 read
 Expected  it cannot replace revision 5 as the current cache entry
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** Once revision 5 is visible, a slower revision 4 response must never move the display backwards.
 
 **Official documentation**
 
@@ -726,7 +728,7 @@ Check     Replay near the retention limit
 Expected  the referenced bytes still match their recorded integrity value
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** A replay one second after deduplication expires can appear new. Match retention to the longest retry path.
 
 **Official documentation**
 
@@ -767,7 +769,7 @@ Check     Change a phone number
 Expected  the old lookup cannot disclose the newly reassigned order
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** A single phone update reveals every place where a copied value must be refreshed.
 
 **Official documentation**
 
@@ -808,7 +810,7 @@ Check     Replay a checkpoint
 Expected  totals equal the source ledger at the same watermark
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** Reprocessing the last committed record should leave the same totals as a clean pass.
 
 **Official documentation**
 
@@ -849,7 +851,7 @@ Check     Commit an edit while search pauses
 Expected  write succeeds and search shows a measurable lag
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** The write can be durable before it becomes searchable. Measure that interval from commit to first matching search.
 
 **Official documentation**
 
@@ -890,7 +892,7 @@ Check     Replay older schemas
 Expected  the rebuilt projection matches known historical checkpoints
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** An old event lacks fields added later. Replay it with a documented default or a version-specific reader.
 
 **Official documentation**
 
@@ -930,7 +932,7 @@ Check     Rebuild all projections
 Expected  no additional customer emails appear
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** A clean rebuild should reproduce both the counts and the identities of the original rows.
 
 **Official documentation**
 
@@ -970,7 +972,7 @@ Check     Submit an obsolete routing generation
 Expected  the former owner rejects the write
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** After a partition moves, a stale router can still reach the previous owner. Check the routing generation at the write.
 
 **Official documentation**
 
@@ -1009,6 +1011,8 @@ Use independently provisioned deployment stamps and route the outlier to a dedic
 Check     Increase one stamp's capacity
 Expected  unrelated tenants keep their current allocation
 ```
+
+**Why this test works.** Capacity added to one deployment changes only the traffic that reaches it.
 
 State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
 
@@ -1050,7 +1054,7 @@ Check     Change a staged object after validation
 Expected  only the verified immutable version can be promoted
 ```
 
-State which copy owns writes, which copies may lag and how to rebuild the derived data. Test with one delayed update and a repeated delivery before accepting the design.
+**Why this test works.** Validating version A and publishing version B defeats the check. Bind publication to the validated version.
 
 **Official documentation**
 
@@ -1081,9 +1085,11 @@ view.save(event.snapshot)
 
 **Answer**
 
-An old full snapshot arrives after a newer version. Apply snapshots only when the stored revision is lower using an atomic condition.
+**Cause.** An old full snapshot arrives after a newer version.
 
-**Real-world example**
+**Correction.** Apply snapshots only when the stored revision is lower using an atomic condition.
+
+**Real-world example** — corrected fragment
 
 ```text
 view.replace_if_newer(event.id,event.version,event.snapshot)
@@ -1133,7 +1139,7 @@ Check     Block one parcel's second event
 Expected  other parcels still advance in order
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Parcel B can progress while parcel A waits. Only A needs to preserve the order of its own events.
 
 **Official documentation**
 
@@ -1174,7 +1180,7 @@ Check     Publish one invoice
 Expected  both subscription groups receive one logical copy
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Two independent subscribers each need a copy. Two workers on one subscription would divide the work.
 
 **Official documentation**
 
@@ -1214,7 +1220,7 @@ Check     Lose a worker with reserved work
 Expected  another worker can eventually finish the unacknowledged items
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** A crash between reservation and acknowledgement leaves work invisible until the reservation expires.
 
 **Official documentation**
 
@@ -1254,7 +1260,7 @@ Check     Burst of 600000 jobs minus 60000 processed
 Expected  backlog of 540000 at minute two
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Only the excess of completions over new arrivals reduces the backlog. Equal rates leave it unchanged.
 
 **Official documentation**
 
@@ -1295,7 +1301,7 @@ Check     Maintain urgent demand
 Expected  routine jobs still complete within the agreed age budget
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Track the oldest ordinary job. A high overall completion rate can conceal its starvation.
 
 **Official documentation**
 
@@ -1337,7 +1343,7 @@ Check     Force one downstream outage
 Expected  observed attempts stay inside the end-to-end budget
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Count downstream attempts per original request. Retries at several layers can multiply one failure.
 
 **Official documentation**
 
@@ -1377,7 +1383,7 @@ Check     Recover a dependency slowly
 Expected  concurrent probes stay bounded during half-open recovery
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Releasing every waiting request on the first success can overload a recovering dependency again.
 
 **Official documentation**
 
@@ -1417,7 +1423,7 @@ Check     Repeat a release after another shopper's purchase
 Expected  the unrelated purchase stays committed
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** A duplicate release for reservation A must leave reservation B intact even if it now owns the same slot.
 
 **Official documentation**
 
@@ -1458,7 +1464,7 @@ Check     Fail confirmation after handoff
 Expected  receipt is reused and no second handoff occurs
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** A lost confirmation leaves the outcome unknown. Look up the original operation before initiating another handoff.
 
 **Official documentation**
 
@@ -1499,7 +1505,7 @@ Check     Withhold a shipping transition
 Expected  the trace identifies the last completed participant
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** A missing transition should leave a visible pending shipment with a deadline for investigation.
 
 **Official documentation**
 
@@ -1540,7 +1546,7 @@ Check     Resume the expired agent after replacement
 Expected  only the current attempt can finalize
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** An expired worker can resume after another takes ownership. The durable store must reject the stale write.
 
 **Official documentation**
 
@@ -1581,7 +1587,7 @@ Check     Slow the resize stage
 Expected  the upstream buffer remains bounded and exposes backpressure
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** If resizing takes twice as long, work accumulates immediately upstream even while later stages sit idle.
 
 **Official documentation**
 
@@ -1621,7 +1627,7 @@ Check     Send requests through four replicas
 Expected  combined accepted traffic respects the shared allowance
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Four independent local allowances can admit four times the intended total for a single customer.
 
 **Official documentation**
 
@@ -1662,7 +1668,7 @@ Check     Overlap all five schedules in a load test
 Expected  capacity headroom or the first contention point is measurable
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Add the simultaneous peak demands. A daily average hides the minute when all five schedules run.
 
 **Official documentation**
 
@@ -1703,7 +1709,7 @@ Check     Resume the old coordinator
 Expected  writes with its earlier generation are rejected
 ```
 
-Trace one operation from submission to its durable outcome. Inject a failure between two steps and repeat the request with the same business identifier. Compare emitted effects and stored state.
+**Why this test works.** Electing a new coordinator cannot stop a paused process from resuming. Check its generation on every protected write.
 
 **Official documentation**
 
@@ -1733,9 +1739,11 @@ for step in reversed(steps): undo(step)
 
 **Answer**
 
-Restarting the loop loses completed compensation progress. Record durable per-step outcomes and use stable operation keys.
+**Cause.** Restarting the loop loses completed compensation progress.
 
-**Real-world example**
+**Correction.** Record durable per-step outcomes and use stable operation keys.
+
+**Real-world example** — corrected fragment
 
 ```text
 undo_once(workflow.id,step.id)

@@ -23,7 +23,7 @@ Given a string `s`, replace as few characters as possible (each with any other l
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int MinReplacements(string s)
@@ -40,7 +40,9 @@ public static int MinReplacements(string s)
 }
 ```
 
-**Worked example.** `"aaab"` → `1` (e.g. `abab`); `"aaaa"` → `2`; `"abab"` → `0`.
+**Walkthrough.** Split `aaaaa` into `aa | aa | a`. Each disjoint pair forces one edit because changing a letter outside that pair cannot separate it. Editing positions 1 and 3 gives `ababa`, meeting that lower bound. Integer division discards exactly the unpaired last letter.
+
+**Quick checks.** `"aaab"` → `1` (e.g. `abab`); `"aaaa"` → `2`; `"abab"` → `0`.
 
 **Official documentation**
 
@@ -72,7 +74,7 @@ Given a lowercase string, replace the fewest letters possible so adjacent letter
 
 **Complexity.** Time O(n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static (int Count, string Result) AvoidEqualAdjacent(string s)
@@ -92,7 +94,9 @@ public static (int Count, string Result) AvoidEqualAdjacent(string s)
 }
 ```
 
-**Worked example.** `"aaab"` → `(1, "abab")`; `"aab"` → `(1, "acb")`.
+**Walkthrough.** In `aab`, choosing `b` for the second letter fixes the first pair but creates `bb`. Looking ahead rules out both `a` and `b`, so the code chooses `c` and finishes with `acb` in one edit. Later comparisons must read the edited array.
+
+**Quick checks.** `"aaab"` → `(1, "abab")`; `"aab"` → `(1, "acb")`.
 
 **Official documentation**
 
@@ -124,7 +128,7 @@ Delete as few characters as possible from `s` so that no two adjacent characters
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int MinDeletions(string s)
@@ -136,7 +140,9 @@ public static int MinDeletions(string s)
 }
 ```
 
-**Worked example.** `"aaabbb"` → `4` (result `"ab"`); `"abab"` → `0`.
+**Walkthrough.** For `aaabb`, the equal pairs end at indices 1, 2 and 4. Keeping one letter per run gives `ab`. Deleting the middle of `aaa` still leaves `aa`, which explains why a run of three needs two deletions even though a single substitution would suffice.
+
+**Quick checks.** `"aaabbb"` → `4` (result `"ab"`); `"abab"` → `0`.
 
 **Official documentation**
 
@@ -168,7 +174,7 @@ Swap the last two characters of the string and put a single space between them. 
 
 **Complexity.** Time O(n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static string ReverseLastTwoWithSpace(string s)
@@ -178,7 +184,9 @@ public static string ReverseLastTwoWithSpace(string s)
 }
 ```
 
-**Worked example.** `"hello"` → `"helo l"`.
+**Walkthrough.** For `abcd`, `^1` points at `d` and `^2` at `c`. The range excludes its end, so `[..^2]` contributes just `ab`. Appending the two indexed characters around a space produces `abd c`. With exactly two characters the prefix is empty.
+
+**Quick checks.** `"hello"` → `"helo l"`.
 
 **Official documentation**
 
@@ -210,7 +218,7 @@ Group words that contain exactly the same letters with the same counts (anagrams
 
 **Complexity.** Time O(total characters); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static List<List<string>> GroupByCharacterFrequency(IEnumerable<string> words)
@@ -230,7 +238,9 @@ public static List<List<string>> GroupByCharacterFrequency(IEnumerable<string> w
 }
 ```
 
-**Worked example.** `["eat","tea","tan","ate","nat","bat"]` → `[[eat,tea,ate],[tan,nat],[bat]]`.
+**Walkthrough.** Both `aab` and `aba` start their count vectors with `2,1`, while `abb` starts with `1,2`. Sorting the counts would lose which letter occurs twice. The commas also distinguish counts `1,11` from `11,1`, which would otherwise both serialize as `111`.
+
+**Quick checks.** `["eat","tea","tan","ate","nat","bat"]` → `[[eat,tea,ate],[tan,nat],[bat]]`.
 
 **Official documentation**
 
@@ -262,7 +272,7 @@ Among all substrings of `s`, return the one that is largest in lexicographic ord
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static string LastSubstring(string s)
@@ -279,7 +289,9 @@ public static string LastSubstring(string s)
 }
 ```
 
-**Worked example.** `"abab"` → `"bab"`; `"leetcode"` → `"tcode"`.
+**Walkthrough.** Compare the suffixes at 0 and 2 in `babae`. They share `ba`, then `b` loses to `e`. Starting one position later on both sides gives `abae` versus `ae`, and the same mismatch decides it. Starting two later gives `bae` versus `e`. That eliminates starts 0 through 2 together and explains the jump by `k + 1`.
+
+**Quick checks.** `"abab"` → `"bab"`; `"leetcode"` → `"tcode"`.
 
 **Official documentation**
 
@@ -311,7 +323,7 @@ Find the length of the longest substring whose characters are all distinct (the 
 
 **Complexity.** Time O(n); space O(σ).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int LongestDistinctSubstring(string s)
@@ -329,7 +341,9 @@ public static int LongestDistinctSubstring(string s)
 }
 ```
 
-**Worked example.** `"abcabcbb"` → `3` (`"abc"`); `"bbbb"` → `1`.
+**Walkthrough.** In `abba`, the second `b` moves `start` to 2. The final `a` was last seen at 0, outside the current window. Moving back to 1 would count `bba` as distinct. Taking the larger boundary keeps `ba` and the correct best length of 2.
+
+**Quick checks.** `"abcabcbb"` → `3` (`"abc"`); `"bbbb"` → `1`.
 
 **Official documentation**
 
@@ -361,7 +375,7 @@ Type the characters of `s` one by one; typing `'i'` reverses everything typed so
 
 **Complexity.** Time O(n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static string GetFinalString(string s)
@@ -380,7 +394,9 @@ public static string GetFinalString(string s)
 }
 ```
 
-**Worked example.** `"string"` → `"rtsng"`; `"poiinter"` → `"ponter"`.
+**Walkthrough.** Type `abic`. The buffer holds `ab` when `i` flips the reading direction. The visible text is now `ba`, so appending `c` visually means inserting it at the physical front. Reading `cab` backwards gives `bac`. Each reversal costs one flag change.
+
+**Quick checks.** `"string"` → `"rtsng"`; `"poiinter"` → `"ponter"`.
 
 **Official documentation**
 
@@ -415,11 +431,20 @@ The product contract ignores ASCII letter case. Normalize both compared characte
 
 **Real-world example**
 
-```text
-char.ToUpperInvariant(s[left]) == char.ToUpperInvariant(s[right])
+```csharp
+static bool IsPalindrome(string s)
+{
+    for (int left = 0, right = s.Length - 1; left < right; left++, right--)
+        if (char.ToUpperInvariant(s[left]) != char.ToUpperInvariant(s[right]))
+            return false;
+    return true;
+}
+
+System.Diagnostics.Debug.Assert(IsPalindrome("Level"));
+System.Diagnostics.Debug.Assert(!IsPalindrome("Lever"));
 ```
 
-**Regression check** — Compare Level with Lever. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** For `Level`, the outer pair becomes `L/L` and the inner pair becomes `E/E`. The middle character matches itself, so the loop can stop when the pointers meet. `Lever` fails immediately on `L/R`. The ASCII restriction lets each comparison use one character per side.
 
 **Official documentation**
 
@@ -457,7 +482,7 @@ Count subarrays of length ≥ 2 in which every element is exactly 1 less than th
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long CountDecreasingByOne(int[] a)
@@ -472,7 +497,9 @@ public static long CountDecreasingByOne(int[] a)
 }
 ```
 
-**Worked example.** `[5, 4, 3, 7, 6]` → `[5,4] [4,3] [5,4,3] [7,6]` = `4`.
+**Walkthrough.** In `[5,4,3,1]`, the 4 ends one valid slice. The 3 ends two, `[4,3]` and `[5,4,3]`. Each previous slice extends by one, and the last pair starts a new slice. The gap to 1 resets the run. Summing `1 + 2 + 0` counts each slice at its unique right endpoint.
+
+**Quick checks.** `[5, 4, 3, 7, 6]` → `[5,4] [4,3] [5,4,3] [7,6]` = `4`.
 
 **Official documentation**
 
@@ -504,7 +531,7 @@ You may only add 1 to elements. Return the minimum total number of increments th
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long GetMinimumIncrement(int[] a)
@@ -524,7 +551,9 @@ public static long GetMinimumIncrement(int[] a)
 }
 ```
 
-**Worked example.** `[1, 1, 1]` → `0 + 1 + 2 = 3`; `[1, 5, 2, 4, 1]` → `14`.
+**Walkthrough.** With `[3,2,2]`, the first 2 must reach 4, costing 2. The second must now reach 5, costing 3. Comparing against the original predecessor would miss that dependency. Raising either earlier value any further only increases the minimum allowed for its successor.
+
+**Quick checks.** `[1, 1, 1]` → `0 + 1 + 2 = 3`; `[1, 5, 2, 4, 1]` → `14`.
 
 **Official documentation**
 
@@ -556,7 +585,7 @@ One operation adds or subtracts 1 from a single element. Return the minimum oper
 
 **Complexity.** Time O(n log n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long GetMinimumOperations(int[] a)
@@ -571,7 +600,9 @@ public static long GetMinimumOperations(int[] a)
 }
 ```
 
-**Worked example.** `[1, 10, 2, 9]` → target 9 or 2 → `16`; `[1, 2, 3]` → `2`.
+**Walkthrough.** Pair the extremes of `[1,2,9,100]`. Any target between 1 and 100 costs 99 moves for that pair. The inner pair costs its minimum of 7 anywhere from 2 to 9. A median lies in both intervals, so the code can choose 9 and achieve 106 moves.
+
+**Quick checks.** `[1, 10, 2, 9]` → target 9 or 2 → `16`; `[1, 2, 3]` → `2`.
 
 **Official documentation**
 
@@ -603,7 +634,7 @@ Each enemy has a health value and one hit removes `damage` health from one enemy
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long MinimumHits(int[] health, int damage)
@@ -615,7 +646,9 @@ public static long MinimumHits(int[] health, int damage)
 }
 ```
 
-**Worked example.** `health = [10, 4, 7]`, `damage = 3` → `4 + 2 + 3 = 9`.
+**Walkthrough.** With damage 4 and health `[5,3]`, the first target takes two hits and the second takes one. Pooling health would predict two hits because the total is 8, but unused damage cannot transfer. Adding 3 before integer division rounds each positive target up separately.
+
+**Quick checks.** `health = [10, 4, 7]`, `damage = 3` → `4 + 2 + 3 = 9`.
 
 **Official documentation**
 
@@ -647,20 +680,20 @@ You may only increase elements. Make the array non-decreasing with the fewest to
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
-public static (long Total, int MaxSingle) MakeAscending(int[] a)
+public static (long Total, long MaxSingle) MakeAscending(int[] a)
 {
     if (a.Length == 0) return (0, 0);
     long total = 0;
-    var maxSingle = 0;
+    long maxSingle = 0;
     var ceiling = a[0];
     for (var i = 1; i < a.Length; i++)
     {
         if (a[i] < ceiling)
         {
-            var gap = ceiling - a[i];
+            long gap = (long)ceiling - a[i];
             total += gap;
             maxSingle = Math.Max(maxSingle, gap);
         }
@@ -670,7 +703,9 @@ public static (long Total, int MaxSingle) MakeAscending(int[] a)
 }
 ```
 
-**Worked example.** `[3, 1, 4, 1, 5]` → total `2 + 3 = 5`, max single `3`.
+**Walkthrough.** For `[6,2,5,8]`, the corrected prefix ends at 6 after raising 2 by 4. The next 5 still needs 1 because it follows the corrected 6. The gaps sum to 5 and the largest is 4. A gap can exceed `int.MaxValue` even when both inputs fit in an `int`.
+
+**Quick checks.** `[3, 1, 4, 1, 5]` → total `2 + 3 = 5`, max single `3`.
 
 **Official documentation**
 
@@ -702,7 +737,7 @@ A bitonic subarray strictly increases and then strictly decreases (either part m
 
 **Complexity.** Time O(n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int LongestBitonicSubarray(int[] a)
@@ -726,7 +761,9 @@ public static int LongestBitonicSubarray(int[] a)
 }
 ```
 
-**Worked example.** `[1, 3, 5, 4, 2, 6]` → `[1,3,5,4,2]` = `5`.
+**Walkthrough.** At the 5 in `[1,3,5,4,2]`, the forward pass records 3 elements ending there and the reverse pass records 3 starting there. Both include 5, so the combined length is `3 + 3 - 1 = 5`. Equal neighbours break a strict slope.
+
+**Quick checks.** `[1, 3, 5, 4, 2, 6]` → `[1,3,5,4,2]` = `5`.
 
 **Official documentation**
 
@@ -758,7 +795,7 @@ Merge two sorted arrays into a single sorted array.
 
 **Complexity.** Time O(n + m); space O(n + m).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int[] MergeSorted(int[] a, int[] b)
@@ -773,7 +810,9 @@ public static int[] MergeSorted(int[] a, int[] b)
 }
 ```
 
-**Worked example.** `[1, 4, 7]` + `[2, 3, 9]` → `[1, 2, 3, 4, 7, 9]`.
+**Walkthrough.** Merge `[1,4]` with `[2,3]`. After emitting 1, the left pointer stays on 4 while 2 and 3 win the next comparisons. The right side is now empty, so only the tail loop can copy 4. Every emitted element advances exactly one input pointer.
+
+**Quick checks.** `[1, 4, 7]` + `[2, 3, 9]` → `[1, 2, 3, 4, 7, 9]`.
 
 **Official documentation**
 
@@ -805,7 +844,7 @@ Return the smallest positive integer that is missing from an unsorted array.
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int FirstMissingPositive(int[] nums)
@@ -825,7 +864,9 @@ public static int FirstMissingPositive(int[] nums)
 }
 ```
 
-**Worked example.** `[3, 4, -1, 1]` → `2`; `[1, 2, 3]` → `4`.
+**Walkthrough.** On `[3,4,-1,1]`, placing 3 and then 4 yields `[-1,1,3,4]`. Rechecking the same slot places 1 at index 0. The first mismatch in `[1,-1,3,4]` is index 1, so 2 is missing. On `[1,1]` the destination check prevents swapping equal values forever.
+
+**Quick checks.** `[3, 4, -1, 1]` → `2`; `[1, 2, 3]` → `4`.
 
 **Official documentation**
 
@@ -857,7 +898,7 @@ Return the elements that appear exactly once in the array, in their original ord
 
 **Complexity.** Time O(n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static List<int> NonRepeated(int[] a)
@@ -868,7 +909,9 @@ public static List<int> NonRepeated(int[] a)
 }
 ```
 
-**Worked example.** `[4, 3, 2, 4, 1, 3]` → `[2, 1]`.
+**Walkthrough.** In `[8,3,8,2]`, the first 8 looks unique until the third item arrives. Waiting until the counts are complete excludes both copies. Filtering the original sequence then returns `[3,2]` in encounter order.
+
+**Quick checks.** `[4, 3, 2, 4, 1, 3]` → `[2, 1]`.
 
 **Official documentation**
 
@@ -900,7 +943,7 @@ Given an array and queries `[l, r]` (inclusive, 0-based), return the sum of `a[l
 
 **Complexity.** Time O(n + q); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long[] GetQueryAnswers(int[] a, int[][] queries)
@@ -911,7 +954,9 @@ public static long[] GetQueryAnswers(int[] a, int[][] queries)
 }
 ```
 
-**Worked example.** `a = [1, 2, 3, 4]`, queries `[[0,1],[1,3]]` → `[3, 9]`.
+**Walkthrough.** For `[4,-2,7]`, the prefix array is `[0,4,2,9]`. Entry 3 includes index 2, while entry 1 contains only the 4 before the requested range. Subtracting gives `9 - 4 = 5` for `[1,2]`. The leading zero lets the same formula handle ranges starting at 0.
+
+**Quick checks.** `a = [1, 2, 3, 4]`, queries `[[0,1],[1,3]]` → `[3, 9]`.
 
 **Official documentation**
 
@@ -947,10 +992,21 @@ An offset greater than length makes the index negative. Normalize nonnegative ro
 **Real-world example**
 
 ```csharp
-var start = n == 0 ? 0 : (n - k % n) % n;
+static string RotateRight(string text, int k)
+{
+    ArgumentOutOfRangeException.ThrowIfNegative(k);
+    int n = text.Length;
+    if (n == 0) return text;
+    int start = (n - k % n) % n;
+    return text[start..] + text[..start];
+}
+
+System.Diagnostics.Debug.Assert(RotateRight("ABC", 7) == "CAB");
+System.Diagnostics.Debug.Assert(RotateRight("ABC", 3) == "ABC");
+System.Diagnostics.Debug.Assert(RotateRight("", 7) == "");
 ```
 
-**Regression check** — Rotate three elements by seven. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** A right rotation by 7 on `ABC` is two complete turns plus one step. Reading from index 2 gives `CAB`. The outer remainder converts a full turn's starting index from 3 to 0. Empty input has no valid index, so return before taking a remainder.
 
 **Official documentation**
 
@@ -986,9 +1042,9 @@ There are several VM types; `stock[i]` is the number of units of type `i`. Each 
 
 **Approach.** Greedy: always rent from the largest stock. Use a max-heap — pop the largest, add it to revenue, push back `stock - 1` if still positive. C# `PriorityQueue` is a min-heap, so negate the priority.
 
-**Complexity.** Time O(m log n); space O(n).
+**Complexity.** Time O((n + m) log(n + 1)) for n stocks and up to m rentals. Space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long MaxRevenue(IEnumerable<int> stock, int customers)
@@ -1007,7 +1063,9 @@ public static long MaxRevenue(IEnumerable<int> stock, int customers)
 }
 ```
 
-**Worked example.** `stock = [5, 3]`, `customers = 3` → `5 + 4 + 3 = 12`.
+**Walkthrough.** For stocks `[3,2]`, renting from the first earns 3 and leaves `[2,2]`. Either choice now earns 2, then the untouched 2 beats the remaining 1. The first three sales earn 7. Negative priorities make the largest available price leave the min-heap first.
+
+**Quick checks.** `stock = [5, 3]`, `customers = 3` → `5 + 4 + 3 = 12`.
 
 **Official documentation**
 
@@ -1039,7 +1097,7 @@ A rental takes one unit from the VM type with the highest remaining stock and ea
 
 **Complexity.** Time O(n log n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long MaxRevenueLarge(int[] stock, long customers)
@@ -1073,7 +1131,9 @@ public static long MaxRevenueLarge(int[] stock, long customers)
 }
 ```
 
-**Worked example.** `stock = [5, 3]`, `customers = 3` → `12`; `customers = 100` → `15 + 6 = 21` (everything sold).
+**Walkthrough.** With `[5,5,2]` and five customers, draining both top stocks to 2 would take six sales. Dividing five by `width = 2` gives two full levels and one leftover sale. The levels earn `2 * (5 + 4)` and the leftover earns 3, for 21. The triangular difference sums just the full levels.
+
+**Quick checks.** `stock = [5, 3]`, `customers = 3` → `12`; `customers = 100` → `15 + 6 = 21` (everything sold).
 
 **Official documentation**
 
@@ -1105,7 +1165,7 @@ You may swap two digits of a non-negative integer at most once. Return the large
 
 **Complexity.** Time O(d); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long MaximumSwap(long num)
@@ -1129,7 +1189,9 @@ public static long MaximumSwap(long num)
 }
 ```
 
-**Worked example.** `2736` → `7236`; `9973` → `9973`.
+**Walkthrough.** For `1993`, swapping with the first 9 yields `9193`, while swapping with the last yields `9913`. Both improve the thousands digit equally. Moving the displaced 1 as far right as possible preserves the larger hundreds digit.
+
+**Quick checks.** `2736` → `7236`; `9973` → `9973`.
 
 **Official documentation**
 
@@ -1161,7 +1223,7 @@ There are packets of cards with sizes `packets[i]`. Merging two packets costs th
 
 **Complexity.** Time O(n log n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static long MinMergeCost(IEnumerable<int> packets)
@@ -1180,7 +1242,9 @@ public static long MinMergeCost(IEnumerable<int> packets)
 }
 ```
 
-**Worked example.** `[4, 3, 2, 6]` → `5 + 9 + 15 = 29`.
+**Walkthrough.** With packets `[2,3,9]`, merging 2 and 3 costs 5, then merging 5 with 9 costs 14. Starting with 3 and 9 costs `12 + 14` instead. The first pair contributes twice, which is why the smallest weights should bear those repeated charges.
+
+**Quick checks.** `[4, 3, 2, 6]` → `5 + 9 + 15 = 29`.
 
 **Official documentation**
 
@@ -1215,11 +1279,24 @@ An early long job blocks multiple compatible short jobs. For maximum count sort 
 
 **Real-world example**
 
-```text
-foreach(var j in jobs.OrderBy(j=>j.End)) if(j.Start>=end) { end=j.End; count++; }
+```csharp
+static int MaxJobs((int Start, int End)[] jobs)
+{
+    int end = 0, count = 0;
+    foreach (var job in jobs.OrderBy(j => j.End))
+    {
+        if (job.Start < end) continue;
+        end = job.End;
+        count++;
+    }
+    return count;
+}
+
+System.Diagnostics.Debug.Assert(MaxJobs([(0,9), (1,3), (3,5)]) == 2);
+System.Diagnostics.Debug.Assert(MaxJobs([(1,4), (2,5)]) == 1);
 ```
 
-**Regression check** — Compare [0,9) with [1,3) and [3,5). Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** Sorting by start takes `[0,9)` and blocks both shorter jobs. Sorting by finish takes `[1,3)` then `[3,5)` because the end is exclusive. Replacing the first job of any optimal schedule with the earliest finisher leaves every later job feasible. Repeat that argument on the remaining jobs.
 
 **Official documentation**
 
@@ -1257,7 +1334,7 @@ Tokens live for `timeToLive` seconds. Implement `Generate(tokenId, t)`, `Renew(t
 
 **Complexity.** Time O(1) generate/renew, O(n) count; space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public sealed class AuthenticationManager
@@ -1286,7 +1363,9 @@ public sealed class AuthenticationManager
 }
 ```
 
-**Worked example.** `ttl = 5`: `Generate("a", 2)` → expires 7; `Renew("a", 6)` → expires 11; `CountUnexpiredTokens(10)` → `1`; `Renew("a", 11)` is ignored.
+**Walkthrough.** With a lifetime of 5, generation at time 10 sets expiry to 15. Renewal at 14 replaces it with 19. At 19 the strict comparison fails, so renewal cannot revive the token. Counting must use the same boundary even if the dictionary still contains the key.
+
+**Quick checks.** `ttl = 5`: `Generate("a", 2)` → expires 7; `Renew("a", 6)` → expires 11; `CountUnexpiredTokens(10)` → `1`; `Renew("a", 11)` is ignored.
 
 **Official documentation**
 
@@ -1318,7 +1397,7 @@ Several users each have a list of recommended product keys. Return the keys that
 
 **Complexity.** Time O(total items); space O(distinct keys).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static List<string> CommonKeys(IReadOnlyList<IEnumerable<string>> lists)
@@ -1336,7 +1415,9 @@ public static List<string> CommonKeys(IReadOnlyList<IEnumerable<string>> lists)
 }
 ```
 
-**Worked example.** `[["a","b","c"], ["b","c","d"], ["c","b"]]` → `["b", "c"]`.
+**Walkthrough.** For lists `[A,A,B]` and `[B,C]`, counting occurrences would give A two votes even though the second list lacks it. Deduplicating within each list gives A one vote and B two. Only B reaches the number of lists.
+
+**Quick checks.** `[["a","b","c"], ["b","c","d"], ["c","b"]]` → `["b", "c"]`.
 
 **Official documentation**
 
@@ -1368,7 +1449,7 @@ Three lists of product IDs from three sources. Return the IDs that appear in at 
 
 **Complexity.** Time O(n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static List<int> ProductsInAtLeastTwo(int[] a, int[] b, int[] c)
@@ -1385,7 +1466,9 @@ public static List<int> ProductsInAtLeastTwo(int[] a, int[] b, int[] c)
 }
 ```
 
-**Worked example.** `a=[1,1,3], b=[3,4], c=[4,5]` → `[3, 4]`.
+**Walkthrough.** For `[4,4,7]`, `[7,9]` and `[9]`, the list counts are 1 for 4 and 2 each for 7 and 9. Deduplicating each source prevents 4 from qualifying. Requiring all three sources would discard both valid products.
+
+**Quick checks.** `a=[1,1,3], b=[3,4], c=[4,5]` → `[3, 4]`.
 
 **Official documentation**
 
@@ -1421,10 +1504,22 @@ The current element matches itself when it is half the target. Probe before inse
 **Real-world example**
 
 ```csharp
-if(seen.Contains(target-x)) return true; seen.Add(x);
+static bool HasPair(int[] values, int target)
+{
+    var seen = new HashSet<long>();
+    foreach (int x in values)
+    {
+        if (seen.Contains((long)target - x)) return true;
+        seen.Add(x);
+    }
+    return false;
+}
+
+System.Diagnostics.Debug.Assert(!HasPair([5], 10));
+System.Diagnostics.Debug.Assert(HasPair([5, 5], 10));
 ```
 
-**Regression check** — Compare [5] and [5,5] for target ten. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** Before each lookup, the set represents earlier indices only. For target 10 the first 5 finds nothing and is stored. A second 5 can then match the first. Inserting before the lookup would let a single 5 supply both indices.
 
 **Official documentation**
 
@@ -1462,7 +1557,7 @@ Given meeting intervals `[start, end)`, return the minimum number of rooms so no
 
 **Complexity.** Time O(n log n); space O(n).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int MinMeetingRooms(List<List<int>> intervals)
@@ -1480,7 +1575,9 @@ public static int MinMeetingRooms(List<List<int>> intervals)
 }
 ```
 
-**Worked example.** `[[0,30],[5,10],[15,20]]` → `2`; `[[7,10],[2,4]]` → `1`.
+**Walkthrough.** For `[1,4)`, `[2,3)` and `[3,5)`, the first two starts allocate two rooms. At 3 the earliest end is also 3, so advancing `endPtr` reuses that room. The counter stays at 2 because it tracks rooms allocated across the schedule, even after some become free.
+
+**Quick checks.** `[[0,30],[5,10],[15,20]]` → `2`; `[[7,10],[2,4]]` → `1`.
 
 **Official documentation**
 
@@ -1512,7 +1609,7 @@ public static int MinMeetingRooms(List<List<int>> intervals)
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int LongestSessionRun(int[] usage, int capacity)
@@ -1530,7 +1627,9 @@ public static int LongestSessionRun(int[] usage, int capacity)
 }
 ```
 
-**Worked example.** `usage = [2, 1, 3, 2, 1]`, `capacity = 6` → `[1,3,2]` or `[3,2,1]` = `3`.
+**Walkthrough.** With capacity 5 and usage `[2,3,4,1]`, adding 4 raises the sum to 9. Dropping 2 leaves 7, so a single removal is insufficient. Dropping 3 leaves 4 and the next 1 fits. Nonnegative usage guarantees extending an over-budget window cannot repair it.
+
+**Quick checks.** `usage = [2, 1, 3, 2, 1]`, `capacity = 6` → `[1,3,2]` or `[3,2,1]` = `3`.
 
 **Official documentation**
 
@@ -1565,11 +1664,25 @@ The previous left endpoint remains after the window advances. Subtract the outgo
 
 **Real-world example**
 
-```text
-sum += a[i] - a[i-k];
+```csharp
+static IEnumerable<long> WindowSums(int[] a, int k)
+{
+    if (k < 1 || k > a.Length) throw new ArgumentOutOfRangeException(nameof(k));
+    long sum = 0;
+    for (int i = 0; i < k; i++) sum += a[i];
+    yield return sum;
+    for (int i = k; i < a.Length; i++)
+    {
+        sum += (long)a[i] - a[i - k];
+        yield return sum;
+    }
+}
+
+System.Diagnostics.Debug.Assert(WindowSums([1,2,4], 2).SequenceEqual([3L,6L]));
+System.Diagnostics.Debug.Assert(WindowSums([1,2,4], 3).Single() == 7);
 ```
 
-**Regression check** — Slide width two over 1,2,4 and expect 3 then 6. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** For width 2 over `[1,2,4]`, the initial sum is 3. Adding 4 alone gives 7, which still includes 1. Index `i - k` identifies exactly that outgoing value. The update gives `3 + 4 - 1 = 6` while retaining the shared 2.
 
 **Official documentation**
 
@@ -1607,7 +1720,7 @@ Given the root of a BST and a list of query values, return for each query whethe
 
 **Complexity.** Time O(q · h); space O(1) extra.
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public sealed class TreeNode
@@ -1631,7 +1744,9 @@ public static bool[] SearchValues(TreeNode? root, int[] queries)
     => queries.Select(q => Contains(root, q)).ToArray();
 ```
 
-**Worked example.** BST `4 / (2, 7)`, queries `[2, 5, 7]` → `[true, false, true]`.
+**Walkthrough.** Searching for 6 under root 8 sends the search left. At 3 it goes right to 6. Each comparison rules out an entire subtree because of the ordering constraint. In a chain of increasing keys there may be no substantial subtree to skip, so the search can visit every node.
+
+**Quick checks.** BST `4 / (2, 7)`, queries `[2, 5, 7]` → `[true, false, true]`.
 
 **Official documentation**
 
@@ -1663,7 +1778,7 @@ Call a paginated REST endpoint that returns `{ page, total_pages, data: [...] }`
 
 **Complexity.** Time O(pages + clubs); space O(clubs).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 using System.Net.Http.Json;
@@ -1698,7 +1813,9 @@ public static async Task<List<string>> GetEliteClubsAsync(
 }
 ```
 
-**Worked example.** Pages return teams with titles `[12, 3]` and `[20, 1]`; `minTitles = 10` → the two clubs with 12 and 20 titles.
+**Walkthrough.** Suppose page 1 contains Zeta with 4 titles and page 2 contains Alpha with 3 and Beta with 2. At a threshold of 3, Alpha qualifies by equality. Sorting after collecting both pages returns Alpha then Zeta. Sorting each page independently would leave Zeta first.
+
+**Quick checks.** Pages return teams with titles `[12, 3]` and `[20, 1]`; `minTitles = 10` → the two clubs with 12 and 20 titles.
 
 **Official documentation**
 
@@ -1733,11 +1850,28 @@ Queue size changes as children enter and parents leave. Freeze each level width.
 
 **Real-world example**
 
-```text
-int width=q.Count; for(int i=0;i<width;i++) VisitAndEnqueue(q);
+```csharp
+static IEnumerable<int> LevelSizes(int[][] children)
+{
+    var queue = new Queue<int>();
+    if (children.Length > 0) queue.Enqueue(0); // Tree rooted at node 0
+    while (queue.Count > 0)
+    {
+        int width = queue.Count;
+        for (int i = 0; i < width; i++)
+        {
+            int parent = queue.Dequeue();
+            foreach (int child in children[parent]) queue.Enqueue(child);
+        }
+        yield return width;
+    }
+}
+
+int[][] tree = [[1,2,3], [], [], []];
+System.Diagnostics.Debug.Assert(LevelSizes(tree).SequenceEqual([1,3]));
 ```
 
-**Regression check** — Use a root with three children. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** Start with just the root. Dequeuing it and adding three children changes the live count from 1 to 3. A loop testing that count again would process a child in the root's level. Capturing the initial width consumes exactly one node and leaves all three children for the next pass.
 
 **Official documentation**
 
@@ -1775,7 +1909,7 @@ Given `low` and `high`, count integers in `[low, high]` that can be written as `
 
 **Complexity.** Time O(log₃ high · log₅ high); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int CountThreeFive(long low, long high)
@@ -1796,7 +1930,9 @@ public static int CountThreeFive(long low, long high)
 }
 ```
 
-**Worked example.** `[1, 100]` → `1, 3, 5, 9, 15, 25, 27, 45, 75, 81` = `10`.
+**Walkthrough.** For `[1,15]`, successive powers of 3 start the rows `[1,5]`, `[3,15]` and `[9]`. Each number has a unique pair of prime exponents, so the count is 5 without a set. Testing against `high / 5` before multiplication prevents overflow on the final step.
+
+**Quick checks.** `[1, 100]` → `1, 3, 5, 9, 15, 25, 27, 45, 75, 81` = `10`.
 
 **Official documentation**
 
@@ -1828,7 +1964,7 @@ Signature `toolchanger(List<string> tools, int startIndex, string target)`. The 
 
 **Complexity.** Time O(n); space O(1).
 
-Real-world example: a complete C# solution followed by a worked case.
+**Real-world example**
 
 ```csharp
 public static int Toolchanger(List<string> tools, int startIndex, string target)
@@ -1846,7 +1982,9 @@ public static int Toolchanger(List<string> tools, int startIndex, string target)
 }
 ```
 
-**Worked example.** `["ballendmill","keywaycutter","slotdrill","facemill"]`, start 1, `"ballendmill"` → `1`; `["ballendmill","facemill","keywaycutter","slotdrill"]`, start 1, `"slotdrill"` → `2`.
+**Walkthrough.** On eight slots, moving from index 1 to 7 takes six steps directly or two via 0. These distances sum to eight. A second copy at index 2 takes just one step, so finding a matching name alone cannot end the search.
+
+**Quick checks.** `["ballendmill","keywaycutter","slotdrill","facemill"]`, start 1, `"ballendmill"` → `1`; `["ballendmill","facemill","keywaycutter","slotdrill"]`, start 1, `"slotdrill"` → `2`.
 
 **Official documentation**
 
@@ -1880,11 +2018,14 @@ Large positive indices overflow the sum. Halve the nonnegative gap first. For bo
 
 **Real-world example**
 
-```text
-lo + (hi - lo) / 2
+```csharp
+static int Midpoint(int lo, int hi) => lo + (hi - lo) / 2;
+
+System.Diagnostics.Debug.Assert(Midpoint(2_000_000_000, 2_100_000_000) == 2_050_000_000);
+System.Diagnostics.Debug.Assert(Midpoint(4, 5) == 4);
 ```
 
-**Regression check** — Search near Int32.MaxValue. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Walkthrough.** For ordered nonnegative indices, `hi - lo` fits in an `int`. Adding half that distance to `lo` cannot exceed `hi`. With an odd distance the division rounds down, so adjacent indices return the lower one. A search that discards that midpoint must advance to `mid + 1`.
 
 **Official documentation**
 

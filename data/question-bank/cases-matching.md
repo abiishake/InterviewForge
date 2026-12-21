@@ -31,6 +31,8 @@ const rule = new RegExp("^/v\\d+/", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/v0/0`, the engine matches only `/v0/`. The filter still returns the whole input. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `/v1/` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -73,6 +75,8 @@ const inputs = ["/docs/v12/guide.md", "/v1/", "/ABC/file.pdf", "/v0/0", "/v02/a.
 const rule = new RegExp("\\.md$", "iu");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `/docs/v12/guide.md`, the engine matches only `.md`. The filter still returns the whole input. Escaping the dot requires a literal period. A bare dot would accept other separators. The i flag permits case differences.
 
 **Review check** — retain `/docs/v12/guide.md` as a positive fixture and `/v1/` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -117,6 +121,8 @@ const rule = new RegExp("^/(?:[^/]+/){2,}[^/]+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/docs/v12/guide.md`, the engine matches the entire value. A negated class consumes one character outside its excluded set per repetition.
+
 **Review check** — retain `/docs/v12/guide.md` as a positive fixture and `/v1/` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -159,6 +165,8 @@ const inputs = ["/docs/v12/guide.md", "/v1/", "/ABC/file.pdf", "/v0/0", "/v02/a.
 const rule = new RegExp("/$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `/v1/`, the engine matches only `/`. The filter still returns the whole input. The closing anchor prevents trailing text after the match.
 
 **Review check** — retain `/v1/` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -203,6 +211,8 @@ const rule = new RegExp("//", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/dir//a`, the engine matches only `//`. The filter still returns the whole input.
+
 **Review check** — retain `/dir//a` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -245,6 +255,8 @@ const inputs = ["/docs/v12/guide.md", "/v1/", "/ABC/file.pdf", "/v0/0", "/v02/a.
 const rule = new RegExp("/v0\\d+/", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `/v02/a.js`, the engine matches only `/v02/`. The filter still returns the whole input. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
 
 **Review check** — retain `/v02/a.js` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -289,6 +301,8 @@ const rule = new RegExp("/\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/v0/0`, the engine matches only `/0`. The filter still returns the whole input. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `/v0/0` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -331,6 +345,8 @@ const inputs = ["/docs/v12/guide.md", "/v1/", "/ABC/file.pdf", "/v0/0", "/v02/a.
 const rule = new RegExp("^/docs(?:/|$)", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `/docs/v12/guide.md`, the engine matches only `/docs/`. The filter still returns the whole input. The opening anchor prevents skipping an unwanted prefix.
 
 **Review check** — retain `/docs/v12/guide.md` as a positive fixture and `/v1/` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -375,6 +391,8 @@ const rule = new RegExp("/[^/.]+(?:\\.[^/.]+){2,}$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/a/b/c.tar.gz`, the engine matches only `/c.tar.gz`. The filter still returns the whole input. A negated class consumes one character outside its excluded set per repetition.
+
 **Review check** — retain `/a/b/c.tar.gz` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -417,6 +435,8 @@ const inputs = ["/docs/v12/guide.md", "/v1/", "/ABC/file.pdf", "/v0/0", "/v02/a.
 const rule = new RegExp("/[A-Z][^/]*/", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `/ABC/file.pdf`, the engine matches only `/ABC/`. The filter still returns the whole input. A negated class consumes one character outside its excluded set per repetition.
 
 **Review check** — retain `/ABC/file.pdf` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -461,6 +481,8 @@ const rule = new RegExp("/[^/]*_[^/]*-[^/]*$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/u/A_B-8`, the engine matches only `/A_B-8`. The filter still returns the whole input. A negated class consumes one character outside its excluded set per repetition.
+
 **Review check** — retain `/u/A_B-8` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -504,6 +526,8 @@ const rule = new RegExp("^/v\\d+/$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `/v1/`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `/v1/` as a positive fixture and `/docs/v12/guide.md` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -536,9 +560,11 @@ A product route accepts extra segments. Explain the failing case, correct the fr
 
 **Answer**
 
-An unanchored pattern accepts substrings. Require the entire path to match.
+**Cause.** An unanchored pattern accepts substrings.
 
-**Real-world example**
+**Correction.** Require the entire path to match.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 /^\/p\/[0-9]+$/.test(path)
@@ -590,6 +616,8 @@ const rule = new RegExp("^(?:0|[1-9]\\d*)$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `0`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `0` as a positive fixture and `00` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -632,6 +660,8 @@ const inputs = ["0", "00", "-0", "+5", "5.", ".25", "0.25", "101", "12.00", "1,2
 const rule = new RegExp("^\\d+\\.\\d{2}$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `0.25`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `0.25` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -676,6 +706,8 @@ const rule = new RegExp("^[+-]\\d+(?:\\.\\d+)?$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `-0`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
+
 **Review check** — retain `-0` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -718,6 +750,8 @@ const inputs = ["0", "00", "-0", "+5", "5.", ".25", "0.25", "101", "12.00", "1,2
 const rule = new RegExp("^\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `.25`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `.25` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -762,6 +796,8 @@ const rule = new RegExp("^\\d+\\.$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `5.`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
+
 **Review check** — retain `5.` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -804,6 +840,8 @@ const inputs = ["0", "00", "-0", "+5", "5.", ".25", "0.25", "101", "12.00", "1,2
 const rule = new RegExp("^USD\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `USD4`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
 
 **Review check** — retain `USD4` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -848,6 +886,8 @@ const rule = new RegExp("^\\d+USD$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `4USD`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `4USD` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -890,6 +930,8 @@ const inputs = ["0", "00", "-0", "+5", "5.", ".25", "0.25", "101", "12.00", "1,2
 const rule = new RegExp("^\\d{1,3}(?:,\\d{3})+\\.\\d\\d$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `1,200.00`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `1,200.00` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -934,6 +976,8 @@ const rule = new RegExp("^\\d+%$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `8%`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `8%` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -976,6 +1020,8 @@ const inputs = ["0", "00", "-0", "+5", "5.", ".25", "0.25", "101", "12.00", "1,2
 const rule = new RegExp("^-?0$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `0`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
 
 **Review check** — retain `0` as a positive fixture and `00` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1020,6 +1066,8 @@ const rule = new RegExp("^\\d+[eE][+-]?\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `1e3`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `1e3` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1063,6 +1111,8 @@ const rule = new RegExp("^\\d+\\.(?!00)\\d\\d$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `0.25`, the engine matches the entire value. The negative lookahead rules out a continuation without consuming it.
+
 **Review check** — retain `0.25` as a positive fixture and `0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1095,9 +1145,11 @@ A decimal validator accepts 12x34. Explain the failing case, correct the fragmen
 
 **Answer**
 
-The wildcard matches any separator. Escape the literal decimal point for this fixed format.
+**Cause.** The wildcard matches any separator.
 
-**Real-world example**
+**Correction.** Escape the literal decimal point for this fixed format.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 /^[0-9]+\.[0-9]{2}$/
@@ -1149,6 +1201,8 @@ const rule = new RegExp("^\\d+\\.\\d+\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `2.3.4`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
+
 **Review check** — retain `2.3.4` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1191,6 +1245,8 @@ const inputs = ["v1.0.0", "2.0", "2.3.4", "1.2.3-rc.1", "1.2.3-alpha", "1.2.3+42
 const rule = new RegExp("^v\\d+\\.\\d+\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `v1.0.0`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `v1.0.0` as a positive fixture and `2.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1235,6 +1291,8 @@ const rule = new RegExp("-rc\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `1.2.3-rc.1`, the engine matches only `-rc.1`. The filter still returns the whole input. Escaping the dot requires a literal period. A bare dot would accept other separators.
+
 **Review check** — retain `1.2.3-rc.1` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1277,6 +1335,8 @@ const inputs = ["v1.0.0", "2.0", "2.3.4", "1.2.3-rc.1", "1.2.3-alpha", "1.2.3+42
 const rule = new RegExp("\\+", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `1.2.3+42`, the engine matches only `+`. The filter still returns the whole input.
 
 **Review check** — retain `1.2.3+42` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1321,6 +1381,8 @@ const rule = new RegExp("-[a-z]+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `1.2.3-alpha`, the engine matches only `-alpha`. The filter still returns the whole input. The closing anchor prevents trailing text after the match.
+
 **Review check** — retain `1.2.3-alpha` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1363,6 +1425,8 @@ const inputs = ["v1.0.0", "2.0", "2.3.4", "1.2.3-rc.1", "1.2.3-alpha", "1.2.3+42
 const rule = new RegExp("^0\\d+\\.", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `01.2.0`, the engine matches only `01.`. The filter still returns the whole input. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `01.2.0` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1407,6 +1471,8 @@ const rule = new RegExp("^(\\d)\\.\\1\\.\\1$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `2.2.2`, the engine matches the entire value. The backreference must repeat the exact text captured earlier.
+
 **Review check** — retain `2.2.2` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1449,6 +1515,8 @@ const inputs = ["v1.0.0", "2.0", "2.3.4", "1.2.3-rc.1", "1.2.3-alpha", "1.2.3+42
 const rule = new RegExp("^\\d+\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `2.0`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `2.0` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1493,6 +1561,8 @@ const rule = new RegExp("^[a-z]+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `latest`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
+
 **Review check** — retain `latest` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1535,6 +1605,8 @@ const inputs = ["v1.0.0", "2.0", "2.3.4", "1.2.3-rc.1", "1.2.3-alpha", "1.2.3+42
 const rule = new RegExp("^0\\.\\d+\\.", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `0.0.1`, the engine matches only `0.0.`. The filter still returns the whole input. Escaping the dot requires a literal period. A bare dot would accept other separators.
 
 **Review check** — retain `0.0.1` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1579,6 +1651,8 @@ const rule = new RegExp("\\+ci\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `1.0.0+ci.4`, the engine matches only `+ci.4`. The filter still returns the whole input. Escaping the dot requires a literal period. A bare dot would accept other separators.
+
 **Review check** — retain `1.0.0+ci.4` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1622,6 +1696,8 @@ const rule = new RegExp("^1\\.\\d+\\.\\d+-beta\\.\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `1.0.0-beta.3`, the engine matches the entire value. Escaping the dot requires a literal period. A bare dot would accept other separators.
+
 **Review check** — retain `1.0.0-beta.3` as a positive fixture and `v1.0.0` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1654,9 +1730,11 @@ A release filter admits v2beta. Explain the failing case, correct the fragment a
 
 **Answer**
 
-Only the major prefix is checked. Enforce the three-number internal tag convention.
+**Cause.** Only the major prefix is checked.
 
-**Real-world example**
+**Correction.** Enforce the three-number internal tag convention.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 /^v[0-9]+(?:\.[0-9]+){2}$/
@@ -1708,6 +1786,8 @@ const rule = new RegExp("^\\p{L}+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `Ada`, the engine matches the entire value. The Unicode property tests code points. A visible character may span several of them.
+
 **Review check** — retain `Ada` as a positive fixture and `A1` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1750,6 +1830,8 @@ const inputs = ["Ada", "Zoë", "東京", "A1", "Δx", "Привет", "😀", "�
 const rule = new RegExp("\\p{M}", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `é`, the engine matches only `́`. The filter still returns the whole input. The Unicode property tests code points. A visible character may span several of them.
 
 **Review check** — retain `é` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1794,6 +1876,8 @@ const rule = new RegExp("^\\p{Nd}+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `１２３`, the engine matches the entire value. The Unicode property tests code points. A visible character may span several of them.
+
 **Review check** — retain `１２３` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1836,6 +1920,8 @@ const inputs = ["Ada", "Zoë", "東京", "A1", "Δx", "Привет", "😀", "�
 const rule = new RegExp("\\p{Script=Han}", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `東京`, the engine matches only `東`. The filter still returns the whole input. The Unicode property tests code points. A visible character may span several of them.
 
 **Review check** — retain `東京` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1880,6 +1966,8 @@ const rule = new RegExp("^\\p{Script=Greek}", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `Δx`, the engine matches only `Δ`. The filter still returns the whole input. The Unicode property tests code points. A visible character may span several of them.
+
 **Review check** — retain `Δx` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -1922,6 +2010,8 @@ const inputs = ["Ada", "Zoë", "東京", "A1", "Δx", "Привет", "😀", "�
 const rule = new RegExp("^\\p{Script=Cyrillic}+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `Привет`, the engine matches the entire value. The Unicode property tests code points. A visible character may span several of them.
 
 **Review check** — retain `Привет` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -1966,6 +2056,8 @@ const rule = new RegExp("\\p{Extended_Pictographic}", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `👩‍💻`, the engine matches only `👩`. The filter still returns the whole input. The Unicode property tests code points. A visible character may span several of them.
+
 **Review check** — retain `😀` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2008,6 +2100,8 @@ const inputs = ["Ada", "Zoë", "東京", "A1", "Δx", "Привет", "😀", "�
 const rule = new RegExp("\\u200D", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `👩‍💻`, the engine matches only `‍`. The filter still returns the whole input.
 
 **Review check** — retain `👩‍💻` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2052,6 +2146,8 @@ const rule = new RegExp("^[^\\x00-\\x7F]$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `😀`, the engine matches the entire value. A negated class consumes one character outside its excluded set per repetition.
+
 **Review check** — retain `😀` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2094,6 +2190,8 @@ const inputs = ["Ada", "Zoë", "東京", "A1", "Δx", "Привет", "😀", "�
 const rule = new RegExp("^[A-Za-z_]\\w*$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `Ada`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
 
 **Review check** — retain `Ada` as a positive fixture and `Zoë` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2138,6 +2236,8 @@ const rule = new RegExp("\\p{L}\\p{Nd}", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `A1`, the engine matches the entire value. The Unicode property tests code points. A visible character may span several of them.
+
 **Review check** — retain `A1` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2181,6 +2281,8 @@ const rule = new RegExp("^[a-z]+-[a-z]+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `a-b`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
+
 **Review check** — retain `a-b` as a positive fixture and `Ada` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2213,9 +2315,11 @@ An ASCII order code accepts other digit scripts. Explain the failing case, corre
 
 **Answer**
 
-The Unicode decimal property includes Unicode decimal digits. Use the explicit ASCII range for the partner protocol.
+**Cause.** The Unicode decimal property includes Unicode decimal digits.
 
-**Real-world example**
+**Correction.** Use the explicit ASCII range for the partner protocol.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 /^[0-9]{6}$/
@@ -2267,6 +2371,8 @@ const rule = new RegExp("^ERR:5\\d\\d$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `ERR:502`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
+
 **Review check** — retain `ERR:502` as a positive fixture and `WARN:42` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2309,6 +2415,8 @@ const inputs = ["ERR:502", "WARN:42", "INFO:200", "ERR:400", "ERR:500", "DEBUG:x
 const rule = new RegExp("^WARN:$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `WARN:`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
 
 **Review check** — retain `WARN:` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2353,6 +2461,8 @@ const rule = new RegExp("^[^:]+:[^:]+:[^:]+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `INFO:200:ok`, the engine matches the entire value. A negated class consumes one character outside its excluded set per repetition.
+
 **Review check** — retain `INFO:200:ok` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2395,6 +2505,8 @@ const inputs = ["ERR:502", "WARN:42", "INFO:200", "ERR:400", "ERR:500", "DEBUG:x
 const rule = new RegExp("^err:4\\d\\d$", "iu");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `ERR:400`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required. The i flag permits case differences.
 
 **Review check** — retain `ERR:400` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2439,6 +2551,8 @@ const rule = new RegExp("^([A-Z]+):\\1$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `ERR:ERR`, the engine matches the entire value. The backreference must repeat the exact text captured earlier.
+
 **Review check** — retain `ERR:ERR` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2481,6 +2595,8 @@ const inputs = ["ERR:502", "WARN:42", "INFO:200", "ERR:400", "ERR:500", "DEBUG:x
 const rule = new RegExp("^trace:[a-z]+\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `trace:abc123`, the engine matches the entire value. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
 
 **Review check** — retain `trace:abc123` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2525,6 +2641,8 @@ const rule = new RegExp("^DEBUG:\\D+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `DEBUG:x`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
+
 **Review check** — retain `DEBUG:x` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2567,6 +2685,8 @@ const inputs = ["ERR:502", "WARN:42", "INFO:200", "ERR:400", "ERR:500", "DEBUG:x
 const rule = new RegExp("^INFO:20[01](?::.*)?$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `INFO:200`, the engine matches the entire value. The opening anchor prevents skipping an unwanted prefix.
 
 **Review check** — retain `INFO:200` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2611,6 +2731,8 @@ const rule = new RegExp("^(?!ERR:)[A-Z]+:\\d+$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `WARN:42`, the engine matches the entire value. The negative lookahead rules out a continuation without consuming it.
+
 **Review check** — retain `WARN:42` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2653,6 +2775,8 @@ const inputs = ["ERR:502", "WARN:42", "INFO:200", "ERR:400", "ERR:500", "DEBUG:x
 const rule = new RegExp(":\\d{3}$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
+
+**Match trace.** In `ERR:502`, the engine matches only `:502`. The filter still returns the whole input. Each digit escape matches one ASCII digit. A quantifier changes how many are required.
 
 **Review check** — retain `ERR:502` as a positive fixture and `WARN:42` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
@@ -2697,6 +2821,8 @@ const rule = new RegExp(":50[23]$", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `ERR:502`, the engine matches only `:502`. The filter still returns the whole input. The closing anchor prevents trailing text after the match.
+
 **Review check** — retain `ERR:502` as a positive fixture and `WARN:42` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2740,6 +2866,8 @@ const rule = new RegExp("^[a-z]+:", "u");
 console.log(inputs.filter(value => rule.test(value)));
 ```
 
+**Match trace.** In `trace:abc123`, the engine matches only `trace:`. The filter still returns the whole input. The opening anchor prevents skipping an unwanted prefix.
+
 **Review check** — retain `trace:abc123` as a positive fixture and `ERR:502` as a negative one. Avoid a global flag on a reused test expression because the next call could start at the previous match's end.
 
 **Official documentation**
@@ -2771,9 +2899,11 @@ A log parser combines two bracketed fields. Explain the failing case, correct th
 
 **Answer**
 
-Greedy matching runs to the last closing bracket. Stop at the first closing delimiter on the same line.
+**Cause.** Greedy matching runs to the last closing bracket.
 
-**Real-world example**
+**Correction.** Stop at the first closing delimiter on the same line.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 /\[([^\]\r\n]*)\]/

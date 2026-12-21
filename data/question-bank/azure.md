@@ -15,9 +15,13 @@ When would you choose Azure Container Apps over App Service or AKS?
 
 **Answer**
 
-App Service is the simplest home for a conventional web app or API: managed runtime, deployment slots, built-in autoscale, minimal operations. **Azure Container Apps** runs containers on a managed Kubernetes-based environment without exposing the cluster: scale-to-zero, KEDA event-driven scaling (queue length, HTTP concurrency), revisions with traffic splitting and Dapr integration. **AKS** gives full Kubernetes control (custom operators, service mesh, node-level tuning, GPU pools) at the cost of cluster operations. Rule of thumb: App Service for monolith/API, Container Apps for microservices and event-driven workers when you do not need Kubernetes APIs, AKS when platform requirements demand it. Example: a queue-consuming order processor that is idle at night fits Container Apps scaled by Service Bus queue depth.
+App Service is the simplest home for a conventional web app or API: managed runtime, deployment slots, built-in autoscale, minimal operations. **Azure Container Apps** runs containers on a managed Kubernetes-based environment without exposing the cluster: scale-to-zero, KEDA event-driven scaling (queue length, HTTP concurrency), revisions with traffic splitting and Dapr integration. **AKS** gives full Kubernetes control (custom operators, service mesh, node-level tuning, GPU pools) at the cost of cluster operations.
 
-Real-world example: a Container App scaled by Service Bus queue depth with KEDA, deployed with Bicep.
+Rule of thumb: App Service for monolith/API, Container Apps for microservices and event-driven workers when you do not need Kubernetes APIs, AKS when platform requirements demand it.
+
+Example: a queue-consuming order processor that is idle at night fits Container Apps scaled by Service Bus queue depth.
+
+**Real-world example** — a Container App scaled by Service Bus queue depth with KEDA, deployed with Bicep.
 
 ```bicep
 resource worker 'Microsoft.App/containerApps@2024-03-01' = {
@@ -66,9 +70,13 @@ How do deployment slots work in Azure App Service and what are their pitfalls?
 
 **Answer**
 
-A slot is a live instance of the app with its own host name and settings. You deploy to *staging*, warm it up, then **swap**: Azure swaps routing after the warm-up requests succeed, so production has no cold start and rollback is a second swap. Mark connection strings and secrets as **slot settings** (sticky) so they do not travel with the swap. Pitfalls: non-sticky settings pointing production at the staging database, EF migrations that are not backward compatible with the old code still running during the swap, in-memory session/cache lost on swap, and Always On/health-check warm-up not configured. Use *swap with preview* to validate with production settings before completing.
+A slot is a live instance of the app with its own host name and settings. You deploy to *staging*, warm it up, then **swap**: Azure swaps routing after the warm-up requests succeed, so production has no cold start and rollback is a second swap.
 
-Real-world example: a staged release with a warm-up swap and one-command rollback.
+Mark connection strings and secrets as **slot settings** (sticky) so they do not travel with the swap. Pitfalls: non-sticky settings pointing production at the staging database, EF migrations that are not backward compatible with the old code still running during the swap, in-memory session/cache lost on swap, and Always On/health-check warm-up not configured.
+
+Use *swap with preview* to validate with production settings before completing.
+
+**Real-world example** — a staged release with a warm-up swap and one-command rollback.
 
 ```bash
 az webapp deployment slot create -g rg-app -n shop-api --slot staging
@@ -110,9 +118,11 @@ cache.Set(sessionId,basket);
 
 **Answer**
 
-In-memory state is local to a single instance. Keep recoverable basket state in a shared store with version checks.
+**Cause.** In-memory state is local to a single instance.
 
-**Real-world example**
+**Correction.** Keep recoverable basket state in a shared store with version checks.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await baskets.SaveAsync(accountId,basket,expectedVersion,ct);
@@ -148,9 +158,13 @@ How do VNets, subnets and NSGs work together to secure an Azure workload?
 
 **Answer**
 
-A **Virtual Network** is the private address space; **subnets** segment it by tier (web, app, data, gateway). A **Network Security Group (NSG)** is a stateful allow/deny rule list evaluated by priority and attached to a subnet or NIC; rules match source/destination, port and protocol, and default rules allow VNet-internal and outbound internet traffic while denying inbound internet. Design: only the gateway subnet accepts internet traffic, the app subnet accepts traffic only from the gateway subnet's range or an application security group, and the data subnet accepts only the app subnet on the database port. Use service tags (e.g. `Storage`, `AzureCloud`) instead of IP lists and enable NSG flow logs for auditing. NSGs are layer 3/4; add Azure Firewall or WAF for layer 7 and egress control.
+A **Virtual Network** is the private address space; **subnets** segment it by tier (web, app, data, gateway). A **Network Security Group (NSG)** is a stateful allow/deny rule list evaluated by priority and attached to a subnet or NIC; rules match source/destination, port and protocol, and default rules allow VNet-internal and outbound internet traffic while denying inbound internet.
 
-Real-world example: an NSG rule that lets only the app subnet reach SQL on 1433.
+Design: only the gateway subnet accepts internet traffic, the app subnet accepts traffic only from the gateway subnet's range or an application security group, and the data subnet accepts only the app subnet on the database port.
+
+Use service tags (e.g. `Storage`, `AzureCloud`) instead of IP lists and enable NSG flow logs for auditing. NSGs are layer 3/4; add Azure Firewall or WAF for layer 7 and egress control.
+
+**Real-world example** — an NSG rule that lets only the app subnet reach SQL on 1433.
 
 ```bicep
 resource dataNsg 'Microsoft.Network/networkSecurityGroups@2023-11-01' = {
@@ -192,9 +206,15 @@ What is a Private Endpoint and how does it differ from a service endpoint, and h
 
 **Answer**
 
-A **Private Endpoint** places a private IP from your subnet in front of a PaaS resource (Storage, SQL, Key Vault), so traffic stays on the Microsoft backbone and the public endpoint can be disabled. A **service endpoint** only extends the VNet identity to the service's public endpoint and keeps using the public IP, so it cannot be reached from on-premises and does not remove the public surface. The usual gotcha is **DNS**: the resource name must resolve to the private IP, which needs a Private DNS Zone (e.g. `privatelink.database.windows.net`) linked to the VNet, and on-premises needs a conditional forwarder or Azure DNS Private Resolver. Without it clients still resolve the public IP and fail once public access is blocked.
+A **Private Endpoint** places a private IP from your subnet in front of a PaaS resource (Storage, SQL, Key Vault), so traffic stays on the Microsoft backbone and the public endpoint can be disabled.
 
-Real-world example: a private endpoint for Azure SQL with its private DNS zone.
+A **service endpoint** only extends the VNet identity to the service's public endpoint and keeps using the public IP, so it cannot be reached from on-premises and does not remove the public surface.
+
+The usual gotcha is **DNS**: the resource name must resolve to the private IP, which needs a Private DNS Zone (e.g. `privatelink.database.windows.net`) linked to the VNet, and on-premises needs a conditional forwarder or Azure DNS Private Resolver.
+
+Without it clients still resolve the public IP and fail once public access is blocked.
+
+**Real-world example** — a private endpoint for Azure SQL with its private DNS zone.
 
 ```bicep
 resource pe 'Microsoft.Network/privateEndpoints@2023-11-01' = {
@@ -240,7 +260,7 @@ How do Application Gateway, Front Door, Load Balancer and Traffic Manager differ
 
 **Load Balancer** is regional layer 4. **Application Gateway** is regional layer 7 with path routing, TLS termination, cookie affinity and an optional WAF. **Front Door** is a global layer 7 entry point: anycast edge, TLS offload, WAF, caching/CDN, health-probe failover and path/host routing across regions. **Traffic Manager** is DNS-based global routing (priority, weighted, performance) with no data-path involvement and no TLS awareness. A **CDN** caches static content at the edge; Front Door Standard/Premium includes it. Typical design: Front Door with WAF globally, regional Application Gateway or internal load balancer behind it, and Private Link origins so the apps are never exposed publicly. Choose Traffic Manager only for non-HTTP protocols or simple DNS failover.
 
-Real-world example: locking an App Service origin so only Front Door can call it (header check in ASP.NET Core).
+**Real-world example** — locking an App Service origin so only Front Door can call it (header check in ASP.NET Core).
 
 ```csharp
 // Front Door adds X-Azure-FDID with your profile's unique id; reject anything else.
@@ -283,9 +303,11 @@ nslookup account.blob.core.windows.net
 
 **Answer**
 
-The application network lacks the intended private DNS resolution path. Check the private zone link and forwarding from the actual workload network.
+**Cause.** The application network lacks the intended private DNS resolution path.
 
-**Real-world example**
+**Correction.** Check the private zone link and forwarding from the actual workload network.
+
+**Real-world example** — corrected fragment
 
 ```text
 Resolve-DnsName account.blob.core.windows.net
@@ -321,9 +343,13 @@ How do shared access signatures work, and what are the safer alternatives?
 
 **Answer**
 
-A **SAS** is a signed URL granting scoped, time-limited access to storage resources. Types: *account SAS*, *service SAS* (signed with the account key) and *user delegation SAS* (signed with Entra ID credentials, preferred). Anyone with the URL can use it until it expires, and a key-signed SAS cannot be revoked individually unless tied to a **stored access policy** or the account key is rotated. Good practice: user delegation SAS, short lifetime, minimum permissions (read-only, one blob), HTTPS only, IP range if possible. Prefer **Managed Identity with RBAC** (`Storage Blob Data Contributor`) for server-to-storage calls and use SAS only to hand a browser or third party direct upload/download, e.g. the API returns a 10-minute write-only SAS so a large file bypasses the API.
+A **SAS** is a signed URL granting scoped, time-limited access to storage resources. Types: *account SAS*, *service SAS* (signed with the account key) and *user delegation SAS* (signed with Entra ID credentials, preferred).
 
-Real-world example: issuing a 10-minute write-only user delegation SAS so a browser uploads straight to Blob Storage.
+Anyone with the URL can use it until it expires, and a key-signed SAS cannot be revoked individually unless tied to a **stored access policy** or the account key is rotated. Good practice: user delegation SAS, short lifetime, minimum permissions (read-only, one blob), HTTPS only, IP range if possible.
+
+Prefer **Managed Identity with RBAC** (`Storage Blob Data Contributor`) for server-to-storage calls and use SAS only to hand a browser or third party direct upload/download, e.g. the API returns a 10-minute write-only SAS so a large file bypasses the API.
+
+**Real-world example** — issuing a 10-minute write-only user delegation SAS so a browser uploads straight to Blob Storage.
 
 ```csharp
 var service = new BlobServiceClient(new Uri(accountUri), new DefaultAzureCredential());
@@ -337,6 +363,8 @@ var sas = new BlobSasBuilder(BlobSasPermissions.Create | BlobSasPermissions.Writ
 };
 var uri = new BlobUriBuilder(blobUri) { Sas = sas.ToSasQueryParameters(key, service.AccountName) }.ToUri();
 ```
+
+**Example walkthrough.** Local and hosted runs can select different identities. Compare the resolved principal and the requested resource when only one environment succeeds.
 
 **Official documentation**
 
@@ -363,9 +391,13 @@ How do you manage cost and retention for Blob data with access tiers and lifecyc
 
 **Answer**
 
-Blob tiers trade storage price against access price and latency: **Hot** (frequent), **Cool** (30+ days), **Cold** (90+), **Archive** (180+, hours to rehydrate). A **lifecycle management policy** is a JSON rule set on the storage account that moves blobs between tiers or deletes them based on age since creation/modification/last access, with filters by prefix or blob index tags. Combine with **soft delete**, **versioning** and **immutability** policies for protection; note early-deletion fees when moving out of Cool/Cold/Archive too soon. Example: invoices stay Hot 30 days, Cool until 1 year, Archive until the 7-year retention ends, then delete. Redundancy (LRS/ZRS/GRS/GZRS) is a separate decision driven by availability and DR needs.
+Blob tiers trade storage price against access price and latency: **Hot** (frequent), **Cool** (30+ days), **Cold** (90+), **Archive** (180+, hours to rehydrate). A **lifecycle management policy** is a JSON rule set on the storage account that moves blobs between tiers or deletes them based on age since creation/modification/last access, with filters by prefix or blob index tags.
 
-Real-world example: a lifecycle rule: Cool at 30 days, Archive at 365 days, delete at 7 years.
+Combine with **soft delete**, **versioning** and **immutability** policies for protection; note early-deletion fees when moving out of Cool/Cold/Archive too soon. Example: invoices stay Hot 30 days, Cool until 1 year, Archive until the 7-year retention ends, then delete.
+
+Redundancy (LRS/ZRS/GRS/GZRS) is a separate decision driven by availability and DR needs.
+
+**Real-world example** — a lifecycle rule: Cool at 30 days, Archive at 365 days, delete at 7 years.
 
 ```json
 {
@@ -411,7 +443,7 @@ What are Azure Queue Storage and Azure Files, and when would you pick them over 
 
 **Queue Storage** is a simple, cheap, very large HTTP queue (messages up to 64 KB, at-least-once, visibility timeout, no ordering guarantee, no topics, no dead-letter queue of its own beyond a poison queue you build). Pick it for basic work distribution; pick **Service Bus** when you need sessions/FIFO, topics and subscriptions, transactions, duplicate detection or built-in dead-lettering. **Azure Files** is a managed SMB/NFS file share, useful for lift-and-shift apps needing a shared drive or mounting into containers; it is not a replacement for Blob (object, cheap, scalable) or a database. All live in a **storage account**, which defines redundancy, networking rules and encryption for every service inside it.
 
-Real-world example: enqueueing and processing with Queue Storage, including a poison-message check.
+**Real-world example** — enqueueing and processing with Queue Storage, including a poison-message check.
 
 ```csharp
 var queue = new QueueClient(new Uri(queueUri), new DefaultAzureCredential());
@@ -425,6 +457,8 @@ foreach (var m in batch)
     await queue.DeleteMessageAsync(m.MessageId, m.PopReceipt);
 }
 ```
+
+**Example walkthrough.** Local and hosted runs can select different identities. Compare the resolved principal and the requested resource when only one environment succeeds.
 
 **Official documentation**
 
@@ -457,9 +491,11 @@ await blob.UploadAsync(stream,overwrite:true);
 
 **Answer**
 
-A blind overwrite ignores the version read during editing. Send a conditional write with the original ETag.
+**Cause.** A blind overwrite ignores the version read during editing.
 
-**Real-world example**
+**Correction.** Send a conditional write with the original ETag.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await blob.UploadAsync(stream,new BlobUploadOptions{Conditions=new BlobRequestConditions{IfMatch=etag}},ct);
@@ -497,7 +533,7 @@ When do you use Logic Apps versus Azure Functions or Durable Functions?
 
 **Logic Apps** are low-code workflows with hundreds of managed connectors (SharePoint, Dynamics, SAP, Office 365), built-in retries, run history and a designer, billed per action (Consumption) or on dedicated capacity (Standard). Choose them for integration glue, approvals and B2B/EDI where connectors save weeks. **Functions** fit custom code with tight performance control, unit testing and complex logic; **Durable Functions** add code-defined orchestration (fan-out/fan-in, human interaction, sagas). Trade-offs: Logic Apps are harder to unit test and diff, can get expensive at very high action counts, and designer JSON is awkward in code review; mitigate with Standard plan, source-controlled workflows and Bicep deployment.
 
-Real-world example: a Durable Functions fan-out/fan-in orchestration, the code-first alternative to a Logic Apps workflow.
+**Real-world example** — a Durable Functions fan-out/fan-in orchestration, the code-first alternative to a Logic Apps workflow.
 
 ```csharp
 [Function(nameof(ProcessOrders))]
@@ -509,6 +545,8 @@ public static async Task ProcessOrders([OrchestrationTrigger] TaskOrchestrationC
     await ctx.CallActivityAsync(nameof(NotifyDone));
 }
 ```
+
+**Example walkthrough.** Start two independent operations taking 100 ms and 200 ms. If they overlap fully, waiting for both takes about 200 ms plus overhead. The join itself does not start them.
 
 **Official documentation**
 
@@ -536,9 +574,11 @@ What does Azure API Management provide, and how do policies, products and subscr
 
 **Answer**
 
-APIM is a gateway plus developer portal in front of backend APIs. The gateway applies **policies** in inbound/backend/outbound/on-error pipelines: JWT validation (`validate-jwt`), rate limiting and quotas, header and body transformation, caching, mock responses, retry and circuit breaking. **Products** group APIs with terms, while **subscriptions** issue keys so consumers can be identified and throttled. Versions and revisions let you evolve APIs without breaking clients. Use it to centralise authentication, throttling and observability so backends stay simple. Keep policies in source control, deploy via Bicep/DevOps, use a self-hosted gateway for on-premises backends, and avoid heavy business logic in policy XML.
+APIM is a gateway plus developer portal in front of backend APIs. The gateway applies **policies** in inbound/backend/outbound/on-error pipelines: JWT validation (`validate-jwt`), rate limiting and quotas, header and body transformation, caching, mock responses, retry and circuit breaking. **Products** group APIs with terms, while **subscriptions** issue keys so consumers can be identified and throttled.
 
-Real-world example: an APIM inbound policy that validates a JWT, rate-limits per subscription and hides the backend key.
+Versions and revisions let you evolve APIs without breaking clients. Use it to centralise authentication, throttling and observability so backends stay simple. Keep policies in source control, deploy via Bicep/DevOps, use a self-hosted gateway for on-premises backends, and avoid heavy business logic in policy XML.
+
+**Real-world example** — an APIM inbound policy that validates a JWT, rate-limits per subscription and hides the backend key.
 
 ```xml
 <inbound>
@@ -582,9 +622,11 @@ await tickets.CreateAsync(payload);
 
 **Answer**
 
-Delivery is at least once when acknowledgements are lost. Persist a unique source and delivery identifier atomically with ticket creation.
+**Cause.** Delivery is at least once when acknowledgements are lost.
 
-**Real-world example**
+**Correction.** Persist a unique source and delivery identifier atomically with ticket creation.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await tickets.CreateOnceAsync(source,eventId,payload,ct);
@@ -620,9 +662,13 @@ How do you use Key Vault from a .NET app without storing any secret in configura
 
 **Answer**
 
-Give the app a **Managed Identity** and grant it a data-plane role on the vault (`Key Vault Secrets User` with the RBAC permission model rather than legacy access policies). In code use `DefaultAzureCredential` (managed identity in Azure, developer login locally) with `AddAzureKeyVault(new Uri(vaultUri), new DefaultAzureCredential())` so secrets load into `IConfiguration`, or use **Key Vault references** in App Service settings so the platform resolves them. Enable soft delete and purge protection, keep secrets, keys and certificates in separate vaults per environment, restrict network access with private endpoints, and log access to Log Analytics. Rotation: Key Vault supports expiry events through Event Grid; apps should reload or restart on rotation and never cache forever.
+Give the app a **Managed Identity** and grant it a data-plane role on the vault (`Key Vault Secrets User` with the RBAC permission model rather than legacy access policies). In code use `DefaultAzureCredential` (managed identity in Azure, developer login locally) with `AddAzureKeyVault(new Uri(vaultUri), new DefaultAzureCredential())` so secrets load into `IConfiguration`, or use **Key Vault references** in App Service settings so the platform resolves them.
 
-Real-world example: loading Key Vault secrets into configuration with managed identity.
+Enable soft delete and purge protection, keep secrets, keys and certificates in separate vaults per environment, restrict network access with private endpoints, and log access to Log Analytics.
+
+Rotation: Key Vault supports expiry events through Event Grid; apps should reload or restart on rotation and never cache forever.
+
+**Real-world example** — loading Key Vault secrets into configuration with managed identity.
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
@@ -632,6 +678,8 @@ builder.Configuration.AddAzureKeyVault(vault, new DefaultAzureCredential());   /
 // Secret named ConnectionStrings--Default maps to ConnectionStrings:Default
 builder.Services.AddDbContext<AppDb>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 ```
+
+**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
 
 **Official documentation**
 
@@ -660,7 +708,7 @@ How do Azure RBAC and Entra ID roles differ, and how do you apply least privileg
 
 **Entra ID roles** control directory resources (users, apps, groups). **Azure RBAC** controls Azure resources through role assignments of *principal + role + scope* (management group, subscription, resource group, resource) and inherits downward. Apply least privilege by assigning built-in roles to **groups**, not individuals, at the narrowest scope; use **Privileged Identity Management** for just-in-time elevation; separate management-plane from data-plane roles; use managed identities for workloads and conditional access plus MFA for humans. Audit with Activity Log and access reviews, and avoid `Owner` on subscriptions for pipelines - give the deployment identity `Contributor` on specific resource groups.
 
-Real-world example: granting a deployment identity least-privilege access with a role assignment.
+**Real-world example** — granting a deployment identity least-privilege access with a role assignment.
 
 ```bash
 # Contributor only on one resource group, assigned to a group rather than to individuals
@@ -701,9 +749,11 @@ new BlobServiceClient(connectionString)
 
 **Answer**
 
-Each replica depends on a copied secret. Use the workload identity with narrowly scoped data access.
+**Cause.** Each replica depends on a copied secret.
 
-**Real-world example**
+**Correction.** Use the workload identity with narrowly scoped data access.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 new BlobServiceClient(endpoint,new ManagedIdentityCredential())
@@ -739,11 +789,17 @@ A multitenant container uses tenant ID as its partition key. One tenant drives m
 
 **Answer**
 
-Check normalized RU consumption by partition range and correlate hot ranges with logical keys and operation costs. A single tenant value concentrates writes. A key such as tenant plus a stable bucket can spread that workload, at the cost of querying multiple buckets for tenant-wide reads and narrowing the scope of transactional batches. Validate the distribution against a realistic traffic sample before migrating.
+Check normalized RU consumption by partition range and correlate hot ranges with logical keys and operation costs. A single tenant value concentrates writes. A key such as tenant plus a stable bucket can spread that workload, at the cost of querying multiple buckets for tenant-wide reads and narrowing the scope of transactional batches.
 
-Cosmos DB scales through **logical partitions** (all items sharing a partition-key value) mapped to physical partitions. A good key has high cardinality, spreads requests and storage evenly, and appears in most queries so they avoid cross-partition fan-out; a 20 GB logical-partition limit and hot keys are the main risks. Example: `tenantId` for multi-tenant data, or a synthetic `tenantId_month` key when one tenant is huge. Cost is measured in **RUs**, so model access patterns first. **Consistency levels** trade latency and availability against freshness: strong, bounded staleness, session (default, read-your-writes within a session), consistent prefix, eventual. Most apps use session; choose strong only when needed, as it limits multi-region writes.
+Validate the distribution against a realistic traffic sample before migrating.
 
-Real-world example: a Cosmos DB container using a hierarchical partition key and a point read by id and key.
+Cosmos DB scales through **logical partitions** (all items sharing a partition-key value) mapped to physical partitions. A good key has high cardinality, spreads requests and storage evenly, and appears in most queries so they avoid cross-partition fan-out; a 20 GB logical-partition limit and hot keys are the main risks.
+
+Example: `tenantId` for multi-tenant data, or a synthetic `tenantId_month` key when one tenant is huge. Cost is measured in **RUs**, so model access patterns first. **Consistency levels** trade latency and availability against freshness: strong, bounded staleness, session (default, read-your-writes within a session), consistent prefix, eventual.
+
+Most apps use session; choose strong only when needed, as it limits multi-region writes.
+
+**Real-world example** — a Cosmos DB container using a hierarchical partition key and a point read by id and key.
 
 ```csharp
 var container = (await db.CreateContainerIfNotExistsAsync(
@@ -779,9 +835,13 @@ How do you use Azure Cache for Redis safely: sizing, eviction, persistence and f
 
 **Answer**
 
-Pick a tier by memory, throughput and availability needs (Standard replicates to a replica; Premium/Enterprise add clustering, persistence and zone redundancy). Set an eviction policy (`volatile-lru` or `allkeys-lru` for caches), give every key a TTL, and keep values small to avoid blocking the single-threaded server with large commands. Treat Redis as a **cache, not the system of record** unless persistence is configured and the data is reconstructible. In .NET reuse one `ConnectionMultiplexer`, enable retries and `abortConnect=false`, and handle failover by retrying with backoff. Add cache-aside with stampede protection (lock or jittered TTL) and watch evicted keys, server load and connected clients.
+Pick a tier by memory, throughput and availability needs (Standard replicates to a replica; Premium/Enterprise add clustering, persistence and zone redundancy). Set an eviction policy (`volatile-lru` or `allkeys-lru` for caches), give every key a TTL, and keep values small to avoid blocking the single-threaded server with large commands.
 
-Real-world example: cache-aside with a jittered TTL and a single shared multiplexer.
+Treat Redis as a **cache, not the system of record** unless persistence is configured and the data is reconstructible. In .NET reuse one `ConnectionMultiplexer`, enable retries and `abortConnect=false`, and handle failover by retrying with backoff.
+
+Add cache-aside with stampede protection (lock or jittered TTL) and watch evicted keys, server load and connected clients.
+
+**Real-world example** — cache-aside with a jittered TTL and a single shared multiplexer.
 
 ```csharp
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(
@@ -799,6 +859,8 @@ public async Task<Product?> GetAsync(int id)
     return product;
 }
 ```
+
+**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
 
 **Official documentation**
 
@@ -825,9 +887,13 @@ How do you design Azure SQL high availability, backup/restore and point-in-time 
 
 **Answer**
 
-Azure SQL provides built-in HA (zone-redundant option, automatic failover within a region) and **automated backups** (full weekly, differential, log every few minutes) retained 7-35 days for **point-in-time restore (PITR)**, with optional long-term retention for years. Restore always creates a *new* database, so plan the cut-over (rename or change connection string). For regional DR use **active geo-replication** or **failover groups** with a stable listener endpoint, and define RPO (seconds, async replication) and RTO. Test restores regularly, protect against accidental deletes with locks, and remember that backups do not protect against application-level corruption you notice late, so keep retention long enough.
+Azure SQL provides built-in HA (zone-redundant option, automatic failover within a region) and **automated backups** (full weekly, differential, log every few minutes) retained 7-35 days for **point-in-time restore (PITR)**, with optional long-term retention for years.
 
-Real-world example: a point-in-time restore and a failover group created with the Azure CLI.
+Restore always creates a *new* database, so plan the cut-over (rename or change connection string). For regional DR use **active geo-replication** or **failover groups** with a stable listener endpoint, and define RPO (seconds, async replication) and RTO.
+
+Test restores regularly, protect against accidental deletes with locks, and remember that backups do not protect against application-level corruption you notice late, so keep retention long enough.
+
+**Real-world example** — a point-in-time restore and a failover group created with the Azure CLI.
 
 ```bash
 az sql db restore -g rg-data --server sql-prod --name shopdb --dest-name shopdb-restored \
@@ -867,9 +933,11 @@ container.GetItemQueryIterator<Order>("SELECT * FROM c")
 
 **Answer**
 
-A known item ID and tenant key are discarded. Use a point read when the tenant is the partition key.
+**Cause.** A known item ID and tenant key are discarded.
 
-**Real-world example**
+**Correction.** Use a point read when the tenant is the partition key.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await container.ReadItemAsync<Order>(id,new PartitionKey(tenant),cancellationToken:ct);
@@ -907,7 +975,7 @@ How do Application Insights, Azure Monitor and Log Analytics relate, and how do 
 
 **Azure Monitor** is the umbrella platform for metrics and logs. **Log Analytics** is the workspace that stores logs and is queried with **KQL**. **Application Insights** is the APM feature (requests, dependencies, exceptions, traces, availability tests) and is workspace-based, so its telemetry lands in Log Analytics. For .NET use the Azure Monitor OpenTelemetry distro (`UseAzureMonitor()`) or the Application Insights SDK to get automatic request/dependency telemetry, correlation via W3C `traceparent`, and custom metrics. Control cost with sampling, daily caps and per-table retention. Build alerts on KQL queries and metrics, workbooks for dashboards, and use the Application Map and transaction search to trace a failing request end-to-end.
 
-Real-world example: wiring Application Insights through the OpenTelemetry distro with sampling.
+**Real-world example** — wiring Application Insights through the OpenTelemetry distro with sampling.
 
 ```csharp
 builder.Services.AddOpenTelemetry().UseAzureMonitor(o =>
@@ -943,7 +1011,7 @@ Write and explain a KQL query to find the slowest operations and failure rate in
 
 **Answer**
 
-Real-world example: a KQL query for the slowest operations with their failure rate.
+**Real-world example** — a KQL query for the slowest operations with their failure rate.
 
 ```kusto
 requests
@@ -956,7 +1024,9 @@ requests
 | order by p95 desc
 | take 10
 ```
-`requests` holds incoming operations; `summarize ... by` aggregates per operation; `percentile` gives tail latency, which is more honest than average. Join to `dependencies` or `exceptions` on `operation_Id` to see which downstream call caused the slowness. Turn the query into a log alert with a threshold and action group, and pin it to a workbook. Beware sampling: use `itemCount` (`sum(itemCount)`) when Application Insights sampling is active.
+`requests` holds incoming operations; `summarize ... by` aggregates per operation; `percentile` gives tail latency, which is more honest than average. Join to `dependencies` or `exceptions` on `operation_Id` to see which downstream call caused the slowness.
+
+Turn the query into a log alert with a threshold and action group, and pin it to a workbook. Beware sampling: use `itemCount` (`sum(itemCount)`) when Application Insights sampling is active.
 
 **Official documentation**
 
@@ -988,9 +1058,11 @@ requests | summarize avg(duration)
 
 **Answer**
 
-A global mean masks the tail in a small region. Group by serving role instance and time and compare percentiles with volume.
+**Cause.** A global mean masks the tail in a small region.
 
-**Real-world example**
+**Correction.** Group by serving role instance and time and compare percentiles with volume.
+
+**Real-world example** — corrected fragment
 
 ```text
 requests | summarize percentile(duration,95),count() by cloud_RoleInstance,bin(timestamp,5m)
@@ -1028,7 +1100,7 @@ What are ARM templates, and why is Bicep preferred for authoring them?
 
 **ARM templates** are declarative JSON deployed through Azure Resource Manager: you describe desired resources, ARM works out dependencies and applies them idempotently, supporting parameters, variables, outputs, deployment scopes and modes (Incremental by default, Complete deletes unlisted resources). JSON is verbose and hard to review. **Bicep** is a DSL that compiles to ARM, with concise syntax, automatic dependency inference via symbolic references, modules for reuse, type checking and first-day support for new resource types. Use `what-if` before deploying, parameter files per environment, modules from a registry, and deploy through a pipeline with a least-privilege service connection. Prefer Incremental mode and be deliberate with Complete mode.
 
-Real-world example: a small Bicep file with a parameter, a variable, a resource and an output.
+**Real-world example** — a small Bicep file with a parameter, a variable, a resource and an output.
 
 ```bicep
 param location string = resourceGroup().location
@@ -1068,9 +1140,13 @@ How do you structure a multi-environment Azure deployment with Bicep modules and
 
 **Answer**
 
-Create small modules (app service plan + app, SQL, Key Vault, networking) and a `main.bicep` per workload that composes them, with a `.bicepparam` file per environment (dev/test/prod) for SKUs, names and scale. The pipeline runs `az bicep build`/lint, `az deployment group what-if` on pull requests, then deploys to dev automatically and to prod after an approval gate, using a federated identity (OIDC) instead of stored secrets. Keep state in Azure itself (no state file), tag resources, use naming conventions with a unique suffix, and protect critical resources with locks and policy. Separate pipelines or stages for foundation (networking, vaults) and application layers to limit blast radius.
+Create small modules (app service plan + app, SQL, Key Vault, networking) and a `main.bicep` per workload that composes them, with a `.bicepparam` file per environment (dev/test/prod) for SKUs, names and scale.
 
-Real-world example: a pipeline that runs what-if on pull requests and deploys with OIDC.
+The pipeline runs `az bicep build`/lint, `az deployment group what-if` on pull requests, then deploys to dev automatically and to prod after an approval gate, using a federated identity (OIDC) instead of stored secrets.
+
+Keep state in Azure itself (no state file), tag resources, use naming conventions with a unique suffix, and protect critical resources with locks and policy. Separate pipelines or stages for foundation (networking, vaults) and application layers to limit blast radius.
+
+**Real-world example** — a pipeline that runs what-if on pull requests and deploys with OIDC.
 
 ```yaml
 - task: AzureCLI@2
@@ -1120,9 +1196,11 @@ var name = 'reportsprod'
 
 **Answer**
 
-Storage account names share a global namespace. Derive a stable lowercase suffix from the deployment scope.
+**Cause.** Storage account names share a global namespace.
 
-**Real-world example**
+**Correction.** Derive a stable lowercase suffix from the deployment scope.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var name = 'rep${uniqueString(resourceGroup().id)}'

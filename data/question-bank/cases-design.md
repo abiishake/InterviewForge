@@ -28,7 +28,7 @@ Merge read cursors using the highest acknowledged sequence per user and conversa
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Unread counts rise when an old phone reconnects
@@ -36,7 +36,7 @@ Exercise    Replay a cursor of 18 after 25 and retain 25
 Design      Merge read cursors using the highest acknowledged sequence per user and conversation
 ```
 
-**Trade-offs and edge cases** — Taking the maximum makes the cursor a grow-only value, so an old device replaying 18 cannot undo 25, and merges are order-independent. The cost is that a deliberate "mark as unread" can no longer be expressed by moving the cursor back; model it as a separate per-conversation flag. Also reject cursors above the conversation's latest server sequence, or a buggy client can mark future messages as read.
+**Why the design works and where it can fail** — Taking the maximum makes the cursor a grow-only value, so an old device replaying 18 cannot undo 25, and merges are order-independent. The cost is that a deliberate "mark as unread" can no longer be expressed by moving the cursor back; model it as a separate per-conversation flag. Also reject cursors above the conversation's latest server sequence, or a buggy client can mark future messages as read.
 
 **Official documentation**
 
@@ -75,7 +75,7 @@ Send an opaque wake-up identifier and fetch currently visible content after auth
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Push preview leaks a deleted message
@@ -83,7 +83,7 @@ Exercise    Delete a message while the phone is offline and inspect its lock scr
 Design      Send an opaque wake-up identifier and fetch currently visible content after authentication
 ```
 
-**Trade-offs and edge cases** — The push payload leaves your control as soon as the push provider accepts it, so anything in it can sit on a lock screen after the message is deleted. An opaque ID costs one authenticated fetch when the notification is opened (or by a notification-service extension), and that fetch can return "message deleted". If product insists on previews, encrypt them with a device key and accept that a delete cannot recall an already-displayed preview.
+**Why the design works and where it can fail** — The push payload leaves your control as soon as the push provider accepts it, so anything in it can sit on a lock screen after the message is deleted. An opaque ID costs one authenticated fetch when the notification is opened (or by a notification-service extension), and that fetch can return "message deleted". If product insists on previews, encrypt them with a device key and accept that a delete cannot recall an already-displayed preview.
 
 **Official documentation**
 
@@ -122,7 +122,7 @@ Authorize history against membership intervals using the server sequence at join
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Rejoining a room exposes messages from a private interval
@@ -130,7 +130,7 @@ Exercise    Request a page that straddles both boundaries
 Design      Authorize history against membership intervals using the server sequence at join and leave
 ```
 
-**Trade-offs and edge cases** — Store membership as intervals of server sequence numbers (joined at 120, left at 340, rejoined at 500) and filter history reads against all intervals, not just current membership. Using timestamps instead of sequences breaks when clocks drift between nodes. Search indexes, push payloads and cached history pages must apply the same filter, otherwise the gap leaks through a side channel.
+**Why the design works and where it can fail** — Store membership as intervals of server sequence numbers (joined at 120, left at 340, rejoined at 500) and filter history reads against all intervals, not just current membership. Using timestamps instead of sequences breaks when clocks drift between nodes. Search indexes, push payloads and cached history pages must apply the same filter, otherwise the gap leaks through a side channel.
 
 **Official documentation**
 
@@ -169,7 +169,7 @@ Resolve a room by tenant and stable room key before routing a socket subscriptio
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Two tenants choose the same room alias
@@ -177,7 +177,7 @@ Exercise    Join general in two tenants and verify isolated streams
 Design      Resolve a room by tenant and stable room key before routing a socket subscription
 ```
 
-**Trade-offs and edge cases** — Aliases are display names; routing needs an identifier that is unique across tenants, such as (tenant ID, room ID). Resolve the alias once, inside the caller's tenant, and route sockets by the stable key, so two tenants can both own `#general`. Subscriptions keyed only by alias are a cross-tenant data leak, not just a naming bug, so add a test where two tenants use the same alias concurrently.
+**Why the design works and where it can fail** — Aliases are display names; routing needs an identifier that is unique across tenants, such as (tenant ID, room ID). Resolve the alias once, inside the caller's tenant, and route sockets by the stable key, so two tenants can both own `#general`. Subscriptions keyed only by alias are a cross-tenant data leak, not just a naming bug, so add a test where two tenants use the same alias concurrently.
 
 **Official documentation**
 
@@ -216,7 +216,7 @@ Schedule bounded queues per conversation with a fair writer and resume cursors.
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A busy chat hides urgent direct messages on one socket
@@ -224,7 +224,7 @@ Exercise    Flood one room and measure delivery time for another
 Design      Schedule bounded queues per conversation with a fair writer and resume cursors
 ```
 
-**Trade-offs and edge cases** — A single FIFO queue per socket lets a busy group chat starve a direct message (head-of-line blocking). Per-conversation queues with round-robin or weighted fairness bound the delay for any one conversation. Each queue still needs a size limit: when a queue overflows, drop deliveries and let the client resume from its cursor, rather than buffering without limit on the gateway.
+**Why the design works and where it can fail** — A single FIFO queue per socket lets a busy group chat starve a direct message (head-of-line blocking). Per-conversation queues with round-robin or weighted fairness bound the delay for any one conversation. Each queue still needs a size limit: when a queue overflows, drop deliveries and let the client resume from its cursor, rather than buffering without limit on the gateway.
 
 **Official documentation**
 
@@ -263,7 +263,7 @@ Version event envelopes and let readers advance past unknown optional records.
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Old mobile clients crash on a new reaction event
@@ -271,7 +271,7 @@ Exercise    Replay a reaction between two supported text messages on an older cl
 Design      Version event envelopes and let readers advance past unknown optional records
 ```
 
-**Trade-offs and edge cases** — Each envelope carries a type and version, and the client contract says to skip unknown optional types while advancing the cursor. Unknown required changes need a new protocol version that old clients refuse cleanly. Without this rule, one new event type can crash every old app at once and the cursor never moves past it. Test old client builds against new server events in CI.
+**Why the design works and where it can fail** — Each envelope carries a type and version, and the client contract says to skip unknown optional types while advancing the cursor. Unknown required changes need a new protocol version that old clients refuse cleanly. Without this rule, one new event type can crash every old app at once and the cursor never moves past it. Test old client builds against new server events in CI.
 
 **Official documentation**
 
@@ -302,9 +302,11 @@ sorted(messages,key=lambda x:x.client_time)
 
 **Answer**
 
-Client clocks disagree. Assign a monotonically ordered conversation sequence at durable append.
+**Cause.** Client clocks disagree.
 
-**Real-world example**
+**Correction.** Assign a monotonically ordered conversation sequence at durable append.
+
+**Real-world example** — corrected fragment
 
 ```text
 seq = log.append_once(room,client_id,message)
@@ -351,7 +353,7 @@ Pin the ranking epoch and use a stable score plus post ID cursor within that epo
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Ranking changes repeat items across a scrolling session
@@ -359,7 +361,7 @@ Exercise    Refresh scores between pages while keeping the original cursor
 Design      Pin the ranking epoch and use a stable score plus post ID cursor within that epoch
 ```
 
-**Trade-offs and edge cases** — Pinning an epoch makes pages consistent within a session, but the user sees slightly stale ranking until they refresh. The cursor must encode (epoch, score, post ID) so equal scores still have a total order. Expire epochs after a bounded time and fall back to a fresh first page rather than keeping old ranking snapshots forever.
+**Why the design works and where it can fail** — Pinning an epoch makes pages consistent within a session, but the user sees slightly stale ranking until they refresh. The cursor must encode (epoch, score, post ID) so equal scores still have a total order. Expire epochs after a bounded time and fall back to a fresh first page rather than keeping old ranking snapshots forever.
 
 **Official documentation**
 
@@ -396,7 +398,7 @@ Apply mute rules to quoted origins as well as top-level authors before rendering
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A muted author returns through a quoted post
@@ -404,7 +406,7 @@ Exercise    Quote a muted account from a followed account
 Design      Apply mute rules to quoted origins as well as top-level authors before rendering
 ```
 
-**Trade-offs and edge cases** — Mute rules must be evaluated on every author whose content renders, including quoted, reposted and embedded origins, not just the top-level post. Doing this at read time (in the visibility filter) keeps the fan-out index simple and makes rule changes take effect immediately. The cost is extra lookups per page, so cache per-viewer mute sets with short TTLs.
+**Why the design works and where it can fail** — Mute rules must be evaluated on every author whose content renders, including quoted, reposted and embedded origins, not just the top-level post. Doing this at read time (in the visibility filter) keeps the fan-out index simple and makes rule changes take effect immediately. The cost is extra lookups per page, so cache per-viewer mute sets with short TTLs.
 
 **Official documentation**
 
@@ -441,7 +443,7 @@ Backfill a bounded recent window and merge it with live delivery by post ID.
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Following a creator produces an empty inbox for hours
@@ -449,7 +451,7 @@ Exercise    Publish during the backfill and inspect the merged boundary
 Design      Backfill a bounded recent window and merge it with live delivery by post ID
 ```
 
-**Trade-offs and edge cases** — A new follow only affects future fan-out, so the inbox stays empty until the creator posts again. Backfilling a bounded window (for example the last 20 posts or 7 days) gives immediate content without a large write burst, and merging by post ID avoids duplicates when live fan-out catches up. Large creators may need pull-on-read instead of push fan-out.
+**Why the design works and where it can fail** — A new follow only affects future fan-out, so the inbox stays empty until the creator posts again. Backfilling a bounded window (for example the last 20 posts or 7 days) gives immediate content without a large write burst, and merging by post ID avoids duplicates when live fan-out catches up. Large creators may need pull-on-read instead of push fan-out.
 
 **Official documentation**
 
@@ -486,7 +488,7 @@ Cluster related candidates by canonical story and impose a per-cluster display l
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    One news story occupies every recommendation slot
@@ -494,7 +496,7 @@ Exercise    Rank syndicated copies above all independent stories
 Design      Cluster related candidates by canonical story and impose a per-cluster display limit
 ```
 
-**Trade-offs and edge cases** — Diversity rules belong after scoring: group candidates by canonical story (a URL or a clustering ID) and cap each group per page. The trade-off is slightly lower predicted engagement for a page that users perceive as less repetitive. Keep the cap configurable and measure its effect in an experiment, not by intuition.
+**Why the design works and where it can fail** — Diversity rules belong after scoring: group candidates by canonical story (a URL or a clustering ID) and cap each group per page. The trade-off is slightly lower predicted engagement for a page that users perceive as less repetitive. Keep the cap configurable and measure its effect in an experiment, not by intuition.
 
 **Official documentation**
 
@@ -531,7 +533,7 @@ Advance the organic cursor only for consumed organic records and track ad slots 
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Sponsored insertions shift organic pagination
@@ -539,7 +541,7 @@ Exercise    Change the ad frequency between successive page requests
 Design      Advance the organic cursor only for consumed organic records and track ad slots separately
 ```
 
-**Trade-offs and edge cases** — Organic and sponsored content need separate cursors: the organic cursor advances only past organic items actually shown, and ad slots are filled by an independent ad decision. Mixing them shifts organic results every time ad density changes, which causes duplicates or gaps. Also make sure an ad is never counted as an impression on a page the client discarded.
+**Why the design works and where it can fail** — Organic and sponsored content need separate cursors: the organic cursor advances only past organic items actually shown, and ad slots are filled by an independent ad decision. Mixing them shifts organic results every time ad density changes, which causes duplicates or gaps. Also make sure an ad is never counted as an impression on a page the client discarded.
 
 **Official documentation**
 
@@ -576,7 +578,7 @@ Include the experiment assignment and ranking model revision in cached ranking k
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A ranking experiment pollutes another cohort's cache
@@ -584,7 +586,7 @@ Exercise    Compare two cohort requests for the same account snapshot
 Design      Include the experiment assignment and ranking model revision in cached ranking keys
 ```
 
-**Trade-offs and edge cases** — Cached rankings are valid only for the inputs that produced them, so the cache key must include experiment arm and model revision, not just user and page. The cost is lower hit rate during experiments. Alternatively cache candidate generation (shared) and rank per request. Never let an experiment arm read another arm's cached output, or the experiment's results are invalid.
+**Why the design works and where it can fail** — Cached rankings are valid only for the inputs that produced them, so the cache key must include experiment arm and model revision, not just user and page. The cost is lower hit rate during experiments. Alternatively cache candidate generation (shared) and rank per request. Never let an experiment arm read another arm's cached output, or the experiment's results are invalid.
 
 **Official documentation**
 
@@ -615,9 +617,11 @@ for user in followers: push(user,post)
 
 **Answer**
 
-Synchronous fanout scales with follower count. Queue ordinary fanout and merge high-fanout authors at read time.
+**Cause.** Synchronous fanout scales with follower count.
 
-**Real-world example**
+**Correction.** Queue ordinary fanout and merge high-fanout authors at read time.
+
+**Real-world example** — corrected fragment
 
 ```text
 feed = merge_by_time(inbox,hot_author_posts)
@@ -664,7 +668,7 @@ Anchor presence to stable character identifiers and resolve positions against th
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A remote cursor drifts after a paragraph insertion
@@ -672,7 +676,7 @@ Exercise    Insert a paragraph before an active remote selection
 Design      Anchor presence to stable character identifiers and resolve positions against the current document
 ```
 
-**Trade-offs and edge cases** — Integer offsets become wrong as soon as a remote insert lands before the cursor. Anchoring to the ID of the neighbouring character (as CRDTs and most OT implementations do) lets each peer recompute the position against its current document. Presence updates are ephemeral, so send them at a capped rate and never persist them with edits.
+**Why the design works and where it can fail** — Integer offsets become wrong as soon as a remote insert lands before the cursor. Anchoring to the ID of the neighbouring character (as CRDTs and most OT implementations do) lets each peer recompute the position against its current document. Presence updates are ephemeral, so send them at a capped rate and never persist them with edits.
 
 **Official documentation**
 
@@ -709,7 +713,7 @@ Record operation authorship and generate an inverse for the local contribution i
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Undo removes text typed by a collaborator
@@ -717,7 +721,7 @@ Exercise    Interleave local and remote insertions before undo
 Design      Record operation authorship and generate an inverse for the local contribution in the current revision
 ```
 
-**Trade-offs and edge cases** — Collaborative undo should reverse only the local user's own operations, transformed against everything applied since. A global undo stack removes a colleague's work and feels like data loss. Selective undo can fail when later edits depend on the text being undone; in that case skip or partially apply, and tell the user, rather than corrupting the document.
+**Why the design works and where it can fail** — Collaborative undo should reverse only the local user's own operations, transformed against everything applied since. A global undo stack removes a colleague's work and feels like data loss. Selective undo can fail when later edits depend on the text being undone; in that case skip or partially apply, and tell the user, rather than corrupting the document.
 
 **Official documentation**
 
@@ -754,7 +758,7 @@ Require a snapshot refresh below a retention watermark and surface unmappable ed
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A stale offline edit references compacted tombstones
@@ -762,7 +766,7 @@ Exercise    Reconnect a client older than the compaction horizon
 Design      Require a snapshot refresh below a retention watermark and surface unmappable edits for reconciliation
 ```
 
-**Trade-offs and edge cases** — Compaction removes tombstones that old offline edits may still reference. Keep a retention watermark: edits based on a revision above it are transformed normally, and edits below it force the client to fetch a snapshot and replay what it can. Edits that cannot be mapped are shown to the user for manual merge rather than silently dropped. A longer retention window means fewer conflicts but more storage.
+**Why the design works and where it can fail** — Compaction removes tombstones that old offline edits may still reference. Keep a retention watermark: edits based on a revision above it are transformed normally, and edits below it force the client to fetch a snapshot and replay what it can. Edits that cannot be mapped are shown to the user for manual merge rather than silently dropped. A longer retention window means fewer conflicts but more storage.
 
 **Official documentation**
 
@@ -799,7 +803,7 @@ Persist a deletion epoch and reject operations belonging to an older document in
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A deleted document reappears when an offline tab reconnects
@@ -807,7 +811,7 @@ Exercise    Recreate a file with the same display name before reconnecting
 Design      Persist a deletion epoch and reject operations belonging to an older document incarnation
 ```
 
-**Trade-offs and edge cases** — Deleting and recreating a document with the same ID lets an old tab's operations resurrect content. A deletion epoch (incarnation number) stored with the document lets the server reject operations from an older incarnation. The reconnecting tab should then show "this document was deleted" and offer to export its local copy instead of failing silently.
+**Why the design works and where it can fail** — Deleting and recreating a document with the same ID lets an old tab's operations resurrect content. A deletion epoch (incarnation number) stored with the document lets the server reject operations from an older incarnation. The reconnecting tab should then show "this document was deleted" and offer to export its local copy instead of failing silently.
 
 **Official documentation**
 
@@ -844,7 +848,7 @@ Namespace counters by replica identity and persist the replica key with pending 
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Two live tabs issue identical edit sequence numbers
@@ -852,7 +856,7 @@ Exercise    Edit concurrently in two tabs belonging to one user
 Design      Namespace counters by replica identity and persist the replica key with pending operations
 ```
 
-**Trade-offs and edge cases** — Two tabs in the same browser can share a user ID, so (user, counter) is not unique. Give each tab or replica its own random ID and persist it with pending operations, so a reload continues the same sequence. Operation IDs become (replica ID, counter), which is what CRDT algorithms such as RGA or Yjs assume.
+**Why the design works and where it can fail** — Two tabs in the same browser can share a user ID, so (user, counter) is not unique. Give each tab or replica its own random ID and persist it with pending operations, so a reload continues the same sequence. Operation IDs become (replica ID, counter), which is what CRDT algorithms such as RGA or Yjs assume.
 
 **Official documentation**
 
@@ -889,7 +893,7 @@ Preserve range identities and mark a thread orphaned if both anchors disappear.
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A reviewer sees comments attached to unrelated replacement text
@@ -897,7 +901,7 @@ Exercise    Replace an entire annotated section and reopen the review
 Design      Preserve range identities and mark a thread orphaned if both anchors disappear
 ```
 
-**Trade-offs and edge cases** — Comments anchored by offsets drift onto replacement text. Anchor each end of the comment to stable character or range IDs, and when both anchors are deleted, mark the thread orphaned and show it in a side panel instead of reattaching it to nearby text. Reattaching heuristically is convenient but can put a reviewer's remark on content they never saw.
+**Why the design works and where it can fail** — Comments anchored by offsets drift onto replacement text. Anchor each end of the comment to stable character or range IDs, and when both anchors are deleted, mark the thread orphaned and show it in a side panel instead of reattaching it to nearby text. Reattaching heuristically is convenient but can put a reviewer's remark on content they never saw.
 
 **Official documentation**
 
@@ -928,9 +932,11 @@ save(doc_id,text)
 
 **Answer**
 
-The client submits a stale full snapshot. Compare the base revision atomically and surface conflicts for merging.
+**Cause.** The client submits a stale full snapshot.
 
-**Real-world example**
+**Correction.** Compare the base revision atomically and surface conflicts for merging.
+
+**Real-world example** — corrected fragment
 
 ```text
 if not replace_if_revision(doc_id,base,text): request_merge()
@@ -977,7 +983,7 @@ Balance each currency independently with explicit exchange and rounding accounts
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Converted journal lines leave a one-cent residual
@@ -985,7 +991,7 @@ Exercise    Split a converted payment across three beneficiaries
 Design      Balance each currency independently with explicit exchange and rounding accounts
 ```
 
-**Trade-offs and edge cases** — A journal entry must balance in each currency separately. Converting lines individually and rounding each produces residuals that do not sum to zero. Post an explicit FX conversion pair (debit in one currency, credit in the other through an FX clearing account) and send the rounding difference to a dedicated rounding account, so the residual is visible and auditable rather than hidden in a customer balance.
+**Why the design works and where it can fail** — A journal entry must balance in each currency separately. Converting lines individually and rounding each produces residuals that do not sum to zero. Post an explicit FX conversion pair (debit in one currency, credit in the other through an FX clearing account) and send the rounding difference to a dedicated rounding account, so the residual is visible and auditable rather than hidden in a customer balance.
 
 **Official documentation**
 
@@ -1022,7 +1028,7 @@ Reserve refundable value atomically against the capture including pending refund
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Partial refunds collectively exceed the captured payment
@@ -1030,7 +1036,7 @@ Exercise    Race two refunds each worth sixty percent of the capture
 Design      Reserve refundable value atomically against the capture including pending refunds
 ```
 
-**Trade-offs and edge cases** — Concurrent partial refunds can each pass a check against the captured amount and together exceed it. Make the check and reservation one atomic step on the capture (a conditional update or a row lock), counting pending refunds as already used. Release reservations when the provider rejects a refund. This trades a little contention on hot payments for a guarantee finance relies on.
+**Why the design works and where it can fail** — Concurrent partial refunds can each pass a check against the captured amount and together exceed it. Make the check and reservation one atomic step on the capture (a conditional update or a row lock), counting pending refunds as already used. Release reservations when the provider rejects a refund. This trades a little contention on hot payments for a guarantee finance relies on.
 
 **Official documentation**
 
@@ -1067,7 +1073,7 @@ Post an adjustment in the open period and preserve the original effective date f
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A settlement file arrives after the accounting period closes
@@ -1075,7 +1081,7 @@ Exercise    Import a late settlement after locking last month
 Design      Post an adjustment in the open period and preserve the original effective date for reporting
 ```
 
-**Trade-offs and edge cases** — Closed periods are immutable once reported, so late items are posted into the current open period as an adjustment that keeps the original effective date and a reference to the source file. Reports then show both what was booked when, and what it related to. Reopening a closed period instead breaks previously filed figures.
+**Why the design works and where it can fail** — Closed periods are immutable once reported, so late items are posted into the current open period as an adjustment that keeps the original effective date and a reference to the source file. Reports then show both what was booked when, and what it related to. Reopening a closed period instead breaks previously filed figures.
 
 **Official documentation**
 
@@ -1112,7 +1118,7 @@ Serialize release and capture on the hold state and reconcile ambiguous provider
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A card authorization expires during capture
@@ -1120,7 +1126,7 @@ Exercise    Deliver expiry and provider confirmation in both orders
 Design      Serialize release and capture on the hold state and reconcile ambiguous provider outcomes before freeing funds
 ```
 
-**Trade-offs and edge cases** — Capture and expiry release race on the same hold. Make the hold a small state machine (held, capturing, captured, released) and allow only one transition with a conditional update. If a capture call times out, mark the hold ambiguous and reconcile with the provider before releasing funds, or the customer can be charged while the system believes the money is free.
+**Why the design works and where it can fail** — Capture and expiry release race on the same hold. Make the hold a small state machine (held, capturing, captured, released) and allow only one transition with a conditional update. If a capture call times out, mark the hold ambiguous and reconcile with the provider before releasing funds, or the customer can be charged while the system believes the money is free.
 
 **Official documentation**
 
@@ -1157,7 +1163,7 @@ Scope reconciliation keys by institution and source account plus the provider tr
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    The same banking reference appears in two provider accounts
@@ -1165,7 +1171,7 @@ Exercise    Import equal transaction references from different accounts
 Design      Scope reconciliation keys by institution and source account plus the provider transaction identifier
 ```
 
-**Trade-offs and edge cases** — Provider references are unique only inside one institution account. Reconciliation keys must include institution, source account and provider transaction ID, or two unrelated payments can be matched as duplicates and one dropped. Add a uniqueness constraint on the full key so the database rejects accidental collisions.
+**Why the design works and where it can fail** — Provider references are unique only inside one institution account. Reconciliation keys must include institution, source account and provider transaction ID, or two unrelated payments can be matched as duplicates and one dropped. Add a uniqueness constraint on the full key so the database rejects accidental collisions.
 
 **Official documentation**
 
@@ -1202,7 +1208,7 @@ Bound the export by a committed journal watermark and paginate by immutable post
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A finance export mixes journal positions across pages
@@ -1210,7 +1216,7 @@ Exercise    Append a correction halfway through an export
 Design      Bound the export by a committed journal watermark and paginate by immutable posting key
 ```
 
-**Trade-offs and edge cases** — Paging with OFFSET over a table that is still receiving postings shifts rows between pages. Fix the export to a committed watermark (the highest posting ID or LSN at export start) and page by the immutable posting key after that watermark. The export is then reproducible: running it again with the same watermark returns the same rows.
+**Why the design works and where it can fail** — Paging with OFFSET over a table that is still receiving postings shifts rows between pages. Fix the export to a committed watermark (the highest posting ID or LSN at export start) and page by the immutable posting key after that watermark. The export is then reproducible: running it again with the same watermark returns the same rows.
 
 **Official documentation**
 
@@ -1241,9 +1247,11 @@ debit(a,n); credit(b,n)
 
 **Answer**
 
-Separate commits leave money missing after a crash. Persist balanced entries and a unique transfer reference in one atomic transaction.
+**Cause.** Separate commits leave money missing after a crash.
 
-**Real-world example**
+**Correction.** Persist balanced entries and a unique transfer reference in one atomic transaction.
+
+**Real-world example** — corrected fragment
 
 ```text
 ledger.post_once(ref,[(a,-n),(b,n)])
@@ -1290,7 +1298,7 @@ Suspend pending deliveries until the new destination is verified and reauthorize
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A webhook URL changes while customer data is queued
@@ -1298,7 +1306,7 @@ Exercise    Change the destination during an outage
 Design      Suspend pending deliveries until the new destination is verified and reauthorize any replay
 ```
 
-**Trade-offs and edge cases** — Queued deliveries were authorized for the old URL. When the destination changes, pause pending deliveries for that subscription, verify the new endpoint (for example with a challenge request), and require explicit approval before replaying data that was queued for the old owner. Recording the destination revision on each attempt makes the rule enforceable.
+**Why the design works and where it can fail** — Queued deliveries were authorized for the old URL. When the destination changes, pause pending deliveries for that subscription, verify the new endpoint (for example with a challenge request), and require explicit approval before replaying data that was queued for the old owner. Recording the destination revision on each attempt makes the rule enforceable.
 
 **Official documentation**
 
@@ -1335,7 +1343,7 @@ Isolate replay credentials and endpoints from side-effecting production handlers
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Historical webhook replay triggers live billing
@@ -1343,7 +1351,7 @@ Exercise    Replay a paid event into a sandbox and check production counters
 Design      Isolate replay credentials and endpoints from side-effecting production handlers
 ```
 
-**Trade-offs and edge cases** — Replays must be distinguishable from live events: send them with a replay flag, a separate signing secret or a dedicated endpoint, and design receivers to treat event IDs idempotently. Otherwise a support engineer's replay can charge customers twice. The cost is extra configuration for customers, which is cheaper than a billing incident.
+**Why the design works and where it can fail** — Replays must be distinguishable from live events: send them with a replay flag, a separate signing secret or a dedicated endpoint, and design receivers to treat event IDs idempotently. Otherwise a support engineer's replay can charge customers twice. The cost is extra configuration for customers, which is cheaper than a billing incident.
 
 **Official documentation**
 
@@ -1380,7 +1388,7 @@ Verify the signature against the exact transmitted bytes before parsing JSON.
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A receiver rejects signed payloads after pretty printing
@@ -1388,7 +1396,7 @@ Exercise    Change whitespace without changing the parsed object
 Design      Verify the signature against the exact transmitted bytes before parsing JSON
 ```
 
-**Trade-offs and edge cases** — An HMAC signature covers bytes, not JSON meaning. If the receiver parses and re-serializes the body before verifying, whitespace or key order changes and the check fails. Verify against the raw request body first, then parse. Include a timestamp in the signed content and reject old timestamps to block replays.
+**Why the design works and where it can fail** — An HMAC signature covers bytes, not JSON meaning. If the receiver parses and re-serializes the body before verifying, whitespace or key order changes and the check fails. Verify against the raw request body first, then parse. Include a timestamp in the signed content and reject old timestamps to block replays.
 
 **Official documentation**
 
@@ -1425,7 +1433,7 @@ Limit in-flight calls per destination and rotate among eligible tenants.
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A slow tenant blocks all outgoing callbacks
@@ -1433,7 +1441,7 @@ Exercise    Delay one receiver while tracking unrelated queue age
 Design      Limit in-flight calls per destination and rotate among eligible tenants
 ```
 
-**Trade-offs and edge cases** — One slow receiver can occupy every worker if concurrency is global. Cap in-flight requests per destination, apply short timeouts, and schedule across tenants fairly so the slow one only delays itself. When a destination keeps failing, open a circuit for it and back off, rather than retrying it at full rate.
+**Why the design works and where it can fail** — One slow receiver can occupy every worker if concurrency is global. Cap in-flight requests per destination, apply short timeouts, and schedule across tenants fairly so the slow one only delays itself. When a destination keeps failing, open a circuit for it and back off, rather than retrying it at full rate.
 
 **Official documentation**
 
@@ -1470,7 +1478,7 @@ Check subscription generation at dispatch and cancel jobs for retired generation
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A webhook subscription is disabled with retries outstanding
@@ -1478,7 +1486,7 @@ Exercise    Disable then re-enable before a scheduled retry fires
 Design      Check subscription generation at dispatch and cancel jobs for retired generations
 ```
 
-**Trade-offs and edge cases** — Disabling a subscription should stop retries, but queued jobs were created earlier. Store a generation number on the subscription and on each job, and drop jobs whose generation no longer matches at dispatch. Re-enabling creates a new generation, so old retries cannot suddenly resume. Keep the dropped attempts in history for support.
+**Why the design works and where it can fail** — Disabling a subscription should stop retries, but queued jobs were created earlier. Store a generation number on the subscription and on each job, and drop jobs whose generation no longer matches at dispatch. Re-enabling creates a new generation, so old retries cannot suddenly resume. Keep the dropped attempts in history for support.
 
 **Official documentation**
 
@@ -1515,7 +1523,7 @@ Record an activation watermark and evaluate eligibility against original event p
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    New subscribers receive events created before enrollment
@@ -1523,7 +1531,7 @@ Exercise    Delay queue processing until after a new subscription is created
 Design      Record an activation watermark and evaluate eligibility against original event position
 ```
 
-**Trade-offs and edge cases** — A new subscriber should receive events that happen after activation, not the backlog. Record the event-log position at activation and compare each event's original position (not its retry time) against it. Offer backfill as an explicit, separately authorized action if customers need history.
+**Why the design works and where it can fail** — A new subscriber should receive events that happen after activation, not the backlog. Record the event-log position at activation and compare each event's original position (not its retry time) against it. Offer backfill as an explicit, separately authorized action if customers need history.
 
 **Official documentation**
 
@@ -1554,9 +1562,11 @@ for url in subscribers: deliver(url,event)
 
 **Answer**
 
-Serial delivery couples every destination to the slowest endpoint. Queue independently with destination-specific backoff and delivery IDs.
+**Cause.** Serial delivery couples every destination to the slowest endpoint.
 
-**Real-world example**
+**Correction.** Queue independently with destination-specific backoff and delivery IDs.
+
+**Real-world example** — corrected fragment
 
 ```text
 enqueue_once((subscriber.id,event.id),payload)
@@ -1603,7 +1613,7 @@ Define whether the occurrence key represents wall time or an instant and persist
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A local recurring job runs twice when daylight saving ends
@@ -1611,7 +1621,7 @@ Exercise    Simulate both occurrences of the repeated hour
 Design      Define whether the occurrence key represents wall time or an instant and persist the chosen offset
 ```
 
-**Trade-offs and edge cases** — When clocks fall back, 01:30 local time happens twice. Decide whether the schedule means a wall-clock time (run once, at the first or second occurrence) or a fixed instant in UTC, and store the resolved offset in the occurrence key so a restart cannot run it again. Spring-forward gaps need the opposite rule: skip or shift the missing time.
+**Why the design works and where it can fail** — When clocks fall back, 01:30 local time happens twice. Decide whether the schedule means a wall-clock time (run once, at the first or second occurrence) or a fixed instant in UTC, and store the resolved offset in the occurrence key so a restart cannot run it again. Spring-forward gaps need the opposite rule: skip or shift the missing time.
 
 **Official documentation**
 
@@ -1648,7 +1658,7 @@ Define a last-day policy and derive each date from the original anchor day.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A monthly schedule skips short months unintentionally
@@ -1656,7 +1666,7 @@ Exercise    Advance January 31 through February into March
 Design      Define a last-day policy and derive each date from the original anchor day
 ```
 
-**Trade-offs and edge cases** — Adding one month repeatedly drifts (Jan 31 to Feb 28 to Mar 28). Store the anchor day and compute each month from it, clamping to the month's last day when needed, so March returns to the 31st. Make the policy explicit ("last day" versus "day 31 or skip") because finance and HR schedules often need different rules.
+**Why the design works and where it can fail** — Adding one month repeatedly drifts (Jan 31 to Feb 28 to Mar 28). Store the anchor day and compute each month from it, clamping to the month's last day when needed, so March returns to the 31st. Make the policy explicit ("last day" versus "day 31 or skip") because finance and HR schedules often need different rules.
 
 **Official documentation**
 
@@ -1693,7 +1703,7 @@ Classify schedules as catch-up or coalescing and throttle replay against a separ
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A scheduler restart floods a downstream provider with missed runs
@@ -1701,7 +1711,7 @@ Exercise    Restore service after missing a full day of hourly work
 Design      Classify schedules as catch-up or coalescing and throttle replay against a separate budget
 ```
 
-**Trade-offs and edge cases** — After an outage, a catch-up schedule needs every missed run while a coalescing one needs only the latest. Classify each schedule, then replay missed runs through a rate limit that respects the downstream provider's capacity rather than releasing them all at once. Coalescing loses history but protects partners; catch-up preserves data but takes longer to recover.
+**Why the design works and where it can fail** — After an outage, a catch-up schedule needs every missed run while a coalescing one needs only the latest. Classify each schedule, then replay missed runs through a rate limit that respects the downstream provider's capacity rather than releasing them all at once. Coalescing loses history but protects partners; catch-up preserves data but takes longer to recover.
 
 **Official documentation**
 
@@ -1738,7 +1748,7 @@ Capture an immutable definition revision and arguments when creating each run.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A schedule edit mutates parameters of already running tasks
@@ -1746,7 +1756,7 @@ Exercise    Change a template while an earlier run is retrying
 Design      Capture an immutable definition revision and arguments when creating each run
 ```
 
-**Trade-offs and edge cases** — Runs must use the definition that existed when they were created. Store an immutable revision ID and the resolved arguments on each run, so editing the schedule affects only future runs. Running tasks read their own snapshot and are never mutated in place, which also makes run history auditable.
+**Why the design works and where it can fail** — Runs must use the definition that existed when they were created. Store an immutable revision ID and the resolved arguments on each run, so editing the schedule affects only future runs. Running tasks read their own snapshot and are never mutated in place, which also makes run history auditable.
 
 **Official documentation**
 
@@ -1783,7 +1793,7 @@ Require a monotonically increasing fencing token at the result store.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    An obsolete worker publishes after a lease transfer
@@ -1791,7 +1801,7 @@ Exercise    Pause the first worker until a successor commits
 Design      Require a monotonically increasing fencing token at the result store
 ```
 
-**Trade-offs and edge cases** — A paused worker can wake up after its lease expired and write a stale result. Issue a fencing token that increases with every lease grant and make the result store reject writes with a token lower than the last accepted one. Leases alone are not enough, because the old worker cannot know it was paused.
+**Why the design works and where it can fail** — A paused worker can wake up after its lease expired and write a stale result. Issue a fencing token that increases with every lease grant and make the result store reject writes with a token lower than the last accepted one. Leases alone are not enough, because the old worker cannot know it was paused.
 
 **Official documentation**
 
@@ -1828,7 +1838,7 @@ Gate dispatch on per-partition completion markers for the reporting interval.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A scheduled report starts before all partitions close
@@ -1836,7 +1846,7 @@ Exercise    Delay one partition beyond the nominal start time
 Design      Gate dispatch on per-partition completion markers for the reporting interval
 ```
 
-**Trade-offs and edge cases** — A schedule time is not evidence that the data is ready. Gate the report on completion markers for every partition in the interval, with a deadline: if a partition is still open after the deadline, either publish with a visible "incomplete" flag or alert, depending on the report's purpose.
+**Why the design works and where it can fail** — A schedule time is not evidence that the data is ready. Gate the report on completion markers for every partition in the interval, with a deadline: if a partition is still open after the deadline, either publish with a visible "incomplete" flag or alert, depending on the report's purpose.
 
 **Official documentation**
 
@@ -1867,9 +1877,11 @@ if due(job): run(job)
 
 **Answer**
 
-The due check and claim are separate. Acquire a durable unique run slot with recovery for abandoned claims.
+**Cause.** The due check and claim are separate.
 
-**Real-world example**
+**Correction.** Acquire a durable unique run slot with recovery for abandoned claims.
+
+**Real-world example** — corrected fragment
 
 ```text
 if claim(job.id,scheduled_at): run_once(job,scheduled_at)
@@ -1916,7 +1928,7 @@ Lease staged chunks until manifest commit or session expiry and recheck referenc
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Chunk cleanup deletes part of an unfinished upload
@@ -1924,7 +1936,7 @@ Exercise    Run cleanup between the last chunk and manifest publication
 Design      Lease staged chunks until manifest commit or session expiry and recheck references before deletion
 ```
 
-**Trade-offs and edge cases** — Chunks uploaded before the manifest commits look unreferenced. Give staged chunks a lease tied to the upload session; garbage collection deletes only chunks with no live lease and no manifest reference, rechecking references just before deletion. A long-running upload must renew its lease.
+**Why the design works and where it can fail** — Chunks uploaded before the manifest commits look unreferenced. Give staged chunks a lease tied to the upload session; garbage collection deletes only chunks with no live lease and no manifest reference, rechecking references just before deletion. A long-running upload must renew its lease.
 
 **Official documentation**
 
@@ -1961,7 +1973,7 @@ Compare normalized names under a declared portability policy and preserve displa
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A case-only rename breaks synchronization across operating systems
@@ -1969,7 +1981,7 @@ Exercise    Rename Notes to notes on a case-sensitive client
 Design      Compare normalized names under a declared portability policy and preserve display spelling separately
 ```
 
-**Trade-offs and edge cases** — Linux treats `Report.txt` and `report.txt` as different files, while Windows and default macOS file systems do not. Choose a portability policy (for example reject case-only conflicts within a folder) and compare normalized names (case-folded and Unicode-normalized) when checking conflicts, while keeping the user's spelling for display.
+**Why the design works and where it can fail** — Linux treats `Report.txt` and `report.txt` as different files, while Windows and default macOS file systems do not. Choose a portability policy (for example reject case-only conflicts within a folder) and compare normalized names (case-folded and Unicode-normalized) when checking conflicts, while keeping the user's spelling for display.
 
 **Official documentation**
 
@@ -2006,7 +2018,7 @@ Represent the move as a parent change on a stable folder ID with a revision prec
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    An interrupted folder move duplicates a subtree
@@ -2014,7 +2026,7 @@ Exercise    Disconnect while descendants are still syncing
 Design      Represent the move as a parent change on a stable folder ID with a revision precondition
 ```
 
-**Trade-offs and edge cases** — Implementing a move as copy plus delete duplicates the subtree if the process stops halfway. Model folders with stable IDs and make a move a single update of the parent ID, guarded by the folder's current revision so a concurrent move is detected instead of overwritten. Clients then apply one change instead of thousands.
+**Why the design works and where it can fail** — Implementing a move as copy plus delete duplicates the subtree if the process stops halfway. Model folders with stable IDs and make a move a single update of the parent ID, guarded by the folder's current revision so a concurrent move is detected instead of overwritten. Clients then apply one change instead of thousands.
 
 **Official documentation**
 
@@ -2051,7 +2063,7 @@ Keep tenant-level logical usage separate from physical chunk reference counts.
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Deduplicated storage charges the wrong customer
@@ -2059,7 +2071,7 @@ Exercise    Upload identical files from two accounts and delete one copy
 Design      Keep tenant-level logical usage separate from physical chunk reference counts
 ```
 
-**Trade-offs and edge cases** — Deduplication shares physical chunks, so billing by physical bytes charges whoever uploaded first. Track logical usage per tenant (every file's full size) separately from physical reference counts, and bill on logical usage. Keep cross-tenant deduplication off for sensitive data, because it can reveal whether another tenant holds the same file.
+**Why the design works and where it can fail** — Deduplication shares physical chunks, so billing by physical bytes charges whoever uploaded first. Track logical usage per tenant (every file's full size) separately from physical reference counts, and bill on logical usage. Keep cross-tenant deduplication off for sensitive data, because it can reveal whether another tenant holds the same file.
 
 **Official documentation**
 
@@ -2096,7 +2108,7 @@ Bind grants to an ownership epoch and require fresh authorization after transfer
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A shared file link survives an ownership transfer
@@ -2104,7 +2116,7 @@ Exercise    Follow a previously issued link after the transfer
 Design      Bind grants to an ownership epoch and require fresh authorization after transfer
 ```
 
-**Trade-offs and edge cases** — Share links created by the previous owner should not silently outlive an ownership transfer. Bind each grant to an ownership epoch; after transfer, old grants either expire or need the new owner's confirmation. This may break some links users expect to work, so notify both owners.
+**Why the design works and where it can fail** — Share links created by the previous owner should not silently outlive an ownership transfer. Bind each grant to an ownership epoch; after transfer, old grants either expire or need the new owner's confirmation. This may break some links users expect to work, so notify both owners.
 
 **Official documentation**
 
@@ -2141,7 +2153,7 @@ Capture a stable snapshot cursor and replay later changes before entering live m
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A sync client misses changes while taking its initial snapshot
@@ -2149,7 +2161,7 @@ Exercise    Delete a file while the client is midway through initial enumeration
 Design      Capture a stable snapshot cursor and replay later changes before entering live mode
 ```
 
-**Trade-offs and edge cases** — Changes made while the snapshot is being read are lost if the client switches straight to live mode. Record the change-stream position before starting the snapshot, then replay changes from that position after the snapshot completes, applying them idempotently. Only then switch to live updates.
+**Why the design works and where it can fail** — Changes made while the snapshot is being read are lost if the client switches straight to live mode. Record the change-stream position before starting the snapshot, then replay changes from that position after the snapshot completes, applying them idempotently. Only then switch to live updates.
 
 **Official documentation**
 
@@ -2180,9 +2192,11 @@ del contacts[id]
 
 **Answer**
 
-Physical deletion removes evidence needed by stale clients. Retain versioned tombstones through the supported offline window.
+**Cause.** Physical deletion removes evidence needed by stale clients.
 
-**Real-world example**
+**Correction.** Retain versioned tombstones through the supported offline window.
+
+**Real-world example** — corrected fragment
 
 ```text
 changes.append((id,revision,"deleted"))
@@ -2229,7 +2243,7 @@ Align segment boundaries and keyframes across renditions on a common timeline.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Adaptive playback jumps when quality changes
@@ -2237,7 +2251,7 @@ Exercise    Switch bitrate at every available boundary
 Design      Align segment boundaries and keyframes across renditions on a common timeline
 ```
 
-**Trade-offs and edge cases** — Adaptive bitrate switching works cleanly only when every rendition has keyframes and segment boundaries at the same timestamps. Encode with a fixed GOP size aligned to the segment duration across all renditions. Otherwise the player has to decode partial segments or jumps in time when it changes quality.
+**Why the design works and where it can fail** — Adaptive bitrate switching works cleanly only when every rendition has keyframes and segment boundaries at the same timestamps. Encode with a fixed GOP size aligned to the segment duration across all renditions. Otherwise the player has to decode partial segments or jumps in time when it changes quality.
 
 **Official documentation**
 
@@ -2274,7 +2288,7 @@ Version subtitle URLs and publish a manifest that points to the new revision.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A corrected subtitle track stays stale at the edge
@@ -2282,7 +2296,7 @@ Exercise    Replace one cue with an already warm cache
 Design      Version subtitle URLs and publish a manifest that points to the new revision
 ```
 
-**Trade-offs and edge cases** — CDNs cache by URL, so overwriting a subtitle file in place leaves stale copies at the edge for up to its TTL. Publish each revision under a new URL and update the manifest, which has a short TTL. Purge requests are a backup, not the primary mechanism, because they are slow and not always complete.
+**Why the design works and where it can fail** — CDNs cache by URL, so overwriting a subtitle file in place leaves stale copies at the edge for up to its TTL. Publish each revision under a new URL and update the manifest, which has a short TTL. Purge requests are a backup, not the primary mechanism, because they are slow and not always complete.
 
 **Official documentation**
 
@@ -2319,7 +2333,7 @@ Keep derivatives private until a publication decision covers the corresponding s
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Video thumbnails expose content before moderation
@@ -2327,7 +2341,7 @@ Exercise    Delay moderation while requesting a thumbnail
 Design      Keep derivatives private until a publication decision covers the corresponding source revision
 ```
 
-**Trade-offs and edge cases** — Thumbnails, previews and transcodes are derived from unmoderated content. Keep all derivatives in a private location and publish them only after the moderation decision for that exact source revision. If a new revision is uploaded, the previous approval must not apply to it.
+**Why the design works and where it can fail** — Thumbnails, previews and transcodes are derived from unmoderated content. Keep all derivatives in a private location and publish them only after the moderation decision for that exact source revision. If a new revision is uploaded, the previous approval must not apply to it.
 
 **Official documentation**
 
@@ -2364,7 +2378,7 @@ Condition manifest publication on the active source generation.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A late encoder replaces a newer video upload
@@ -2372,7 +2386,7 @@ Exercise    Complete a slow earlier encode after its replacement
 Design      Condition manifest publication on the active source generation
 ```
 
-**Trade-offs and edge cases** — Encoding jobs can finish out of order. Store a source generation number with each upload and publish a manifest only if it matches the video's current generation, using a conditional update. A late job for an older upload then fails cleanly instead of replacing newer content.
+**Why the design works and where it can fail** — Encoding jobs can finish out of order. Store a source generation number with each upload and publish a manifest only if it matches the video's current generation, using a conditional update. A late job for an older upload then fails cleanly instead of replacing newer content.
 
 **Official documentation**
 
@@ -2409,7 +2423,7 @@ Validate segment indexes and byte-range support through the actual distribution 
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    The first minute plays but viewers cannot seek
@@ -2417,7 +2431,7 @@ Exercise    Seek into the final third from an empty client cache
 Design      Validate segment indexes and byte-range support through the actual distribution path
 ```
 
-**Trade-offs and edge cases** — Seeking needs correct segment indexes and, for single-file renditions, HTTP range requests that work through the CDN. A test from the origin can pass while the CDN strips `Range` or misreports length. Validate playback, including seeks, from outside the CDN, in the same way a viewer would.
+**Why the design works and where it can fail** — Seeking needs correct segment indexes and, for single-file renditions, HTTP range requests that work through the CDN. A test from the origin can pass while the CDN strips `Range` or misreports length. Validate playback, including seeks, from outside the CDN, in the same way a viewer would.
 
 **Official documentation**
 
@@ -2454,7 +2468,7 @@ Retain a final playlist and segments through the promised catch-up period.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A live stream ends while viewers are behind the live edge
@@ -2462,7 +2476,7 @@ Exercise    End a stream with viewers five minutes behind
 Design      Retain a final playlist and segments through the promised catch-up period
 ```
 
-**Trade-offs and edge cases** — When a live stream ends, viewers behind the live edge still need the remaining segments. Keep the final playlist (with an end marker) and its segments available for at least the advertised catch-up window, and convert to VOD afterwards if needed. Deleting segments at stream end cuts off the last minutes for anyone watching with a delay.
+**Why the design works and where it can fail** — When a live stream ends, viewers behind the live edge still need the remaining segments. Keep the final playlist (with an end marker) and its segments available for at least the advertised catch-up window, and convert to VOD afterwards if needed. Deleting segments at stream end cuts off the last minutes for anyone watching with a delay.
 
 **Official documentation**
 
@@ -2493,9 +2507,11 @@ publish(playlist); encode(video)
 
 **Answer**
 
-Clients discover segment URLs before durable upload. Publish immutable segments first and switch the playlist only after validation.
+**Cause.** Clients discover segment URLs before durable upload.
 
-**Real-world example**
+**Correction.** Publish immutable segments first and switch the playlist only after validation.
+
+**Real-world example** — corrected fragment
 
 ```text
 if all_uploaded(segments): publish(playlist)
@@ -2542,7 +2558,7 @@ Tag requests with a monotonically increasing input revision and render only the 
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    An earlier autocomplete response replaces a longer query
@@ -2550,7 +2566,7 @@ Exercise    Return results for ca after results for cat
 Design      Tag requests with a monotonically increasing input revision and render only the current one
 ```
 
-**Trade-offs and edge cases** — Responses for "lap" and "laptop" can arrive out of order. Tag each request with an increasing input revision and render only the response for the latest revision; cancel in-flight requests where the client supports it. Debouncing reduces load but does not fix ordering on its own.
+**Why the design works and where it can fail** — Responses for "lap" and "laptop" can arrive out of order. Tag each request with an increasing input revision and render only the response for the latest revision; cancel in-flight requests where the client supports it. Debouncing reduces load but does not fix ordering on its own.
 
 **Official documentation**
 
@@ -2587,7 +2603,7 @@ Map normalized text to a set of product IDs and preserve exact spelling as a ran
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Accent folding collapses two different catalog products
@@ -2595,7 +2611,7 @@ Exercise    Index two products that differ only by an accent
 Design      Map normalized text to a set of product IDs and preserve exact spelling as a ranking feature
 ```
 
-**Trade-offs and edge cases** — Accent folding is useful for matching but should not merge different products. Map each normalized key to a set of product IDs, display the original spelling, and use an exact-accent match as a ranking boost. That keeps "resume" finding "résumé" without collapsing two distinct items into one suggestion.
+**Why the design works and where it can fail** — Accent folding is useful for matching but should not merge different products. Map each normalized key to a set of product IDs, display the original spelling, and use an exact-accent match as a ranking boost. That keeps "resume" finding "résumé" without collapsing two distinct items into one suggestion.
 
 **Official documentation**
 
@@ -2632,7 +2648,7 @@ Serve a bounded curated list for blank input and enforce a minimum search length
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    An empty prefix overloads the suggestion index
@@ -2640,7 +2656,7 @@ Exercise    Clear the search box across many concurrent sessions
 Design      Serve a bounded curated list for blank input and enforce a minimum search length for broad prefixes
 ```
 
-**Trade-offs and edge cases** — An empty or one-character prefix matches most of the index. Serve a small curated or popular list for empty input from cache, and require a minimum length (often two or three characters) before querying the index. This limits load while keeping the box useful at first focus.
+**Why the design works and where it can fail** — An empty or one-character prefix matches most of the index. Serve a small curated or popular list for empty input from cache, and require a minimum length (often two or three characters) before querying the index. This limits load while keeping the box useful at first focus.
 
 **Official documentation**
 
@@ -2677,7 +2693,7 @@ Limit contributions per source and aggregate distinct eligible sessions before p
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A single automated client poisons trending suggestions
@@ -2685,7 +2701,7 @@ Exercise    Replay one query thousands of times from one session
 Design      Limit contributions per source and aggregate distinct eligible sessions before promotion
 ```
 
-**Trade-offs and edge cases** — Trending lists can be gamed by a single client repeating a query. Count distinct eligible sessions or users per term, cap the contribution from one source, and require a minimum number of distinct sources before a term is promoted. Add a moderation list for terms that must never trend.
+**Why the design works and where it can fail** — Trending lists can be gamed by a single client repeating a query. Count distinct eligible sessions or users per term, cap the contribution from one source, and require a minimum number of distinct sources before a term is promoted. Add a moderation list for terms that must never trend.
 
 **Official documentation**
 
@@ -2722,7 +2738,7 @@ Partition candidate caches by locale and use a deterministic fallback chain.
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Localized suggestions appear under the wrong language
@@ -2730,7 +2746,7 @@ Exercise    Alternate languages for an identical prefix
 Design      Partition candidate caches by locale and use a deterministic fallback chain
 ```
 
-**Trade-offs and edge cases** — Caches keyed only by prefix mix languages. Include locale in the cache key and candidate selection, and define a deterministic fallback (for example `fr-CA` to `fr` to `en`) so missing translations behave the same way every time.
+**Why the design works and where it can fail** — Caches keyed only by prefix mix languages. Include locale in the cache key and candidate selection, and define a deterministic fallback (for example `fr-CA` to `fr` to `en`) so missing translations behave the same way every time.
 
 **Official documentation**
 
@@ -2767,7 +2783,7 @@ Replay deletions from the snapshot watermark before switching the index alias.
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A product removal never reaches a rebuilt suggestion index
@@ -2775,7 +2791,7 @@ Exercise    Remove an item while a full rebuild is in progress
 Design      Replay deletions from the snapshot watermark before switching the index alias
 ```
 
-**Trade-offs and edge cases** — A rebuild from a snapshot misses deletes that happened after the snapshot was taken. Record the change-stream position at snapshot time, replay all changes, including deletions, from that point into the new index, then switch the alias. Validate that a sample of recently deleted items is absent before the switch.
+**Why the design works and where it can fail** — A rebuild from a snapshot misses deletes that happened after the snapshot was taken. Record the change-stream position at snapshot time, replay all changes, including deletions, from that point into the new index, then switch the alias. Validate that a sample of recently deleted items is absent before the switch.
 
 **Official documentation**
 
@@ -2806,9 +2822,11 @@ cache[prefix]
 
 **Answer**
 
-The same prefix maps to different dictionaries. Include locale and dictionary revision in the cache key.
+**Cause.** The same prefix maps to different dictionaries.
 
-**Real-world example**
+**Correction.** Include locale and dictionary revision in the cache key.
+
+**Real-world example** — corrected fragment
 
 ```text
 cache[(locale,revision,prefix)]
@@ -2855,7 +2873,7 @@ Assign weighted costs and reserve enough tokens atomically before execution.
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A costly report consumes the same quota as a cheap lookup
@@ -2863,7 +2881,7 @@ Exercise    Mix long reports and cheap lookups under one budget
 Design      Assign weighted costs and reserve enough tokens atomically before execution
 ```
 
-**Trade-offs and edge cases** — Counting requests treats a heavy report like a cheap lookup. Assign each operation a cost (for example from measured database time) and reserve that many tokens before running it. The tricky part is choosing costs: publish them so clients can plan, and refund unused tokens if the work turns out to be cheaper.
+**Why the design works and where it can fail** — Counting requests treats a heavy report like a cheap lookup. Assign each operation a cost (for example from measured database time) and reserve that many tokens before running it. The tricky part is choosing costs: publish them so clients can plan, and refund unused tokens if the work turns out to be cheaper.
 
 **Official documentation**
 
@@ -2900,7 +2918,7 @@ Evaluate global and tenant budgets in one atomic decision or compensate partial 
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Failed quota checks debit one of two nested budgets
@@ -2908,7 +2926,7 @@ Exercise    Exhaust one budget while leaving the other available
 Design      Evaluate global and tenant budgets in one atomic decision or compensate partial reservations
 ```
 
-**Trade-offs and edge cases** — Checking a global budget and a tenant budget separately can debit one and then fail the other, leaking quota. Evaluate both in one atomic operation (for example a single Lua script in Redis or one conditional transaction), or reserve and compensate if the second check fails.
+**Why the design works and where it can fail** — Checking a global budget and a tenant budget separately can debit one and then fail the other, leaking quota. Evaluate both in one atomic operation (for example a single Lua script in Redis or one conditional transaction), or reserve and compensate if the second check fails.
 
 **Official documentation**
 
@@ -2945,7 +2963,7 @@ Allocate bounded regional shares from the partner contract and reconcile outstan
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Autoscaling increases traffic beyond a partner allowance
@@ -2953,7 +2971,7 @@ Exercise    Double the gateway count under continuous load
 Design      Allocate bounded regional shares from the partner contract and reconcile outstanding allocations on scale-in
 ```
 
-**Trade-offs and edge cases** — Each new instance applying the full partner limit multiplies the real call rate. Allocate shares of the partner allowance to regions or instances from a central budget, and return the share when an instance scales in. Alternatively route partner calls through one rate-limited egress component.
+**Why the design works and where it can fail** — Each new instance applying the full partner limit multiplies the real call rate. Allocate shares of the partner allowance to regions or instances from a central budget, and return the share when an instance scales in. Alternatively route partner calls through one rate-limited egress component.
 
 **Official documentation**
 
@@ -2990,7 +3008,7 @@ Return an explicit retry delay and add bounded client jitter after the minimum w
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Every waiting client retries at the same reset instant
@@ -2998,7 +3016,7 @@ Exercise    Chart attempts around a synchronized window boundary
 Design      Return an explicit retry delay and add bounded client jitter after the minimum wait
 ```
 
-**Trade-offs and edge cases** — A fixed reset time makes every rejected client retry at the same instant, causing a new spike. Return `Retry-After` (or rate-limit headers) and ask clients to add random jitter after the minimum wait. Sliding windows or token buckets also spread load better than fixed windows.
+**Why the design works and where it can fail** — A fixed reset time makes every rejected client retry at the same instant, causing a new spike. Return `Retry-After` (or rate-limit headers) and ask clients to add random jitter after the minimum wait. Sliding windows or token buckets also spread load better than fixed windows.
 
 **Official documentation**
 
@@ -3035,7 +3053,7 @@ Define a transition from anonymous to authenticated accounting without resetting
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    User identity changes midway through a checkout session
@@ -3043,7 +3061,7 @@ Exercise    Sign in immediately after consuming guest allowance
 Design      Define a transition from anonymous to authenticated accounting without resetting the abuse budget
 ```
 
-**Trade-offs and edge cases** — Switching the quota key from IP or anonymous session to user ID at login can give an abuser a fresh budget. Carry the anonymous usage into the authenticated key for the rest of the session (or charge both keys), so logging in does not reset limits.
+**Why the design works and where it can fail** — Switching the quota key from IP or anonymous session to user ID at login can give an abuser a fresh budget. Carry the anonymous usage into the authenticated key for the rest of the session (or charge both keys), so logging in does not reset limits.
 
 **Official documentation**
 
@@ -3080,7 +3098,7 @@ Track concurrency leases separately from time-window request counts.
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A quota reset removes counters for in-flight work
@@ -3088,7 +3106,7 @@ Exercise    Hold a slow request across the window boundary
 Design      Track concurrency leases separately from time-window request counts
 ```
 
-**Trade-offs and edge cases** — Time-window counters reset regardless of what is still running. Track concurrency separately as leases: acquire on start, release on completion, with an expiry for crashed workers. Rate limits then control how often work starts, and concurrency limits control how much runs at once.
+**Why the design works and where it can fail** — Time-window counters reset regardless of what is still running. Track concurrency separately as leases: acquire on start, release on completion, with an expiry for crashed workers. Rate limits then control how often work starts, and concurrency limits control how much runs at once.
 
 **Official documentation**
 
@@ -3119,9 +3137,11 @@ bucket = timestamp // 60
 
 **Answer**
 
-Adjacent windows allow back-to-back bursts at their boundary. For a strict rolling quota count recent accepted events atomically with admission.
+**Cause.** Adjacent windows allow back-to-back bursts at their boundary.
 
-**Real-world example**
+**Correction.** For a strict rolling quota count recent accepted events atomically with admission.
+
+**Real-world example** — corrected fragment
 
 ```text
 admit_if_below(key,now-60,now,limit)
@@ -3168,7 +3188,7 @@ Condition assignment on an open request revision and release reservations when c
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A driver accepts an offer after the rider cancels
@@ -3176,7 +3196,7 @@ Exercise    Deliver acceptance immediately after cancellation
 Design      Condition assignment on an open request revision and release reservations when cancellation wins
 ```
 
-**Trade-offs and edge cases** — The offer and the cancellation race on the same request. Make assignment a conditional write that succeeds only if the request is still open at the revision the offer was based on; if cancellation wins, release the driver reservation immediately. The driver app must handle "offer no longer available" gracefully.
+**Why the design works and where it can fail** — The offer and the cancellation race on the same request. Make assignment a conditional write that succeeds only if the request is still open at the revision the offer was based on; if cancellation wins, release the driver reservation immediately. The driver app must handle "offer no longer available" gracefully.
 
 **Official documentation**
 
@@ -3213,7 +3233,7 @@ Apply position updates by device session and monotonic sample sequence.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Stale GPS points move a driver backwards on the map
@@ -3221,7 +3241,7 @@ Exercise    Deliver a buffered older sample after a newer one
 Design      Apply position updates by device session and monotonic sample sequence
 ```
 
-**Trade-offs and edge cases** — Mobile networks deliver GPS samples out of order. Each device session sends a monotonic sequence number, and the location index ignores samples older than the latest accepted one. A new session (app restart) starts a new sequence, so include the session ID in the comparison.
+**Why the design works and where it can fail** — Mobile networks deliver GPS samples out of order. Each device session sends a monotonic sequence number, and the location index ignores samples older than the latest accepted one. A new session (app restart) starts a new sequence, so include the session ID in the comparison.
 
 **Official documentation**
 
@@ -3258,7 +3278,7 @@ Use geospatial distance for shortlisting and road travel time for final ranking.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    The closest driver is across an impassable river
@@ -3266,7 +3286,7 @@ Exercise    Compare nearby drivers on opposite sides of a bridge
 Design      Use geospatial distance for shortlisting and road travel time for final ranking
 ```
 
-**Trade-offs and edge cases** — Straight-line distance is fast and good for shortlisting, but ignores rivers, highways and one-way streets. Shortlist by geospatial distance, then rank the shortlist by estimated travel time from a routing service. The routing call adds latency, so limit the shortlist size and cache travel times briefly.
+**Why the design works and where it can fail** — Straight-line distance is fast and good for shortlisting, but ignores rivers, highways and one-way streets. Shortlist by geospatial distance, then rank the shortlist by estimated travel time from a routing service. The routing call adds latency, so limit the shortlist size and cache travel times briefly.
 
 **Official documentation**
 
@@ -3303,7 +3323,7 @@ Search intersecting neighbors and deduplicate candidates by stable driver ID.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Drivers near a tile boundary receive too few offers
@@ -3311,7 +3331,7 @@ Exercise    Place a rider and driver on opposite edges of adjacent cells
 Design      Search intersecting neighbors and deduplicate candidates by stable driver ID
 ```
 
-**Trade-offs and edge cases** — A rider near a tile edge is close to drivers in neighbouring tiles. Query the rider's tile plus all intersecting neighbours (or use a radius query on the index), then deduplicate drivers by ID, since a moving driver can appear in two tiles during an update.
+**Why the design works and where it can fail** — A rider near a tile edge is close to drivers in neighbouring tiles. Query the rider's tile plus all intersecting neighbours (or use a radius query on the index), then deduplicate drivers by ID, since a moving driver can appear in two tiles during an update.
 
 **Official documentation**
 
@@ -3348,7 +3368,7 @@ Issue a time-limited quote ID and require explicit acceptance of any replacement
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A ride estimate changes while the user confirms
@@ -3356,7 +3376,7 @@ Exercise    Submit a quote just after expiration
 Design      Issue a time-limited quote ID and require explicit acceptance of any replacement price
 ```
 
-**Trade-offs and edge cases** — Prices change with demand, so the confirmed price must be the one the user saw. Issue a quote with an ID and expiry; booking must reference a valid quote, and if it expired, the new price must be shown and explicitly accepted. Never silently substitute a higher price at booking time.
+**Why the design works and where it can fail** — Prices change with demand, so the confirmed price must be the one the user saw. Issue a quote with an ID and expiry; booking must reference a valid quote, and if it expired, the new price must be shown and explicitly accepted. Never silently substitute a higher price at booking time.
 
 **Official documentation**
 
@@ -3393,7 +3413,7 @@ Terminate trip-scoped location grants and detach subscriptions at the terminal t
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Driver location remains visible after trip completion
@@ -3401,7 +3421,7 @@ Exercise    Keep the rider app open while the driver begins another trip
 Design      Terminate trip-scoped location grants and detach subscriptions at the terminal transition
 ```
 
-**Trade-offs and edge cases** — Location sharing should be scoped to the trip. On the transition to completed or cancelled, revoke the rider's location grant and close subscriptions server-side, rather than relying on the client to stop polling. Keep trip location history only as long as your retention policy allows.
+**Why the design works and where it can fail** — Location sharing should be scoped to the trip. On the transition to completed or cancelled, revoke the rider's location grant and close subscriptions server-side, rather than relying on the client to stop polling. Keep trip location history only as long as your retention policy allows.
 
 **Official documentation**
 
@@ -3432,9 +3452,11 @@ ride.driver = driver
 
 **Answer**
 
-Both read the pending state before either saves. Condition assignment on pending status in one write.
+**Cause.** Both read the pending state before either saves.
 
-**Real-world example**
+**Correction.** Condition assignment on pending status in one write.
+
+**Real-world example** — corrected fragment
 
 ```text
 assigned = compare_exchange(ride.id,"pending",driver)
@@ -3481,7 +3503,7 @@ Merge compatible histogram buckets and derive the requested quantile from combin
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A fleet latency chart averages instance percentiles
@@ -3489,7 +3511,7 @@ Exercise    Compare a busy fast instance with a quiet slow instance
 Design      Merge compatible histogram buckets and derive the requested quantile from combined counts
 ```
 
-**Trade-offs and edge cases** — Averaging per-instance p99 values is mathematically wrong and usually understates the fleet tail. Collect histograms with compatible bucket boundaries, sum the buckets across instances, then compute the quantile from the merged counts. This needs agreement on bucket layouts across services.
+**Why the design works and where it can fail** — Averaging per-instance p99 values is mathematically wrong and usually understates the fleet tail. Collect histograms with compatible bucket boundaries, sum the buckets across instances, then compute the quantile from the merged counts. This needs agreement on bucket layouts across services.
 
 **Official documentation**
 
@@ -3526,7 +3548,7 @@ Detect counter resets per process before aggregating positive deltas.
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A restarted process produces a negative request rate
@@ -3534,7 +3556,7 @@ Exercise    Restart one replica during a measurement window
 Design      Detect counter resets per process before aggregating positive deltas
 ```
 
-**Trade-offs and edge cases** — Counters restart at zero when a process restarts, so a naive delta goes negative. Detect resets per process (a value lower than the previous sample) and treat the new value as the delta, as Prometheus `rate()` does, before summing across processes.
+**Why the design works and where it can fail** — Counters restart at zero when a process restarts, so a naive delta goes negative. Detect resets per process (a value lower than the previous sample) and treat the new value as the delta, as Prometheus `rate()` does, before summing across processes.
 
 **Official documentation**
 
@@ -3571,7 +3593,7 @@ Track freshness and surface an explicit unknown state alongside the last measure
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Missing samples make an unavailable service look healthy
@@ -3579,7 +3601,7 @@ Exercise    Stop the exporter without changing the application
 Design      Track freshness and surface an explicit unknown state alongside the last measured value
 ```
 
-**Trade-offs and edge cases** — Missing data is not "healthy". Track sample freshness and show an explicit "no data" or "stale" state when it exceeds a threshold. Alerts should fire on absence (for example Prometheus `absent()` or a heartbeat metric) as well as on bad values.
+**Why the design works and where it can fail** — Missing data is not "healthy". Track sample freshness and show an explicit "no data" or "stale" state when it exceeds a threshold. Alerts should fire on absence (for example Prometheus `absent()` or a heartbeat metric) as well as on bad values.
 
 **Official documentation**
 
@@ -3616,7 +3638,7 @@ Use nonoverlapping half-open ranges for recent samples and completed rollups.
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A dashboard double counts during a resolution switch
@@ -3624,7 +3646,7 @@ Exercise    Request a range centered exactly on a rollup boundary
 Design      Use nonoverlapping half-open ranges for recent samples and completed rollups
 ```
 
-**Trade-offs and edge cases** — When a dashboard combines raw recent samples with older rollups, overlapping ranges are counted twice. Use half-open intervals, `[start, end)`: raw data covers from the last completed rollup boundary onwards and rollups cover everything before it. The boundary is defined by rollup completion, not by wall-clock time.
+**Why the design works and where it can fail** — When a dashboard combines raw recent samples with older rollups, overlapping ranges are counted twice. Use half-open intervals, `[start, end)`: raw data covers from the last completed rollup boundary onwards and rollups cover everything before it. The boundary is defined by rollup completion, not by wall-clock time.
 
 **Official documentation**
 
@@ -3661,7 +3683,7 @@ Define a lateness watermark and record subsequent financial changes as auditable
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    Late telemetry rewrites a closed billing interval
@@ -3669,7 +3691,7 @@ Exercise    Deliver delayed usage after invoice generation
 Design      Define a lateness watermark and record subsequent financial changes as auditable adjustments
 ```
 
-**Trade-offs and edge cases** — Billing totals must not change silently after an invoice is issued. Define a lateness watermark: data arriving before it updates the open interval, and data after it is recorded as an explicit, auditable adjustment in a later period. Telemetry dashboards can still show the corrected history.
+**Why the design works and where it can fail** — Billing totals must not change silently after an invoice is issued. Define a lateness watermark: data arriving before it updates the open interval, and data after it is recorded as an explicit, auditable adjustment in a later period. Telemetry dashboards can still show the corrected history.
 
 **Official documentation**
 
@@ -3706,7 +3728,7 @@ Publish a versioned metric definition and aggregate both shapes to shared dimens
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
-**Real-world example** — run a targeted failure test before changing the rollout percentage.
+**Real-world example**
 
 ```text
 Incident    A new label makes old and new series incomparable
@@ -3714,7 +3736,7 @@ Exercise    Roll out the new instrumentation to half the fleet
 Design      Publish a versioned metric definition and aggregate both shapes to shared dimensions during migration
 ```
 
-**Trade-offs and edge cases** — Adding a label splits one series into many, so before/after comparisons break. Version the metric definition, and during migration aggregate both shapes to the shared label set so dashboards show a continuous line. Watch cardinality: a new label with high variety (like user ID) can overload the time-series store.
+**Why the design works and where it can fail** — Adding a label splits one series into many, so before/after comparisons break. Version the metric definition, and during migration aggregate both shapes to the shared label set so dashboards show a continuous line. Watch cardinality: a new label with high variety (like user ID) can overload the time-series store.
 
 **Official documentation**
 
@@ -3744,9 +3766,11 @@ mean(node_p99)
 
 **Answer**
 
-Percentiles cannot be averaged into a population percentile. Merge compatible histogram counts before estimating the quantile.
+**Cause.** Percentiles cannot be averaged into a population percentile.
 
-**Real-world example**
+**Correction.** Merge compatible histogram counts before estimating the quantile.
+
+**Real-world example** — corrected fragment
 
 ```text
 p99 = quantile(merge(histograms),.99)

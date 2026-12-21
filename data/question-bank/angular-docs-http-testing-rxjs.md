@@ -17,9 +17,13 @@ How do typed requests, `observe`, `responseType` and `HttpParams` work in `HttpC
 
 **Answer**
 
-`HttpClient` methods return **cold** observables: no request is sent until someone subscribes, and each subscription sends another request. The generic parameter (`http.get<Claim[]>`) is a compile-time assertion only; nothing validates the payload at runtime, so validate or map untrusted data (for example with a schema library). By default you receive the **body** as JSON; `observe: 'response'` returns the full `HttpResponse` (status, headers, such as `Location` or `ETag`), `observe: 'events'` returns the stream of events (used for progress), and `responseType: 'blob' | 'text' | 'arraybuffer'` changes parsing (file downloads). `HttpParams` and `HttpHeaders` are **immutable**: `set`/`append` return a new instance. Pass a plain object to `params` for simple cases, and the client takes care of URL encoding. Put URLs in one API service and avoid string concatenation of user input.
+`HttpClient` methods return **cold** observables: no request is sent until someone subscribes, and each subscription sends another request. The generic parameter (`http.get<Claim[]>`) is a compile-time assertion only; nothing validates the payload at runtime, so validate or map untrusted data (for example with a schema library).
 
-Real-world example: paged query, reading headers and downloading a file.
+By default you receive the **body** as JSON; `observe: 'response'` returns the full `HttpResponse` (status, headers, such as `Location` or `ETag`), `observe: 'events'` returns the stream of events (used for progress), and `responseType: 'blob' | 'text' | 'arraybuffer'` changes parsing (file downloads). `HttpParams` and `HttpHeaders` are **immutable**: `set`/`append` return a new instance.
+
+Pass a plain object to `params` for simple cases, and the client takes care of URL encoding. Put URLs in one API service and avoid string concatenation of user input.
+
+**Real-world example** — paged query, reading headers and downloading a file.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -43,6 +47,8 @@ export class ClaimsApi {
   }
 }
 ```
+
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
 
 **Official documentation**
 
@@ -69,9 +75,15 @@ How do you handle HTTP errors in `HttpClient`, and how do multiple interceptors 
 
 **Answer**
 
-A failed request produces an `HttpErrorResponse` with `status`, `error` and `message`. `status` is `0` for a network, CORS or timeout failure (the body is an `ProgressEvent`/`ErrorEvent`, not a server message), and a real status code for server responses (the body is typically the API's `ProblemDetails`). Distinguish them in one place, convert to a friendly message or a domain error, and rethrow with `throwError` so callers can still handle expected cases such as 404 or 409. Use `retry` only for idempotent requests. Interceptors form a **chain**: with `withInterceptors([a, b, c])` the request flows `a → b → c → backend` and the response flows back `c → b → a`, so order matters (put auth/headers before logging or error mapping that should see the final request). Interceptors can short-circuit by returning their own observable (cache hits), and each one should do exactly one thing. Legacy class-based interceptors registered with `HTTP_INTERCEPTORS` still work when you add `withInterceptorsFromDi()`; they run as a single group at the position where that feature appears among the `provideHttpClient` arguments, so keep the ordering explicit.
+A failed request produces an `HttpErrorResponse` with `status`, `error` and `message`. `status` is `0` for a network, CORS or timeout failure (the body is an `ProgressEvent`/`ErrorEvent`, not a server message), and a real status code for server responses (the body is typically the API's `ProblemDetails`).
 
-Real-world example: error classification, an auth header interceptor and a registration order.
+Distinguish them in one place, convert to a friendly message or a domain error, and rethrow with `throwError` so callers can still handle expected cases such as 404 or 409. Use `retry` only for idempotent requests.
+
+Interceptors form a **chain**: with `withInterceptors([a, b, c])` the request flows `a → b → c → backend` and the response flows back `c → b → a`, so order matters (put auth/headers before logging or error mapping that should see the final request).
+
+Interceptors can short-circuit by returning their own observable (cache hits), and each one should do exactly one thing. Legacy class-based interceptors registered with `HTTP_INTERCEPTORS` still work when you add `withInterceptorsFromDi()`; they run as a single group at the position where that feature appears among the `provideHttpClient` arguments, so keep the ordering explicit.
+
+**Real-world example** — error classification, an auth header interceptor and a registration order.
 
 ```ts
 export function toAppError(err: HttpErrorResponse): AppError {
@@ -117,9 +129,13 @@ How do you report upload and download progress with `HttpClient`?
 
 **Answer**
 
-Set `reportProgress: true` and `observe: 'events'` (or build an `HttpRequest` with `reportProgress: true` and call `http.request(req)`) to receive a stream of `HttpEvent`s: `Sent`, `UploadProgress`, `ResponseHeader`, `DownloadProgress` and finally the `Response`. Switch on `event.type` and compute a percentage from `loaded` and `total` (`total` can be undefined when the server omits `Content-Length`). Every progress event triggers change detection, so enable it only where the UI needs it, and prefer a signal for the value. Send files with `FormData` (do not set `Content-Type` yourself, so the browser adds the multipart boundary), validate size and type on both the client and server, cancel an upload by unsubscribing, and make large uploads resumable or chunked when the network is unreliable.
+Set `reportProgress: true` and `observe: 'events'` (or build an `HttpRequest` with `reportProgress: true` and call `http.request(req)`) to receive a stream of `HttpEvent`s: `Sent`, `UploadProgress`, `ResponseHeader`, `DownloadProgress` and finally the `Response`.
 
-Real-world example: an upload service producing a progress signal.
+Switch on `event.type` and compute a percentage from `loaded` and `total` (`total` can be undefined when the server omits `Content-Length`). Every progress event triggers change detection, so enable it only where the UI needs it, and prefer a signal for the value.
+
+Send files with `FormData` (do not set `Content-Type` yourself, so the browser adds the multipart boundary), validate size and type on both the client and server, cancel an upload by unsubscribing, and make large uploads resumable or chunked when the network is unreliable.
+
+**Real-world example** — an upload service producing a progress signal.
 
 ```ts
 @Injectable({ providedIn: "root" })
@@ -147,6 +163,8 @@ export class UploadService {
 // component: progress = toSignal(this.uploads.upload(file), { initialValue: { state: "pending", percent: 0 } });
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -172,9 +190,15 @@ How do CORS, a development proxy and JSONP differ, and which should you use when
 
 **Answer**
 
-Browsers enforce the **same-origin policy**, so a SPA calling an API on another origin needs the server to opt in with **CORS** headers (`Access-Control-Allow-Origin`, allowed methods and headers, and `Access-Control-Allow-Credentials` when cookies are sent, with an explicit origin rather than `*`). Non-simple requests trigger an automatic **preflight** `OPTIONS` call. During development, the `ng serve` **proxy** (`proxy.conf.json`) forwards `/api` to the backend so the browser sees one origin and no CORS config is required. In production, the best option is to host the SPA and API under the **same origin** (or behind one reverse proxy). **JSONP** loads data by injecting a `<script>` tag, so it works only for GET, gives you no error status or headers, and executes whatever the remote server returns, which makes it a **security risk**; Angular supports it via `withJsonpSupport()` and `HttpClient.jsonp()` only for legacy third-party APIs you fully trust. Prefer CORS for new work.
+Browsers enforce the **same-origin policy**, so a SPA calling an API on another origin needs the server to opt in with **CORS** headers (`Access-Control-Allow-Origin`, allowed methods and headers, and `Access-Control-Allow-Credentials` when cookies are sent, with an explicit origin rather than `*`).
 
-Real-world example: dev proxy and the matching ASP.NET Core CORS policy.
+Non-simple requests trigger an automatic **preflight** `OPTIONS` call. During development, the `ng serve` **proxy** (`proxy.conf.json`) forwards `/api` to the backend so the browser sees one origin and no CORS config is required.
+
+In production, the best option is to host the SPA and API under the **same origin** (or behind one reverse proxy). **JSONP** loads data by injecting a `<script>` tag, so it works only for GET, gives you no error status or headers, and executes whatever the remote server returns, which makes it a **security risk**; Angular supports it via `withJsonpSupport()` and `HttpClient.jsonp()` only for legacy third-party APIs you fully trust.
+
+Prefer CORS for new work.
+
+**Real-world example** — dev proxy and the matching ASP.NET Core CORS policy.
 
 ```json
 {
@@ -227,9 +251,11 @@ req.headers.set('X-Trace',trace); return next(req);
 
 **Answer**
 
-HttpHeaders is immutable. Pass the cloned request forward.
+**Cause.** HttpHeaders is immutable.
 
-**Real-world example**
+**Correction.** Pass the cloned request forward.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 return next(req.clone({setHeaders:{'X-Trace':trace}}));
@@ -267,9 +293,15 @@ How do `TestBed`, `ComponentFixture` and `detectChanges` work, and what should a
 
 **Answer**
 
-`TestBed.configureTestingModule` builds a test module: for **standalone** components put the component in `imports`, and replace real dependencies with fakes in `providers`. `TestBed.createComponent` returns a `ComponentFixture` with `componentInstance`, `nativeElement` and `debugElement`. Nothing renders until you call `fixture.detectChanges()` (the first call also runs `ngOnInit`); in tests there is no automatic change detection unless you enable `ComponentFixtureAutoDetect`. Query the DOM with `debugElement.query(By.css(...))` or `nativeElement.querySelector`, trigger events with `triggerEventHandler` or `dispatchEvent`, and assert on **what the user sees** (rendered text, disabled state, emitted outputs), not on private fields. Test an OnPush component by changing inputs through `fixture.componentRef.setInput`, since mutating `componentInstance` fields does not refresh it. Keep a test fast, independent and deterministic, and prefer shallow component tests with stubbed children over heavy integration setups.
+`TestBed.configureTestingModule` builds a test module: for **standalone** components put the component in `imports`, and replace real dependencies with fakes in `providers`. `TestBed.createComponent` returns a `ComponentFixture` with `componentInstance`, `nativeElement` and `debugElement`.
 
-Real-world example: testing a claim badge and an output.
+Nothing renders until you call `fixture.detectChanges()` (the first call also runs `ngOnInit`); in tests there is no automatic change detection unless you enable `ComponentFixtureAutoDetect`.
+
+Query the DOM with `debugElement.query(By.css(...))` or `nativeElement.querySelector`, trigger events with `triggerEventHandler` or `dispatchEvent`, and assert on **what the user sees** (rendered text, disabled state, emitted outputs), not on private fields.
+
+Test an OnPush component by changing inputs through `fixture.componentRef.setInput`, since mutating `componentInstance` fields does not refresh it. Keep a test fast, independent and deterministic, and prefer shallow component tests with stubbed children over heavy integration setups.
+
+**Real-world example** — testing a claim badge and an output.
 
 ```ts
 describe("ClaimRowComponent", () => {
@@ -319,9 +351,15 @@ How do you test asynchronous code with `fakeAsync`, `tick`, `flush`, `waitForAsy
 
 **Answer**
 
-`fakeAsync` runs the test in a special zone with a **virtual clock**: timers, debounces and promises can be advanced synchronously with `tick(ms)` (advance time), `flushMicrotasks()` (drain promises) and `flush()` (run all pending timers), and pending periodic timers must be cleaned with `discardPeriodicTasks()` or the test fails. This makes debounce and polling logic fast and deterministic. `waitForAsync` (formerly `async`) waits for real async work (promises and XHR-free tasks) before finishing, and `fixture.whenStable()` resolves when the zone has no pending macrotasks. Do not use real `setTimeout` waits, and avoid `fakeAsync` with `HttpClient` real backends (use `HttpTestingController`). For RxJS time operators (`debounceTime`, `delay`) either `fakeAsync` or the RxJS **TestScheduler** with marble diagrams works. Remember `fakeAsync` does not control `requestAnimationFrame` unless you configure it.
+`fakeAsync` runs the test in a special zone with a **virtual clock**: timers, debounces and promises can be advanced synchronously with `tick(ms)` (advance time), `flushMicrotasks()` (drain promises) and `flush()` (run all pending timers), and pending periodic timers must be cleaned with `discardPeriodicTasks()` or the test fails.
 
-Real-world example: a debounced search input.
+This makes debounce and polling logic fast and deterministic. `waitForAsync` (formerly `async`) waits for real async work (promises and XHR-free tasks) before finishing, and `fixture.whenStable()` resolves when the zone has no pending macrotasks.
+
+Do not use real `setTimeout` waits, and avoid `fakeAsync` with `HttpClient` real backends (use `HttpTestingController`). For RxJS time operators (`debounceTime`, `delay`) either `fakeAsync` or the RxJS **TestScheduler** with marble diagrams works.
+
+Remember `fakeAsync` does not control `requestAnimationFrame` unless you configure it.
+
+**Real-world example** — a debounced search input.
 
 ```ts
 it("calls the API once after the debounce", fakeAsync(() => {
@@ -367,11 +405,17 @@ A test calls a service method that returns an HttpClient observable and then cal
 
 **Answer**
 
-HttpClient observables are cold. Without a subscription there is no request, so verifying that no unmatched requests remain can pass vacuously. Subscribe first or capture the promise from firstValueFrom without awaiting it yet. Match the method and URL with expectOne, flush a known response, then assert the emitted value and verify that no unexpected requests remain.
+HttpClient observables are cold. Without a subscription there is no request, so verifying that no unmatched requests remain can pass vacuously. Subscribe first or capture the promise from firstValueFrom without awaiting it yet.
 
-For a service **without** Angular dependencies, instantiate it directly (`new MyService()`) for a fast isolated test. For one with dependencies, use `TestBed.inject` and replace collaborators with spies or fakes via providers. For HTTP, add `provideHttpClient()` and `provideHttpClientTesting()` and inject `HttpTestingController`: calling the service makes a **pending** request that you match with `expectOne(url or predicate)`, assert on its method, params, headers and body, and complete it with `flush(body, { status, statusText })` or `error()`. End each test with `httpMock.verify()` so unexpected or unflushed requests fail the test. Test success, error mapping (status 0, 404, 500), retries and parameter building. Interceptors can be tested through the same setup by registering them in `provideHttpClient(withInterceptors([...]))`.
+Match the method and URL with expectOne, flush a known response, then assert the emitted value and verify that no unexpected requests remain.
 
-Real-world example: testing the typed API service and an error path.
+For a service **without** Angular dependencies, instantiate it directly (`new MyService()`) for a fast isolated test. For one with dependencies, use `TestBed.inject` and replace collaborators with spies or fakes via providers.
+
+For HTTP, add `provideHttpClient()` and `provideHttpClientTesting()` and inject `HttpTestingController`: calling the service makes a **pending** request that you match with `expectOne(url or predicate)`, assert on its method, params, headers and body, and complete it with `flush(body, { status, statusText })` or `error()`.
+
+End each test with `httpMock.verify()` so unexpected or unflushed requests fail the test. Test success, error mapping (status 0, 404, 500), retries and parameter building. Interceptors can be tested through the same setup by registering them in `provideHttpClient(withInterceptors([...]))`.
+
+**Real-world example** — testing the typed API service and an error path.
 
 ```ts
 describe("ClaimsApi", () => {
@@ -404,6 +448,8 @@ describe("ClaimsApi", () => {
 });
 ```
 
+**Example walkthrough.** Resolution starts from the active injection context. A nearer provider can change which instance a consumer receives without changing the call.
+
 **Official documentation**
 
 - [Testing HTTP requests](https://angular.dev/guide/http/testing)
@@ -429,9 +475,13 @@ How do you test custom pipes and attribute directives?
 
 **Answer**
 
-A **pure pipe** is just a class with a `transform` method, so you test it as plain TypeScript with no `TestBed`: cover normal values, edge cases (null, undefined, zero, boundaries) and parameters. For a pipe that injects services, create it in an injection context. An **attribute directive** needs a DOM: create a small **host test component** (declared in the test file) that uses the directive in its template, query the elements with `By.directive(...)` or CSS, trigger events via `triggerEventHandler` or `dispatchEvent`, call `fixture.detectChanges()`, and assert on the resulting styles, classes and outputs. Test several elements in one host component (with and without the directive, different inputs) to prove it affects only its target. Directive unit tests should not depend on a real app component.
+A **pure pipe** is just a class with a `transform` method, so you test it as plain TypeScript with no `TestBed`: cover normal values, edge cases (null, undefined, zero, boundaries) and parameters.
 
-Real-world example: testing the `FileSizePipe` and the `HighlightDirective`.
+For a pipe that injects services, create it in an injection context. An **attribute directive** needs a DOM: create a small **host test component** (declared in the test file) that uses the directive in its template, query the elements with `By.directive(...)` or CSS, trigger events via `triggerEventHandler` or `dispatchEvent`, call `fixture.detectChanges()`, and assert on the resulting styles, classes and outputs.
+
+Test several elements in one host component (with and without the directive, different inputs) to prove it affects only its target. Directive unit tests should not depend on a real app component.
+
+**Real-world example** — testing the `FileSizePipe` and the `HighlightDirective`.
 
 ```ts
 describe("FileSizePipe", () => {
@@ -488,9 +538,13 @@ How do you isolate a component under test by stubbing child components, the rout
 
 **Answer**
 
-Decide between **isolated** (class only), **shallow** (the component with stubbed children and fake services) and **integration** (real children and templates) tests. For a shallow test of a standalone component use `TestBed.overrideComponent(Component, { remove: { imports: [Heavy] }, add: { imports: [HeavyStub] } })` to replace a child with a lightweight stub, or `NO_ERRORS_SCHEMA` sparingly (it also hides real typos). Fake the router with `provideRouter([])` plus a spy on `Router.navigate`, or use `RouterTestingHarness` for route-level integration tests, including guards, resolvers and `withComponentInputBinding`. Provide service fakes through `{ provide: X, useValue: fake }` or `useClass`, and prefer fakes with real behavior (an in-memory implementation) over deeply mocked interactions. Use component **harnesses** (`HarnessLoader`) for UI libraries so tests do not depend on internal DOM structure.
+Decide between **isolated** (class only), **shallow** (the component with stubbed children and fake services) and **integration** (real children and templates) tests. For a shallow test of a standalone component use `TestBed.overrideComponent(Component, { remove: { imports: [Heavy] }, add: { imports: [HeavyStub] } })` to replace a child with a lightweight stub, or `NO_ERRORS_SCHEMA` sparingly (it also hides real typos).
 
-Real-world example: a page with a stubbed heavy chart and a faked facade.
+Fake the router with `provideRouter([])` plus a spy on `Router.navigate`, or use `RouterTestingHarness` for route-level integration tests, including guards, resolvers and `withComponentInputBinding`.
+
+Provide service fakes through `{ provide: X, useValue: fake }` or `useClass`, and prefer fakes with real behavior (an in-memory implementation) over deeply mocked interactions. Use component **harnesses** (`HarnessLoader`) for UI libraries so tests do not depend on internal DOM structure.
+
+**Real-world example** — a page with a stubbed heavy chart and a faked facade.
 
 ```ts
 @Component({ selector: "app-revenue-chart", standalone: true, template: `<div class="chart-stub"></div>` })
@@ -516,6 +570,8 @@ it("shows loading then rows", async () => {
   expect(fixture.nativeElement.querySelectorAll("tr").length).toBe(1);
 });
 ```
+
+**Example walkthrough.** Try updating the value through the signal API. Mutating a field of the same object can leave dependent views unaware of the change.
 
 **Official documentation**
 
@@ -547,9 +603,11 @@ http.expectOne('/a').flush(data);
 
 **Answer**
 
-Matching one URL leaves unrelated calls unchecked. Verify outstanding requests after each test.
+**Cause.** Matching one URL leaves unrelated calls unchecked.
 
-**Real-world example**
+**Correction.** Verify outstanding requests after each test.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 afterEach(()=>http.verify());
@@ -587,9 +645,15 @@ How do observables differ from promises and plain event emitters, and what does 
 
 **Answer**
 
-An observable is a **blueprint for a stream** of zero or more values over time; nothing runs until you `subscribe`, and each subscriber normally gets its own execution (**cold**, unicast). A promise is **eager** (the work starts at creation), settles **once**, is not cancellable and always delivers asynchronously. An observable can emit many values, complete or error, deliver synchronously, be **cancelled** by unsubscribing (which runs its teardown, aborting HTTP requests or clearing intervals), and be composed with operators (`map`, `filter`, `switchMap`) without nested callbacks. Compared with an event emitter, an observable has a defined lifecycle (next, error, complete) and operator-based composition. Convert with `firstValueFrom`/`lastValueFrom` (to a promise) and `from(promise)`. Choose promises/async-await for one-shot results and observables for streams, cancellation and combination.
+An observable is a **blueprint for a stream** of zero or more values over time; nothing runs until you `subscribe`, and each subscriber normally gets its own execution (**cold**, unicast).
 
-Real-world example: the same call modeled both ways, showing laziness and cancellation.
+A promise is **eager** (the work starts at creation), settles **once**, is not cancellable and always delivers asynchronously. An observable can emit many values, complete or error, deliver synchronously, be **cancelled** by unsubscribing (which runs its teardown, aborting HTTP requests or clearing intervals), and be composed with operators (`map`, `filter`, `switchMap`) without nested callbacks.
+
+Compared with an event emitter, an observable has a defined lifecycle (next, error, complete) and operator-based composition. Convert with `firstValueFrom`/`lastValueFrom` (to a promise) and `from(promise)`.
+
+Choose promises/async-await for one-shot results and observables for streams, cancellation and combination.
+
+**Real-world example** — the same call modeled both ways, showing laziness and cancellation.
 
 ```ts
 const claim$ = this.http.get<Claim>("/api/claims/C1");        // nothing sent yet
@@ -631,9 +695,15 @@ What is the observer lifecycle (next, error, complete) and which creation functi
 
 **Answer**
 
-A subscriber supplies an **observer** with `next`, `error` and `complete` callbacks. An observable may emit any number of `next` values, then at most **one** terminal notification: `error` or `complete`; after that nothing else is delivered and teardown runs. Common **creation** functions: `of` (fixed values), `from` (array, promise, iterable), `fromEvent`, `interval`/`timer`, `defer` (create lazily per subscription), `forkJoin` (wait for all to complete), `combineLatest` (latest of each), `merge` and `EMPTY`/`throwError`. Everyday **operators**: `map`, `filter`, `tap` (side effects), `take`/`takeUntil`/`first`, `debounceTime`, `distinctUntilChanged`, `startWith`, `scan`, `catchError`, `retry`, `finalize`. The pipeable style (`source$.pipe(op1(), op2())`) keeps code declarative and tree-shakable. Always handle errors (an unhandled error in a subscription is thrown asynchronously) and avoid subscribing inside subscribe.
+A subscriber supplies an **observer** with `next`, `error` and `complete` callbacks. An observable may emit any number of `next` values, then at most **one** terminal notification: `error` or `complete`; after that nothing else is delivered and teardown runs.
 
-Real-world example: combine independent loads and keep a view model reactive.
+Common **creation** functions: `of` (fixed values), `from` (array, promise, iterable), `fromEvent`, `interval`/`timer`, `defer` (create lazily per subscription), `forkJoin` (wait for all to complete), `combineLatest` (latest of each), `merge` and `EMPTY`/`throwError`.
+
+Everyday **operators**: `map`, `filter`, `tap` (side effects), `take`/`takeUntil`/`first`, `debounceTime`, `distinctUntilChanged`, `startWith`, `scan`, `catchError`, `retry`, `finalize`.
+
+The pipeable style (`source$.pipe(op1(), op2())`) keeps code declarative and tree-shakable. Always handle errors (an unhandled error in a subscription is thrown asynchronously) and avoid subscribing inside subscribe.
+
+**Real-world example** — combine independent loads and keep a view model reactive.
 
 ```ts
 const vm$ = combineLatest({
@@ -649,6 +719,8 @@ const vm$ = combineLatest({
 forkJoin({ countries: this.api.countries(), currencies: this.api.currencies() })
   .subscribe({ next: ({ countries, currencies }) => this.init(countries, currencies), error: () => this.fail() });
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -675,9 +747,13 @@ When should you use the `async` pipe instead of subscribing manually, and what a
 
 **Answer**
 
-The `async` pipe subscribes to an observable (or promise) in the template, renders the latest value, calls `markForCheck` so it works with OnPush, and **unsubscribes automatically** when the view is destroyed, which removes the most common source of memory leaks. It is the best default for display-only data. Pitfalls: each `| async` in a template creates **its own subscription**, so two uses of the same cold observable make two HTTP calls (alias once with `@if (vm$ | async; as vm)` or share the stream); it gives `null` before the first emission, so handle the initial state; it is not suitable when you need the value in the class (use `toSignal` or a subscription with `takeUntilDestroyed`); and errors in the stream are rethrown, so catch them upstream. With signals, `toSignal` provides the same ergonomics and lets you read the value in code.
+The `async` pipe subscribes to an observable (or promise) in the template, renders the latest value, calls `markForCheck` so it works with OnPush, and **unsubscribes automatically** when the view is destroyed, which removes the most common source of memory leaks.
 
-Real-world example: a single subscription feeding the whole template.
+It is the best default for display-only data. Pitfalls: each `| async` in a template creates **its own subscription**, so two uses of the same cold observable make two HTTP calls (alias once with `@if (vm$ | async; as vm)` or share the stream); it gives `null` before the first emission, so handle the initial state; it is not suitable when you need the value in the class (use `toSignal` or a subscription with `takeUntilDestroyed`); and errors in the stream are rethrown, so catch them upstream.
+
+With signals, `toSignal` provides the same ergonomics and lets you read the value in code.
+
+**Real-world example** — a single subscription feeding the whole template.
 
 ```ts
 @Component({
@@ -702,6 +778,8 @@ export class ClaimPageComponent {
   );
 }
 ```
+
+**Example walkthrough.** Start request A, then start B before A responds. The subscriber now follows B. Unsubscription cannot undo work already committed by a server.
 
 **Official documentation**
 
@@ -728,9 +806,13 @@ What is `EventEmitter`, how does it relate to `Subject`, and when should you use
 
 **Answer**
 
-`EventEmitter<T>` extends RxJS `Subject<T>` and is the type behind `@Output()`: the framework subscribes to it and calls the parent's event handler when you `emit`. It is meant for **component outputs only**; do not use it as a general-purpose event bus or in services, and do not `subscribe` to your own `EventEmitter` in the same component. For service-level streams use a plain `Subject` (events), `BehaviorSubject` or `signal` (state), exposed read-only through `asObservable()` or `asReadonly()`. The new `output()` function (Angular 17.3) returns an `OutputEmitterRef` that is not an Observable at all but supports `emit()`, and can be consumed with `outputToObservable` when needed. Emit **after** state has changed, emit immutable payloads and name events in the past tense or as a verb phrase that describes what happened.
+`EventEmitter<T>` extends RxJS `Subject<T>` and is the type behind `@Output()`: the framework subscribes to it and calls the parent's event handler when you `emit`. It is meant for **component outputs only**; do not use it as a general-purpose event bus or in services, and do not `subscribe` to your own `EventEmitter` in the same component.
 
-Real-world example: a component output versus a service stream.
+For service-level streams use a plain `Subject` (events), `BehaviorSubject` or `signal` (state), exposed read-only through `asObservable()` or `asReadonly()`. The new `output()` function (Angular 17.3) returns an `OutputEmitterRef` that is not an Observable at all but supports `emit()`, and can be consumed with `outputToObservable` when needed.
+
+Emit **after** state has changed, emit immutable payloads and name events in the past tense or as a verb phrase that describes what happened.
+
+**Real-world example** — a component output versus a service stream.
 
 ```ts
 @Component({ selector: "app-pager", standalone: true, template: `<button (click)="next()">Next</button>` })
@@ -777,9 +859,11 @@ data$=this.http.get('/report');
 
 **Answer**
 
-Every subscription to the cold stream starts another request. Share the result within this component instance.
+**Cause.** Every subscription to the cold stream starts another request.
 
-**Real-world example**
+**Correction.** Share the result within this component instance.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 data$=this.http.get('/report').pipe(shareReplay({bufferSize:1,refCount:true}));

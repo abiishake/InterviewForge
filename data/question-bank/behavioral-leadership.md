@@ -25,7 +25,7 @@ Tell me about a time you failed.
 
 **Red flags:** blaming others, choosing a trivial mistake, or telling a story with no change at the end.
 
-Real-world example: an outline to adapt with your own facts.
+**Real-world example** — an outline to adapt with your own facts.
 
 ```prose
 Situation: I led the move of our invoicing module to a new API. I estimated six weeks.
@@ -74,7 +74,7 @@ Tell me about a time you missed a deadline, or realised you were going to.
 
 **Red flags:** surprising people on the due date, heroic overtime as the only fix, or hiding behind "the estimate was not mine".
 
-Real-world example: an outline, plus the kind of message that earns trust.
+**Real-world example** — an outline, plus the kind of message that earns trust.
 
 ```prose
 Story: Two weeks into a five-week build, the partner's sandbox was still unavailable. I worked out that integration testing could not finish in time and raised it that day.
@@ -126,7 +126,7 @@ Describe a decision you had to make without enough information.
 
 **Red flags:** "I went with my gut", or a story where you waited until someone else decided.
 
-Real-world example: choosing a message broker before the traffic was known.
+**Real-world example** — choosing a message broker before the traffic was known.
 
 ```prose
 Unknown: Expected event volume: product said "somewhere between 50 and 5,000 per second".
@@ -179,7 +179,7 @@ Tell me about a technical decision you made that you later realised was wrong.
 
 **Red flags:** a decision that was "wrong" only because other people failed to follow it, or a long defence of the original choice.
 
-Real-world example: splitting out a service too early.
+**Real-world example** — splitting out a service too early.
 
 ```prose
 Decision: I split pricing into its own service because we expected a separate team to own it.
@@ -230,7 +230,7 @@ Tell me about critical feedback you received and what you did with it.
 
 **Red flags:** disguised praise ("I care too much about quality"), arguing that the feedback was unfair, or no follow-up.
 
-Real-world example: feedback about code review tone.
+**Real-world example** — feedback about code review tone.
 
 ```prose
 Feedback: My lead told me newer developers dreaded my reviews: 30 comments, no priorities.
@@ -279,7 +279,7 @@ Tell me about a time you improved something nobody asked you to fix.
 
 **Red flags:** an unrequested rewrite, secret work that surprised your team, or an improvement only you could maintain.
 
-Real-world example: a slow build that everyone had accepted.
+**Real-world example** — a slow build that everyone had accepted.
 
 ```prose
 Noticed: Our CI build took 34 minutes, so people batched changes into large pull requests.
@@ -326,9 +326,11 @@ ticket.close("sent to vendor")
 
 **Answer**
 
-A vendor escalation leaves customer impact unresolved. Keep an internal incident owner, publish update times and verify recovery before closure.
+**Cause.** A vendor escalation leaves customer impact unresolved.
 
-**Real-world example**
+**Correction.** Keep an internal incident owner, publish update times and verify recovery before closure.
+
+**Real-world example** — corrected fragment
 
 ```text
 if customer_verified and healthy: ticket.close()
@@ -375,7 +377,7 @@ Tell me about a conflict with a teammate and how you resolved it.
 
 **Red flags:** "I have never had a conflict", winning by escalation, or describing the other person as difficult.
 
-Real-world example: a disagreement about testing standards.
+**Real-world example** — a disagreement about testing standards.
 
 ```prose
 Conflict: A colleague merged features with few tests. I kept blocking the pull requests, and our comments became short and cold.
@@ -424,7 +426,7 @@ How have you influenced a decision without having authority over the people invo
 
 **Red flags:** "I convinced them because I was right", or using a senior leader's name as the only lever.
 
-Real-world example: getting five teams to propagate trace ids.
+**Real-world example** — getting five teams to propagate trace ids.
 
 ```prose
 Goal: Incidents took hours because logs from five teams' services could not be joined.
@@ -477,7 +479,7 @@ Tell me about a time you pushed back on a product requirement.
 
 **Red flags:** "it was technically impossible" when it was really expensive, or going over the product owner's head.
 
-Real-world example: a request for real-time reporting.
+**Real-world example** — a request for real-time reporting.
 
 ```prose
 Request: "Dashboards must update in real time." My estimate was 8 to 10 weeks.
@@ -528,7 +530,7 @@ How do you handle a stakeholder whose requirements keep changing?
 
 **Red flags:** complaining about the stakeholder, silently absorbing every change, or hiding behind a signed specification.
 
-Real-world example: an approval workflow that changed every week.
+**Real-world example** — an approval workflow that changed every week.
 
 ```prose
 Pattern: Four changes in four weeks to one approval workflow.
@@ -577,7 +579,7 @@ A code review discussion has become heated. What do you do?
 
 **Red flags:** appealing to seniority, merging over an unresolved objection, or letting the request sit for a week.
 
-Real-world example: a dispute over exceptions versus result types.
+**Real-world example** — a dispute over exceptions versus result types.
 
 ```prose
 Thread: 23 comments on whether validation should throw or return a Result type.
@@ -630,7 +632,7 @@ Tell me about working in a team spread across time zones.
 
 **Red flags:** "we just had a lot of meetings", or expecting the other location to always adjust.
 
-Real-world example: two hours of overlap between two offices.
+**Real-world example** — two hours of overlap between two offices.
 
 ```prose
 Problem: With 2 hours of overlap, one unclear question cost a whole day. Reviews took 2.5 days.
@@ -675,9 +677,11 @@ choose(fastest_demo)
 
 **Answer**
 
-A single demo hides invalidation cost and stale responses. Agree on correctness and latency thresholds together and run comparable traces.
+**Cause.** A single demo hides invalidation cost and stale responses.
 
-**Real-world example**
+**Correction.** Agree on correctness and latency thresholds together and run comparable traces.
+
+**Real-world example** — corrected fragment
 
 ```text
 eligible = p95_ms < 200 and stale_reads == 0
@@ -724,7 +728,7 @@ Tell me about someone you helped grow.
 
 **Red flags:** a story that is mostly about how much you know, or one where they still depend on you.
 
-Real-world example: helping a mid-level developer own a service.
+**Real-world example** — helping a mid-level developer own a service.
 
 ```prose
 Start: Strong coder, quiet in design discussions, and wanted to reach senior level.
@@ -778,7 +782,7 @@ You are interviewing a candidate. How do you evaluate them fairly?
 
 **Red flags:** trick questions, "culture fit" without a definition, or hiring people who resemble you.
 
-Real-world example: part of a scoring rubric for a debugging exercise.
+**Real-world example** — part of a scoring rubric for a debugging exercise.
 
 ```prose
 Skill: diagnosing a slow endpoint (30 minutes, same code for everyone)
@@ -834,7 +838,7 @@ How do you onboard a new developer so they become productive quickly?
 
 **Red flags:** "read the wiki", assigning the bug nobody wants, or no check-in for a month.
 
-Real-world example: a first-month plan.
+**Real-world example** — a first-month plan.
 
 ```prose
 Before day 1: Accounts, laptop and repository access ready. One good first task chosen.
@@ -890,7 +894,7 @@ How do you decide what to delegate, and how do you avoid micromanaging?
 
 **Red flags:** rewriting people's work, delegating responsibility without authority, or disappearing until the deadline.
 
-Real-world example: handing over a migration.
+**Real-world example** — handing over a migration.
 
 ```prose
 Delegated: "Move file storage to blob storage by the end of May."
@@ -943,7 +947,7 @@ How did you keep a team motivated through a difficult period?
 
 **Red flags:** pizza and slogans, pretending all was well, or talking only about your own stress.
 
-Real-world example: after a cancelled project.
+**Real-world example** — after a cancelled project.
 
 ```prose
 Situation: Nine months of work was cancelled after a change in strategy. Two people went quiet in meetings, and one told me they were looking elsewhere.
@@ -995,7 +999,7 @@ Three teams need your team's help this sprint and you can serve one. What do you
 
 **Red flags:** helping whoever shouts loudest, promising all three, or escalating with no recommendation.
 
-Real-world example: the comparison I would share.
+**Real-world example** — the comparison I would share.
 
 | Request | If it waits 2 weeks | Effort | Decision |
 |---|---|---|---|
@@ -1038,9 +1042,11 @@ assign(all_changes,lead)
 
 **Answer**
 
-One reviewer creates a bottleneck and limits learning. Pair on high-risk changes, rotate routine reviews and review outcomes together.
+**Cause.** One reviewer creates a bottleneck and limits learning.
 
-**Real-world example**
+**Correction.** Pair on high-risk changes, rotate routine reviews and review outcomes together.
+
+**Real-world example** — corrected fragment
 
 ```text
 reviewer = rotation.next_available()
@@ -1088,7 +1094,7 @@ Mention two topics you would **love** to be asked about, and leave out anything 
 
 **Red flags:** reciting the whole resume, personal history, or going past two minutes.
 
-Real-world example: a pitch for a senior .NET role.
+**Real-world example** — a pitch for a senior .NET role.
 
 ```prose
 Present: "I'm a senior .NET developer on a claims platform used by about 4,000 case workers. I own the document service: ASP.NET Core, SQL Server and Azure Service Bus.
@@ -1137,7 +1143,7 @@ Why are you leaving your current job?
 
 **Red flags:** criticising your manager, sharing confidential details, or giving money as the only reason.
 
-Real-world example: short answers for common situations.
+**Real-world example** — short answers for common situations.
 
 ```prose
 Growth: "I've owned this service for four years and it's stable. I want to work on systems at a larger scale, and there isn't one where I am now."
@@ -1186,7 +1192,7 @@ Spend 30 minutes on research: use the product if you can, read the job descripti
 
 **Red flags:** only perks, only the technology list, or facts copied from the home page.
 
-Real-world example: a generic answer and a specific one.
+**Real-world example** — a generic answer and a specific one.
 
 ```prose
 Generic: "You're a market leader with a great culture and a modern tech stack."
@@ -1233,7 +1239,7 @@ What are your strengths, and what is your biggest weakness?
 
 **Red flags:** "I'm a perfectionist", "I have none", or a weakness with no action.
 
-Real-world example: one of each.
+**Real-world example** — one of each.
 
 ```prose
 Strength: "I'm good at finding the cause of production problems. Last year I ran the investigation for our three largest incidents, and each ended in a permanent fix rather than a restart. My habit is to write down the hypothesis and the evidence as I go, so others can challenge it."
@@ -1278,7 +1284,7 @@ What are your salary expectations?
 
 **Red flags:** an apology, an ultimatum you do not mean, or accepting on the phone in the first minute.
 
-Real-world example: wording for each stage.
+**Real-world example** — wording for each stage.
 
 ```prose
 Early: "I'd like to understand the role's scope first. Do you have a range budgeted for it?"
@@ -1330,7 +1336,7 @@ Ask for **examples**, because "how is work-life balance?" usually gets the answe
 
 **Red flags:** questions answered on the home page, or only questions about what you will get.
 
-Real-world example: questions that reveal how a team really works.
+**Real-world example** — questions that reveal how a team really works.
 
 ```prose
 Delivery: "How did your last production change get from a merged pull request to customers?"
@@ -1384,7 +1390,7 @@ Where do you see yourself in five years: technical expert or manager?
 
 **Red flags:** "your job", a plan this company cannot support, or "I don't plan that far ahead".
 
-Real-world example: three honest versions.
+**Real-world example** — three honest versions.
 
 ```prose
 Technical: "I want to be the person several teams trust with hard design problems. The next step is leading a design that crosses team boundaries, which this role includes in year one."
@@ -1423,9 +1429,11 @@ gain = old_max - new_avg
 
 **Answer**
 
-Different statistics make the claimed improvement unreliable. Describe your own intervention, credit collaborators and compare matched percentiles under equivalent load.
+**Cause.** Different statistics make the claimed improvement unreliable.
 
-**Real-world example**
+**Correction.** Describe your own intervention, credit collaborators and compare matched percentiles under equivalent load.
+
+**Real-world example** — corrected fragment
 
 ```text
 gain_pct = 100*(old_p95-new_p95)/old_p95

@@ -25,6 +25,8 @@ modelBuilder.Entity<Invoice>().ToTable("invoices","billing");
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Example walkthrough.** Compare the CLR type name with the table named in the generated SELECT. Changing the mapping need not rename the CLR type.
+
 **Official documentation**
 
 - [EF Core — Entity types](https://learn.microsoft.com/en-us/ef/core/modeling/entity-types)
@@ -58,6 +60,8 @@ modelBuilder.Entity<Country>().ToTable("Countries",t=>t.ExcludeFromMigrations())
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** Inspect a generated migration and a SELECT separately. Removing schema ownership from this context still allows reads.
 
 **Official documentation**
 
@@ -93,6 +97,8 @@ modelBuilder.Ignore<Preview>();
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Worked example.** Inspect the finalized model. Preview should have no entity metadata even if a navigation led conventions to it.
+
 **Official documentation**
 
 - [EF Core — Entity types](https://learn.microsoft.com/en-us/ef/core/modeling/entity-types)
@@ -126,6 +132,8 @@ modelBuilder.Entity<Line>().HasKey(l=>new { l.OrderId,l.Number });
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** If order 40 already has line 1, order 41 can still have line 1. A second (40, 1) would collide because both key components match.
 
 **Official documentation**
 
@@ -161,6 +169,8 @@ modelBuilder.Entity<Product>().HasAlternateKey(p=>p.Code);
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Example walkthrough.** A product can keep an internal integer ID while another table references its stable code. Reusing that code would make the relationship ambiguous.
+
 **Official documentation**
 
 - [EF Core — Keys](https://learn.microsoft.com/en-us/ef/core/modeling/keys)
@@ -194,6 +204,8 @@ modelBuilder.Entity<Import>().Property(x=>x.Id).ValueGeneratedNever();
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** Supply the identifier before adding the entity. The insert cannot rely on the database to fill an omitted key.
 
 **Official documentation**
 
@@ -229,6 +241,8 @@ modelBuilder.Entity<Job>().Property(j=>j.Created).HasDefaultValueSql("SYSUTCDATE
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Example walkthrough.** Omit the value during insertion and then reload the row. The database expression runs during the insert, independently of the application clock.
+
 **Official documentation**
 
 - [EF Core — Generated properties](https://learn.microsoft.com/en-us/ef/core/modeling/generated-properties)
@@ -262,6 +276,8 @@ modelBuilder.Entity<Line>().Property(l=>l.Total).HasComputedColumnSql("[Qty] * [
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
+
+**Example walkthrough.** Change one input and reload the row. The computed value follows its inputs without an extra application assignment.
 
 **Official documentation**
 
@@ -297,6 +313,8 @@ modelBuilder.Entity<Item>().Property(i=>i.Enabled).HasDefaultValue(true).HasSent
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Example walkthrough.** Compare an unset property with an explicitly supplied zero. Only the designated sentinel should ask the database to choose a default.
+
 **Official documentation**
 
 - [EF Core — Generated properties](https://learn.microsoft.com/en-us/ef/core/modeling/generated-properties)
@@ -330,6 +348,8 @@ modelBuilder.Entity<User>().Property(u=>u.DisplayName).HasColumnName("full_name"
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Worked example.** Rename the CLR property and inspect the generated SELECT. The database should still see the legacy column.
 
 **Official documentation**
 
@@ -365,6 +385,8 @@ modelBuilder.Entity<Rate>().Property(r=>r.Value).HasPrecision(18,6);
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Example walkthrough.** With precision 8 and scale 2, six digits remain before the decimal point. Try the largest fitting amount and the next whole number.
+
 **Official documentation**
 
 - [EF Core — Entity properties](https://learn.microsoft.com/en-us/ef/core/modeling/entity-properties)
@@ -398,6 +420,8 @@ modelBuilder.Entity<Product>().Property(p=>p.Code).IsUnicode(false).HasMaxLength
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
+
+**Example walkthrough.** Check a value exactly at the limit and another one character longer. Enforcement depends on the generated column and provider.
 
 **Official documentation**
 
@@ -433,6 +457,8 @@ modelBuilder.Entity<Company>().Property(c=>c.Name).IsRequired();
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Worked example.** Try storing null and an empty string separately. A non-null column rejects the former but does not establish a meaningful name.
+
 **Official documentation**
 
 - [EF Core — Entity properties](https://learn.microsoft.com/en-us/ef/core/modeling/entity-properties)
@@ -466,6 +492,8 @@ modelBuilder.Entity<Member>().HasIndex(m=>m.Email).IsUnique().HasFilter("[Archiv
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
+
+**Example walkthrough.** Inspect the index predicate. A row outside it never enters the index and therefore cannot conflict with an indexed row through that index.
 
 **Official documentation**
 
@@ -501,6 +529,8 @@ modelBuilder.Entity<Visit>().HasIndex(v=>new {v.TenantId,v.At}).IsDescending(fal
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Example walkthrough.** Reverse the second sort direction while keeping the first fixed. A backward scan reverses both columns together.
+
 **Official documentation**
 
 - [EF Core — Indexes](https://learn.microsoft.com/en-us/ef/core/modeling/indexes)
@@ -534,6 +564,8 @@ modelBuilder.Entity<Customer>().HasIndex(c=>c.Code).IncludeProperties(c=>c.Name)
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** An included column can supply the selected value from the index. It does not become an additional search key.
 
 **Official documentation**
 
@@ -569,6 +601,8 @@ modelBuilder.Entity<Report>().HasIndex(r=>r.Created).HasDatabaseName("IX_Report_
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Example walkthrough.** Compare the migration with the query plan. The name helps identify the index while its key columns determine usable ordering.
+
 **Official documentation**
 
 - [EF Core — Indexes](https://learn.microsoft.com/en-us/ef/core/modeling/indexes)
@@ -602,6 +636,8 @@ modelBuilder.Entity<Team>().HasMany(t=>t.Tasks).WithOne().HasForeignKey(t=>t.Tea
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
+
+**Example walkthrough.** Two dependents can reference the same principal in a one-to-many relationship. Removing the principal tests the separate deletion policy.
 
 **Official documentation**
 
@@ -637,6 +673,8 @@ modelBuilder.Entity<User>().HasOne(u=>u.Profile).WithOne(p=>p.User).HasForeignKe
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Example walkthrough.** Two dependents can reference the same principal in a one-to-many relationship. Removing the principal tests the separate deletion policy.
+
 **Official documentation**
 
 - [EF Core — One to one](https://learn.microsoft.com/en-us/ef/core/modeling/relationships/one-to-one)
@@ -670,6 +708,8 @@ modelBuilder.Entity<Student>().HasMany(s=>s.Courses).WithMany(c=>c.Students).Usi
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
+
+**Worked example.** One student can join two courses on different dates. The timestamp therefore belongs to the enrollment pair.
 
 **Official documentation**
 
@@ -705,6 +745,8 @@ var e=modelBuilder.Entity<Order>(); e.OwnsOne(o=>o.Billing); e.OwnsOne(o=>o.Deli
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Worked example.** Change only the billing city and reload both addresses. Their identical CLR types must not merge their values.
+
 **Official documentation**
 
 - [EF Core — Owned entities](https://learn.microsoft.com/en-us/ef/core/modeling/owned-entities)
@@ -738,6 +780,8 @@ modelBuilder.Entity<Client>().OwnsOne(c=>c.Contact,a=>a.ToTable("ClientContacts"
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** Compare the CLR type name with the table named in the generated SELECT. Changing the mapping need not rename the CLR type.
 
 **Official documentation**
 
@@ -773,6 +817,8 @@ modelBuilder.Entity<Document>().HasDiscriminator<string>("kind").HasValue<Memo>(
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Worked example.** Inspect one stored row per subtype. Each discriminator must map back to exactly one concrete type.
+
 **Official documentation**
 
 - [EF Core — Inheritance](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance)
@@ -806,6 +852,8 @@ modelBuilder.Entity<Document>().HasDiscriminator<string>("kind").IsComplete(fals
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Worked example.** Include an unrelated discriminator in the shared table. The generated query should exclude it before materialization.
 
 **Official documentation**
 
@@ -841,6 +889,8 @@ modelBuilder.Entity<Document>().UseTpcMappingStrategy();
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Worked example.** Query the base type and inspect the union across concrete tables. A single subtype query needs only its own table.
+
 **Official documentation**
 
 - [EF Core — Inheritance](https://learn.microsoft.com/en-us/ef/core/modeling/inheritance)
@@ -874,6 +924,8 @@ modelBuilder.Entity<Customer>().SplitToTable("Details",t=>{t.Property(c=>c.Id);t
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** Compare the CLR type name with the table named in the generated SELECT. Changing the mapping need not rename the CLR type.
 
 **Official documentation**
 
@@ -909,6 +961,8 @@ modelBuilder.Entity<Account>().Property(a=>a.Name).HasField("_name").UseProperty
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context.
 
+**Example walkthrough.** Put a breakpoint in the setter during materialization. A field write can populate the object without invoking setter logic.
+
 **Official documentation**
 
 - [EF Core — Backing field](https://learn.microsoft.com/en-us/ef/core/modeling/backing-field)
@@ -942,6 +996,8 @@ modelBuilder.Entity<Monthly>().HasNoKey().ToView("MonthlyTotals");
 ```
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Example walkthrough.** Query the same report row twice. Without an identity key EF cannot use its change tracker to turn an edit into an update of one specific row.
 
 **Official documentation**
 
@@ -977,6 +1033,8 @@ modelBuilder.HasSequence<long>("InvoiceNumbers").StartsAt(10000).IncrementsBy(5)
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Worked example.** Generate two consecutive invoice numbers and compare the difference with the configured increment. Rollbacks can leave gaps.
+
 **Official documentation**
 
 - [EF Core — Sequences](https://learn.microsoft.com/en-us/ef/core/modeling/sequences)
@@ -1011,6 +1069,8 @@ modelBuilder.Entity<Job>().Property(j=>j.State).HasConversion<string>();
 
 Inspect the finalized model and the migration SQL on the target provider. Then insert a representative record and read it back through a new context. Compare that result with a control case where the original behavior should remain unchanged.
 
+**Worked example.** Read a stored row directly. Renaming an enum member can require a data migration when its spelling is persisted.
+
 **Official documentation**
 
 - [EF Core — Value conversions](https://learn.microsoft.com/en-us/ef/core/modeling/value-conversions)
@@ -1040,9 +1100,11 @@ builder.HasOne(x=>x.User).WithMany().IsRequired();
 
 **Answer**
 
-A required relationship may cascade dependent deletion by convention. Restrict deletion and implement the agreed retention workflow.
+**Cause.** A required relationship may cascade dependent deletion by convention.
 
-**Real-world example**
+**Correction.** Restrict deletion and implement the agreed retention workflow.
+
+**Real-world example** — corrected fragment
 
 ```text
 builder.HasOne(x=>x.User).WithMany().OnDelete(DeleteBehavior.Restrict);
@@ -1088,6 +1150,8 @@ var rows=await db.Posts.Include(p=>p.Blog).AsNoTrackingWithIdentityResolution().
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Example walkthrough.** If two results point to customer 7, they can share one customer object inside this result while leaving the context free of tracked entries.
+
 **Official documentation**
 
 - [EF Core — Tracking](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
@@ -1121,6 +1185,8 @@ var q=db.Blogs.Select(b=>new {Entity=b,Count=b.Posts.Count});
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
+
+**Worked example.** The anonymous wrapper has no tracked identity, but its Blog property still refers to a materialized entity.
 
 **Official documentation**
 
@@ -1156,6 +1222,8 @@ db.ChangeTracker.QueryTrackingBehavior=QueryTrackingBehavior.NoTracking; var q=d
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Example walkthrough.** Read the same key twice in one context and compare references. A previously tracked object may retain local changes.
+
 **Official documentation**
 
 - [EF Core — Tracking](https://learn.microsoft.com/en-us/ef/core/querying/tracking)
@@ -1189,6 +1257,8 @@ await db.Entry(blog).Collection(b=>b.Posts).LoadAsync();
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Worked example.** Compare command counts before opening the editor and afterward. The related collection should load only on demand.
 
 **Official documentation**
 
@@ -1224,6 +1294,8 @@ var n=await db.Entry(blog).Collection(b=>b.Posts).Query().CountAsync();
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Worked example.** Count a blog with 500 posts. The database can return one scalar without constructing 500 post objects.
+
 **Official documentation**
 
 - [EF Core — Explicit](https://learn.microsoft.com/en-us/ef/core/querying/related-data/explicit)
@@ -1257,6 +1329,8 @@ var page=await db.Posts.Where(p=>p.At>at || (p.At==at && p.Id>id)).OrderBy(p=>p.
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
+
+**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
 
 **Official documentation**
 
@@ -1292,6 +1366,8 @@ var q=db.Products.FromSql($"SELECT * FROM dbo.ByCategory({category})").Where(p=>
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Worked example.** Inspect the SQL for both the category parameter and price predicate. Filtering after enumeration would transfer the lower prices too.
+
 **Official documentation**
 
 - [EF Core — Sql queries](https://learn.microsoft.com/en-us/ef/core/querying/sql-queries)
@@ -1325,6 +1401,8 @@ var q=db.Database.SqlQuery<int>($"SELECT Id AS Value FROM Posts").Where(v=>v>10)
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture. Compare that result with a control case where the original behavior should remain unchanged.
+
+**Worked example.** The outer query needs a stable name for the scalar column. Inspect how the generated predicate references Value.
 
 **Official documentation**
 
@@ -1360,6 +1438,8 @@ var rows=db.Products.FromSql($"EXEC dbo.BySku {sku}").AsEnumerable().Take(1);
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Example walkthrough.** The operations before this boundary can be translated by the provider. Later filters run in the process as rows arrive. Enumeration still triggers the read.
+
 **Official documentation**
 
 - [EF Core — Sql queries](https://learn.microsoft.com/en-us/ef/core/querying/sql-queries)
@@ -1393,6 +1473,8 @@ var q=from b in db.Blogs from p in db.Posts.Where(p=>p.BlogId==b.Id).DefaultIfEm
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
+
+**Example walkthrough.** A parent with no matching children now contributes one placeholder row. A later filter on a child column can accidentally remove it.
 
 **Official documentation**
 
@@ -1428,6 +1510,8 @@ var q=from b in db.Blogs from s in db.Posts.Select(p=>b.Name+p.Title) select s;
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Worked example.** Run the query on the actual provider. A correlated projection can require a database operator absent from SQLite.
+
 **Official documentation**
 
 - [EF Core — Complex query operators](https://learn.microsoft.com/en-us/ef/core/querying/complex-query-operators)
@@ -1461,6 +1545,8 @@ var q=db.Posts.GroupBy(p=>p.BlogId).Where(g=>g.Count()>=5).Select(g=>new {g.Key,
 ```
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
+
+**Worked example.** A group of four should disappear and a group of five survive. The threshold applies after grouping.
 
 **Official documentation**
 
@@ -1496,6 +1582,8 @@ await foreach(var row in db.Orders.Select(o=>new {o.Id,o.Total}).AsAsyncEnumerab
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Worked example.** Process the first row before the last arrives. Keep the context alive until enumeration finishes.
+
 **Official documentation**
 
 - [EF Core — Efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
@@ -1530,6 +1618,8 @@ var rows=await db.Files.Select(f=>new {f.Id,f.Name,f.Length}).ToListAsync();
 
 Use the relational provider from production. Capture generated SQL or command logs and assert both returned keys and the number of executed commands on a small fixture.
 
+**Example walkthrough.** This is where the composed query is enumerated. Inspect the generated SQL to see which filters ran before materialization.
+
 **Official documentation**
 
 - [EF Core — Efficient querying](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
@@ -1559,9 +1649,11 @@ db.Orders.Include(o=>o.Items).Include(o=>o.Payments)
 
 **Answer**
 
-Sibling joins generate every item and payment pair. Consider split queries when extra round trips and consistency tradeoffs are acceptable.
+**Cause.** Sibling joins generate every item and payment pair.
 
-**Real-world example**
+**Correction.** Consider split queries when extra round trips and consistency tradeoffs are acceptable.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 db.Orders.Include(o=>o.Items).Include(o=>o.Payments).AsSplitQuery()
@@ -1607,6 +1699,8 @@ bool isNew=!db.Entry(item).IsKeySet;
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
 
+**Worked example.** Inspect the generated key before attaching. Tracking can assign temporary values and change the evidence.
+
 **Official documentation**
 
 - [EF Core — Disconnected entities](https://learn.microsoft.com/en-us/ef/core/saving/disconnected-entities)
@@ -1640,6 +1734,8 @@ db.Attach(stub); db.Entry(stub).Property(p=>p.Title).IsModified=true;
 ```
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
+
+**Worked example.** Check that the UPDATE includes the title but excludes omitted properties such as the body.
 
 **Official documentation**
 
@@ -1675,6 +1771,8 @@ db.ChangeTracker.DetectChanges(); var view=db.ChangeTracker.DebugView.LongView;
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
 
+**Example walkthrough.** Inspect the entry before and after detection. Comparing current properties with the original snapshot can reveal an edit made without a notification.
+
 **Official documentation**
 
 - [EF Core — Debug views](https://learn.microsoft.com/en-us/ef/core/change-tracking/debug-views)
@@ -1708,6 +1806,8 @@ var prior=db.ChangeTracker.AutoDetectChangesEnabled; try { db.ChangeTracker.Auto
 ```
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
+
+**Example walkthrough.** Inspect the entry before and after detection. Comparing current properties with the original snapshot can reveal an edit made without a notification.
 
 **Official documentation**
 
@@ -1743,6 +1843,8 @@ await db.SaveChangesAsync(acceptAllChangesOnSuccess:false); await tx.CommitAsync
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
 
+**Example walkthrough.** Check entity states before and after acceptance. Accepting changes resets the tracking baseline and does not itself commit a database transaction.
+
 **Official documentation**
 
 - [EF Core — Basic](https://learn.microsoft.com/en-us/ef/core/saving/basic)
@@ -1776,6 +1878,8 @@ var current=await entry.GetDatabaseValuesAsync(); if(current==null) HandleDelete
 ```
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
+
+**Example walkthrough.** Compare the originally read version, the proposed edit and the latest stored value. A conflict requires deciding which fields can safely be merged.
 
 **Official documentation**
 
@@ -1811,6 +1915,8 @@ if(contentChanged) document.Version=Guid.NewGuid();
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
 
+**Worked example.** Save once with unchanged content and once after editing. Only the protected edit should replace the token.
+
 **Official documentation**
 
 - [EF Core — Concurrency](https://learn.microsoft.com/en-us/ef/core/saving/concurrency)
@@ -1845,6 +1951,8 @@ blog.Posts.Add(new Post {Title="Welcome"}); db.Add(blog); await db.SaveChangesAs
 
 Inspect entry states before SaveChanges and issue a fresh query afterward. Run the test in a disposable relational database so provider behavior and generated values are visible.
 
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
+
 **Official documentation**
 
 - [EF Core — Related data](https://learn.microsoft.com/en-us/ef/core/saving/related-data)
@@ -1874,9 +1982,11 @@ db.Update(partial);
 
 **Answer**
 
-Marking the detached entity modified writes default values too. Load the authorized tracked entity and assign only allowed changed fields.
+**Cause.** Marking the detached entity modified writes default values too.
 
-**Real-world example**
+**Correction.** Load the authorized tracked entity and assign only allowed changed fields.
+
+**Real-world example** — corrected fragment
 
 ```text
 customer.Name=patch.Name; await db.SaveChangesAsync(ct);
@@ -1922,6 +2032,8 @@ dotnet ef migrations script Baseline AddIndex --output review.sql
 
 Rehearse against a disposable copy at the expected schema version. Record the migration history and inspect generated operations before approving a change for a persistent database.
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [EF Core — Applying](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
@@ -1955,6 +2067,8 @@ dotnet ef migrations has-pending-model-changes
 ```
 
 Rehearse against a disposable copy at the expected schema version. Record the migration history and inspect generated operations before approving a change for a persistent database.
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -1990,6 +2104,8 @@ dotnet ef migrations bundle --self-contained -r linux-x64
 
 Rehearse against a disposable copy at the expected schema version. Record the migration history and inspect generated operations before approving a change for a persistent database.
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [EF Core — Applying](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
@@ -2024,6 +2140,8 @@ dotnet ef migrations add AddIndex --project Store.Migrations --startup-project S
 
 Rehearse against a disposable copy at the expected schema version. Record the migration history and inspect generated operations before approving a change for a persistent database.
 
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
+
 **Official documentation**
 
 - [EF Core — Projects](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/projects)
@@ -2053,9 +2171,11 @@ ALTER TABLE Orders DROP COLUMN LegacyCode;
 
 **Answer**
 
-Old binaries still read the removed column. Expand with a nullable replacement, dual-write, backfill and retire old readers before cleanup.
+**Cause.** Old binaries still read the removed column.
 
-**Real-world example**
+**Correction.** Expand with a nullable replacement, dual-write, backfill and retire old readers before cleanup.
+
+**Real-world example** — corrected fragment
 
 ```text
 ALTER TABLE Orders ADD NewCode nvarchar(64) NULL;
@@ -2101,6 +2221,8 @@ options.LogTo(Console.WriteLine,new[]{DbLoggerCategory.Database.Command.Name});
 
 Test with a local context and a controlled fixture. Inspect diagnostics without enabling sensitive parameter values and compare the behavior of two independently created contexts.
 
+**Worked example.** Execute a command and a tracking operation. The category filter should retain the former without the tracking noise.
+
 **Official documentation**
 
 - [EF Core — Simple logging](https://learn.microsoft.com/en-us/ef/core/logging-events-diagnostics/simple-logging)
@@ -2134,6 +2256,8 @@ options.AddInterceptors(new CommandTimingInterceptor());
 ```
 
 Test with a local context and a controlled fixture. Inspect diagnostics without enabling sensitive parameter values and compare the behavior of two independently created contexts.
+
+**Worked example.** Execute through two differently configured contexts. Only the instrumented context should report the timing.
 
 **Official documentation**
 
@@ -2169,6 +2293,8 @@ await using var db=await factory.CreateDbContextAsync(ct);
 
 Test with a local context and a controlled fixture. Inspect diagnostics without enabling sensitive parameter values and compare the behavior of two independently created contexts.
 
+**Example walkthrough.** Two concurrent operations need independent contexts. Each keeps a separate tracker and must be disposed after its operation.
+
 **Official documentation**
 
 - [EF Core — Dbcontext configuration](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration)
@@ -2203,6 +2329,8 @@ options.UseSqlServer(testConnectionString);
 
 Test with a local context and a controlled fixture. Inspect diagnostics without enabling sensitive parameter values and compare the behavior of two independently created contexts.
 
+**Example walkthrough.** Try two strings that differ only in case. The database collation can produce a different comparison from an in-memory substitute.
+
 **Official documentation**
 
 - [EF Core — Choosing a testing strategy](https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy)
@@ -2231,9 +2359,11 @@ options.EnableSensitiveDataLogging();
 
 **Answer**
 
-Diagnostic values enter shared logs. Disable sensitive logging and correlate query shape using a constant tag.
+**Cause.** Diagnostic values enter shared logs.
 
-**Real-world example**
+**Correction.** Disable sensitive logging and correlate query shape using a constant tag.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 db.Orders.TagWith("RecentOrders").Take(20)

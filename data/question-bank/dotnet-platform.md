@@ -15,9 +15,13 @@ How do you manage SDK versions, shared build settings and NuGet versions across 
 
 **Answer**
 
-Use repository-level files so every developer and CI build behaves identically. **`global.json`** pins the SDK (`version` + `rollForward` policy). **`Directory.Build.props`** (and `.targets`) apply common MSBuild settings to every project under it: `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `TreatWarningsAsErrors`, analyzers, SourceLink and versioning. **Central Package Management**: `Directory.Packages.props` with `<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>` and `<PackageVersion>` items so projects reference packages without versions - one place to upgrade. Add **lock files** (`RestorePackagesWithLockFile`) and `--locked-mode` in CI for reproducible restores, **package source mapping** in `nuget.config` to prevent dependency confusion, `.editorconfig` for style and analyzers, and `dotnet list package --vulnerable` plus Dependabot/Renovate for updates. Consider `.slnx` and `dotnet format` for consistency.
+Use repository-level files so every developer and CI build behaves identically. **`global.json`** pins the SDK (`version` + `rollForward` policy). **`Directory.Build.props`** (and `.targets`) apply common MSBuild settings to every project under it: `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `TreatWarningsAsErrors`, analyzers, SourceLink and versioning. **Central Package Management**: `Directory.Packages.props` with `<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>` and `<PackageVersion>` items so projects reference packages without versions - one place to upgrade.
 
-Real-world example: a minimal set of repo-level files.
+Add **lock files** (`RestorePackagesWithLockFile`) and `--locked-mode` in CI for reproducible restores, **package source mapping** in `nuget.config` to prevent dependency confusion, `.editorconfig` for style and analyzers, and `dotnet list package --vulnerable` plus Dependabot/Renovate for updates.
+
+Consider `.slnx` and `dotnet format` for consistency.
+
+**Real-world example** — a minimal set of repo-level files.
 
 ```xml
 <!-- global.json -->
@@ -70,9 +74,13 @@ Which diagnostic tools do you use for high CPU, memory growth, a hang or slow re
 
 **Answer**
 
-Use the cross-platform **diagnostics CLI tools**, which attach through the runtime's diagnostic IPC (EventPipe) without restarting. **`dotnet-counters`** shows live metrics (CPU, GC heap size, gen0/1/2 collections, thread-pool queue length, exceptions/sec, request rates) - the first look. **`dotnet-trace`** collects CPU sampling and event traces (open in PerfView, Visual Studio or speedscope) to find hot methods. **`dotnet-dump`** captures and analyses full process dumps (`dumpheap -stat`, `gcroot`, `clrstack`, `threads`) for hangs, deadlocks and memory leaks; **`dotnet-gcdump`** captures a lightweight managed heap snapshot to see what is retained. For application-level insight use **System.Diagnostics.Metrics**, **ActivitySource** with OpenTelemetry, and Application Insights; in containers, run tools in a sidecar or `dotnet-monitor`, which exposes the same data over HTTP securely. Always compare before/after, capture in a production-like environment, and watch for thread-pool starvation (growing queue length with low CPU).
+Use the cross-platform **diagnostics CLI tools**, which attach through the runtime's diagnostic IPC (EventPipe) without restarting. **`dotnet-counters`** shows live metrics (CPU, GC heap size, gen0/1/2 collections, thread-pool queue length, exceptions/sec, request rates) - the first look. **`dotnet-trace`** collects CPU sampling and event traces (open in PerfView, Visual Studio or speedscope) to find hot methods. **`dotnet-dump`** captures and analyses full process dumps (`dumpheap -stat`, `gcroot`, `clrstack`, `threads`) for hangs, deadlocks and memory leaks; **`dotnet-gcdump`** captures a lightweight managed heap snapshot to see what is retained.
 
-Real-world example: the typical command sequence for a memory-growth investigation.
+For application-level insight use **System.Diagnostics.Metrics**, **ActivitySource** with OpenTelemetry, and Application Insights; in containers, run tools in a sidecar or `dotnet-monitor`, which exposes the same data over HTTP securely.
+
+Always compare before/after, capture in a production-like environment, and watch for thread-pool starvation (growing queue length with low CPU).
+
+**Real-world example** — the typical command sequence for a memory-growth investigation.
 
 ```bash
 dotnet-counters ps
@@ -88,6 +96,8 @@ dotnet-dump analyze app.dmp
 > dumpheap -stat
 > gcroot 00007f8a1c0045a8
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -114,9 +124,13 @@ How do you add custom metrics and distributed traces using System.Diagnostics.Me
 
 **Answer**
 
-.NET has built-in telemetry primitives that OpenTelemetry (and dotnet-counters) consume. **`Meter`** creates instruments - `Counter<T>` (monotonic), `UpDownCounter<T>`, `Histogram<T>` (durations, sizes), observable gauges - with tags for dimensions (keep tag cardinality low!). Create meters via `IMeterFactory` so they are DI-scoped and testable. **`ActivitySource`** creates **spans** (`Activity`) that propagate W3C trace context across HTTP calls and messaging; ASP.NET Core, HttpClient and EF Core already emit activities. Register the sources/meters with OpenTelemetry (`AddSource`, `AddMeter`) and export via OTLP, Azure Monitor or Prometheus. Name things consistently, add business-relevant tags (not PII), record exceptions on spans, and use histograms with explicit bucket boundaries for latency.
+.NET has built-in telemetry primitives that OpenTelemetry (and dotnet-counters) consume. **`Meter`** creates instruments - `Counter<T>` (monotonic), `UpDownCounter<T>`, `Histogram<T>` (durations, sizes), observable gauges - with tags for dimensions (keep tag cardinality low!).
 
-Real-world example: an order metric and a span around payment authorisation.
+Create meters via `IMeterFactory` so they are DI-scoped and testable. **`ActivitySource`** creates **spans** (`Activity`) that propagate W3C trace context across HTTP calls and messaging; ASP.NET Core, HttpClient and EF Core already emit activities.
+
+Register the sources/meters with OpenTelemetry (`AddSource`, `AddMeter`) and export via OTLP, Azure Monitor or Prometheus. Name things consistently, add business-relevant tags (not PII), record exceptions on spans, and use histograms with explicit bucket boundaries for latency.
+
+**Real-world example** — an order metric and a span around payment authorisation.
 
 ```csharp
 public sealed class PaymentMetrics
@@ -171,9 +185,15 @@ How do you use NuGet private feeds, package source mapping and Azure Artifacts s
 
 **Answer**
 
-A **feed** is a NuGet source (nuget.org, Azure Artifacts, GitHub Packages, Artifactory, a file share). Configure sources in `nuget.config` (solution-level, committed), with credentials from environment variables or a credential provider - never commit tokens. Risks: **dependency confusion** (an attacker publishes a public package with your internal package's name and a higher version) - mitigate with **package source mapping** (`packageSourceMapping`: `Shop.*` only from the private feed, everything else from nuget.org), reserved prefixes, lock files (`packages.lock.json` with `--locked-mode`), central package management and vulnerability auditing (`dotnet list package --vulnerable`, `NuGetAudit`). Azure Artifacts **upstream sources** proxy and cache nuget.org so builds survive outages and you can block bad versions. In CI authenticate with `NuGetAuthenticate`/managed identity or a federated credential, push versioned packages from the pipeline, and keep a symbol server. Prefer immutable versions and SemVer pre-releases for CI builds.
+A **feed** is a NuGet source (nuget.org, Azure Artifacts, GitHub Packages, Artifactory, a file share). Configure sources in `nuget.config` (solution-level, committed), with credentials from environment variables or a credential provider - never commit tokens.
 
-Real-world example: a nuget.config that maps internal packages to the private feed.
+Risks: **dependency confusion** (an attacker publishes a public package with your internal package's name and a higher version) - mitigate with **package source mapping** (`packageSourceMapping`: `Shop.*` only from the private feed, everything else from nuget.org), reserved prefixes, lock files (`packages.lock.json` with `--locked-mode`), central package management and vulnerability auditing (`dotnet list package --vulnerable`, `NuGetAudit`).
+
+Azure Artifacts **upstream sources** proxy and cache nuget.org so builds survive outages and you can block bad versions. In CI authenticate with `NuGetAuthenticate`/managed identity or a federated credential, push versioned packages from the pipeline, and keep a symbol server.
+
+Prefer immutable versions and SemVer pre-releases for CI builds.
+
+**Real-world example** — a nuget.config that maps internal packages to the private feed.
 
 ```xml
 <configuration>
@@ -215,9 +235,11 @@ How do xUnit, MSTest and NUnit compare, and how do you measure code coverage in 
 
 **Answer**
 
-All three are mature and run with `dotnet test` and Test Explorer. **xUnit**: constructor per test (new instance each test, so no shared state by default), `IClassFixture<T>`/`ICollectionFixture` for shared setup, `[Fact]`, `[Theory]` + `[InlineData]/[MemberData]`, parallel by collection; favoured by the .NET team and the ecosystem. **NUnit**: attribute-rich (`[SetUp]`, `[TestCase]`, constraint model `Assert.That`), parameterised tests, popular in older code. **MSTest**: Microsoft's framework (`[TestMethod]`, `[DataRow]`, `[TestInitialize]`), integrated with Visual Studio; v3/v4 modernised. Choose one per solution and add **Microsoft.Testing.Platform** support (the new lightweight runner). Add a mocking library (NSubstitute/Moq), FluentAssertions-style asserts, `WebApplicationFactory`, Testcontainers. **Coverage**: `coverlet.collector` (`--collect:"XPlat Code Coverage"`) or `dotnet-coverage`, rendered by ReportGenerator in CI; use coverage to find untested code, not as a target to game - combine with mutation testing (Stryker.NET) for assertion quality, and set a sane gate on changed code.
+All three are mature and run with `dotnet test` and Test Explorer. **xUnit**: constructor per test (new instance each test, so no shared state by default), `IClassFixture<T>`/`ICollectionFixture` for shared setup, `[Fact]`, `[Theory]` + `[InlineData]/[MemberData]`, parallel by collection; favoured by the .NET team and the ecosystem. **NUnit**: attribute-rich (`[SetUp]`, `[TestCase]`, constraint model `Assert.That`), parameterised tests, popular in older code. **MSTest**: Microsoft's framework (`[TestMethod]`, `[DataRow]`, `[TestInitialize]`), integrated with Visual Studio; v3/v4 modernised.
 
-Real-world example: a theory test and the coverage command used in CI.
+Choose one per solution and add **Microsoft.Testing.Platform** support (the new lightweight runner). Add a mocking library (NSubstitute/Moq), FluentAssertions-style asserts, `WebApplicationFactory`, Testcontainers. **Coverage**: `coverlet.collector` (`--collect:"XPlat Code Coverage"`) or `dotnet-coverage`, rendered by ReportGenerator in CI; use coverage to find untested code, not as a target to game - combine with mutation testing (Stryker.NET) for assertion quality, and set a sane gate on changed code.
+
+**Real-world example** — a theory test and the coverage command used in CI.
 
 ```csharp
 public class PricingTests
@@ -233,6 +255,8 @@ public class PricingTests
 // dotnet test --collect:"XPlat Code Coverage" --results-directory ./coverage
 // reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:HtmlInline_AzurePipelines
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -264,9 +288,11 @@ dotnet build
 
 **Answer**
 
-SDK resolution varies with installed versions. Pin the approved feature band with global.json and provision it on agents.
+**Cause.** SDK resolution varies with installed versions.
 
-**Real-world example**
+**Correction.** Pin the approved feature band with global.json and provision it on agents.
+
+**Real-world example** — corrected fragment
 
 ```text
 {"sdk":{"version":"8.0.400","rollForward":"latestPatch"}}
@@ -323,6 +349,8 @@ public sealed class Invoice
 
 Review accessors that already refer to an identifier named `field`. Qualify an existing instance member with `this.field` when that is the intended target.
 
+**Worked example.** Assign a valid value followed by an invalid one. Validation should reject the second assignment before overwriting the stored value.
+
 **Official documentation**
 
 - [C# 14 features](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14)
@@ -350,7 +378,7 @@ What are file-based apps (`dotnet run app.cs`) and top-level statements, and whe
 
 **Top-level statements** (C# 9+) remove the `Program`/`Main` boilerplate: the compiler generates the entry point from statements at the top of a single file. .NET 10 adds **file-based apps**: a single `.cs` file can be run directly with `dotnet run app.cs` without a `.csproj`, using `#:` directives for the SDK, package and property settings (for example `#:package Humanizer@2.14.1`, `#:sdk Microsoft.NET.Sdk.Web`, `#:property PublishAot=false`); `dotnet publish app.cs` produces an executable and you can convert to a project (`dotnet project convert`). Useful for scripts, tooling, experiments, demos, build automation and onboarding - a C# alternative to Python/PowerShell scripts with strong typing. For anything that grows, move to a normal project: multi-file structure, tests, shared build props and CI belong in projects. Combine with `Console.ReadLine`/`System.CommandLine` for tools.
 
-Real-world example: a one-file maintenance script.
+**Real-world example** — a one-file maintenance script.
 
 ```csharp
 #:package Spectre.Console@0.49.1
@@ -370,6 +398,8 @@ AnsiConsole.Write(table);
 
 // run: dotnet run largest.cs -- C:\\data
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -396,9 +426,13 @@ How do you read the .NET release cadence and handle breaking changes when moving
 
 **Answer**
 
-.NET ships a major version every November. **Even-numbered releases are LTS** (3 years of support: .NET 8, 10), odd-numbered are **STS** (2 years of support: .NET 9, 11) - verify dates on the official support policy, because STS support windows have changed. Plan: run on a supported release, upgrade LTS to LTS for conservative systems and track STS where you want new features quickly. Upgrade process: read the **What's new** and **Breaking changes** pages per version (categorised as binary, source and behavioural), update `global.json`/`TargetFramework`, update NuGet packages (EF Core, ASP.NET, third party) together, enable analyzers, run the full test suite plus load tests, watch for behavioural changes (serialization defaults, HTTP stack, trimming warnings, `HttpClient` and EF translation changes), canary deploy, and keep a rollback path. Use the **.NET Upgrade Assistant** or GitHub Copilot modernization for large code bases, and adopt new features gradually.
+.NET ships a major version every November. **Even-numbered releases are LTS** (3 years of support: .NET 8, 10), odd-numbered are **STS** (2 years of support: .NET 9, 11) - verify dates on the official support policy, because STS support windows have changed.
 
-Real-world example: multi-targeting a library during a transition and gating features by framework.
+Plan: run on a supported release, upgrade LTS to LTS for conservative systems and track STS where you want new features quickly. Upgrade process: read the **What's new** and **Breaking changes** pages per version (categorised as binary, source and behavioural), update `global.json`/`TargetFramework`, update NuGet packages (EF Core, ASP.NET, third party) together, enable analyzers, run the full test suite plus load tests, watch for behavioural changes (serialization defaults, HTTP stack, trimming warnings, `HttpClient` and EF translation changes), canary deploy, and keep a rollback path.
+
+Use the **.NET Upgrade Assistant** or GitHub Copilot modernization for large code bases, and adopt new features gradually.
+
+**Real-world example** — multi-targeting a library during a transition and gating features by framework.
 
 ```xml
 <PropertyGroup>
@@ -448,7 +482,7 @@ How do records, pattern matching, primary constructors, collection expressions a
 
 **Records** give concise immutable types with value equality, `with` copies and deconstruction (`record` for DTOs/value objects, `record struct` for small values). **Pattern matching** (`is`, `switch` expressions with type, property, relational, list and `and/or/not` patterns) replaces long if/else and casting chains and lets the compiler check exhaustiveness. **Primary constructors** (C# 12) put parameters on classes/structs, captured as fields - ideal for DI (`class Svc(IRepo repo)`), but captured parameters are mutable fields and not readonly, so copy to readonly fields when it matters. **Collection expressions** (`[1, 2, ..other]`) create arrays, lists and spans with spread, using the target type. **Nullable reference types** (`<Nullable>enable</Nullable>`) make nullability part of the type system: `string` is non-null, `string?` may be null, with flow analysis, `[NotNullWhen]` attributes and the null-forgiving `!` as a last resort. Treat nullable warnings as errors in new code, and combine with `required` members and `init` setters for safe construction.
 
-Real-world example: a switch expression over a record hierarchy with a nullable-aware result.
+**Real-world example** — a switch expression over a record hierarchy with a nullable-aware result.
 
 ```csharp
 public abstract record Shipment(string Id);
@@ -499,9 +533,11 @@ public required string Name {get;init;}
 
 **Answer**
 
-Required enforces initialization but has no content validation. Validate the domain invariant at construction.
+**Cause.** Required enforces initialization but has no content validation.
 
-**Real-world example**
+**Correction.** Validate the domain invariant at construction.
+
+**Real-world example** — corrected fragment
 
 ```text
 ArgumentException.ThrowIfNullOrWhiteSpace(name);

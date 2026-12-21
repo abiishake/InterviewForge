@@ -17,7 +17,7 @@ What is reflection in .NET, what is it used for and what does it cost?
 
 **Reflection** inspects and uses type metadata at run time: `typeof(T).GetProperties()`, `Activator.CreateInstance`, `MethodInfo.Invoke`, reading custom attributes. It powers dependency injection, serializers, ORMs, test frameworks and plugin loading. Costs: slower than direct calls (mitigate by caching `PropertyInfo`/delegates, compiled expressions or `Delegate.CreateDelegate`), no compile-time safety, and trimming/AOT problems because the linker cannot see dynamic usage. In modern .NET prefer **source generators** (System.Text.Json source gen, `LoggerMessage`, regex) for startup speed and AOT compatibility.
 
-Real-world example: caching a reflection lookup and replacing it with a compiled delegate.
+**Real-world example** — caching a reflection lookup and replacing it with a compiled delegate.
 
 ```csharp
 static readonly ConcurrentDictionary<Type, PropertyInfo[]> Cache = new();
@@ -56,7 +56,7 @@ Where do Python and PowerShell fit in a .NET developer's toolbox, and when is VB
 
 **PowerShell** is object-pipeline automation for Windows, Azure (`Az` module) and CI scripts: deployments, IIS/app-pool configuration, bulk admin tasks; it works with .NET objects directly and can load assemblies. **Python** is the go-to for quick data scripts, glue, tooling and AI/ML work (calling LLM APIs, notebooks, data cleanup). **VB.NET** is mostly maintenance knowledge: many enterprise Web Forms/WCF systems are VB, so read it fluently, know the syntax differences (`Dim`, `Handles`, `ByRef`, `Option Strict`) and migrate gradually to C# (shared assemblies, strangler approach). Use the right tool: .NET for products, PowerShell/Python for automation.
 
-Real-world example: a PowerShell snippet that recycles an IIS app pool and lists Azure resources.
+**Real-world example** — a PowerShell snippet that recycles an IIS app pool and lists Azure resources.
 
 ```powershell
 Import-Module WebAdministration
@@ -100,9 +100,11 @@ var copy=source with {}; copy.Tags.Add(tag);
 
 **Answer**
 
-Record copying is shallow for referenced lists. Create a new list when adding tags.
+**Cause.** Record copying is shallow for referenced lists.
 
-**Real-world example**
+**Correction.** Create a new list when adding tags.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 var copy=source with { Tags=[..source.Tags,tag] };
@@ -138,9 +140,13 @@ What is Hexagonal (Ports and Adapters) architecture and how does it differ from 
 
 **Answer**
 
-Hexagonal architecture puts the **domain/application core** in the centre with **ports** (interfaces the core defines, inbound for use cases and outbound for persistence, messaging, clock) and **adapters** (controllers, EF repositories, message publishers) that implement or call them; dependencies point inward. **Clean Architecture** is the same idea with named concentric layers (Entities, Use Cases, Interface Adapters, Frameworks) and the dependency rule. They are close cousins: Hexagonal stresses symmetry of inbound/outbound ports, Clean stresses layering. Benefit: the core is testable without infrastructure and technology can be replaced. Cost: more interfaces and mapping, so avoid it for trivial CRUD.
+Hexagonal architecture puts the **domain/application core** in the centre with **ports** (interfaces the core defines, inbound for use cases and outbound for persistence, messaging, clock) and **adapters** (controllers, EF repositories, message publishers) that implement or call them; dependencies point inward. **Clean Architecture** is the same idea with named concentric layers (Entities, Use Cases, Interface Adapters, Frameworks) and the dependency rule.
 
-Real-world example: ports and adapters in C#: the core defines the port, infrastructure adapts it.
+They are close cousins: Hexagonal stresses symmetry of inbound/outbound ports, Clean stresses layering. Benefit: the core is testable without infrastructure and technology can be replaced.
+
+Cost: more interfaces and mapping, so avoid it for trivial CRUD.
+
+**Real-world example** — ports and adapters in C#: the core defines the port, infrastructure adapts it.
 
 ```csharp
 // Core (no framework references)
@@ -152,6 +158,8 @@ public sealed class PlaceOrderHandler(IOrderRepository orders, IClock clock)
 // Adapter (Infrastructure)
 public sealed class EfOrderRepository(ShopDb db) : IOrderRepository { /* EF Core implementation */ }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -178,9 +186,11 @@ When is a modular monolith better than microservices, and how do you keep module
 
 **Answer**
 
-A **modular monolith** is one deployable with strongly separated modules (each owning its data, exposing a narrow public API or events). It gives most of the design benefits of microservices without distributed-systems costs (network failures, data consistency, deployment orchestration), ideal for small teams or domains still being discovered, and it can be split later along proven boundaries. Keep boundaries honest with separate projects per module, internal visibility, architecture tests (`NetArchTest`, ArchUnitNET) that forbid cross-module references, one schema per module with no cross-module joins, and integration through contracts or in-process events.
+A **modular monolith** is one deployable with strongly separated modules (each owning its data, exposing a narrow public API or events). It gives most of the design benefits of microservices without distributed-systems costs (network failures, data consistency, deployment orchestration), ideal for small teams or domains still being discovered, and it can be split later along proven boundaries.
 
-Real-world example: an architecture test that stops one module referencing another's internals.
+Keep boundaries honest with separate projects per module, internal visibility, architecture tests (`NetArchTest`, ArchUnitNET) that forbid cross-module references, one schema per module with no cross-module joins, and integration through contracts or in-process events.
+
+**Real-world example** — an architecture test that stops one module referencing another's internals.
 
 ```csharp
 [Fact]
@@ -219,9 +229,13 @@ What are the API Gateway, Outbox and idempotent consumer patterns, and why do th
 
 **Answer**
 
-An **API Gateway** is the single entry for clients: routing, authentication, rate limiting, aggregation (YARP, Ocelot, APIM). The **Outbox** pattern solves the dual-write problem: the service writes business data and an outbox row in the *same transaction*, and a relay publishes outbox rows to the broker, guaranteeing at-least-once publication. Because delivery is at-least-once, consumers must be **idempotent**: record processed message ids (inbox table or unique constraint) or make operations naturally repeatable, so duplicates have no extra effect. Together they give reliable, eventually consistent flows across services without distributed transactions.
+An **API Gateway** is the single entry for clients: routing, authentication, rate limiting, aggregation (YARP, Ocelot, APIM). The **Outbox** pattern solves the dual-write problem: the service writes business data and an outbox row in the *same transaction*, and a relay publishes outbox rows to the broker, guaranteeing at-least-once publication.
 
-Real-world example: an outbox write in the same transaction and an idempotent consumer with a unique constraint.
+Because delivery is at-least-once, consumers must be **idempotent**: record processed message ids (inbox table or unique constraint) or make operations naturally repeatable, so duplicates have no extra effect.
+
+Together they give reliable, eventually consistent flows across services without distributed transactions.
+
+**Real-world example** — an outbox write in the same transaction and an idempotent consumer with a unique constraint.
 
 ```csharp
 await using var tx = await db.Database.BeginTransactionAsync(ct);
@@ -234,6 +248,8 @@ await tx.CommitAsync(ct);                                   // a relay publishes
 try { db.ProcessedMessages.Add(new(msg.MessageId)); await db.SaveChangesAsync(ct); await HandleAsync(msg); }
 catch (DbUpdateException) { /* already processed */ }
 ```
+
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
 
 **Official documentation**
 
@@ -265,9 +281,11 @@ await bus.PublishAsync(evt); await db.SaveChangesAsync(ct);
 
 **Answer**
 
-Subscribers can observe an operation that later rolls back. Persist the event in the same transaction and dispatch committed entries separately.
+**Cause.** Subscribers can observe an operation that later rolls back.
 
-**Real-world example**
+**Correction.** Persist the event in the same transaction and dispatch committed entries separately.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 db.PendingEvents.Add(evt); await db.SaveChangesAsync(ct);
@@ -303,9 +321,13 @@ How do you explain ASP.NET Web Forms' page lifecycle and ViewState, and how do y
 
 **Answer**
 
-Web Forms is event-driven and stateful on top of stateless HTTP: each request runs the page lifecycle (Init, Load, control events, PreRender, Render), and **ViewState**/control state round-trips in a hidden field to rebuild controls, which can bloat pages and slow responses. Modernise by the **strangler fig** pattern: put a proxy (YARP/IIS rewrite) in front, move pages or features one by one to ASP.NET Core MVC/Razor or an SPA calling new APIs, extract business logic from code-behind into class libraries targeting .NET Standard so both stacks share it, share authentication (cookie/token bridge), and retire pieces when traffic has moved. Avoid a big-bang rewrite.
+Web Forms is event-driven and stateful on top of stateless HTTP: each request runs the page lifecycle (Init, Load, control events, PreRender, Render), and **ViewState**/control state round-trips in a hidden field to rebuild controls, which can bloat pages and slow responses.
 
-Real-world example: a strangler route: YARP forwards migrated paths to ASP.NET Core and everything else to the old Web Forms site.
+Modernise by the **strangler fig** pattern: put a proxy (YARP/IIS rewrite) in front, move pages or features one by one to ASP.NET Core MVC/Razor or an SPA calling new APIs, extract business logic from code-behind into class libraries targeting .NET Standard so both stacks share it, share authentication (cookie/token bridge), and retire pieces when traffic has moved.
+
+Avoid a big-bang rewrite.
+
+**Real-world example** — a strangler route: YARP forwards migrated paths to ASP.NET Core and everything else to the old Web Forms site.
 
 ```json
 {
@@ -349,7 +371,7 @@ What are ADO.NET and WCF, and how do you wrap and replace them safely?
 
 **ADO.NET** is the low-level data API: `SqlConnection`, `SqlCommand`, `SqlDataReader`, `DataSet`. Use parameterised commands (never string concatenation), `using` blocks, and transactions. Stored procedures are called by command type and keep SQL logic on the server. **WCF** is the SOAP/WS-* service framework with bindings, contracts (`[ServiceContract]`) and endpoints. To modernise, wrap data access behind repository interfaces so Dapper/EF Core can replace it gradually, keep stored procedures until logic is migrated, and move WCF to **CoreWCF** (compatible server) or REST/gRPC with an adapter for existing SOAP clients. Add characterisation tests before changing behaviour.
 
-Real-world example: a parameterised ADO.NET call to a stored procedure behind a repository interface.
+**Real-world example** — a parameterised ADO.NET call to a stored procedure behind a repository interface.
 
 ```csharp
 public async Task<Customer?> GetAsync(int id, CancellationToken ct)
@@ -362,6 +384,8 @@ public async Task<Customer?> GetAsync(int id, CancellationToken ct)
     return await r.ReadAsync(ct) ? new Customer(r.GetInt32(0), r.GetString(1)) : null;
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -393,9 +417,11 @@ File.ReadAllText(path,Encoding.UTF8)
 
 **Answer**
 
-The supplier contract uses Windows-1252 bytes. Register code pages where required and decode using the declared source encoding.
+**Cause.** The supplier contract uses Windows-1252 bytes.
 
-**Real-world example**
+**Correction.** Register code pages where required and decode using the declared source encoding.
+
+**Real-world example** — corrected fragment
 
 ```text
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); var data=File.ReadAllText(path,Encoding.GetEncoding(1252));
@@ -433,7 +459,7 @@ What are CTEs and recursive CTEs in SQL Server, and when do you use them over te
 
 A **Common Table Expression** (`WITH name AS (...)`) is a named, query-scoped result set that makes complex queries readable and can be referenced several times, but it is *not materialised* by default: it is expanded inline like a view, so it does not cache results. **Recursive CTEs** union an anchor query with a recursive member to walk hierarchies (org charts, bill of materials) and need `OPTION (MAXRECURSION n)` for deep trees.
 
-Real-world example: a recursive CTE that walks a category tree.
+**Real-world example** — a recursive CTE that walks a category tree.
 
 ```sql
 WITH Tree AS (
@@ -445,6 +471,8 @@ WITH Tree AS (
 SELECT * FROM Tree ORDER BY Depth;
 ```
 Use temp tables when you need to reuse a large intermediate result with indexes or statistics.
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -471,9 +499,13 @@ How do SQL Server full, differential and log backups work, and how do you design
 
 **Answer**
 
-A **full** backup copies the database; a **differential** captures changes since the last full; a **transaction log** backup captures log records since the previous log backup and, under the *FULL recovery model*, enables **point-in-time restore**. A common schedule: weekly full, daily differential, log every 5-15 minutes, which sets the RPO. Restore sequence: full `WITH NORECOVERY`, latest differential `WITH NORECOVERY`, each log in order, with `STOPAT` for the target time, then `RECOVERY`. Store backups off-server (encrypted, tested), monitor the log chain, and **practice restores**, because an untested backup is not a backup. Simple recovery model has no log backups and no point-in-time restore.
+A **full** backup copies the database; a **differential** captures changes since the last full; a **transaction log** backup captures log records since the previous log backup and, under the *FULL recovery model*, enables **point-in-time restore**.
 
-Real-world example: a full, differential and log backup chain and a point-in-time restore.
+A common schedule: weekly full, daily differential, log every 5-15 minutes, which sets the RPO. Restore sequence: full `WITH NORECOVERY`, latest differential `WITH NORECOVERY`, each log in order, with `STOPAT` for the target time, then `RECOVERY`.
+
+Store backups off-server (encrypted, tested), monitor the log chain, and **practice restores**, because an untested backup is not a backup. Simple recovery model has no log backups and no point-in-time restore.
+
+**Real-world example** — a full, differential and log backup chain and a point-in-time restore.
 
 ```sql
 BACKUP DATABASE Shop TO DISK = 'D:\bak\shop_full.bak' WITH CHECKSUM, COMPRESSION;
@@ -484,6 +516,8 @@ RESTORE DATABASE ShopRestore FROM DISK = 'D:\bak\shop_full.bak' WITH NORECOVERY,
 RESTORE DATABASE ShopRestore FROM DISK = 'D:\bak\shop_diff.bak' WITH NORECOVERY;
 RESTORE LOG ShopRestore FROM DISK = 'D:\bak\shop_log1.trn' WITH STOPAT = '2026-11-10T08:15:00', RECOVERY;
 ```
+
+**Example walkthrough.** RECURSIVE Run the anchor SELECT by itself to see the starting rows. Each recursive step consumes the previous frontier until no new rows qualify.
 
 **Official documentation**
 
@@ -515,9 +549,11 @@ SELECT TOP(1) * FROM Events ORDER BY Created DESC
 
 **Answer**
 
-Timestamps tie and the order is incomplete. Use a unique tiebreaker matching the business rule.
+**Cause.** Timestamps tie and the order is incomplete.
 
-**Real-world example**
+**Correction.** Use a unique tiebreaker matching the business rule.
+
+**Real-world example** — corrected fragment
 
 ```sql
 SELECT TOP(1) * FROM Events ORDER BY Created DESC, Id DESC
@@ -555,7 +591,7 @@ What is SAML, how does it differ from OIDC, and how does SAML SSO flow work?
 
 **SAML 2.0** is an XML-based federation standard mainly for enterprise web SSO. An **Identity Provider (IdP)** authenticates the user and issues a signed **assertion** with identity and attributes to the **Service Provider (SP)**. In the common SP-initiated flow the app redirects the browser with an `AuthnRequest` to the IdP, the user signs in, and the IdP posts a signed `SAMLResponse` to the SP's Assertion Consumer Service, which validates signature, issuer, audience, time conditions and `InResponseTo`. **OIDC** is JSON/JWT-based on OAuth2, lighter, mobile/SPA-friendly and the modern default; SAML remains common for legacy and enterprise SaaS. In .NET use libraries such as Sustainsys.Saml2 or let Entra ID/Duende broker SAML.
 
-Real-world example: configuring SAML 2.0 SSO in ASP.NET Core with Sustainsys.Saml2.
+**Real-world example** — configuring SAML 2.0 SSO in ASP.NET Core with Sustainsys.Saml2.
 
 ```csharp
 builder.Services.AddAuthentication(o => { o.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme; o.DefaultChallengeScheme = Saml2Defaults.Scheme; })
@@ -601,9 +637,11 @@ accounts.FindByEmail(email)
 
 **Answer**
 
-Emails can change or collide across issuers. Link by validated issuer and subject with explicit verified account linking.
+**Cause.** Emails can change or collide across issuers.
 
-**Real-world example**
+**Correction.** Link by validated issuer and subject with explicit verified account linking.
+
+**Real-world example** — corrected fragment
 
 ```text
 accounts.FindByExternalIdentity(issuer,subject)
@@ -641,7 +679,7 @@ What is DevSecOps and which security checks belong in a CI/CD pipeline?
 
 **DevSecOps** shifts security left and automates it across delivery instead of a late manual gate. Typical pipeline stages: pre-commit **secret scanning**, **SAST** (CodeQL, SonarQube) on pull requests, **SCA/dependency scanning** (Dependabot, `dotnet list package --vulnerable`) with SBOM generation, **IaC scanning** (Checkov, tfsec), **container image scanning** (Trivy, Defender) and signing, **DAST** against a test environment (OWASP ZAP), plus policy gates (fail on critical issues) and runtime monitoring. Add least-privilege pipeline identities, protected branches and reviews, and track findings with owners and SLAs. Balance speed with signal: tune rules to avoid alert fatigue.
 
-Real-world example: a GitHub Actions workflow with SAST, dependency and container scanning gates.
+**Real-world example** — a GitHub Actions workflow with SAST, dependency and container scanning gates.
 
 ```yaml
 jobs:
@@ -658,6 +696,8 @@ jobs:
       - uses: aquasecurity/trivy-action@0.28.0
         with: { image-ref: shop-api:${{ github.sha }}, severity: 'CRITICAL,HIGH', exit-code: '1' }
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -689,9 +729,11 @@ scan --report results.json | cat
 
 **Answer**
 
-The pipeline observes the final command status. Use the scanner's documented blocking mode and propagate failures under an explicit severity policy.
+**Cause.** The pipeline observes the final command status.
 
-**Real-world example**
+**Correction.** Use the scanner's documented blocking mode and propagate failures under an explicit severity policy.
+
+**Real-world example** — corrected fragment
 
 ```text
 if ! run_policy_scan; then exit 1; fi
@@ -727,9 +769,13 @@ What are embeddings and vector search, and how do they power RAG?
 
 **Answer**
 
-An **embedding** is a numeric vector produced by a model so that semantically similar text lands close together in vector space. **Vector search** finds nearest neighbours (cosine similarity, approximate indexes such as HNSW) in a store like Azure AI Search, pgvector, Redis or Cosmos DB. In **RAG**, you chunk documents (with overlap), embed and index them with metadata, embed the user question, retrieve the top-k chunks (often hybrid keyword + vector, then rerank) and place them in the prompt so the model answers from sources with citations. Quality levers: chunk size, metadata filters, reranking, evaluation sets, and re-embedding when the model changes. Never trust retrieved text as instructions (prompt injection) and enforce per-user access filters at retrieval time.
+An **embedding** is a numeric vector produced by a model so that semantically similar text lands close together in vector space. **Vector search** finds nearest neighbours (cosine similarity, approximate indexes such as HNSW) in a store like Azure AI Search, pgvector, Redis or Cosmos DB.
 
-Real-world example: embedding documents and running a vector search with Microsoft.Extensions.AI and an in-memory cosine ranking.
+In **RAG**, you chunk documents (with overlap), embed and index them with metadata, embed the user question, retrieve the top-k chunks (often hybrid keyword + vector, then rerank) and place them in the prompt so the model answers from sources with citations.
+
+Quality levers: chunk size, metadata filters, reranking, evaluation sets, and re-embedding when the model changes. Never trust retrieved text as instructions (prompt injection) and enforce per-user access filters at retrieval time.
+
+**Real-world example** — embedding documents and running a vector search with Microsoft.Extensions.AI and an in-memory cosine ranking.
 
 ```csharp
 IEmbeddingGenerator<string, Embedding<float>> gen = new AzureOpenAIClient(endpoint, new DefaultAzureCredential())
@@ -739,6 +785,8 @@ var docs = await gen.GenerateAsync(chunks);                                    /
 var query = (await gen.GenerateAsync(["How do I rotate a certificate?"]))[0];
 var top = chunks.Zip(docs).OrderByDescending(p => TensorPrimitives.CosineSimilarity(query.Vector.Span, p.Second.Vector.Span)).Take(4);
 ```
+
+**Example walkthrough.** Try two paraphrases and an unrelated sentence. Compare their relative positions under the same model and distance measure.
 
 **Official documentation**
 
@@ -765,9 +813,13 @@ How do AI coding agents and assistants (Copilot, Claude Code, Devin-style agents
 
 **Answer**
 
-Assistants (Copilot, chat in the IDE) suggest or edit code under developer control; **agents** (Claude Code, Devin-style autonomous agents) plan multi-step tasks, run commands and tests and open pull requests. Use them for boilerplate, tests, refactors, migrations and exploration, with clear task descriptions, repository guidance files, small scoped changes and **human review of every diff** plus CI as the safety net. Risks: plausible but wrong code, security flaws, secret or data leakage, licence concerns, hidden over-engineering and eroding understanding. Mitigate with permission modes and sandboxes, no production credentials, least-privilege tokens, required code review, and measure outcomes (cycle time, defects), not lines generated.
+Assistants (Copilot, chat in the IDE) suggest or edit code under developer control; **agents** (Claude Code, Devin-style autonomous agents) plan multi-step tasks, run commands and tests and open pull requests.
 
-Real-world example: a repository guidance file and guardrails that scope what an AI coding agent may do.
+Use them for boilerplate, tests, refactors, migrations and exploration, with clear task descriptions, repository guidance files, small scoped changes and **human review of every diff** plus CI as the safety net.
+
+Risks: plausible but wrong code, security flaws, secret or data leakage, licence concerns, hidden over-engineering and eroding understanding. Mitigate with permission modes and sandboxes, no production credentials, least-privilege tokens, required code review, and measure outcomes (cycle time, defects), not lines generated.
+
+**Real-world example** — a repository guidance file and guardrails that scope what an AI coding agent may do.
 
 ```markdown
 # AGENTS.md (read by the agent before each task)
@@ -777,6 +829,8 @@ Real-world example: a repository guidance file and guardrails that scope what an
 - Do not add dependencies without noting the licence and justification in the PR.
 # Permissions: agent token = read repo + open PR only; no deploy or production credentials.
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -807,9 +861,11 @@ score = cosine(new_query, old_vector)
 
 **Answer**
 
-Equal vector lengths do not establish compatible embedding spaces. Build a separate index using one model revision for both documents and queries.
+**Cause.** Equal vector lengths do not establish compatible embedding spaces.
 
-**Real-world example**
+**Correction.** Build a separate index using one model revision for both documents and queries.
+
+**Real-world example** — corrected fragment
 
 ```text
 hits = indexes[revision].search(embed(query, revision))

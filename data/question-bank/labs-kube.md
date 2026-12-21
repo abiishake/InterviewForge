@@ -30,7 +30,7 @@ Check     Change only spec.template metadata
 Expected  new pod-template-hash and ReplicaSet
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** A Deployment label outside the template changes the parent object. A template annotation changes what new pods inherit.
 
 **Official documentation**
 
@@ -72,7 +72,7 @@ Check     Reserve one extra pod request
 Expected  new pod reaches Ready before old pod stops
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** With one healthy pod and zero permitted outages, the old pod cannot leave first. The new pod needs space alongside it.
 
 **Official documentation**
 
@@ -113,7 +113,7 @@ Check     Pause deployment automation
 Expected  deadline condition alone leaves build-42 selected
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** Compare desired replicas across consecutive reconciliations. An external writer can undo a manual change.
 
 **Official documentation**
 
@@ -154,7 +154,7 @@ Check     Change only desired replicas
 Expected  revision history remains at revision 12
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** Scaling from two to four replicas can reuse the existing ReplicaSet because all four pods share a template.
 
 **Official documentation**
 
@@ -195,7 +195,7 @@ Check     Keep two rollback revisions
 Expected  inspect retained ReplicaSets after three completed upgrades
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** After cleanup, distinguish the currently active set from the retained historical sets used for rollback.
 
 **Official documentation**
 
@@ -236,7 +236,7 @@ Check     Make initial readiness independent of peers
 Expected  db-1 can start after db-0
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** If every pod waits for peers to become ready before announcing readiness, the first pod can never proceed.
 
 **Official documentation**
 
@@ -277,7 +277,7 @@ Check     Partition at ordinal 2
 Expected  db-0 and db-1 keep their old revision labels
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** With partition 2, ordinals 0 and 1 remain on the earlier revision during the staged update.
 
 **Official documentation**
 
@@ -318,7 +318,7 @@ Check     Add a Windows-specific agent
 Expected  eight Linux and two Windows placements
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** Check the operating system of each eligible node. A Linux-only agent cannot cover Windows workloads.
 
 **Official documentation**
 
@@ -359,7 +359,7 @@ Check     Finish one of three active jobs
 Expected  one more work slot becomes available
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** A completed task frees a parallelism slot. The controller can start another task before the entire job finishes.
 
 **Official documentation**
 
@@ -400,7 +400,7 @@ Check     Restart the worker for shard 3
 Expected  only one committed shard-3 result
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** Use the shard index as the work identifier. A retry may have a different pod name for the same shard.
 
 **Official documentation**
 
@@ -442,7 +442,7 @@ Check     Simulate retries exceeding 60 seconds
 Expected  job ends before eight retries
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** A deadline measures elapsed time across attempts. A fresh attempt cannot restart the whole job clock.
 
 **Official documentation**
 
@@ -483,7 +483,7 @@ Check     Start a long run at minute zero
 Expected  no concurrent starts at minutes five and ten
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** At the next scheduled instant, check whether the previous run still exists before interpreting a missing run.
 
 **Official documentation**
 
@@ -515,7 +515,11 @@ startingDeadlineSeconds: unset
 
 **Answer**
 
-Runs that fall due while a CronJob is suspended count as missed. When `suspend` returns to `false` and no `startingDeadlineSeconds` is set, the controller treats the most recent missed schedule as still eligible and starts one job for it straight away. It does not backfill every missed interval: it creates a job only for the latest unmet schedule time. That job may therefore start outside business hours, or process a period someone assumed was skipped. Set a start deadline shorter than the schedule interval if stale runs must be dropped. If every period matters, have the job compute which periods are still unprocessed.
+Runs that fall due while a CronJob is suspended count as missed. When `suspend` returns to `false` and no `startingDeadlineSeconds` is set, the controller treats the most recent missed schedule as still eligible and starts one job for it straight away.
+
+It does not backfill every missed interval: it creates a job only for the latest unmet schedule time. That job may therefore start outside business hours, or process a period someone assumed was skipped.
+
+Set a start deadline shorter than the schedule interval if stale runs must be dropped. If every period matters, have the job compute which periods are still unprocessed.
 
 **Real-world example**
 
@@ -527,7 +531,9 @@ spec:
   suspend: false
 ```
 
-Resume in a staging namespace and run `kubectl get jobs --watch`. With the deadline set, no catch-up job should appear for a schedule more than five minutes old. Without it, exactly one job should appear for the latest missed time. Make the job idempotent per period, for example by keying output on the scheduled time, so a catch-up run cannot duplicate business output.
+Resume in a staging namespace and run `kubectl get jobs --watch`. With the deadline set, no catch-up job should appear for a schedule more than five minutes old. Without it, exactly one job should appear for the latest missed time.
+
+Make the job idempotent per period, for example by keying output on the scheduled time, so a catch-up run cannot duplicate business output.
 
 **Official documentation**
 
@@ -567,6 +573,8 @@ Set the timeZone field to the intended IANA region and test both seasonal offset
 Check     Compare winter and summer runs
 Expected  both show 09:00 in Europe/Paris
 ```
+
+**Why this test works.** The same local hour can map to different UTC instants across daylight saving changes.
 
 Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
 
@@ -609,7 +617,7 @@ Check     Recover the initializer dependency
 Expected  init exits zero and app starts
 ```
 
-Check the controller conditions, replica counts and recent events in a staging namespace. During a second rollout, observe each intermediate state instead of relying only on the final replica count.
+**Why this test works.** The main process cannot begin until initialization succeeds. Inspect the initializer’s exit state first.
 
 **Official documentation**
 
@@ -640,9 +648,11 @@ maxUnavailable: 1
 
 **Answer**
 
-The controller may remove the old pod before its replacement is ready. Allow a surge and require readiness before reducing old capacity.
+**Cause.** The controller may remove the old pod before its replacement is ready.
 
-**Real-world example**
+**Correction.** Allow a surge and require readiness before reducing old capacity.
+
+**Real-world example** — corrected fragment
 
 ```text
 maxUnavailable: 0
@@ -695,6 +705,8 @@ Check     Compare requested headroom
 Expected  200m available is 300m short for this pod
 ```
 
+**Why this test works.** A node with low live utilization may already have most of its capacity reserved by requests.
+
 Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
 
 **Official documentation**
@@ -736,7 +748,7 @@ Check     Raise the limit in a load test
 Expected  compare throttled seconds and tail latency
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** A higher CPU ceiling can reduce throttling while leaving scheduling requests unchanged.
 
 **Official documentation**
 
@@ -777,7 +789,7 @@ Check     Reclaim disk space
 Expected  DiskPressure clears without a memory limit change
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** Freeing disk space can relieve node pressure even when CPU and memory were already available.
 
 **Official documentation**
 
@@ -818,7 +830,7 @@ Check     Set requests explicitly to 512Mi
 Expected  admitted request no longer mirrors the 1Gi limit
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** After admission, compare effective resource requests with the manifest. Defaults can alter scheduling decisions.
 
 **Official documentation**
 
@@ -859,7 +871,7 @@ Check     Test the 2500m node
 Expected  500m short of the init container requirement
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** Compare the entire pod request with 2500m on this one node. Spare CPU on separate nodes cannot be pooled for a single pod.
 
 **Official documentation**
 
@@ -899,7 +911,7 @@ Check     Add required pool affinity
 Expected  no placement outside the dedicated pool
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** A toleration removes a prohibition. Required affinity supplies a positive placement constraint.
 
 **Official documentation**
 
@@ -939,7 +951,7 @@ Check     Schedule a new untolerating pod
 Expected  existing workload stays and new pod is excluded
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** Compare an existing pod with a newly scheduled one. A scheduling restriction need not evict the existing occupant.
 
 **Official documentation**
 
@@ -980,7 +992,7 @@ Check     Restore capacity in zone b
 Expected  next placement satisfies the skew bound
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** A recovered zone provides a placement option for new pods. Already running pods may stay where they are.
 
 **Official documentation**
 
@@ -1021,7 +1033,7 @@ Check     List nodes matching both labels
 Expected  zero eligible nodes
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** Intersect the two sets of matching nodes. Separate nodes each satisfying one requirement may leave no eligible placement.
 
 **Official documentation**
 
@@ -1061,7 +1073,7 @@ Check     Recreate the pod after relabeling
 Expected  placement is evaluated against current labels
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** Some placement rules apply at scheduling time only. The replacement pod forces a fresh evaluation.
 
 **Official documentation**
 
@@ -1101,6 +1113,8 @@ Nonpreempting priority affects queue order without removing running pods. The wo
 Check     Free one matching slot
 Expected  high-priority pod schedules without displacing another
 ```
+
+**Why this test works.** A pod can remain pending even when there is free CPU if every suitable topology slot is occupied.
 
 Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
 
@@ -1144,6 +1158,8 @@ Check     Restore third healthy replica
 Expected  one voluntary disruption can fit the budget
 ```
 
+**Why this test works.** With a minimum of two available, a third healthy replica provides room for one voluntary disruption.
+
 Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
 
 **Official documentation**
@@ -1185,7 +1201,7 @@ Check     Free 500m of quota
 Expected  a 500m request can pass the CPU quota check
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** Check admission before scheduler events. A quota rejection can prevent the pod object from existing at all.
 
 **Official documentation**
 
@@ -1226,7 +1242,7 @@ Check     Compare submitted and admitted pod specs
 Expected  default limit appears only after admission
 ```
 
-Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
+**Why this test works.** The stored object shows defaults applied during admission. Resource accounting uses those effective values.
 
 **Official documentation**
 
@@ -1267,6 +1283,8 @@ Check     Free room on the preferred host
 Expected  compare scoring with the previous feasible hosts
 ```
 
+**Why this test works.** A preference changes placement scores among eligible nodes. It cannot override a hard constraint.
+
 Reproduce with a disposable workload using the same requests, labels and scheduling rules. Compare the scheduler's events with allocatable resources and the admitted pod specification.
 
 **Official documentation**
@@ -1298,9 +1316,11 @@ requests: {cpu: "4"}
 
 **Answer**
 
-No eligible node has four allocatable cores free. Confirm scheduler events and right-size from measured demand or add larger nodes.
+**Cause.** No eligible node has four allocatable cores free.
 
-**Real-world example**
+**Correction.** Confirm scheduler events and right-size from measured demand or add larger nodes.
+
+**Real-world example** — corrected fragment
 
 ```text
 kubectl describe pod reports
@@ -1351,6 +1371,8 @@ Check     Compare selector with pod labels
 Expected  at least one ready endpoint after alignment
 ```
 
+**Why this test works.** A matching Service name cannot compensate for a selector that finds zero pods.
+
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
 **Official documentation**
@@ -1391,6 +1413,8 @@ The service port is client-facing and targetPort determines the backend destinat
 Check     Test the corrected target on port 5000
 Expected  service port 80 reaches the app
 ```
+
+**Why this test works.** Test the actual listening port on the pod. The Service port can be different.
 
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
@@ -1433,6 +1457,8 @@ Check     Check mixed-version EndpointSlices
 Expected  each port group reaches its own listener
 ```
 
+**Why this test works.** Compare resolved ports across both revisions. A named port can map to different numbers during rollout.
+
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
 **Official documentation**
@@ -1474,7 +1500,7 @@ Check     Fail one database replica
 Expected  re-resolve the headless name and observe the remaining members
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A running database process can fail readiness. Check whether it still appears as a ready endpoint.
 
 **Official documentation**
 
@@ -1514,6 +1540,8 @@ A bare name uses the caller's search namespace. Use db.shared or the full servic
 Check     Query db.shared from reports
 Expected  same service as db from shared
 ```
+
+**Why this test works.** A short name normally searches the caller’s namespace first. Adding the namespace disambiguates the destination.
 
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
@@ -1556,7 +1584,7 @@ Check     Deduplicate addresses from all three slices
 Expected  inventory covers 243 ready pods
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** Count unique endpoint addresses so temporary overlap between slices does not inflate the backend pool.
 
 **Official documentation**
 
@@ -1596,6 +1624,8 @@ Prefix matching operates on path elements, so a complete shop segment qualifies 
 Check     Send /shop/books and /shopping
 Expected  only the complete segment matches
 ```
+
+**Why this test works.** A path segment boundary separates shop from shopping. A plain character prefix would match both.
 
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
@@ -1638,6 +1668,8 @@ Check     Assign the installed controller class
 Expected  inspect reconciliation events and assigned address
 ```
 
+**Why this test works.** Creating a route object alone cannot serve requests. A controller must claim and reconcile it.
+
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
 **Official documentation**
@@ -1679,7 +1711,7 @@ Check     Roll template to configuration v2
 Expected  new pods read v2 while old replicas can still use v1
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A running process keeps its original environment. A replacement pod reads the new configuration.
 
 **Official documentation**
 
@@ -1720,7 +1752,7 @@ Check     Compare a directory mount after propagation
 Expected  the subPath file keeps its earlier content
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A projected directory can receive refreshed files while a process continues using values cached at startup.
 
 **Official documentation**
 
@@ -1761,7 +1793,7 @@ Check     Introduce an eligible consumer
 Expected  binding follows the chosen storage topology
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** Delaying provisioning lets placement constraints influence which storage zone is chosen.
 
 **Official documentation**
 
@@ -1801,6 +1833,8 @@ ReadWriteOnce constrains writable mounting by node. A supported ReadWriteOncePod
 Check     Check node names of both writers
 Expected  both mounts belong to node A
 ```
+
+**Why this test works.** Two pods on the same node can share a node-scoped writable attachment. Check placement before assuming exclusivity.
 
 Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
 
@@ -1843,7 +1877,7 @@ Check     Compare replacement pod UIDs
 Expected  a new emptyDir starts without the old scratch file
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A container restart preserves the pod identity. Replacing the pod creates a new lifetime for temporary storage.
 
 **Official documentation**
 
@@ -1884,7 +1918,7 @@ Check     Write a bounded fixture
 Expected  compare memory use before and after clearing scratch data
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** Measure actual volume use as data accumulates. A configured upper limit does not reserve that space in advance.
 
 **Official documentation**
 
@@ -1925,7 +1959,7 @@ Check     Inspect claim ownership
 Expected  finalization waits while the active binding remains
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** Check both the claim and backing volume before assuming that removal of a workload deletes its data.
 
 **Official documentation**
 
@@ -1965,7 +1999,7 @@ Check     Read annotation with tooling
 Expected  long URL survives without affecting label membership
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** Annotations carry descriptive values without making them part of label selection.
 
 **Official documentation**
 
@@ -2005,7 +2039,7 @@ Check     Compare previous-container logs to retained records
 Expected  earlier attempts exist only in the log store
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A new container can appear healthy even when the previous instance failed. Compare logs across restart boundaries.
 
 **Official documentation**
 
@@ -2046,7 +2080,7 @@ Check     Publish the missing gate condition as true
 Expected  Pod readiness can follow container readiness
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** Even when every container is ready, a missing registration condition keeps the pod out of ordinary ready endpoint selection.
 
 **Official documentation**
 
@@ -2087,7 +2121,7 @@ Check     Set a startup window beyond 90 seconds
 Expected  startup can finish before liveness evaluation
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A startup window shorter than initialization can repeatedly terminate a process just before it becomes ready.
 
 **Official documentation**
 
@@ -2128,7 +2162,7 @@ Check     Compare container states
 Expected  log companion stays running while the main job executes
 ```
 
-Inspect the live resource, its selectors and the objects it references. Compare a working replica with an affected replica and repeat the observation after a controlled configuration change.
+**Why this test works.** A pod-level phase can hide a failed sidecar. Compare each container’s ready state and restart count.
 
 **Official documentation**
 
@@ -2158,9 +2192,11 @@ ports: [{port: 80,targetPort: 80}]
 
 **Answer**
 
-The container listens on 8080. Keep the public service port and correct the target.
+**Cause.** The container listens on 8080.
 
-**Real-world example**
+**Correction.** Keep the public service port and correct the target.
+
+**Real-world example** — corrected fragment
 
 ```text
 ports: [{port: 80,targetPort: 8080}]

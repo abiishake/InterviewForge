@@ -25,7 +25,7 @@ A penetration test shows that customers can open other customers' invoices by ch
 
 **Random ids (GUIDs) are not a solution.** They make guessing harder, but links are shared and logged. `[Authorize]` alone is not enough either. It proves who you are, not what you may see.
 
-Real-world example: the tenant filter as a safety net, plus the test that proves it.
+**Real-world example** — the tenant filter as a safety net, plus the test that proves it.
 
 ```csharp
 public sealed class ShopDb(DbContextOptions<ShopDb> options, ICurrentTenant tenant) : DbContext(options)
@@ -52,6 +52,8 @@ public class InvoiceAccessTests(ShopFactory factory) : IClassFixture<ShopFactory
     }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -89,7 +91,7 @@ A critical vulnerability is announced in a NuGet package that you use only indir
 
 **Prepare for the next time:** audit in each build, automatic update requests, and a list of components (SBOM), so the question "are we affected?" takes minutes.
 
-Real-world example: NuGet audit as a build error, with a safe version set centrally.
+**Real-world example** — NuGet audit as a build error, with a safe version set centrally.
 
 ```xml
 <!-- Directory.Build.props -->
@@ -115,6 +117,8 @@ Real-world example: NuGet audit as a build error, with a safe version set centra
 ```bash
 dotnet nuget why Shop.sln System.Text.Json      # who brings it in?
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -152,7 +156,7 @@ A colleague pushed a database password to Git. What do you do, and in which orde
 
 Thank the colleague for reporting it. If people are afraid, the next one stays hidden.
 
-Real-world example: a connection without any password in Azure, and user secrets for local development.
+**Real-world example** — a connection without any password in Azure, and user secrets for local development.
 
 ```json
 {
@@ -171,6 +175,8 @@ dotnet user-secrets set "ConnectionStrings:Shop" "Server=localhost;Database=Shop
 gitleaks git .
 gitleaks git --pre-commit --staged .
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -210,7 +216,7 @@ Thousands of login attempts per minute arrive from many different addresses. How
 
 Limits per address alone do not help here, because the attack comes from thousands of addresses.
 
-Real-world example: combining both limits. The IP limit is in the middleware, and ASP.NET Core Identity counts failures per account.
+**Real-world example** — combining both limits. The IP limit is in the middleware, and ASP.NET Core Identity counts failures per account.
 
 ```csharp
 builder.Services.AddRateLimiter(o =>
@@ -238,6 +244,8 @@ app.MapPost("/login", async (LoginRequest r, SignInManager<AppUser> signIn) =>
     return Results.Problem("Email or password is incorrect.", statusCode: 401);   // always the same
 }).RequireRateLimiting("login");
 ```
+
+**Example walkthrough.** Check the persisted state after a repeated submission. Two identical request bodies do not automatically identify one operation.
 
 **Official documentation**
 
@@ -275,7 +283,7 @@ You discover names, email addresses and tokens in the application logs. What do 
 
 Log **ids instead of names**. `CustomerId 4711` is enough to investigate. It can still be personal data, so access and retention matter too.
 
-Real-world example: marking sensitive properties once, so the logging library removes them everywhere.
+**Real-world example** — marking sensitive properties once, so the logging library removes them everywhere.
 
 ```csharp
 public static class Taxonomy
@@ -335,7 +343,7 @@ An auditor asks who can access production data and who did so last month. How do
 
 This also protects the developers. Nobody can be suspected of something that they could not do.
 
-Real-world example: database rights for an application and a group in Azure SQL. Membership of the group is granted for a limited time.
+**Real-world example** — database rights for an application and a group in Azure SQL. Membership of the group is granted for a limited time.
 
 ```sql
 -- The web application: reads and writes, but cannot change the schema
@@ -390,15 +398,17 @@ logger.info(request.body)
 
 **Answer**
 
-Raw request bodies export sensitive fields into shared logs. Stop collection, restrict existing records and coordinate response with the security owner using approved metadata.
+**Cause.** Raw request bodies export sensitive fields into shared logs.
 
-**Real-world example**
+**Correction.** Stop collection, restrict existing records and coordinate response with the security owner using approved metadata.
+
+**Real-world example** — corrected fragment
 
 ```text
 logger.info("request rejected",extra={"trace":trace_id})
 ```
 
-**Regression check** — Submit a sentinel secret and verify absence from all log sinks. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
+**Regression check** — Submit a sentinel secret and verify absence from all log sinks.
 
 **Official documentation**
 
@@ -440,7 +450,7 @@ You have to move a large .NET Framework application to modern .NET, and new feat
 
 **The largest risk** is stopping halfway and having two systems forever. Reserve fixed time in each sprint, and write new features only in the new application.
 
-Real-world example: the new application answers the moved routes itself and forwards the rest to the old one.
+**Real-world example** — the new application answers the moved routes itself and forwards the rest to the old one.
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
@@ -497,7 +507,7 @@ You must change a 3,000-line class without tests that everybody is afraid of. Ho
 
 Leave it a little better, but do not clean everything up at once. That is how a two-day change becomes two months.
 
-Real-world example: a snapshot test with Verify that records the present behaviour for many combinations.
+**Real-world example** — a snapshot test with Verify that records the present behaviour for many combinations.
 
 ```csharp
 public class PriceCalculatorCharacterization
@@ -565,7 +575,7 @@ The team wants to rewrite the system from scratch. How do you decide?
 
 Write down the options and the decision in a short record, so that it can be understood later.
 
-Real-world example: a decision record that fits on one page.
+**Real-world example** — a decision record that fits on one page.
 
 ```markdown
 # ADR 12: Replace the billing module step by step
@@ -626,7 +636,7 @@ Your .NET version reaches end of support in six months and you have 25 services.
 
 Typical surprises are changed default behaviour, packages without support for the new version, and different container images, for example the change of the default port to 8080 and to a user without root rights in .NET 8.
 
-Real-world example: the version is defined in one place per repository, so the upgrade is a small change.
+**Real-world example** — the version is defined in one place per repository, so the upgrade is a small change.
 
 ```xml
 <!-- Directory.Build.props: inherited by all projects -->
@@ -697,7 +707,7 @@ The cloud bill has doubled in three months. How do you find the reason and reduc
 
 Do not save at the wrong place. Removing the second instance saves a little each month, until the first outage.
 
-Real-world example: finding the noisiest log sources, then reducing the volume without losing the errors.
+**Real-world example** — finding the noisiest log sources, then reducing the volume without losing the errors.
 
 ```kusto
 union withsource = TableName *
@@ -749,9 +759,11 @@ if new_total > 0: accept()
 
 **Answer**
 
-Positive totals say nothing about legacy rounding and exemptions. Shadow representative calculations without duplicate writes and review every discrepancy with finance.
+**Cause.** Positive totals say nothing about legacy rounding and exemptions.
 
-**Real-world example**
+**Correction.** Shadow representative calculations without duplicate writes and review every discrepancy with finance.
+
+**Real-world example** — corrected fragment
 
 ```text
 delta = new_total - legacy_total

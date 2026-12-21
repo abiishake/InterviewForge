@@ -30,7 +30,7 @@ Check     Send the weak validator unchanged
 Expected  412 and original representation preserved
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** Two representations can be semantically equivalent yet differ byte for byte. A weak tag cannot establish the exact revision being overwritten.
 
 **Official documentation**
 
@@ -71,7 +71,7 @@ Check     Issue simultaneous creates
 Expected  one creation succeeds and the later condition fails
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** Both clients can observe absence before either writes. The server must evaluate the condition atomically with creation.
 
 **Official documentation**
 
@@ -111,6 +111,8 @@ Evaluate If-None-Match and ignore If-Modified-Since when both appear. For this m
 Check     Supply both validators
 Expected  matching tag produces a bodyless 304
 ```
+
+**Why this test works.** Change only the timestamp while retaining the matching tag to isolate which validator determines the result.
 
 Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
 
@@ -153,7 +155,7 @@ Check     Use the stale tag with a valid timestamp
 Expected  no modification and 412
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** A recent date cannot rescue a mismatched strong tag. Check that the stored bytes remain unchanged.
 
 **Official documentation**
 
@@ -193,6 +195,8 @@ Use 428 Precondition Required and describe how to resubmit conditionally. Reserv
 Check     Omit the mandatory validator
 Expected  428 with resubmission instructions
 ```
+
+**Why this test works.** A missing condition gives the server nothing to evaluate. A stale condition supplies a comparison that fails.
 
 Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
 
@@ -235,7 +239,7 @@ Check     Reuse the stored body after validation
 Expected  response metadata reflects the refreshed policy
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** A 304 response saves bandwidth because the client already holds the representation. A missing local copy requires a full fetch.
 
 **Official documentation**
 
@@ -277,7 +281,7 @@ Check     Resume against the changed tag
 Expected  complete current bytes replace the earlier partial copy
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** Appending the tail of revision B to the prefix of A corrupts the file. Replace the partial file on a full response.
 
 **Official documentation**
 
@@ -317,6 +321,8 @@ Both offsets are inclusive, so a single-part 206 carries 100 bytes with Content-
 Check     Read offsets 100 through 199
 Expected  Content-Length 100 with the full size 500 in Content-Range
 ```
+
+**Why this test works.** Both endpoints count, so 199 minus 100 plus one yields exactly 100 bytes.
 
 Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
 
@@ -358,7 +364,7 @@ Check     Request the final 100 of 40 bytes
 Expected  returned range spans 0 through 39
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** A suffix longer than the resource covers all 40 available bytes. There is no padding.
 
 **Official documentation**
 
@@ -399,7 +405,7 @@ Check     Request offset 800 on 500 bytes
 Expected  416 with the current size
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** The last available byte is 499. Starting at 800 leaves no overlap with the representation.
 
 **Official documentation**
 
@@ -438,6 +444,8 @@ Use multipart/byteranges and give each part its own Content-Range. A single top-
 Check     Honor both intervals
 Expected  two body parts each carry their own range metadata
 ```
+
+**Why this test works.** Each part needs its own range metadata so a client can place the bytes at the right offsets.
 
 Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
 
@@ -480,7 +488,7 @@ Check     Switch representation encoding
 Expected  restart or validate the selected byte sequence before appending
 ```
 
-Replay the request against both an unchanged representation and a newer revision. Record the response status, validators, body length and whether the server actually changed any resource state.
+**Why this test works.** Compressed and uncompressed bytes have different offsets. Keep the representation stable across a resumed download.
 
 **Official documentation**
 
@@ -511,9 +519,11 @@ return Results.File(bytes,"application/pdf");
 
 **Answer**
 
-The response has no representation validator. Supply a stable quoted ETag derived from the authorized representation.
+**Cause.** The response has no representation validator.
 
-**Real-world example**
+**Correction.** Supply a stable quoted ETag derived from the authorized representation.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 return Results.File(bytes,"application/pdf",entityTag:etag);
@@ -564,6 +574,8 @@ Check     Follow the receipt redirect
 Expected  the next request retrieves /orders/7 without resubmission
 ```
 
+**Why this test works.** A receipt lookup should read the result without repeating the purchase.
+
 Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
 
 **Official documentation**
@@ -605,7 +617,7 @@ Check     Replay a temporary redirect
 Expected  destination receives the same method and upload bytes
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** Check the method and body at the destination. Losing either would change the operation on the second hop.
 
 **Official documentation**
 
@@ -645,7 +657,7 @@ Check     Repeat a permanent redirect
 Expected  the new endpoint still receives POST
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A permanent mapping affects future requests too. The destination must still accept the original method.
 
 **Official documentation**
 
@@ -686,7 +698,7 @@ Check     Remove transport dependence on a GET body
 Expected  filters reach the application through the documented contract
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A connection can disappear between requests. The next request must carry enough information to identify its own context.
 
 **Official documentation**
 
@@ -727,7 +739,7 @@ Check     Compare HEAD and GET
 Expected  declared length agrees with GET and HEAD returns no bytes
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A HEAD response may advertise the length a GET would send even though HEAD sends zero body bytes.
 
 **Official documentation**
 
@@ -767,6 +779,8 @@ A 204 has no response content. Branch on status before invoking a JSON parser an
 Check     Delete an item
 Expected  204 completes without a JSON parsing attempt
 ```
+
+**Why this test works.** A client expecting JSON must branch before parsing a successful response with no content.
 
 Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
 
@@ -809,7 +823,7 @@ Check     Submit the entry
 Expected  the view resets without parsing response content
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** Resetting the input view lets the user create another entry without retaining the previous values.
 
 **Official documentation**
 
@@ -850,7 +864,7 @@ Check     Create the import
 Expected  Location resolves to the batch containing the ten child records
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** One Location header can identify the batch. The batch representation can then link to all created items.
 
 **Official documentation**
 
@@ -891,7 +905,7 @@ Check     Inspect the gateway response
 Expected  transformed content is identified separately from the origin 200
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A transformed response can differ from the origin even when the gateway successfully retrieved it.
 
 **Official documentation**
 
@@ -931,7 +945,7 @@ Check     Send POST to the read-only endpoint
 Expected  405 with Allow listing GET and HEAD
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** The resource exists and can be read. The allowed methods tell the client which operations it supports.
 
 **Official documentation**
 
@@ -971,7 +985,7 @@ Check     Submit an unimplemented method in the test server
 Expected  501 instead of a resource-specific method list
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** Changing the target path cannot add a method the server does not implement.
 
 **Official documentation**
 
@@ -1012,7 +1026,7 @@ Check     Submit reversed dates
 Expected  422 with actionable field errors and no accepted change
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** Both dates can parse individually while their ordering violates the business rule.
 
 **Official documentation**
 
@@ -1053,7 +1067,7 @@ Check     Submit TIFF to the PNG endpoint
 Expected  415 with a supported format hint
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** Changing Accept cannot fix an unsupported upload format. The request body itself needs a supported representation.
 
 **Official documentation**
 
@@ -1094,7 +1108,7 @@ Check     Request only XML from a strictly JSON endpoint
 Expected  406 with available representation details
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A valid request can still ask for an output format the server cannot provide.
 
 **Official documentation**
 
@@ -1134,7 +1148,7 @@ Check     Expire an incomplete client request
 Expected  408 before upstream processing
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** The missing bytes belong to the incoming client request. No upstream call needs to have started.
 
 **Official documentation**
 
@@ -1175,7 +1189,7 @@ Check     Return malformed upstream data
 Expected  502 even when the response arrives quickly
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** The dependency answered, but the intermediary could not use its response. A timeout would supply different evidence.
 
 **Official documentation**
 
@@ -1216,7 +1230,7 @@ Check     Request a permanently retired URI
 Expected  410 according to the documented removal policy
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A permanent removal lets clients retire saved references instead of retrying them indefinitely.
 
 **Official documentation**
 
@@ -1256,7 +1270,7 @@ Check     Check maintenance response
 Expected  503 with Retry-After set to 120 seconds
 ```
 
-Write a contract test that captures the raw response before client conveniences such as automatic redirects or body parsing. Assert the status and the specific header or body behavior separately.
+**Why this test works.** A retry delay helps clients spread recovery traffic instead of immediately repeating every failed call.
 
 **Official documentation**
 
@@ -1287,9 +1301,11 @@ await response.json()
 
 **Answer**
 
-HTTP 204 carries no content. Branch on status before decoding a successful response.
+**Cause.** HTTP 204 carries no content.
 
-**Real-world example**
+**Correction.** Branch on status before decoding a successful response.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 if(response.status===204) return;
@@ -1340,7 +1356,7 @@ Check     Repeat a request for a no-cache response
 Expected  origin validation precedes reuse
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** Keep the response locally and watch the next request. A successful validation can reuse the stored bytes.
 
 **Official documentation**
 
@@ -1380,7 +1396,7 @@ Check     Compare two users through a shared proxy
 Expected  private content never crosses user boundaries
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** A shared cache can serve a second user before the application ever sees their identity.
 
 **Official documentation**
 
@@ -1419,6 +1435,8 @@ Shared caches apply s-maxage in preference to max-age. A private cache sees the 
 Check     Read after 30 seconds
 Expected  shared cache fresh, private cache stale
 ```
+
+**Why this test works.** Subtract elapsed age from freshness lifetime. A cache hit does not restart that lifetime.
 
 Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
 
@@ -1461,7 +1479,7 @@ Check     Disconnect after freshness expires
 Expected  no stale successful representation is served
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** Force validation to fail after expiry. A disconnected cache cannot invent permission to reuse stale data.
 
 **Official documentation**
 
@@ -1502,7 +1520,7 @@ Check     Send two distinct language preferences
 Expected  each response uses the selected language
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** Two requests to the same URL can select different translations. The cache key must preserve that distinction.
 
 **Official documentation**
 
@@ -1542,7 +1560,7 @@ Check     Repeat a matching visible request
 Expected  wildcard variation still requires forwarding
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** A private browser cache and a shared intermediary have different audiences. Test them independently.
 
 **Official documentation**
 
@@ -1582,6 +1600,8 @@ An applicable max-age takes precedence over Expires. The response is already sta
 Check     Wait beyond 30 seconds
 Expected  tomorrow's Expires date cannot extend max-age
 ```
+
+**Why this test works.** A response can outlive one freshness window while still satisfying another cache’s policy.
 
 Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
 
@@ -1624,7 +1644,7 @@ Check     Add eight local seconds to an age of 115
 Expected  at least 123 seconds against a 120-second lifetime
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** Time already spent upstream counts. Eight seconds in a second cache add to the age received from the first.
 
 **Official documentation**
 
@@ -1664,7 +1684,7 @@ Check     Miss in an only-if-cached request
 Expected  no new origin call when the directive is honored
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** With an empty cache there is no stored answer. Contacting the origin would violate the request constraint.
 
 **Official documentation**
 
@@ -1705,7 +1725,7 @@ Check     Read the item after PUT
 Expected  target cannot reuse its previous cached representation without validation
 ```
 
-Test two consecutive requests through a standards-compliant cache. Record the cache key, response age and any origin validation request, then repeat with a different client preference.
+**Why this test works.** A successful write can invalidate a previously fresh representation. A later read should expose the new version.
 
 **Official documentation**
 
@@ -1736,9 +1756,11 @@ Cache-Control: public, max-age=300
 
 **Answer**
 
-A public response can be stored by intermediaries. Disallow storage of sensitive statements and purge previously cached copies.
+**Cause.** A public response can be stored by intermediaries.
 
-**Real-world example**
+**Correction.** Disallow storage of sensitive statements and purge previously cached copies.
+
+**Real-world example** — corrected fragment
 
 ```text
 Cache-Control: private, no-store
@@ -1789,7 +1811,7 @@ Check     Issue OPTIONS
 Expected  Accept-Patch advertises the supported patch document types
 ```
 
-Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
+**Why this test works.** Inspect the advertised patch formats before choosing how to encode the change.
 
 **Official documentation**
 
@@ -1829,6 +1851,8 @@ Apply the complete set atomically. Validate the candidate state or use a transac
 Check     Fail operation two
 Expected  neither field changes in storage
 ```
+
+**Why this test works.** Read the resource again after failure. A visible first edit would expose a partial update.
 
 Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
 
@@ -1871,7 +1895,7 @@ Check     Change the current state to confirmed
 Expected  test operation fails and cancellation is skipped
 ```
 
-Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
+**Why this test works.** A concurrent update can make a previously valid change unsafe. Recheck the expected value at application time.
 
 **Official documentation**
 
@@ -1910,6 +1934,8 @@ Use an add operation targeting /tags/-. The dash identifies the insertion positi
 Check     Append one tag
 Expected  previous order preserved and new item last
 ```
+
+**Why this test works.** Appending the same item twice can create two entries. Retrying after a lost response needs a deduplication strategy.
 
 Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
 
@@ -1952,7 +1978,7 @@ Check     Move draft to published
 Expected  original path absent and destination holds the prior draft
 ```
 
-Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
+**Why this test works.** After the move the old location should be absent and the new one should hold the original value.
 
 **Official documentation**
 
@@ -1992,7 +2018,7 @@ Check     Apply merge patch null
 Expected  middleName is absent from the stored representation
 ```
 
-Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
+**Why this test works.** Removing a property differs from storing a JSON null. Test key presence as well as the retrieved value.
 
 **Official documentation**
 
@@ -2031,6 +2057,8 @@ Merge Patch replaces an array as a unit. Use an operation-based patch for indivi
 Check     Apply replacement array
 Expected  only role c remains
 ```
+
+**Why this test works.** An array omitted from a merge patch survives. Supplying a replacement array removes omitted elements.
 
 Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
 
@@ -2073,6 +2101,8 @@ Check     Switch response language
 Expected  client behavior still follows the same problem type
 ```
 
+**Why this test works.** Localizing the explanation should leave the machine-readable problem identifier stable.
+
 Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
 
 **Official documentation**
@@ -2113,7 +2143,7 @@ Check     Trigger two identical failures
 Expected  shared type with distinguishable occurrence references
 ```
 
-Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
+**Why this test works.** The two occurrences can share a problem type while requiring separate support references.
 
 **Official documentation**
 
@@ -2154,7 +2184,7 @@ Check     Inspect preference acknowledgement
 Expected  an explicit return=minimal confirms the chosen behavior
 ```
 
-Write a protocol-level test against a disposable resource. Capture the request media type, response headers and resulting representation separately so an apparently successful status cannot hide an incorrect state transition.
+**Why this test works.** A successful response can omit content even when the preference was ignored. Look for the explicit acknowledgement.
 
 **Official documentation**
 
@@ -2184,9 +2214,11 @@ if(keys.length!==3) throw Error();
 
 **Answer**
 
-Field counts reject compatible additive changes. Validate required fields by name and tolerate agreed extensions.
+**Cause.** Field counts reject compatible additive changes.
 
-**Real-world example**
+**Correction.** Validate required fields by name and tolerate agreed extensions.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 if(typeof body.id!=="string") throw Error("missing id");

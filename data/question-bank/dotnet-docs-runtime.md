@@ -15,9 +15,13 @@ What happens from compiled C# to machine code: CLR, JIT, tiered compilation, dyn
 
 **Answer**
 
-The C# compiler (Roslyn) emits **IL** plus metadata into an assembly. The **CLR** loads it, verifies and manages execution (type loading, garbage collection, exceptions, threading). The **JIT** compiles IL to native code per method on first call. **Tiered compilation** starts each method with quick, unoptimised **tier-0** code for fast startup; methods that run hot (30 calls, background timer) are re-JITted at **tier-1** with full optimisation. **Dynamic PGO** (default since .NET 8) instruments tier-0 code, then uses the collected data to optimise tier-1 (guarded devirtualisation, hot/cold layout, inlining). **ReadyToRun (R2R)** pre-compiles to native code in the assembly to cut startup time (code can still be rejitted at tier-1). **Native AOT** compiles everything ahead of time into a standalone native binary with no JIT (fastest startup, smallest footprint; no dynamic code loading, limited reflection). Implication: first requests are slow, benchmarks need warm-up, and publishing options trade startup versus peak throughput.
+The C# compiler (Roslyn) emits **IL** plus metadata into an assembly. The **CLR** loads it, verifies and manages execution (type loading, garbage collection, exceptions, threading).
 
-Real-world example: choosing publish settings for a short-lived CLI versus a long-running API.
+The **JIT** compiles IL to native code per method on first call. **Tiered compilation** starts each method with quick, unoptimised **tier-0** code for fast startup; methods that run hot (30 calls, background timer) are re-JITted at **tier-1** with full optimisation. **Dynamic PGO** (default since .NET 8) instruments tier-0 code, then uses the collected data to optimise tier-1 (guarded devirtualisation, hot/cold layout, inlining). **ReadyToRun (R2R)** pre-compiles to native code in the assembly to cut startup time (code can still be rejitted at tier-1). **Native AOT** compiles everything ahead of time into a standalone native binary with no JIT (fastest startup, smallest footprint; no dynamic code loading, limited reflection).
+
+Implication: first requests are slow, benchmarks need warm-up, and publishing options trade startup versus peak throughput.
+
+**Real-world example** — choosing publish settings for a short-lived CLI versus a long-running API.
 
 ```xml
 <!-- CLI tool or serverless function: favour startup -->
@@ -60,9 +64,15 @@ How do assemblies, versioning and AssemblyLoadContext work, and how would you bu
 
 **Answer**
 
-An **assembly** is the unit of deployment: IL, metadata, a manifest (name, version, culture, references) and resources. .NET (Core) resolves dependencies through `*.deps.json` and the **`AssemblyLoadContext` (ALC)**: the default context loads the app's dependencies; you can create additional contexts to **isolate** plugins, so two plugins can load different versions of the same library, and collectible contexts can **unload** plugins (all references must be released). Strong names no longer provide security and are mostly for compatibility. Version policies: assembly version (binding), file version, informational/NuGet version (SemVer). Runtime roll-forward is controlled by `global.json` (SDK) and `runtimeconfig.json` (`rollForward`). A plugin host typically scans a folder, creates an ALC per plugin with `AssemblyDependencyResolver`, shares the contract assembly from the default context (so type identity matches) and instantiates implementations via an interface. Beware of type-identity mismatches, leaked static references blocking unload, and untrusted plugin code (no sandbox in .NET Core).
+An **assembly** is the unit of deployment: IL, metadata, a manifest (name, version, culture, references) and resources. .NET (Core) resolves dependencies through `*.deps.json` and the **`AssemblyLoadContext` (ALC)**: the default context loads the app's dependencies; you can create additional contexts to **isolate** plugins, so two plugins can load different versions of the same library, and collectible contexts can **unload** plugins (all references must be released).
 
-Real-world example: a collectible plugin load context that resolves the plugin's own dependencies.
+Strong names no longer provide security and are mostly for compatibility. Version policies: assembly version (binding), file version, informational/NuGet version (SemVer). Runtime roll-forward is controlled by `global.json` (SDK) and `runtimeconfig.json` (`rollForward`).
+
+A plugin host typically scans a folder, creates an ALC per plugin with `AssemblyDependencyResolver`, shares the contract assembly from the default context (so type identity matches) and instantiates implementations via an interface.
+
+Beware of type-identity mismatches, leaked static references blocking unload, and untrusted plugin code (no sandbox in .NET Core).
+
+**Real-world example** — a collectible plugin load context that resolves the plugin's own dependencies.
 
 ```csharp
 public sealed class PluginLoadContext(string pluginPath) : AssemblyLoadContext(isCollectible: true)
@@ -113,7 +123,7 @@ Compare framework-dependent, self-contained, single-file, trimmed and Native AOT
 
 **Framework-dependent** (default): small output, needs the matching runtime installed - best for servers where the runtime is managed (containers use the runtime image) and for quick security patching of the runtime. **Self-contained**: bundles the runtime, so no install prerequisite and version control per app, but a larger package you must patch yourself. **Single-file**: packs the app (and optionally runtime) in one executable - convenient for tools. **Trimming** removes unused framework/library code to shrink size; reflection-heavy code needs annotations or source generators to survive. **ReadyToRun** improves startup. **Native AOT**: native executable without JIT - fastest startup, lowest memory, small containers; but no `Assembly.Load`/`Reflection.Emit`, limited reflection, and only AOT-compatible libraries (publish analyzers warn). Pick by constraints: Kubernetes/serverless cold-start-sensitive APIs -> Native AOT or R2R; ordinary enterprise API -> framework-dependent in a container; desktop/CLI distribution -> self-contained single-file.
 
-Real-world example: publish commands for three deployment shapes.
+**Real-world example** — publish commands for three deployment shapes.
 
 ```bash
 # container API: framework-dependent
@@ -125,6 +135,8 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true 
 # serverless / sidecar: Native AOT (needs <PublishAot>true</PublishAot> and AOT-safe code)
 dotnet publish -c Release -r linux-x64 -p:PublishAot=true
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -153,7 +165,7 @@ What are reflection, attributes, source generators and Roslyn analyzers, and whe
 
 **Reflection** inspects and invokes types at runtime (`Type`, `MethodInfo`, `Activator`, `GetCustomAttributes`): flexible (plugins, serializers, DI, ORMs) but slow, not trim/AOT-friendly and not checked by the compiler; cache `MethodInfo`/delegates or use expression trees. **Attributes** attach metadata read by the compiler, runtime or your code. **Source generators** run during compilation (`IIncrementalGenerator`), inspect the syntax/semantic model and **emit extra C# files** - replacing reflection with compile-time code (System.Text.Json, `[GeneratedRegex]`, `[LoggerMessage]`, `[JsonSerializable]`, Options validation); results are fast, trimmer-safe and debuggable. **Roslyn analyzers and code fixes** report diagnostics (and offer fixes) for rule violations in the IDE and build - style, security, API misuse; ship them as NuGet packages and set severity in `.editorconfig`. Rule: if the set of types is known at compile time prefer a generator; use reflection only for truly dynamic discovery; use analyzers to enforce team rules.
 
-Real-world example: an attribute-driven registration done by reflection once at startup, and the generator-based alternative.
+**Real-world example** — an attribute-driven registration done by reflection once at startup, and the generator-based alternative.
 
 ```csharp
 // reflection: discover handlers once at startup and cache them (not per call)
@@ -167,6 +179,8 @@ foreach (var t in handlerTypes)
 [LoggerMessage(Level = LogLevel.Information, Message = "Order {OrderId} shipped")]
 static partial void LogShipped(ILogger logger, Guid orderId);
 ```
+
+**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -193,9 +207,15 @@ How do global.json, runtimeconfig.json and roll-forward choose the SDK and runti
 
 **Answer**
 
-Two separate selections happen. The **SDK** used by `dotnet build` comes from `global.json` (`sdk.version`, `rollForward` such as `latestFeature`/`latestPatch`/`disable`, `allowPrerelease`) searched upward from the current folder; without it the latest installed SDK is used. The **runtime** is chosen at launch from `[app].runtimeconfig.json`: the app's target framework (`net10.0` -> `Microsoft.NETCore.App 10.0.0`) plus a **roll-forward policy** (`Minor` default: use the lowest installed higher minor/patch; `Major`, `LatestMajor`, `LatestPatch`, `Disable`). Settings also live there: `System.GC.Server`, `System.GC.Concurrent`, thread-pool limits, `System.Globalization.Invariant`, `TieredPGO`, which you can override via environment variables (`DOTNET_gcServer=1`) or MSBuild properties. Frameworks resolve from the machine's shared runtime (framework-dependent) or are bundled (self-contained). Pin the SDK for reproducible builds; in containers pin the runtime image tag; use `DOTNET_ROLL_FORWARD` carefully because silently running on a newer major hides compatibility bugs.
+Two separate selections happen. The **SDK** used by `dotnet build` comes from `global.json` (`sdk.version`, `rollForward` such as `latestFeature`/`latestPatch`/`disable`, `allowPrerelease`) searched upward from the current folder; without it the latest installed SDK is used.
 
-Real-world example: pinning the SDK and tuning the GC through the project file.
+The **runtime** is chosen at launch from `[app].runtimeconfig.json`: the app's target framework (`net10.0` -> `Microsoft.NETCore.App 10.0.0`) plus a **roll-forward policy** (`Minor` default: use the lowest installed higher minor/patch; `Major`, `LatestMajor`, `LatestPatch`, `Disable`).
+
+Settings also live there: `System.GC.Server`, `System.GC.Concurrent`, thread-pool limits, `System.Globalization.Invariant`, `TieredPGO`, which you can override via environment variables (`DOTNET_gcServer=1`) or MSBuild properties.
+
+Frameworks resolve from the machine's shared runtime (framework-dependent) or are bundled (self-contained). Pin the SDK for reproducible builds; in containers pin the runtime image tag; use `DOTNET_ROLL_FORWARD` carefully because silently running on a newer major hides compatibility bugs.
+
+**Real-world example** — pinning the SDK and tuning the GC through the project file.
 
 ```json
 // global.json
@@ -241,7 +261,11 @@ Walk through the managed execution process from C# source to running native code
 
 **Answer**
 
-A language compiler (C#, F#, VB) emits common intermediate language (CIL) plus metadata into an assembly (a PE `.dll`/`.exe`). At run time the CLR verifies the CIL is type-safe, then the JIT compiles each method to native code for the current CPU the first time it is called, and later calls reuse the compiled code. Because the JIT runs on demand, startup pays a cost; ahead-of-time options reduce it: ReadyToRun (precompiled native code plus CIL) and Native AOT (fully native, no JIT). JIT output is tied to the process, which is why precompilation also helps share code and reduce working set. The CLR also provides services during execution: garbage collection, exception handling, type safety, security and thread management.
+A language compiler (C#, F#, VB) emits common intermediate language (CIL) plus metadata into an assembly (a PE `.dll`/`.exe`). At run time the CLR verifies the CIL is type-safe, then the JIT compiles each method to native code for the current CPU the first time it is called, and later calls reuse the compiled code.
+
+Because the JIT runs on demand, startup pays a cost; ahead-of-time options reduce it: ReadyToRun (precompiled native code plus CIL) and Native AOT (fully native, no JIT). JIT output is tied to the process, which is why precompilation also helps share code and reduce working set.
+
+The CLR also provides services during execution: garbage collection, exception handling, type safety, security and thread management.
 
 **Real-world example** inspect the build output and the JIT hint.
 
@@ -276,7 +300,13 @@ What is an assembly, what does its manifest contain, and what makes up its ident
 
 **Answer**
 
-An assembly is the unit of deployment, versioning, reuse, activation scope and security in .NET, produced as an `.exe` or `.dll`. A static assembly contains four elements: the manifest, type metadata, CIL code and resources. The manifest is its table of contents: assembly name, version, culture, strong-name information (together the identity), the list of files in the assembly, type reference information and the referenced assemblies. To the runtime a type does not exist outside the context of an assembly, and the file name is not part of the identity: two assemblies with different versions are completely different assemblies. Dynamic assemblies run from memory (via `AssemblyBuilder`) and need not be saved to disk.
+An assembly is the unit of deployment, versioning, reuse, activation scope and security in .NET, produced as an `.exe` or `.dll`. A static assembly contains four elements: the manifest, type metadata, CIL code and resources.
+
+The manifest is its table of contents: assembly name, version, culture, strong-name information (together the identity), the list of files in the assembly, type reference information and the referenced assemblies.
+
+To the runtime a type does not exist outside the context of an assembly, and the file name is not part of the identity: two assemblies with different versions are completely different assemblies.
+
+Dynamic assemblies run from memory (via `AssemblyBuilder`) and need not be saved to disk.
 
 **Real-world example** read the identity of an assembly.
 
@@ -321,6 +351,8 @@ var asm = typeof(Program).Assembly;
 var info = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 ```
 
+**Worked example.** Two patches can keep the same assembly identity while exposing different file versions for troubleshooting.
+
 **Official documentation**
 
 - [Assemblies](https://learn.microsoft.com/en-us/dotnet/standard/assembly/)
@@ -345,7 +377,11 @@ What are strong-named assemblies and are they a security feature?
 
 **Answer**
 
-Strong-naming signs an assembly with a private key; the assembly identity then includes name, version, culture and the public key token, giving a unique identity that prevents name conflicts and guarantees that assemblies with the same strong name are identical. It was most useful for the .NET Framework global assembly cache and side-by-side versioning. It is not a security mechanism: Microsoft explicitly says not to rely on strong names for security because they only provide identity (the key is usually public). Delay signing uses the public key at build and signs later. Use Authenticode, package signing and supply-chain controls for trust.
+Strong-naming signs an assembly with a private key; the assembly identity then includes name, version, culture and the public key token, giving a unique identity that prevents name conflicts and guarantees that assemblies with the same strong name are identical.
+
+It was most useful for the .NET Framework global assembly cache and side-by-side versioning. It is not a security mechanism: Microsoft explicitly says not to rely on strong names for security because they only provide identity (the key is usually public).
+
+Delay signing uses the public key at build and signs later. Use Authenticode, package signing and supply-chain controls for trust.
 
 **Real-world example** strong naming gives identity, not trust.
 
@@ -379,7 +415,11 @@ How does side-by-side execution work, and how can you control assembly resolutio
 
 **Answer**
 
-Side-by-side execution lets several versions of the runtime and of components coexist on one machine, with each app using the versions it was built and tested with unless explicit policy says otherwise. When binding by name fails, the runtime raises `AppDomain.AssemblyResolve`; the handler receives the display name in `ResolveEventArgs.Name`, may load an assembly from a non-standard path, choose among versions or return an emitted dynamic assembly, and must return `null` for names it does not recognise. Inside the handler use `Assembly.LoadFrom`/`LoadFile`; calling `Assembly.Load` with the same name raises the event again and ends in a `StackOverflowException`.
+Side-by-side execution lets several versions of the runtime and of components coexist on one machine, with each app using the versions it was built and tested with unless explicit policy says otherwise.
+
+When binding by name fails, the runtime raises `AppDomain.AssemblyResolve`; the handler receives the display name in `ResolveEventArgs.Name`, may load an assembly from a non-standard path, choose among versions or return an emitted dynamic assembly, and must return `null` for names it does not recognise.
+
+Inside the handler use `Assembly.LoadFrom`/`LoadFile`; calling `Assembly.Load` with the same name raises the event again and ends in a `StackOverflowException`.
 
 **Real-world example** hook assembly resolution.
 
@@ -415,7 +455,13 @@ How do collectible AssemblyLoadContexts allow unloading, and what stops an unloa
 
 **Answer**
 
-.NET (Core) supports a single default app domain, so plugin unloading uses a collectible `AssemblyLoadContext` (`isCollectible: true`) that you derive from and override `Load` to resolve dependencies. You load the plugin, run its entry point, then call `Unload()`; unloading is cooperative and completes only after every reference is gone, which you can observe with a `WeakReference` and a GC loop. The `Unloading` event lets loaded code stop threads and free strong GC handles. Typical blockers: references from outside the context to its types or instances, running threads, static fields, strong GC handles, and thread-local or timer/event registrations. To debug, use WinDbg/LLDB with the SOS plugin: `!dumpheap -type LoaderAllocator`, then `!gcroot <address>` to see the root keeping the `LoaderAllocator` alive.
+.NET (Core) supports a single default app domain, so plugin unloading uses a collectible `AssemblyLoadContext` (`isCollectible: true`) that you derive from and override `Load` to resolve dependencies.
+
+You load the plugin, run its entry point, then call `Unload()`; unloading is cooperative and completes only after every reference is gone, which you can observe with a `WeakReference` and a GC loop.
+
+The `Unloading` event lets loaded code stop threads and free strong GC handles. Typical blockers: references from outside the context to its types or instances, running threads, static fields, strong GC handles, and thread-local or timer/event registrations.
+
+To debug, use WinDbg/LLDB with the SOS plugin: `!dumpheap -type LoaderAllocator`, then `!gcroot <address>` to see the root keeping the `LoaderAllocator` alive.
 
 **Real-world example** load a plugin in a collectible context and unload it.
 
@@ -451,7 +497,13 @@ How is .NET versioned and how do roll-forward and self-contained deployments cho
 
 **Answer**
 
-The runtime follows semantic versioning (MAJOR.MINOR.PATCH); a new MAJOR ships each year and may contain breaking changes, though there is a high bar for them, and the SDK is updated more often than the runtime. Preview builds carry `-preview.n`, servicing builds carry `-servicing-n`. The CLI uses the latest installed SDK unless `global.json` pins one (check with `dotnet sdk check`). The target framework moniker defines build-time APIs; .NET Standard matters mainly for targeting both .NET and .NET Framework. A framework-dependent app runs on the dotnet host and rolls forward to the latest patch of its required runtime; `RollForward` (`Minor`, `Major`, `LatestPatch`, `LatestMinor`, `LatestMajor`, `Disable`) changes that. A self-contained app bundles the runtime, so version selection happens at publish time.
+The runtime follows semantic versioning (MAJOR.MINOR.PATCH); a new MAJOR ships each year and may contain breaking changes, though there is a high bar for them, and the SDK is updated more often than the runtime.
+
+Preview builds carry `-preview.n`, servicing builds carry `-servicing-n`. The CLI uses the latest installed SDK unless `global.json` pins one (check with `dotnet sdk check`). The target framework moniker defines build-time APIs; .NET Standard matters mainly for targeting both .NET and .NET Framework.
+
+A framework-dependent app runs on the dotnet host and rolls forward to the latest patch of its required runtime; `RollForward` (`Minor`, `Major`, `LatestPatch`, `LatestMinor`, `LatestMajor`, `Disable`) changes that.
+
+A self-contained app bundles the runtime, so version selection happens at publish time.
 
 **Real-world example** roll-forward and self-contained.
 
@@ -461,6 +513,8 @@ The runtime follows semantic versioning (MAJOR.MINOR.PATCH); a new MAJOR ships e
 // global.json: { "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }
 Console.WriteLine(Environment.Version);
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -486,7 +540,11 @@ How can .NET runtime settings be configured and which source wins?
 
 **Answer**
 
-Three mechanisms: `runtimeconfig.json` (per app, under `runtimeOptions.configProperties`; authored via `runtimeconfig.template.json`), MSBuild properties in the project file (per app, written into runtimeconfig), and environment variables (`DOTNET_*`, apply to every .NET app on the machine). MSBuild properties override the template file, and since .NET 9 environment variables take precedence over both MSBuild properties and runtimeconfig.json. Settings with no dedicated MSBuild property can be added with a `RuntimeHostConfigurationOption` item. Use runtimeconfig for per-app tuning when several apps share a host, environment variables for quick overrides in containers.
+Three mechanisms: `runtimeconfig.json` (per app, under `runtimeOptions.configProperties`; authored via `runtimeconfig.template.json`), MSBuild properties in the project file (per app, written into runtimeconfig), and environment variables (`DOTNET_*`, apply to every .NET app on the machine).
+
+MSBuild properties override the template file, and since .NET 9 environment variables take precedence over both MSBuild properties and runtimeconfig.json. Settings with no dedicated MSBuild property can be added with a `RuntimeHostConfigurationOption` item.
+
+Use runtimeconfig for per-app tuning when several apps share a host, environment variables for quick overrides in containers.
 
 **Real-world example** the same setting from several sources.
 
@@ -522,7 +580,13 @@ What do tiered compilation, quick JIT and dynamic PGO do?
 
 **Answer**
 
-Tiered compilation moves methods through two tiers: tier 0 is compiled quickly with little optimisation to cut startup time, and hot methods are recompiled at tier 1 with full optimisation. Quick JIT applies to methods without loops (and, if enabled, quick JIT for loops, which helps startup but can leave long-running loops stuck in unoptimised code; on-stack replacement mitigates that). Dynamic (tiered) profile-guided optimisation, on by default since .NET 8, instruments tier-0 code and uses the collected data for tier-1 decisions such as guarded devirtualisation and hot/cold layout. Setting `RuntimeFeature.IsDynamicCodeSupported` can be forced false to test fallbacks for Native AOT.
+Tiered compilation moves methods through two tiers: tier 0 is compiled quickly with little optimisation to cut startup time, and hot methods are recompiled at tier 1 with full optimisation.
+
+Quick JIT applies to methods without loops (and, if enabled, quick JIT for loops, which helps startup but can leave long-running loops stuck in unoptimised code; on-stack replacement mitigates that).
+
+Dynamic (tiered) profile-guided optimisation, on by default since .NET 8, instruments tier-0 code and uses the collected data for tier-1 decisions such as guarded devirtualisation and hot/cold layout.
+
+Setting `RuntimeFeature.IsDynamicCodeSupported` can be forced false to test fallbacks for Native AOT.
 
 **Real-world example** opt a method out of tier 0 and enable PGO settings.
 
@@ -556,7 +620,11 @@ Compare workstation and server GC and name the main GC configuration knobs.
 
 **Answer**
 
-Workstation GC (the default) uses one heap and is tuned for responsiveness on client apps; server GC creates a heap and dedicated GC thread per logical core and favours throughput for multi-core server workloads, at the cost of more memory. Background (concurrent) GC lets gen2 collections run concurrently with the app and is on by default. Key settings: `System.GC.Server`, `System.GC.Concurrent`, `System.GC.HeapCount`, `HeapAffinitizeMask`/`HeapAffinitizeRanges`, `System.GC.HeapHardLimit` and `HeapHardLimitPercent` (including per-heap SOH/LOH/POH limits), `System.GC.ConserveMemory` (0 to 9), `System.GC.HighMemoryPercent` (default 90), `System.GC.RetainVM`, `LOHThreshold` (default 85,000 bytes) and `System.GC.Path` for a standalone GC. Containers: the heap hard limit percent is relative to the container memory limit.
+Workstation GC (the default) uses one heap and is tuned for responsiveness on client apps; server GC creates a heap and dedicated GC thread per logical core and favours throughput for multi-core server workloads, at the cost of more memory.
+
+Background (concurrent) GC lets gen2 collections run concurrently with the app and is on by default. Key settings: `System.GC.Server`, `System.GC.Concurrent`, `System.GC.HeapCount`, `HeapAffinitizeMask`/`HeapAffinitizeRanges`, `System.GC.HeapHardLimit` and `HeapHardLimitPercent` (including per-heap SOH/LOH/POH limits), `System.GC.ConserveMemory` (0 to 9), `System.GC.HighMemoryPercent` (default 90), `System.GC.RetainVM`, `LOHThreshold` (default 85,000 bytes) and `System.GC.Path` for a standalone GC.
+
+Containers: the heap hard limit percent is relative to the container memory limit.
 
 **Real-world example** GC settings in runtimeconfig.
 
@@ -591,7 +659,11 @@ What is DATAS and what are regions in the .NET GC?
 
 **Answer**
 
-DATAS (Dynamic Adaptation To Application Sizes), enabled by default for server GC since .NET 9, adapts the heap count and gen0 budget to the application's live-data size so heap memory stays roughly proportional to long-lived data rather than scaling with core count. It targets a throughput cost percentage (`System.GC.DTargetTCP`) that approximates time spent paused in GC plus allocation waits, and caps the gen0 budget with settings such as `DGen0GrowthPercent`/`DGen0GrowthMaxFactor` (.NET 10). Since .NET 7, 64-bit Windows and Linux use **regions** instead of segments: the GC reserves a virtual-memory range at start-up and commits regions on demand (4 MB for SOH by default, eight times that for LOH/POH), which lets memory move between generations and heaps and be returned more easily.
+DATAS (Dynamic Adaptation To Application Sizes), enabled by default for server GC since .NET 9, adapts the heap count and gen0 budget to the application's live-data size so heap memory stays roughly proportional to long-lived data rather than scaling with core count.
+
+It targets a throughput cost percentage (`System.GC.DTargetTCP`) that approximates time spent paused in GC plus allocation waits, and caps the gen0 budget with settings such as `DGen0GrowthPercent`/`DGen0GrowthMaxFactor` (.NET 10).
+
+Since .NET 7, 64-bit Windows and Linux use **regions** instead of segments: the GC reserves a virtual-memory range at start-up and commits regions on demand (4 MB for SOH by default, eight times that for LOH/POH), which lets memory move between generations and heaps and be returned more easily.
 
 **Real-world example** DATAS configuration and GC info.
 
@@ -630,9 +702,11 @@ Type.GetType(shortName)
 
 **Answer**
 
-Unqualified lookup does not search every loaded plugin. Resolve the full type name against the selected trusted assembly.
+**Cause.** Unqualified lookup does not search every loaded plugin.
 
-**Real-world example**
+**Correction.** Resolve the full type name against the selected trusted assembly.
+
+**Real-world example** — corrected fragment
 
 ```text
 assembly.GetType(fullName,throwOnError:true)

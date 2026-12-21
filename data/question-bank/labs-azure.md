@@ -30,7 +30,7 @@ Check     Retry with a stale ETag
 Expected  412 and the newer bytes remain intact
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** The stored revision changes after the first read. A stale conditional write must leave the newer bytes intact.
 
 **Official documentation**
 
@@ -71,7 +71,7 @@ Check     Compare valid and missing lease identifiers
 Expected  only the current lease holder can replace the leased blob
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** A matching revision proves freshness. A lease separately determines who may write.
 
 **Official documentation**
 
@@ -112,7 +112,7 @@ Check     Compare current-only versus versions-inclusive listings
 Expected  historical bytes explain the difference
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** A current-only listing can show one name while several historical versions still consume storage.
 
 **Official documentation**
 
@@ -152,7 +152,7 @@ Check     Restore a verified old revision
 Expected  a new current version appears with matching contents
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** The restored data should have the old contents and a new current revision identifier.
 
 **Official documentation**
 
@@ -193,7 +193,7 @@ Check     Include recoverable objects in inventory
 Expected  the deleted name appears within retention
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** Absence from an ordinary listing only proves the item is hidden. Check the recovery inventory before declaring data loss.
 
 **Official documentation**
 
@@ -234,7 +234,7 @@ Check     Wait for completed tier transition
 Expected  online read now returns the content
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** An accepted tier change can still be pending. Record when a read actually succeeds.
 
 **Official documentation**
 
@@ -274,7 +274,7 @@ Check     Compare source and destination tiers
 Expected  source remains archived and copy becomes readable
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** The destination may exist before copying finishes. Compare contents only after the copy reaches a terminal state.
 
 **Official documentation**
 
@@ -315,7 +315,7 @@ Check     Contrast inherited and explicit tiers
 Expected  only the inherited object follows the new account default
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** Two objects written to the same account can behave differently if one has an explicit tier.
 
 **Official documentation**
 
@@ -356,7 +356,7 @@ Check     Model one week of use
 Expected  include early deletion charges in total storage cost
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** A lower storage price can be offset by repeated retrieval charges. Count reads as well as stored bytes.
 
 **Official documentation**
 
@@ -397,7 +397,7 @@ Check     Compare last modification with the rule threshold
 Expected  age starts at the recent edit
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** Reading an object need not modify its contents. An age rule based on writes can select frequently read objects.
 
 **Official documentation**
 
@@ -437,6 +437,8 @@ Tag indexing can lag direct object access. Use the known object identifier for c
 Check     Read object tags directly
 Expected  indexed discovery eventually returns the same identifier
 ```
+
+**Why this test works.** The tag may be present on the object before a search index exposes it.
 
 Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
 
@@ -478,7 +480,7 @@ Check     Write the dedicated index tag
 Expected  search can find the record after indexing
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** A metadata field with the same spelling as a tag still belongs to a separate lookup mechanism.
 
 **Official documentation**
 
@@ -518,6 +520,8 @@ Blob names on the website endpoint are case sensitive. Normalize generated links
 Check     Request the exact deployed casing
 Expected  the static endpoint resolves Help.html
 ```
+
+**Why this test works.** Object names that differ only in case can refer to different objects. Check the exact deployed path.
 
 Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
 
@@ -560,7 +564,7 @@ Check     Check the destination revision after replication
 Expected  it reaches the recorded source revision
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** A repeated notification can refer to an older revision. Compare its version with the destination before copying.
 
 **Official documentation**
 
@@ -601,7 +605,7 @@ Check     Compare primary and secondary versions over time
 Expected  secondary catches up after replication
 ```
 
-Reproduce with a disposable object and inspect the operation response, revision metadata and storage metrics. Compare the result with a control read from the primary endpoint.
+**Why this test works.** A new write can reach the primary before the secondary. A stale secondary read alone does not establish data loss.
 
 **Official documentation**
 
@@ -632,9 +636,11 @@ await manifest.UploadAsync(data,true);
 
 **Answer**
 
-Readers can discover the manifest before every referenced blob exists. Write immutable versioned parts first and publish the manifest last.
+**Cause.** Readers can discover the manifest before every referenced blob exists.
 
-**Real-world example**
+**Correction.** Write immutable versioned parts first and publish the manifest last.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await UploadParts(version,ct); await PublishManifest(version,ct);
@@ -685,7 +691,7 @@ Check     Replay the same message
 Expected  one database effect and a successful settlement
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** Deliver twice and count durable business changes. One recorded delivery attempt is different from one applied change.
 
 **Official documentation**
 
@@ -726,7 +732,7 @@ Check     Lower prefetch
 Expected  the oldest waiting message reaches a handler before lock expiry
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** Waiting in a local buffer consumes lock time before processing begins. Measure the remaining lock at handler entry.
 
 **Official documentation**
 
@@ -767,7 +773,7 @@ Check     Stop the consumer before settling in peek-lock mode
 Expected  work becomes available again
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** If the write commits before settlement, redelivery can encounter an already completed business operation.
 
 **Official documentation**
 
@@ -808,7 +814,7 @@ Check     Use independent session keys
 Expected  several sessions advance while each retains order
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** Independent session keys allow two orders to progress concurrently while preserving order within each one.
 
 **Official documentation**
 
@@ -849,7 +855,7 @@ Check     Replace the active receiver
 Expected  the next owner recovers the persisted stage
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A replacement receiver has fresh process memory. Read durable progress before resuming the session.
 
 **Official documentation**
 
@@ -890,7 +896,7 @@ Check     Resend an identical business operation
 Expected  the duplicate creates no extra delivery within the window
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A new transport identifier can make a repeated business operation look like a new message.
 
 **Official documentation**
 
@@ -932,7 +938,7 @@ Check     Repeat the original partition key and ID
 Expected  the duplicate check sees the same identity
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** Reusing an identifier on a different partition can change the scope of duplicate detection.
 
 **Official documentation**
 
@@ -973,7 +979,7 @@ Check     Inspect the dead-letter subqueue directly
 Expected  expired original lifetime has not cleared the entry
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A zero active count can coexist with undelivered messages. Inspect the dead-letter reason before replay.
 
 **Official documentation**
 
@@ -1014,7 +1020,7 @@ Check     Restore forwarding and send a fresh item
 Expected  destination receives it and prior failures remain auditable
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A newly delivered message proves routing has recovered. It says nothing about the fate of previously failed messages.
 
 **Official documentation**
 
@@ -1055,7 +1061,7 @@ Check     Compare sequence gaps with business IDs
 Expected  no missing order in the business ledger
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A gap in a sequence is only an observation. Correlate it with settlement and delivery records before claiming loss.
 
 **Official documentation**
 
@@ -1095,7 +1101,7 @@ Check     Process an already cancelled reminder
 Expected  handler records a skip and sends nothing
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A delayed command can arrive after cancellation. Read current state before applying the requested transition.
 
 **Official documentation**
 
@@ -1135,6 +1141,8 @@ Delivery retries do not establish total ordering. Include entity revisions and i
 Check     Deliver revision 9 before 8
 Expected  the stored revision never moves backward
 ```
+
+**Why this test works.** Once revision 9 is visible, revision 8 must not restore an obsolete state.
 
 Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
 
@@ -1176,7 +1184,7 @@ Check     Upload a PDF and a CSV to the same path
 Expected  only the matching creation reaches the consumer
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** Use the same container and change only the suffix. This isolates the event filter from the destination handler.
 
 **Official documentation**
 
@@ -1217,7 +1225,7 @@ Check     Add a fifth instance to four partitions
 Expected  no fifth independent partition owner
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** Four partitions give one consumer group at most four simultaneous partition owners. A fifth process can remain idle.
 
 **Official documentation**
 
@@ -1258,7 +1266,7 @@ Check     Reduce event volume
 Expected  the time threshold closes a file before its size threshold
 ```
 
-Trace the message identifier, delivery count, acknowledgement and business effect in a test namespace. Simulate one interrupted attempt and verify whether the receiver can safely resume.
+**Why this test works.** A quiet partition can make a batch wait for a time limit even when high-volume tests fill it immediately.
 
 **Official documentation**
 
@@ -1289,9 +1297,11 @@ await receiver.AbandonMessageAsync(message);
 
 **Answer**
 
-A permanently invalid schema cannot recover through retry. Dead-letter deterministic validation failures with a safe reason.
+**Cause.** A permanently invalid schema cannot recover through retry.
 
-**Real-world example**
+**Correction.** Dead-letter deterministic validation failures with a safe reason.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 await receiver.DeadLetterMessageAsync(message,"InvalidSchema");
@@ -1342,6 +1352,8 @@ Check     Process an empty page with continuation
 Expected  the next request still runs
 ```
 
+**Why this test works.** A continuation token means more work may remain even if this page returned zero items.
+
 Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
 
 **Official documentation**
@@ -1383,7 +1395,7 @@ Check     Collect service pages of 18 and 32 rows
 Expected  one UI page of 50 without skipping an item
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** Count the accumulated items across responses. A requested page size is an upper bound for each response.
 
 **Official documentation**
 
@@ -1424,7 +1436,7 @@ Check     Carry the write session to a second client
 Expected  the read observes at least the required version
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** A fresh client can lack the previous client’s session context. Compare reads with and without the session token.
 
 **Official documentation**
 
@@ -1465,7 +1477,7 @@ Check     Compare one point read and an ID-only query
 Expected  record partitions contacted and request charges
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** Providing both keys lets the service address one item directly. A query can spend more request units returning the same document.
 
 **Official documentation**
 
@@ -1506,7 +1518,7 @@ Check     Compare retrieved and returned counts
 Expected  confirm that reduced scanning lowers measured cost
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** Many retrieved documents for a small output indicate work that a final result count hides.
 
 **Official documentation**
 
@@ -1546,7 +1558,7 @@ Check     Finish index transformation
 Expected  the two-field ordering returns the expected sequence
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** During an index change, compare the same query only after checking transformation progress.
 
 **Official documentation**
 
@@ -1586,7 +1598,7 @@ Check     Replay writes with the narrower policy
 Expected  compare charges and required query results
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** Measure the cost of identical writes before and after changing indexed paths. Each maintained path adds work.
 
 **Official documentation**
 
@@ -1627,7 +1639,7 @@ Check     Restart after a partially processed batch
 Expected  each record has one effective business outcome
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** A restart can replay items processed before the last checkpoint. Use stable identifiers for projection writes.
 
 **Official documentation**
 
@@ -1667,7 +1679,7 @@ Check     Give each projection a separate processor identity
 Expected  both observe the new document
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** Sharing a checkpoint can let one projection advance past data the other has yet to process.
 
 **Official documentation**
 
@@ -1708,7 +1720,7 @@ Check     Exercise both query shapes during migration
 Expected  old and new readers remain functional
 ```
 
-Run a bounded fixture against an isolated container. Compare returned items, request charges, continuation state and the partition keys involved before interpreting the result.
+**Why this test works.** An index that helps one filter may do little for a different sort. Compare both query plans and request charges.
 
 **Official documentation**
 
@@ -1739,9 +1751,11 @@ container.CreateTransactionalBatch(new PartitionKey(orderId))
 
 **Answer**
 
-Records use customerId as their partition key. Place all operations in one logical customer partition or redesign the workflow.
+**Cause.** Records use customerId as their partition key.
 
-**Real-world example**
+**Correction.** Place all operations in one logical customer partition or redesign the workflow.
+
+**Real-world example** — corrected fragment
 
 ```text
 container.CreateTransactionalBatch(new PartitionKey(customerId))
@@ -1792,7 +1806,7 @@ Check     Cancel a preview before completion
 Expected  production traffic remains on the original application
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** Check production traffic after cancellation. A warmed staging process alone cannot prove that routing switched.
 
 **Official documentation**
 
@@ -1832,7 +1846,7 @@ Check     Compare warmup and first real requests
 Expected  the expensive initialization runs before traffic switches
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** Measure the first real request independently. A shallow warmup can leave expensive initialization deferred.
 
 **Official documentation**
 
@@ -1872,7 +1886,7 @@ Check     Request the health URL without following redirects
 Expected  direct success from a ready instance
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** An endpoint requiring a user session can reject a healthy platform probe before it reaches the health logic.
 
 **Official documentation**
 
@@ -1913,7 +1927,7 @@ Check     Restart mid-export
 Expected  the persisted checkpoint allows another worker to resume
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** Process memory disappears on restart. A durable job identifier lets the next worker find unfinished work.
 
 **Official documentation**
 
@@ -1954,7 +1968,7 @@ Check     Activate two revisions in multiple mode
 Expected  each revision can receive its configured share
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** A revision can be active while receiving no ordinary traffic. Check routing weights separately.
 
 **Official documentation**
 
@@ -1995,7 +2009,7 @@ Check     Send a request to the QA label
 Expected  candidate answers with ordinary traffic still on production
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** A label can reach a specific revision even if its ordinary traffic weight is zero.
 
 **Official documentation**
 
@@ -2036,7 +2050,7 @@ Check     Compare first-request latency with one warm replica
 Expected  activation delay is isolated
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** After idle time, compare startup latency with the second request to the same instance.
 
 **Official documentation**
 
@@ -2077,7 +2091,7 @@ Check     Publish a queue item while idle
 Expected  the event scaler starts a worker without CPU observations
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** At zero replicas there is no application process to poll. An external trigger must observe the queued work.
 
 **Official documentation**
 
@@ -2118,7 +2132,7 @@ Check     Allow the scheduled run to finish
 Expected  job status records completion without an idle service
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** A scheduled job that finishes successfully can exit. A continuously running service has a different lifecycle.
 
 **Official documentation**
 
@@ -2159,7 +2173,7 @@ Check     Increase the independent request count
 Expected  measured share trends toward configured weight
 ```
 
-Compare two independently addressable instances or revisions under a controlled test load. Record the active configuration, routing decision and request outcome before and after the change.
+**Why this test works.** A busy instance can be limited by concurrency before CPU reaches saturation. Track waiting requests too.
 
 **Official documentation**
 
@@ -2189,9 +2203,11 @@ Payments.Timeout=12
 
 **Answer**
 
-The application reads hierarchical configuration through environment variables. Set the double-underscore mapped key and validate bound options.
+**Cause.** The application reads hierarchical configuration through environment variables.
 
-**Real-world example**
+**Correction.** Set the double-underscore mapped key and validate bound options.
+
+**Real-world example** — corrected fragment
 
 ```text
 Payments__Timeout=12

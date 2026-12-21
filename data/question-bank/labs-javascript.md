@@ -30,6 +30,8 @@ const result = x.length<2 ? x : x.toSpliced(-2,1);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[8]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `[3,0,3,-2]` |
@@ -78,6 +80,8 @@ const x = [3,0,3,8,-2];
 const result = x.length ? x.with(-1,42) : [];
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `[3,0,3,8,42]`. Changing only `x` to `[1,2,3]` gives `[1,2,42]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -128,6 +132,8 @@ const result = x.findLastIndex(n=>n<0);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `4`. Changing only `x` to `[1,2,3]` gives `-1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `4` |
@@ -176,6 +182,8 @@ const x = [3,0,3,8,-2];
 const result = x.findLast(n=>n!==0) ?? null;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `-2`. Changing only `x` to `[1,2,3]` gives `3`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -226,6 +234,8 @@ const result = x.toReversed();
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** Every value survives with the same frequency. Only the order changes.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `[-2,8,3,0,3]` |
@@ -274,6 +284,8 @@ const x = [3,0,3,8,-2];
 const result = x.includes(0)?x.toSpliced(x.indexOf(0),1):x;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The omitted occurrences are `[0]`. Count duplicates separately when checking the result.
 
 | Input `x` | Observed result |
 |---|---|
@@ -324,6 +336,8 @@ const result = [...x.entries()].filter(([i,v])=>i===v);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `[3, 3, 0, 8, -2]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `[]` |
@@ -372,6 +386,8 @@ const x = [3,0,3,8,-2];
 const result = x.flatMap((n,i)=>Array(Math.max(0,n)).fill(i));
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `[0,0,0,2,2,2,3,3,3,3,3,3,3,3]`. Changing only `x` to `[1,2,3]` gives `[0,1,1,2,2,2]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -422,6 +438,8 @@ const result = x.reduceRight((acc,n)=>n-acc,0);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `-4`. Changing only `x` to `[1,2,3]` gives `2`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `-4` |
@@ -470,6 +488,8 @@ const x = [3,0,3,8,-2];
 const result = x.map((_,i)=>x.slice(0,i+1).reduce((a,b)=>a+b,0)).findIndex(s=>s>5);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `2`. Changing only `x` to `[0]` gives `-1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -520,6 +540,8 @@ const result = x.reduce((a,n)=>(a[Number(n<0)].push(n),a),[[],[]]);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `[[3,0,3,8],[-2]]`. Changing only `x` to `[1,2,3]` gives `[[1,2,3],[]]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `[[3,0,3,8],[-2]]` |
@@ -568,6 +590,8 @@ const x = [3,0,3,8,-2];
 const result = x.length>1 && Object.is(x[0],x.at(-1));
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `false`. `[1,2,3]` gives the same output, so the result alone cannot distinguish those inputs.
 
 | Input `x` | Observed result |
 |---|---|
@@ -618,6 +642,8 @@ const result = x.toSpliced(x.indexOf(0)+1,0,99);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `[3,0,99,3,8,-2]`. Changing only `x` to `[1,2,3]` gives `[99,1,2,3]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `[3,0,99,3,8,-2]` |
@@ -666,6 +692,8 @@ const x = [3,0,3,8,-2];
 const result = (()=>{const a=[...x];delete a[0];return [a.length,0 in a]})();
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `[5,false]`. Changing only `x` to `[1,2,3]` gives `[3,false]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -716,6 +744,8 @@ const result = x.findIndex((v,i)=>i>=2 && v>1);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,0,3,8,-2]`, the result is `2`. Changing only `x` to `[0]` gives `-1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,0,3,8,-2]` | `2` |
@@ -755,15 +785,17 @@ prices.sort()
 
 **Answer**
 
-Default sorting compares string representations. Supply a numeric comparator. The comparator returns a negative value when the first number belongs before the second. In contrast, comparing the strings puts 10 before 2 because the first digit is smaller.
+**Cause.** Default sorting compares string representations.
 
-**Real-world example**
+**Correction.** Supply a numeric comparator. The comparator returns a negative value when the first number belongs before the second. In contrast, comparing the strings puts 10 before 2 because the first digit is smaller.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 prices.sort((a,b)=>a-b)
 ```
 
-**Regression check** — Sort 2,10,1. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
+**Regression check** — Sort 2,10,1.
 
 **Official documentation**
 
@@ -807,6 +839,8 @@ const x = ["ab","cd","ab"];
 const result = new Set(x).isDisjointFrom(new Set(["abc","cd"]));
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = ["ab","cd","ab"]`, the result is `false`. Changing only `x` to `["zz"]` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -857,6 +891,8 @@ const result = [...new Set(x).symmetricDifference(new Set(["cd","ef"]))];
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = ["ab","cd","ab"]`, the result is `["ab","ef"]`. Changing only `x` to `["cd","ef"]` gives `[]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["ab","cd","ab"]` | `["ab","ef"]` |
@@ -905,6 +941,8 @@ const x = ["ab","cd","ab"];
 const result = new Set(x).isSubsetOf(new Set(["ab","cd"]));
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = ["ab","cd","ab"]`, the result is `true`. Changing only `x` to `["cd","ef"]` gives `false`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -955,6 +993,8 @@ const result = [...new Set(x).union(new Set(["ab","final"]))];
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = ["ab","cd","ab"]`, the result is `["ab","cd","final"]`. Changing only `x` to `["cd","ef"]` gives `["cd","ef","ab","final"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["ab","cd","ab"]` | `["ab","cd","final"]` |
@@ -1004,6 +1044,8 @@ const result = (()=>{const s=new Set(x);s.delete("ab");s.add("ab");return [...s]
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The omitted occurrences are `["ab"]`. Count duplicates separately when checking the result.
+
 | Input `x` | Observed result |
 |---|---|
 | `["ab","cd","ab"]` | `["cd","ab"]` |
@@ -1043,9 +1085,11 @@ new Set(attendees)
 
 **Answer**
 
-Object uniqueness uses identity. Deduplicate stable IDs.
+**Cause.** Object uniqueness uses identity.
 
-**Real-world example**
+**Correction.** Deduplicate stable IDs.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 new Set(attendees.map(a=>a.id))
@@ -1096,6 +1140,8 @@ const result = Object.keys(x);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `["2","12","b","a"]`. Changing only `x` to `{"name":"Ana","id":1}` gives `["name","id"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"b":0,"a":3,"12":1,"2":4}` | `["2","12","b","a"]` |
@@ -1144,6 +1190,8 @@ const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.values(Object.assign(Object.create({hidden:9}),x));
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `[4,1,0,3]`. Changing only `x` to `{"name":"Ana","id":1}` gives `["Ana",1]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1194,6 +1242,8 @@ const result = (({id,...publicFields})=>publicFields)(x);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `{"2":4,"12":1,"b":0,"a":3}`. Changing only `x` to `{"name":"Ana","id":1}` gives `{"name":"Ana"}`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"b":0,"a":3,"12":1,"2":4}` | `{"2":4,"12":1,"b":0,"a":3}` |
@@ -1242,6 +1292,8 @@ const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `[["12",1],["2",4],["a",3],["b",0]]`. Changing only `x` to `{"name":"Ana","id":1}` gives `[["id",1],["name","Ana"]]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1292,6 +1344,8 @@ const result = (({a=10})=>a)(x);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `3`. Changing only `x` to `{"name":"Ana","id":1}` gives `10`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"b":0,"a":3,"12":1,"2":4}` | `3` |
@@ -1340,6 +1394,8 @@ const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.getOwnPropertyDescriptor(Object.defineProperty({...x},"id",{value:1,enumerable:true,writable:false}),"id").writable;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `false`. `{"name":"Ana","id":1}` gives the same output, so the result alone cannot distinguish those inputs.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1390,6 +1446,8 @@ const result = Object.isFrozen(Object.freeze(Object.keys(x)));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `true`. `{"name":"Ana","id":1}` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"b":0,"a":3,"12":1,"2":4}` | `true` |
@@ -1438,6 +1496,8 @@ const x = {"b":0,"a":3,"12":1,"2":4};
 const result = Object.is(x,{...x});
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `false`. `{"name":"Ana","id":1}` gives the same output, so the result alone cannot distinguish those inputs.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1488,6 +1548,8 @@ const result = Reflect.ownKeys({...x,[Symbol("audit")]:1}).map(String);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `["2","12","b","a","Symbol(audit)"]`. Changing only `x` to `{"name":"Ana","id":1}` gives `["name","id","Symbol(audit)"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"b":0,"a":3,"12":1,"2":4}` | `["2","12","b","a","Symbol(audit)"]` |
@@ -1537,6 +1599,8 @@ const result = Object.fromEntries(Object.entries(x).map(([k,v])=>[k.toUpperCase(
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"b":0,"a":3,"12":1,"2":4}`, the result is `{"2":4,"12":1,"B":0,"A":3}`. Changing only `x` to `{"name":"Ana","id":1}` gives `{"NAME":"Ana","ID":1}`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"b":0,"a":3,"12":1,"2":4}` | `{"2":4,"12":1,"B":0,"A":3}` |
@@ -1576,9 +1640,11 @@ dict.hasOwnProperty(key)
 
 **Answer**
 
-The object lacks inherited methods. Call the static own-property check.
+**Cause.** The object lacks inherited methods.
 
-**Real-world example**
+**Correction.** Call the static own-property check.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 Object.hasOwn(dict,key)
@@ -1629,6 +1695,8 @@ const result = [...new Map(x.map((s,i)=>[s,i])).entries()];
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = ["ab","abc","abc"]`, the result is `[["ab",0],["abc",2]]`. Changing only `x` to `["k","orange"]` gives `[["k",0],["orange",1]]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["ab","abc","abc"]` | `[["ab",0],["abc",2]]` |
@@ -1677,6 +1745,8 @@ const x = ["ab","abc","abc"];
 const result = new Map(x.map(s=>[s,s.length])).values().next().value ?? null;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = ["ab","abc","abc"]`, the result is `2`. Changing only `x` to `["k","orange"]` gives `1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1727,6 +1797,8 @@ const result = [...x.reduce((m,s)=>m.has(s.length)?m:m.set(s.length,s),new Map()
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = ["ab","abc","abc"]`, the result is `[[2,"ab"],[3,"abc"]]`. Changing only `x` to `["k","orange"]` gives `[[1,"k"],[6,"orange"]]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["ab","abc","abc"]` | `[[2,"ab"],[3,"abc"]]` |
@@ -1775,6 +1847,8 @@ const x = ["ab","abc","abc"];
 const result = Object.keys(Object.fromEntries(new Map([[x.length,"n"],[String(x.length),"s"]]))).length;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = ["ab","abc","abc"]`, the result is `1`. `["k","orange"]` gives the same output, so the result alone cannot distinguish those inputs.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1825,6 +1899,8 @@ const result = new Map(x.map((s,i)=>[s,i])).get("ab") ?? -1;
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = ["ab","abc","abc"]`, the result is `0`. Changing only `x` to `["k","orange"]` gives `-1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `["ab","abc","abc"]` | `0` |
@@ -1864,9 +1940,11 @@ if(!cache.get(id)) load(id);
 
 **Answer**
 
-A falsy value is treated as a miss. Check key presence.
+**Cause.** A falsy value is treated as a miss.
 
-**Real-world example**
+**Correction.** Check key presence.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 if(!cache.has(id)) load(id);
@@ -1916,6 +1994,8 @@ const x = "https://a/b?x=1";
 const result = x.split("?",1)[0];
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 11. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -1968,6 +2048,8 @@ const result = x.length>6?x.slice(0,5)+"…":x;
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 6. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `"https…"` |
@@ -2018,6 +2100,8 @@ const x = "https://a/b?x=1";
 const result = x.endsWith(".B",3);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `false`. Changing only `x` to `"A.B.C"` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2070,6 +2154,8 @@ const result = x.indexOf("a",x.indexOf("a")+1);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `-1`. Changing only `x` to `"aAaA"` gives `2`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `-1` |
@@ -2120,6 +2206,8 @@ const x = "https://a/b?x=1";
 const result = x.match(/[0-9]+$/)?.[0] ?? "";
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 1. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2172,6 +2260,8 @@ const result = x.match(/\S+/g) ?? [];
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `["https://a/b?x=1"]`. Changing only `x` to `" foo BAR "` gives `["foo","BAR"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `["https://a/b?x=1"]` |
@@ -2222,6 +2312,8 @@ const x = "https://a/b?x=1";
 const result = x.split(".").slice(0,-1).join(".");
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 0. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2274,6 +2366,8 @@ const result = x.padStart(10,"ab");
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `"https://a/b?x=1"`. Changing only `x` to `" foo BAR "` gives `"a foo BAR "`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `"https://a/b?x=1"` |
@@ -2324,6 +2418,8 @@ const x = "https://a/b?x=1";
 const result = [x.charAt(0),x[0]===undefined];
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `["h",false]`. Changing only `x` to `" foo BAR "` gives `[" ",false]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2376,6 +2472,8 @@ const result = x.trimEnd();
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `"https://a/b?x=1"`. Changing only `x` to `" foo BAR "` gives `" foo BAR"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `"https://a/b?x=1"` |
@@ -2426,6 +2524,8 @@ const x = "https://a/b?x=1";
 const result = [...x.matchAll(/a/gi)].map(m=>m.index);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `[8]`. Changing only `x` to `" foo BAR "` gives `[6]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2478,6 +2578,8 @@ const result = x.replace(".","/");
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `"https://a/b?x=1"`. Changing only `x` to `" foo BAR "` gives `" foo BAR "`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `"https://a/b?x=1"` |
@@ -2528,6 +2630,8 @@ const x = "https://a/b?x=1";
 const result = x.slice(-1,-3);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 15 Unicode code points and the displayed result contains 0. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2580,6 +2684,8 @@ const result = "-".repeat(x.length);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `"---------------"`. Changing only `x` to `" foo BAR "` gives `"---------"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `"---------------"` |
@@ -2631,6 +2737,8 @@ const result = x.toUpperCase()===x.toLowerCase();
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "https://a/b?x=1"`, the result is `false`. `" foo BAR "` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `"https://a/b?x=1"` | `false` |
@@ -2672,9 +2780,11 @@ text.replace(token,"***")
 
 **Answer**
 
-A literal replace changes only the first occurrence. Replace every nonempty literal occurrence.
+**Cause.** A literal replace changes only the first occurrence.
 
-**Real-world example**
+**Correction.** Replace every nonempty literal occurrence.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 text.replaceAll(token,"***")
@@ -2724,6 +2834,8 @@ const x = "  ";
 const result = Object.is(Number(x),-0);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "  "`, the result is `false`. Changing only `x` to `"-0"` gives `true`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2779,6 +2891,8 @@ const result = Number.isInteger(Number(x));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "  "`, the result is `true`. Changing only `x` to `"3.14"` gives `false`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  "` | `true` |
@@ -2832,6 +2946,8 @@ const x = "  ";
 const result = [Number.isNaN(Number(x)),Number.isNaN(parseFloat(x))];
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "  "`, the result is `[false,true]`. Changing only `x` to `"3.14"` gives `[false,false]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2887,6 +3003,8 @@ const result = x.trim()!=="" && Number.isFinite(Number(x));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "  "`, the result is `false`. Changing only `x` to `"3.14"` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  "` | `false` |
@@ -2940,6 +3058,8 @@ const x = "  ";
 const result = Number(x) >> 0;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "  "`, the result is `0`. Changing only `x` to `"3.14"` gives `3`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -2995,6 +3115,8 @@ const result = Number(x).toExponential(2);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 2 Unicode code points and the displayed result contains 7. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  "` | `"0.00e+0"` |
@@ -3048,6 +3170,8 @@ const x = "  ";
 const result = Number(x) >>> 0;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "  "`, the result is `0`. Changing only `x` to `"3.14"` gives `3`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3103,6 +3227,8 @@ const result = String(Math.fround(Number(x)));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 2 Unicode code points and the displayed result contains 1. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  "` | `"0"` |
@@ -3156,6 +3282,8 @@ const x = "  ";
 const result = Number(x).toString(16);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 2 Unicode code points and the displayed result contains 1. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3211,6 +3339,8 @@ const result = Number(x)+Number.EPSILON===Number(x);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "  "`, the result is `false`. Changing only `x` to `"0x20"` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"  "` | `false` |
@@ -3255,9 +3385,11 @@ parseInt(raw,10)
 
 **Answer**
 
-Parsing stops at the first invalid digit. Validate the entire decimal input before conversion and enforce safe bounds.
+**Cause.** Parsing stops at the first invalid digit.
 
-**Real-world example**
+**Correction.** Validate the entire decimal input before conversion and enforce safe bounds.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 const n=/^[0-9]+$/.test(raw)?Number(raw):NaN; if(!Number.isSafeInteger(n)) throw Error();
@@ -3308,6 +3440,8 @@ const result = new Date(x).getUTCMonth()+1;
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29T23:59:50Z"`, the result is `2`. Changing only `x` to `"2026-01-31T12:00:00Z"` gives `1`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29T23:59:50Z"` | `2` |
@@ -3355,6 +3489,8 @@ const x = "2024-02-29T23:59:50Z";
 const result = new Date(Date.UTC(new Date(x).getUTCFullYear(),new Date(x).getUTCMonth()+1,0)).getUTCDate();
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "2024-02-29T23:59:50Z"`, the result is `29`. Changing only `x` to `"2026-01-31T12:00:00Z"` gives `31`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3404,6 +3540,8 @@ const result = new Date(Date.parse(x)+90000).toISOString();
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 20 Unicode code points and the displayed result contains 24. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29T23:59:50Z"` | `"2024-03-01T00:01:20.000Z"` |
@@ -3451,6 +3589,8 @@ const x = "2024-02-29T23:59:50Z";
 const result = new Date(Date.UTC(...[+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10),+x.slice(11,13),+x.slice(14,16),+x.slice(17,19)])).toISOString();
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 20 Unicode code points and the displayed result contains 24. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3500,6 +3640,8 @@ const result = new Date(x).toUTCString();
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 20 Unicode code points and the displayed result contains 29. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29T23:59:50Z"` | `"Thu, 29 Feb 2024 23:59:50 GMT"` |
@@ -3547,6 +3689,8 @@ const x = "2024-02-29T23:59:50Z";
 const result = Date.parse(x)-Date.parse(x.slice(0,10)+"T00:00:00Z");
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = "2024-02-29T23:59:50Z"`, the result is `86390000`. Changing only `x` to `"2026-01-31T12:00:00Z"` gives `43200000`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3596,6 +3740,8 @@ const result = new Date(x+"?").toJSON();
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29T23:59:50Z"`, the result is `null`. `"2026-01-31T12:00:00Z"` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29T23:59:50Z"` | `null` |
@@ -3644,6 +3790,8 @@ const result = ((new Date(x).getUTCDay()+6)%7)+1;
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "2024-02-29T23:59:50Z"`, the result is `4`. Changing only `x` to `"2026-01-31T12:00:00Z"` gives `6`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"2024-02-29T23:59:50Z"` | `4` |
@@ -3682,9 +3830,11 @@ date.getDate()
 
 **Answer**
 
-The local getter applies the browser time zone. Read the UTC day consistently.
+**Cause.** The local getter applies the browser time zone.
 
-**Real-world example**
+**Correction.** Read the UTC day consistently.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 date.getUTCDate()
@@ -3734,6 +3884,8 @@ const x = -2.7;
 const result = [Math.trunc(x),Math.floor(x)];
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = -2.7`, the result is `[-2,-3]`. Changing only `x` to `-1` gives `[-1,-1]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3787,6 +3939,8 @@ const result = Object.is(Math.round(x),-0);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = -2.7`, the result is `false`. Changing only `x` to `-0.5` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `-2.7` | `false` |
@@ -3838,6 +3992,8 @@ const x = -2.7;
 const result = Math.hypot(x,4);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = -2.7`, the result is `4.825971404805461`. Changing only `x` to `-1` gives `4.123105625617661`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3891,6 +4047,8 @@ const result = Math.expm1(x/1e10);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = -2.7`, the result is `-2.6999999996355e-10`. Changing only `x` to `-1` gives `-9.999999999500001e-11`.
+
 | Input `x` | Observed result |
 |---|---|
 | `-2.7` | `-2.6999999996355e-10` |
@@ -3942,6 +4100,8 @@ const x = -2.7;
 const result = Math.cbrt(x);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = -2.7`, the result is `-1.3924766500838337`. Changing only `x` to `-1` gives `-1`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -3995,6 +4155,8 @@ const result = String(Math.log1p(x));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = -2.7`, the result is `"NaN"`. Changing only `x` to `-1` gives `"-Infinity"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `-2.7` | `"NaN"` |
@@ -4046,6 +4208,8 @@ const x = -2.7;
 const result = Math.imul(x,2147483647);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = -2.7`, the result is `2`. Changing only `x` to `-1` gives `-2147483647`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4099,6 +4263,8 @@ const result = Math.atan2(x,-1);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = -2.7`, the result is `-1.925501978805837`. Changing only `x` to `-1` gives `-2.356194490192345`.
+
 | Input `x` | Observed result |
 |---|---|
 | `-2.7` | `-1.925501978805837` |
@@ -4141,9 +4307,11 @@ Math.floor(total/size)
 
 **Answer**
 
-Rounding down loses any remainder. Round up for positive page size.
+**Cause.** Rounding down loses any remainder.
 
-**Real-world example**
+**Correction.** Round up for positive page size.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 Math.ceil(total/size)
@@ -4194,6 +4362,8 @@ const result = JSON.stringify(x,["id","nested"]);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"price":4,"draft":true,"id":7}`, the result is `"{\"id\":7}"`. Changing only `x` to `{"id":0,"nested":{"price":8}}` gives `"{\"id\":0,\"nested\":{}}"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"price":4,"draft":true,"id":7}` | `"{\"id\":7}"` |
@@ -4241,6 +4411,8 @@ const x = {"price":4,"draft":true,"id":7};
 const result = JSON.parse(JSON.stringify(x),(k,v)=>k==="price"?v*100:v);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = {"price":4,"draft":true,"id":7}`, the result is `{"price":400,"draft":true,"id":7}`. Changing only `x` to `{"id":0,"nested":{"price":8}}` gives `{"id":0,"nested":{"price":800}}`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4290,6 +4462,8 @@ const result = JSON.stringify(x,(k,v)=>k==="draft"?undefined:v);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"price":4,"draft":true,"id":7}`, the result is `"{\"price\":4,\"id\":7}"`. Changing only `x` to `{"id":0,"nested":{"price":8}}` gives `"{\"id\":0,\"nested\":{\"price\":8}}"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"price":4,"draft":true,"id":7}` | `"{\"price\":4,\"id\":7}"` |
@@ -4337,6 +4511,8 @@ const x = {"price":4,"draft":true,"id":7};
 const result = JSON.stringify({payload:x,toJSON(){return Object.keys(this.payload)}});
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = {"price":4,"draft":true,"id":7}`, the result is `"[\"price\",\"draft\",\"id\"]"`. Changing only `x` to `{"id":0,"nested":{"price":8}}` gives `"[\"id\",\"nested\"]"`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4386,6 +4562,8 @@ const result = (()=>{const seen=[];JSON.parse(JSON.stringify(x),(k,v)=>(seen.pus
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"price":4,"draft":true,"id":7}`, the result is `["price","draft","id",""]`. Changing only `x` to `{"id":0,"nested":{"price":8}}` gives `["id","price","nested",""]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"price":4,"draft":true,"id":7}` | `["price","draft","id",""]` |
@@ -4434,6 +4612,8 @@ const result = JSON.stringify(x,null,"\\t");
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = {"price":4,"draft":true,"id":7}`, the result is `"{\n\\t\"price\": 4,\n\\t\"draft\": true,\n\\t\"id\": 7\n}"`. Changing only `x` to `{"id":0,"nested":{"price":8}}` gives `"{\n\\t\"id\": 0,\n\\t\"nested\": {\n\\t\\t\"price\": 8\n\\t}\n}"`.
+
 | Input `x` | Observed result |
 |---|---|
 | `{"price":4,"draft":true,"id":7}` | `"{\n\\t\"price\": 4,\n\\t\"draft\": true,\n\\t\"id\": 7\n}"` |
@@ -4472,9 +4652,11 @@ JSON.stringify({memo:undefined})
 
 **Answer**
 
-Undefined object properties disappear during serialization. Send explicit null under a nullable merge contract.
+**Cause.** Undefined object properties disappear during serialization.
 
-**Real-world example**
+**Correction.** Send explicit null under a nullable merge contract.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 JSON.stringify({memo:null})
@@ -4525,6 +4707,8 @@ const result = String(BigInt.asUintN(8,BigInt(x)));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 4 Unicode code points and the displayed result contains 3. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"-257"` | `"255"` |
@@ -4573,6 +4757,8 @@ const x = "-257";
 const result = String(BigInt.asIntN(8,BigInt(x)));
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 4 Unicode code points and the displayed result contains 2. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4623,6 +4809,8 @@ const result = String(BigInt(x)/10n);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 4 Unicode code points and the displayed result contains 3. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"-257"` | `"-25"` |
@@ -4671,6 +4859,8 @@ const x = "-257";
 const result = JSON.stringify({id:BigInt(x)},(_,v)=>typeof v==="bigint"?String(v):v);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The input contains 4 Unicode code points and the displayed result contains 13. Compare the actual characters as well as their count.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4721,6 +4911,8 @@ const result = String(BigInt(x)>>8n);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** The input contains 4 Unicode code points and the displayed result contains 2. Compare the actual characters as well as their count.
+
 | Input `x` | Observed result |
 |---|---|
 | `"-257"` | `"-2"` |
@@ -4770,6 +4962,8 @@ const result = BigInt(x)%2n===0n;
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = "-257"`, the result is `false`. Changing only `x` to `"256"` gives `true`.
+
 | Input `x` | Observed result |
 |---|---|
 | `"-257"` | `false` |
@@ -4809,9 +5003,11 @@ BigInt(Number(raw))
 
 **Answer**
 
-Conversion through Number rounds large integers. Parse the original decimal string directly.
+**Cause.** Conversion through Number rounds large integers.
 
-**Real-world example**
+**Correction.** Parse the original decimal string directly.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 BigInt(raw)
@@ -4862,6 +5058,8 @@ const result = (await Promise.allSettled(x.map(n=>n%2?Promise.reject("odd"+n):Pr
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,1,2]`, the result is `["odd3","odd1"]`. Changing only `x` to `[0,7]` gives `["odd7"]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,1,2]` | `["odd3","odd1"]` |
@@ -4909,6 +5107,8 @@ const x = [3,1,2];
 const result = await Promise.any(x.map(n=>Promise.reject(n))).catch(e=>e.errors);
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** The first output preserves every value in order. The second case tests whether that holds for other inputs.
 
 | Input `x` | Observed result |
 |---|---|
@@ -4958,6 +5158,8 @@ const result = await x.reduce((p,n)=>p.then(a=>a*10+n),Promise.resolve(0));
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,1,2]`, the result is `312`. Changing only `x` to `[0,7]` gives `7`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,1,2]` | `312` |
@@ -5005,6 +5207,8 @@ const x = [3,1,2];
 const result = await Promise.resolve({then(done){done(Promise.resolve(x.length))}});
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [3,1,2]`, the result is `3`. Changing only `x` to `[0,7]` gives `2`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5054,6 +5258,8 @@ const result = await Promise.reject(x.length).catch(n=>n+1).then(v=>v*2);
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,1,2]`, the result is `8`. Changing only `x` to `[0,7]` gives `6`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,1,2]` | `8` |
@@ -5102,6 +5308,8 @@ const result = (()=>{const p=Promise.resolve(x);return [p===Promise.resolve(p),p
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [3,1,2]`, the result is `[true,false]`. `[]` gives the same output, so the result alone cannot distinguish those inputs.
+
 | Input `x` | Observed result |
 |---|---|
 | `[3,1,2]` | `[true,false]` |
@@ -5140,9 +5348,11 @@ await Promise.race(mirrors)
 
 **Answer**
 
-The first settlement may be a rejection. Accept the first fulfillment and handle aggregate failure.
+**Cause.** The first settlement may be a rejection.
 
-**Real-world example**
+**Correction.** Accept the first fulfillment and handle aggregate failure.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 await Promise.any(mirrors)
@@ -5193,6 +5403,8 @@ const result = [...new Uint8ClampedArray(x)];
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [-1,256,2.5,3.5]`, the result is `[0,255,2,4]`. Changing only `x` to `[4,9,16]` gives `[4,9,16]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[-1,256,2.5,3.5]` | `[0,255,2,4]` |
@@ -5240,6 +5452,8 @@ const x = [-1,256,2.5,3.5];
 const result = new Float32Array(x).byteLength;
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [-1,256,2.5,3.5]`, the result is `16`. Changing only `x` to `[4,9,16]` gives `12`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5289,6 +5503,8 @@ const result = (()=>{const a=new Int16Array(x);a.subarray(1).fill(9);return [...
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [-1,256,2.5,3.5]`, the result is `[-1,9,9,9]`. Changing only `x` to `[4,9,16]` gives `[4,9,9]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[-1,256,2.5,3.5]` | `[-1,9,9,9]` |
@@ -5336,6 +5552,8 @@ const x = [-1,256,2.5,3.5];
 const result = [...new Uint8Array(x).copyWithin(1,0,2)];
 console.log(JSON.stringify(result));
 ```
+
+**Walkthrough.** With `x = [-1,256,2.5,3.5]`, the result is `[255,255,0,3]`. Changing only `x` to `[4,9,16]` gives `[4,4,9]`.
 
 | Input `x` | Observed result |
 |---|---|
@@ -5385,6 +5603,8 @@ const result = [...new Int16Array(x).map(v=>v/2)];
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [-1,256,2.5,3.5]`, the result is `[0,128,1,1]`. Changing only `x` to `[4,9,16]` gives `[2,4,8]`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[-1,256,2.5,3.5]` | `[0,128,1,1]` |
@@ -5433,6 +5653,8 @@ const result = (()=>{const b=new Uint8Array(2);b.set(x.slice(0,2));return new Da
 console.log(JSON.stringify(result));
 ```
 
+**Walkthrough.** With `x = [-1,256,2.5,3.5]`, the result is `65280`. Changing only `x` to `[4,9,16]` gives `1033`.
+
 | Input `x` | Observed result |
 |---|---|
 | `[-1,256,2.5,3.5]` | `65280` |
@@ -5470,9 +5692,11 @@ bytes.subarray(0,8)
 
 **Answer**
 
-The view shares the backing ArrayBuffer. Copy the Uint8Array range.
+**Cause.** The view shares the backing ArrayBuffer.
 
-**Real-world example**
+**Correction.** Copy the Uint8Array range.
+
+**Real-world example** — corrected fragment
 
 ```javascript
 bytes.slice(0,8)

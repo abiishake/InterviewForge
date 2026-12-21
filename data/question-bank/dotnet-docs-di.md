@@ -28,6 +28,8 @@ await app.Services.GetRequiredService<Catalog>().LoadAsync();
 await app.RunAsync();
 ```
 
+**Example walkthrough.** Two requests can reach the same instance at once. Mutable per-request fields would let one request affect the other.
+
 **Official documentation**
 
 - [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
@@ -66,6 +68,8 @@ foreach (var file in files)
     await exporter.WriteAsync(file, ct);
 }
 ```
+
+**Worked example.** Resolve two disposable transients from one scope. They have separate identities but both can remain referenced until that scope ends.
 
 **Official documentation**
 
@@ -107,6 +111,8 @@ foreach (string path in paths)
 }
 ```
 
+**Worked example.** Pass two filenames through the factory. Each object gets its own runtime filename while the container supplies the registered dependencies.
+
 **Official documentation**
 
 - [ActivatorUtilities](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.activatorutilities.createinstance)
@@ -132,7 +138,9 @@ An application builds with ValidateOnBuild enabled but resolving IRepository<Ord
 
 **Answer**
 
-The built-in provider skips open generic descriptors during build validation. It cannot enumerate every type argument the application might request. Exercise representative closed services in a test scope using the real registration extension. A successful resolution checks construction for that combination, but says nothing about the SQL it might execute later.
+The built-in provider skips open generic descriptors during build validation. It cannot enumerate every type argument the application might request. Exercise representative closed services in a test scope using the real registration extension.
+
+A successful resolution checks construction for that combination, but says nothing about the SQL it might execute later.
 
 **Real-world example**
 
@@ -171,7 +179,9 @@ A request writes through IDraftWriter and immediately reads through IDraftReader
 
 **Answer**
 
-Separate service registrations cache separate instances even when they name the same implementation. Register the concrete store once and forward both interfaces to that registration. This preserves the shared instance within one request and keeps other requests independent. For a disposable implementation, account for multiple disposal captures when forwarding through factories.
+Separate service registrations cache separate instances even when they name the same implementation. Register the concrete store once and forward both interfaces to that registration.
+
+This preserves the shared instance within one request and keeps other requests independent. For a disposable implementation, account for multiple disposal captures when forwarding through factories.
 
 **Real-world example**
 
@@ -182,6 +192,8 @@ services.AddScoped<DraftStore>();
 services.AddScoped<IDraftWriter>(p => p.GetRequiredService<DraftStore>());
 services.AddScoped<IDraftReader>(p => p.GetRequiredService<DraftStore>());
 ```
+
+**Example walkthrough.** Resolve the service twice in one request and once in another. The first two resolutions share an instance and the next scope gets its own.
 
 **Official documentation**
 
@@ -222,6 +234,8 @@ static void StageAudit(AppDb db, Order order) =>
     db.AuditEntries.Add(new AuditEntry { Order = order });
 ```
 
+**Example walkthrough.** An entity can be visible in the local tracker before any database write. Read it through a new context after commit to verify persistence.
+
 **Official documentation**
 
 - [Dependency injection guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines)
@@ -250,9 +264,11 @@ services.AddSingleton<ReportBuilder>();
 
 **Answer**
 
-A scoped dependency outlives its request when retained by a singleton. Align the builder with its scoped dependencies and enable scope validation.
+**Cause.** A scoped dependency outlives its request when retained by a singleton.
 
-**Real-world example**
+**Correction.** Align the builder with its scoped dependencies and enable scope validation.
+
+**Real-world example** — corrected fragment
 
 ```csharp
 services.AddScoped<ReportBuilder>();

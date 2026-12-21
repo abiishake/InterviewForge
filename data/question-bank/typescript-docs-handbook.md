@@ -17,9 +17,13 @@ How does TypeScript type inference work (widening, contextual typing, best commo
 
 **Answer**
 
-TypeScript infers types from initializers and usage. A `const` of a literal keeps the **literal type** (`const status = "open"` is `"open"`), while `let` or a mutable property **widens** it (`let s = "open"` is `string`, `{ status: "open" }` has `status: string`). **Contextual typing** infers parameter types from where a function is used (`claims.map(c => c.id)` knows `c` is `Claim`, and an inline callback gets the expected signature). For arrays the **best common type** is a union of element types. Guidelines: let inference work for locals; **annotate public boundaries** (exported function parameters and return types, class members, API contracts) because they document intent, speed up the compiler and keep an accidental change in an implementation from silently changing the public type; annotate when inference would be too wide (`const x: readonly string[]`), when initializing empty (`[]` or `null`), or when you need a **widening-resistant** literal (`as const` or `satisfies`). Avoid annotating things inference already gets right: it adds noise and can hide errors.
+TypeScript infers types from initializers and usage. A `const` of a literal keeps the **literal type** (`const status = "open"` is `"open"`), while `let` or a mutable property **widens** it (`let s = "open"` is `string`, `{ status: "open" }` has `status: string`). **Contextual typing** infers parameter types from where a function is used (`claims.map(c => c.id)` knows `c` is `Claim`, and an inline callback gets the expected signature).
 
-Real-world example: widening surprises and fixes.
+For arrays the **best common type** is a union of element types. Guidelines: let inference work for locals; **annotate public boundaries** (exported function parameters and return types, class members, API contracts) because they document intent, speed up the compiler and keep an accidental change in an implementation from silently changing the public type; annotate when inference would be too wide (`const x: readonly string[]`), when initializing empty (`[]` or `null`), or when you need a **widening-resistant** literal (`as const` or `satisfies`).
+
+Avoid annotating things inference already gets right: it adds noise and can hide errors.
+
+**Real-world example** — widening surprises and fixes.
 
 ```ts
 const config = { retries: 3, mode: "fast" };            // { retries: number; mode: string }  (mode widened)
@@ -62,9 +66,15 @@ What narrowing tools does TypeScript offer beyond `typeof`, and how does control
 
 **Answer**
 
-TypeScript analyses code paths and **narrows** a union at each point based on checks it understands: `typeof` (primitive types), **truthiness** (removes `null`, `undefined`, `0`, `""`; careful, it also removes legitimate falsy values), **equality** (`===` with a literal or another narrowed value), the **`in` operator** (`"fly" in animal` selects members having that property, and since 4.9 also narrows unlisted properties), **`instanceof`**, **assignments** (the declared type is a union but the current type is the assigned one), **discriminated unions** by a literal tag, **user-defined type guards** (`x is T`) and **assertion functions**. Since 5.3, `switch (true)` narrows each case, and 5.4 preserves narrowing inside closures created after the **last assignment** of a `let`/parameter. 5.5 infers type predicates for simple filter callbacks. Narrowing of a mutable variable is lost inside callbacks that capture it when it may be reassigned later (relaxed in 5.4), and property narrowing is reset after assignments to that property or its owner. Prefer discriminated unions and exhaustive `never` checks for reliability.
+TypeScript analyses code paths and **narrows** a union at each point based on checks it understands: `typeof` (primitive types), **truthiness** (removes `null`, `undefined`, `0`, `""`; careful, it also removes legitimate falsy values), **equality** (`===` with a literal or another narrowed value), the **`in` operator** (`"fly" in animal` selects members having that property, and since 4.9 also narrows unlisted properties), **`instanceof`**, **assignments** (the declared type is a union but the current type is the assigned one), **discriminated unions** by a literal tag, **user-defined type guards** (`x is T`) and **assertion functions**.
 
-Real-world example: several narrowing forms in one function.
+Since 5.3, `switch (true)` narrows each case, and 5.4 preserves narrowing inside closures created after the **last assignment** of a `let`/parameter. 5.5 infers type predicates for simple filter callbacks.
+
+Narrowing of a mutable variable is lost inside callbacks that capture it when it may be reassigned later (relaxed in 5.4), and property narrowing is reset after assignments to that property or its owner.
+
+Prefer discriminated unions and exhaustive `never` checks for reliability.
+
+**Real-world example** — several narrowing forms in one function.
 
 ```ts
 type Payment = { kind: "card"; last4: string } | { kind: "bank"; iban: string } | { kind: "cash" };
@@ -113,7 +123,7 @@ How do function overloads, call and construct signatures, `this` parameters and 
 
 **Overloads** declare several call signatures followed by **one implementation** signature that is *not* visible to callers and must be compatible with all overloads; use them when the return type depends on the arguments in ways a union or generic cannot express, and prefer a generic or optional parameter when possible (put specific overloads first). Function types can be written as call signatures in object types (`{ (x: number): string; description: string }`) and **construct signatures** (`new (...) => T`). A fake **`this` parameter** (`function f(this: Button)`) documents and checks the `this` a function expects (and is erased at compile time). A function typed to return `void` may still return a value when assigned from a context expecting `void`, so callbacks like `forEach` accept returning functions, but a literal function declaration with `: void` cannot. Use `unknown[]`/tuples with **rest parameters**, `readonly` tuple spreads, and parameter destructuring with defaults; prefer optional parameters to overloads for trailing arguments, and never write an optional parameter in a callback signature unless callers can omit it.
 
-Real-world example: overloads, a `this` parameter and a constructor type.
+**Real-world example** — overloads, a `this` parameter and a constructor type.
 
 ```ts
 function parse(input: string): Claim;
@@ -158,9 +168,11 @@ What should you know about object types: optional vs `undefined` properties, `re
 
 **Answer**
 
-`prop?: T` makes a property optional (it may be missing; with `exactOptionalPropertyTypes` it cannot be explicitly `undefined` unless declared). `readonly` is a **compile-time** guard only (it does not freeze at runtime, and a readonly object is assignable to a mutable one). **Index signatures** (`{ [key: string]: T }`) say every property has type `T`, so all known properties must conform, and with `noUncheckedIndexedAccess` reads are `T | undefined`; prefer `Record<K, T>`, `Map`, or a mapped type for finite keys. **`extends`** on interfaces reports conflicting property types as an error, whereas an **intersection** (`A & B`) silently produces `never` for conflicting primitives, so errors appear later; interfaces are also cached and faster to check in large hierarchies. **Tuples** are fixed-length arrays with positional types, optional and rest elements, named elements, and `readonly` variants; use them for small related values (`[number, string]`) and `as const` to infer them. Excess property checks apply to fresh object literals only.
+`prop?: T` makes a property optional (it may be missing; with `exactOptionalPropertyTypes` it cannot be explicitly `undefined` unless declared). `readonly` is a **compile-time** guard only (it does not freeze at runtime, and a readonly object is assignable to a mutable one). **Index signatures** (`{ [key: string]: T }`) say every property has type `T`, so all known properties must conform, and with `noUncheckedIndexedAccess` reads are `T | undefined`; prefer `Record<K, T>`, `Map`, or a mapped type for finite keys. **`extends`** on interfaces reports conflicting property types as an error, whereas an **intersection** (`A & B`) silently produces `never` for conflicting primitives, so errors appear later; interfaces are also cached and faster to check in large hierarchies. **Tuples** are fixed-length arrays with positional types, optional and rest elements, named elements, and `readonly` variants; use them for small related values (`[number, string]`) and `as const` to infer them.
 
-Real-world example: index signature pitfalls and tuple use.
+Excess property checks apply to fresh object literals only.
+
+**Real-world example** — index signature pitfalls and tuple use.
 
 ```ts
 type Headers1 = { [name: string]: string; "content-length": string };      // ok
@@ -203,9 +215,11 @@ How do TypeScript classes differ from plain JavaScript classes: parameter proper
 
 **Answer**
 
-TypeScript adds **types and modifiers** to JavaScript classes. **Parameter properties** (`constructor(private readonly repo: Repo) {}`) declare and assign a field in one step. `private`/`protected` are **compile-time only** (erased, accessible via `obj["x"]` or any), while `#field` is a real **runtime-private** JavaScript field. `readonly` fields can be assigned only in the constructor or initializer. `abstract` classes cannot be instantiated and declare members subclasses must implement. `implements` checks a class against an **interface** but adds nothing to the class (no inherited members), while `extends` inherits implementation. `override` (with `noImplicitOverride`) makes overriding explicit and flags drift when a base member is renamed. Because TypeScript is **structurally typed**, two classes with the same public shape are interchangeable unless a private/protected member is present. Beware `this` typing in callbacks (use arrow functions or `this` parameters), prefer composition over deep inheritance, and note that with `useDefineForClassFields` (default for ES2022+ targets) field initializers run with define semantics, which can change initialization order versus parameter properties.
+TypeScript adds **types and modifiers** to JavaScript classes. **Parameter properties** (`constructor(private readonly repo: Repo) {}`) declare and assign a field in one step. `private`/`protected` are **compile-time only** (erased, accessible via `obj["x"]` or any), while `#field` is a real **runtime-private** JavaScript field. `readonly` fields can be assigned only in the constructor or initializer. `abstract` classes cannot be instantiated and declare members subclasses must implement. `implements` checks a class against an **interface** but adds nothing to the class (no inherited members), while `extends` inherits implementation. `override` (with `noImplicitOverride`) makes overriding explicit and flags drift when a base member is renamed.
 
-Real-world example: an abstract repository with a runtime-private cache.
+Because TypeScript is **structurally typed**, two classes with the same public shape are interchangeable unless a private/protected member is present. Beware `this` typing in callbacks (use arrow functions or `this` parameters), prefer composition over deep inheritance, and note that with `useDefineForClassFields` (default for ES2022+ targets) field initializers run with define semantics, which can change initialization order versus parameter properties.
+
+**Real-world example** — an abstract repository with a runtime-private cache.
 
 ```ts
 abstract class Repository<T extends { id: string }> {
@@ -251,9 +265,15 @@ How does assignability work for functions, and what do `strictFunctionTypes`, pa
 
 **Answer**
 
-A type is assignable if it has at least the required shape (**structural** compatibility). For functions, a function with **fewer parameters** is assignable to one with more (callers may ignore arguments), return types must be assignable **covariantly**, and parameter types are compared **contravariantly** under `strictFunctionTypes` (a handler for `Animal` can be used where a handler for `Dog` is needed, not the reverse). Without that flag, parameters are checked **bivariantly**, which is unsound. Important exception: **method declarations** (`method(x: T): void` shorthand) stay bivariant even with the flag, because many real hierarchies (DOM events, arrays) rely on it, whereas **property function types** (`handler: (x: T) => void`) are checked contravariantly. Enums are compatible only within the same enum; classes compare by instance shape, with private members requiring the same declaration; generics compare by structure after instantiation, so unused type parameters make `Box<string>` assignable to `Box<number>`. Optional parameters and rest parameters are compatible with fixed ones, and `void`-returning targets accept any return.
+A type is assignable if it has at least the required shape (**structural** compatibility). For functions, a function with **fewer parameters** is assignable to one with more (callers may ignore arguments), return types must be assignable **covariantly**, and parameter types are compared **contravariantly** under `strictFunctionTypes` (a handler for `Animal` can be used where a handler for `Dog` is needed, not the reverse).
 
-Real-world example: contravariance in event handlers.
+Without that flag, parameters are checked **bivariantly**, which is unsound. Important exception: **method declarations** (`method(x: T): void` shorthand) stay bivariant even with the flag, because many real hierarchies (DOM events, arrays) rely on it, whereas **property function types** (`handler: (x: T) => void`) are checked contravariantly.
+
+Enums are compatible only within the same enum; classes compare by instance shape, with private members requiring the same declaration; generics compare by structure after instantiation, so unused type parameters make `Box<string>` assignable to `Box<number>`.
+
+Optional parameters and rest parameters are compatible with fixed ones, and `void`-returning targets accept any return.
+
+**Real-world example** — contravariance in event handlers.
 
 ```ts
 class Animal { name = ""; }
@@ -295,9 +315,13 @@ What are the scoping rules of `var`, `let` and `const`, and how do closures in l
 
 **Answer**
 
-`var` is **function-scoped** and **hoisted** (initialized to `undefined`), and can be redeclared, which causes surprising bugs; `let` and `const` are **block-scoped** and live in the **temporal dead zone** until their declaration runs (access throws a `ReferenceError`). `const` prevents rebinding, not mutation of an object. A classic closure bug: `for (var i...)` shares one `i` across iterations, so delayed callbacks all see the final value, whereas `let` creates a **fresh binding per iteration**. Destructuring (arrays and objects) with defaults, rest and renaming (`const { id: claimId = "n/a", ...rest } = c`) is typed from the source; defaults apply only for `undefined`, not `null`. Spread copies are **shallow**. In TypeScript, prefer `const` by default, `let` only when reassigning, and never `var`; with `noImplicitAny` and `strict`, the compiler catches many misuses, and `noUnusedLocals` removes dead declarations.
+`var` is **function-scoped** and **hoisted** (initialized to `undefined`), and can be redeclared, which causes surprising bugs; `let` and `const` are **block-scoped** and live in the **temporal dead zone** until their declaration runs (access throws a `ReferenceError`). `const` prevents rebinding, not mutation of an object.
 
-Real-world example: closure bug and destructuring defaults.
+A classic closure bug: `for (var i...)` shares one `i` across iterations, so delayed callbacks all see the final value, whereas `let` creates a **fresh binding per iteration**. Destructuring (arrays and objects) with defaults, rest and renaming (`const { id: claimId = "n/a", ...rest } = c`) is typed from the source; defaults apply only for `undefined`, not `null`.
+
+Spread copies are **shallow**. In TypeScript, prefer `const` by default, `let` only when reassigning, and never `var`; with `noImplicitAny` and `strict`, the compiler catches many misuses, and `noUnusedLocals` removes dead declarations.
+
+**Real-world example** — closure bug and destructuring defaults.
 
 ```ts
 for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);   // 3 3 3
@@ -312,6 +336,8 @@ show({ id: "C2", status: null as any });   // "C2 null none": default is NOT app
 console.log(typeof later);                 // ReferenceError if `later` is declared with let below (TDZ)
 let later = 1;
 ```
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -338,9 +364,15 @@ How do iterators, generators and async iteration (`for await`) work, and how are
 
 **Answer**
 
-An object is **iterable** if it implements `[Symbol.iterator]()` returning an iterator with `next()`; `for...of`, spread and destructuring consume it. A **generator** (`function*`) produces an iterator lazily with `yield`, and is typed `Generator<YieldType, ReturnType, NextType>`. An **async generator** (`async function*`) returns `AsyncGenerator` consumed with `for await...of`, ideal for paged APIs and streams because values are produced on demand and consumers can stop early (running `finally` blocks). Iterating Map, Set, strings or generators with a lower `target` needs `downlevelIteration` (or an ES2015+ target) to be correct. TypeScript 5.6 added stricter built-in iterator checks (`strictBuiltinIteratorReturn`) and iterator helper types. Use generators for lazy pipelines (`take`, `filter`) or infinite sequences, but remember they are single-pass.
+An object is **iterable** if it implements `[Symbol.iterator]()` returning an iterator with `next()`; `for...of`, spread and destructuring consume it. A **generator** (`function*`) produces an iterator lazily with `yield`, and is typed `Generator<YieldType, ReturnType, NextType>`.
 
-Real-world example: paging through an API lazily.
+An **async generator** (`async function*`) returns `AsyncGenerator` consumed with `for await...of`, ideal for paged APIs and streams because values are produced on demand and consumers can stop early (running `finally` blocks).
+
+Iterating Map, Set, strings or generators with a lower `target` needs `downlevelIteration` (or an ES2015+ target) to be correct. TypeScript 5.6 added stricter built-in iterator checks (`strictBuiltinIteratorReturn`) and iterator helper types.
+
+Use generators for lazy pipelines (`take`, `filter`) or infinite sequences, but remember they are single-pass.
+
+**Real-world example** — paging through an API lazily.
 
 ```ts
 async function* claimsPages(api: ClaimsApi, pageSize = 100): AsyncGenerator<Claim[], void, undefined> {
@@ -391,9 +423,13 @@ How do you implement mixins in TypeScript, and what are the alternatives to them
 
 **Answer**
 
-JavaScript lacks multiple inheritance, so a **mixin** is a function that takes a base class and returns a subclass with extra behavior. In TypeScript the base parameter is typed with a **constructor type** (`type Constructor<T = {}> = new (...args: any[]) => T`), the function returns a class expression, and the result type is the intersection of the base and added members; mixins can be **constrained** to bases that have required members. They are applied by nesting (`Timestamped(Activatable(Entity))`). Limitations: complex inference, declaration emit issues with private/protected members in exported mixins, and hard-to-debug prototype chains. Often **composition** (injecting collaborators), **decorators**, or **interfaces plus helper functions** are clearer. Use mixins when you truly need reusable behavior layered on classes (framework base classes, ORM entities) and keep each mixin small and stateless where possible.
+JavaScript lacks multiple inheritance, so a **mixin** is a function that takes a base class and returns a subclass with extra behavior. In TypeScript the base parameter is typed with a **constructor type** (`type Constructor<T = {}> = new (...args: any[]) => T`), the function returns a class expression, and the result type is the intersection of the base and added members; mixins can be **constrained** to bases that have required members.
 
-Real-world example: timestamps and soft-delete mixins on an entity.
+They are applied by nesting (`Timestamped(Activatable(Entity))`). Limitations: complex inference, declaration emit issues with private/protected members in exported mixins, and hard-to-debug prototype chains.
+
+Often **composition** (injecting collaborators), **decorators**, or **interfaces plus helper functions** are clearer. Use mixins when you truly need reusable behavior layered on classes (framework base classes, ORM entities) and keep each mixin small and stateless where possible.
+
+**Real-world example** — timestamps and soft-delete mixins on an entity.
 
 ```ts
 type Constructor<T = {}> = new (...args: any[]) => T;
@@ -449,9 +485,11 @@ default: return 0;
 
 **Answer**
 
-The fallback silently accepts new discriminated union members. Require exhaustive narrowing.
+**Cause.** The fallback silently accepts new discriminated union members.
 
-**Real-world example**
+**Correction.** Require exhaustive narrowing.
+
+**Real-world example** — corrected fragment
 
 ```typescript
 default: { const missing: never = payment; return missing; }

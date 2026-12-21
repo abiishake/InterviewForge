@@ -26,7 +26,7 @@ You deployed an orders API ten minutes ago. Error rate went from 0.1% to 8%, and
 5. **Verify with data:** error rate, latency and one real order, not just "the pods are green".
 6. **Afterwards,** reproduce the fault, add a test, and ask why the pipeline did not catch it.
 
-Real-world example: rolling back by swapping App Service slots or by undoing a Kubernetes rollout. Both reuse an artifact that already worked, so nothing is rebuilt under pressure.
+**Real-world example** — rolling back by swapping App Service slots or by undoing a Kubernetes rollout. Both reuse an artifact that already worked, so nothing is rebuilt under pressure.
 
 ```bash
 # App Service: the previous version is still warm in the staging slot
@@ -36,6 +36,8 @@ az webapp deployment slot swap -g rg-shop -n orders-api --slot staging --target-
 kubectl rollout undo deployment/orders-api
 kubectl rollout status deployment/orders-api --timeout=120s
 ```
+
+**Example walkthrough.** Check the selected namespace and context when comparing output. Objects with the same name can belong to different deployments.
 
 **Official documentation**
 
@@ -76,7 +78,7 @@ An EF Core rename migration looks harmless, but it breaks every old instance tha
 
 Run migrations as their own pipeline step, not with `Database.Migrate()` at startup on every instance. EF Core 9 and later take a migration lock, but the application would still need schema-change permissions.
 
-Real-world example: backfilling in batches so that locks stay short and the transaction log does not explode.
+**Real-world example** — backfilling in batches so that locks stay short and the transaction log does not explode.
 
 ```sql
 -- Release 1 (expand)
@@ -96,6 +98,8 @@ GO
 -- Last release (contract), only when nothing reads Mail any more
 ALTER TABLE dbo.Customers DROP COLUMN Mail;
 ```
+
+**Example walkthrough.** EXISTS Try one outer row with two matches and another with none. Only the second survives, regardless of how many matches the first has.
 
 **Official documentation**
 
@@ -134,7 +138,7 @@ The build pipeline takes 50 minutes and 40 developers are waiting on it. How do 
 
 Translate the result for management: 40 developers who each wait 40 minutes less per day is a large saving compared with the cost of extra agents.
 
-Real-world example: a GitHub Actions workflow with caching, cancellation and a split test suite.
+**Real-world example** — a GitHub Actions workflow with caching, cancellation and a split test suite.
 
 ```yaml
 concurrency:
@@ -158,6 +162,8 @@ jobs:
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build --filter "Category=${{ matrix.suite }}"
 ```
+
+**Example walkthrough.** test A green run with zero discovered tests supplies no evidence about the change. Check discovery and the executed count.
 
 **Official documentation**
 
@@ -198,7 +204,7 @@ First confirm that production runs **the same artifact**, by digest or build num
 
 **Prevent it:** build once and promote the same artifact, define environments as code, test with realistic masked data, and make the application refuse to start when its configuration is wrong.
 
-Real-world example: validating options at startup. The new instance fails its health check, so the old version keeps serving traffic.
+**Real-world example** — validating options at startup. The new instance fails its health check, so the old version keeps serving traffic.
 
 ```csharp
 builder.Services.AddOptions<PaymentOptions>()
@@ -251,7 +257,7 @@ Production needs an urgent hotfix, but main already contains unfinished work. Wh
 
 **The longer-term fix** is to keep main releasable: short branches, with unfinished work hidden behind feature flags. Then a hotfix is only a normal small release.
 
-Real-world example: patching version 2.14.0 while main already contains half of version 2.15.
+**Real-world example** — patching version 2.14.0 while main already contains half of version 2.15.
 
 ```bash
 git fetch --tags
@@ -304,7 +310,7 @@ One in five builds fails because of flaky tests, and people just press "re-run".
 
 Also ask whether the test is flaky or the **code** is. A race condition often shows up first as a flaky test.
 
-Real-world example: replacing the real clock with `FakeTimeProvider`, so a 30-minute expiry is tested instantly and always gives the same result.
+**Real-world example** — replacing the real clock with `FakeTimeProvider`, so a 30-minute expiry is tested instantly and always gives the same result.
 
 ```csharp
 public sealed class CartExpiry(TimeProvider clock)
@@ -368,7 +374,7 @@ You have to release a risky change to a service with two million users. How do y
 
 For pure calculations you can also run the new code **in the shadow**: execute both, return the old result and log the differences.
 
-Real-world example: rolling out a new pricing engine by percentage with `Microsoft.FeatureManagement`.
+**Real-world example** — rolling out a new pricing engine by percentage with `Microsoft.FeatureManagement`.
 
 ```csharp
 builder.Services.AddFeatureManagement()
@@ -397,6 +403,8 @@ app.MapGet("/prices/{sku}", async (string sku, IVariantFeatureManager features,
   }
 }
 ```
+
+**Example walkthrough.** Cancelling the token requests cooperation. A dependency that never receives or checks it can keep working after the caller has stopped waiting.
 
 **Official documentation**
 
@@ -428,9 +436,11 @@ promote = fleet_error_rate < .01
 
 **Answer**
 
-A small bad cohort disappears in fleet averages. Compare the canary with a matched control after sufficient traffic and pause on significant regression.
+**Cause.** A small bad cohort disappears in fleet averages.
 
-**Real-world example**
+**Correction.** Compare the canary with a matched control after sufficient traffic and pause on significant regression.
+
+**Real-world example** — corrected fragment
 
 ```text
 promote = enough_samples and canary_rate <= control_rate + .002
@@ -476,7 +486,7 @@ You are on call, it is 2 a.m., and checkout is down. What do you do in the first
 
 **Keep evidence** before you restart anything: a memory dump, logs and the time of each action. Change one thing at a time, so you know what helped.
 
-Real-world example: a first query that shows which operation fails and with which exception, and evidence taken before the restart.
+**Real-world example** — a first query that shows which operation fails and with which exception, and evidence taken before the restart.
 
 ```kusto
 requests
@@ -527,7 +537,7 @@ Every morning at 9 the API becomes slow, but CPU is only at 20%. What could it b
 
 The thread pool adds threads slowly, so a sudden burst hurts even if the same load later in the day is fine. Raising `ThreadPool.SetMinThreads` buys time, but the fix is asynchronous code from top to bottom.
 
-Real-world example: one blocking call in a login filter that every request passes through.
+**Real-world example** — one blocking call in a login filter that every request passes through.
 
 ```csharp
 // Before: each request blocks a thread while it waits for the network
@@ -578,7 +588,7 @@ One customer reports an error that nobody can reproduce. How do you investigate?
 5. **If you still cannot find it, add logging** around the suspect code and ask the customer to try once more.
 6. **Write a test** with the data that triggered the bug.
 
-Real-world example: giving every error a reference that the customer can read out and support can search for. Here the cause was number parsing that depends on the culture.
+**Real-world example** — giving every error a reference that the customer can read out and support can search for. Here the cause was number parsing that depends on the culture.
 
 ```csharp
 builder.Services.AddProblemDetails(options =>
@@ -627,7 +637,7 @@ The on-call engineer receives 200 alerts a night and ignores most of them. How d
 
 Deleting alerts feels dangerous. Missing a real one among 200 is more dangerous.
 
-Real-world example: a Prometheus rule that pages only when the 99.9% objective is at risk. At a burn rate of 14.4, a 30-day budget is gone in about two days.
+**Real-world example** — a Prometheus rule that pages only when the 99.9% objective is at risk. At a burn rate of 14.4, a 30-day budget is gone in about two days.
 
 ```yaml
 groups:
@@ -682,7 +692,7 @@ The payment provider is down and customers cannot pay. What can your system stil
 
 Accepting orders without payment is a **business decision** about risk. Agree on it before the outage.
 
-Real-world example: a resilience pipeline with a clear fallback. The breaker opens when at least half of 20 or more calls fail within 30 seconds.
+**Real-world example** — a resilience pipeline with a clear fallback. The breaker opens when at least half of 20 or more calls fail within 30 seconds.
 
 ```csharp
 builder.Services.AddHttpClient<PaymentClient>(c => c.BaseAddress = new("https://api.pay.example"))
@@ -755,7 +765,7 @@ A TLS certificate expired and everything stopped. How do you recover, and how do
 - Keep one list of certificates with an owner for each.
 - Alert at 30, 14 and 7 days, measured on the **live endpoint**. Renewal can succeed while the server still uses the old file.
 
-Real-world example: a small health check that looks at the certificate customers really receive.
+**Real-world example** — a small health check that looks at the certificate customers really receive.
 
 ```csharp
 public sealed class CertificateExpiryCheck(TimeProvider clock) : IHealthCheck
@@ -813,7 +823,7 @@ A nightly job stopped running three days ago and nobody noticed. How do you make
 
 In .NET, an unhandled exception in a `BackgroundService` stops the whole host by default. If somebody changed this to `Ignore`, the job dies silently while the web application still looks healthy.
 
-Real-world example: a job that survives errors, records its last success and continues from there.
+**Real-world example** — a job that survives errors, records its last success and continues from there.
 
 ```csharp
 public sealed class InvoiceJob(IServiceScopeFactory scopes, TimeProvider clock, ILogger<InvoiceJob> log)
@@ -874,9 +884,11 @@ eta = now + 15
 
 **Answer**
 
-The team has an investigation interval but no validated repair estimate. Communicate observed impact, mitigation owner and next update time while keeping recovery estimates conditional.
+**Cause.** The team has an investigation interval but no validated repair estimate.
 
-**Real-world example**
+**Correction.** Communicate observed impact, mitigation owner and next update time while keeping recovery estimates conditional.
+
+**Real-world example** — corrected fragment
 
 ```text
 next_update = now + timedelta(minutes=15)
@@ -923,7 +935,7 @@ Marketing announces a campaign in two weeks that will bring 20 times the normal 
 7. **Prepare switches:** turn off recommendations, limit search, show a waiting room.
 8. **Freeze risky releases** and plan who is watching.
 
-Real-world example: a k6 test that models a steep arrival rate and fails if the targets are missed.
+**Real-world example** — a k6 test that models a steep arrival rate and fails if the targets are missed.
 
 ```javascript
 import http from 'k6/http';
@@ -985,7 +997,7 @@ When one popular cache entry expires, the database is flooded with the same quer
 
 `HybridCache` protects each instance, not the whole cluster. With 30 instances you can still get up to 30 queries. That is normally fine; if it is not, add a distributed lock.
 
-Real-world example: a product page with a memory layer and Redis behind it.
+**Real-world example** — a product page with a memory layer and Redis behind it.
 
 ```csharp
 builder.Services.AddStackExchangeRedisCache(o =>
@@ -1010,6 +1022,8 @@ public sealed class ProductReader(HybridCache cache, ShopDb db)
             cancellationToken: ct);
 }
 ```
+
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -1049,7 +1063,7 @@ You scaled the API from 2 to 20 instances and the database stopped responding. W
 
 More connections do not make a database faster. Beyond a certain point they only compete for the same CPU, locks and disks.
 
-Real-world example: a small pool, and a limiter that sheds load before the database suffers.
+**Real-world example** — a small pool, and a limiter that sheds load before the database suffers.
 
 ```csharp
 // 20 instances x 30 connections = 600 at most, below the database limit
@@ -1106,7 +1120,7 @@ There are usually two separate problems:
 
 The same question applies to files on the local disk, scheduled jobs, in-memory locks and SignalR connections.
 
-Real-world example: sharing keys in Blob Storage, encrypted with Key Vault, and sessions in Redis.
+**Real-world example** — sharing keys in Blob Storage, encrypted with Key Vault, and sessions in Redis.
 
 ```csharp
 var credential = new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned);
@@ -1158,7 +1172,7 @@ For medium sizes, streaming the response directly is enough and much simpler. It
 
 Remember formula injection: text that starts with `=`, `+`, `-` or `@` can run as a formula when a spreadsheet opens the CSV file.
 
-Real-world example: constant memory, whether the export has 200 rows or 2 million.
+**Real-world example** — constant memory, whether the export has 200 rows or 2 million.
 
 ```csharp
 public async Task WriteCsvAsync(int customerId, BlobClient blob, CancellationToken ct)
@@ -1184,6 +1198,8 @@ app.MapPost("/exports", async (ExportRequest request, ExportQueue queue, Cancell
     return Results.Accepted($"/exports/{id}");
 });
 ```
+
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -1221,7 +1237,7 @@ One large customer sends so many requests that all the others become slow. What 
 
 Return **429** with `Retry-After`, and document the limits. A limit that surprises a paying customer becomes an incident too.
 
-Real-world example: a token bucket per tenant in ASP.NET Core. The limit is per instance, so a strict limit across the cluster needs the gateway or Redis.
+**Real-world example** — a token bucket per tenant in ASP.NET Core. The limit is per instance, so a strict limit across the cluster needs the gateway or Redis.
 
 ```csharp
 builder.Services.AddRateLimiter(o =>
@@ -1287,7 +1303,7 @@ Since you scaled out, every customer receives the reminder email three times. Wh
 
 A lock alone is not enough. It can expire while the job is still running, or the process can crash between sending the email and saving the result. Design for **at least once**, and make a repeat harmless, for example with an idempotency key at the email provider.
 
-Real-world example: claiming rows atomically. `READPAST` lets several workers share the work without waiting for each other.
+**Real-world example** — claiming rows atomically. `READPAST` lets several workers share the work without waiting for each other.
 
 ```csharp
 public async Task<List<Reminder>> ClaimAsync(CancellationToken ct) =>
@@ -1308,6 +1324,8 @@ public async Task SendDueAsync(CancellationToken ct)
     }
 }
 ```
+
+**Example walkthrough.** Modify a returned object and inspect the change tracker. Saving the context cannot persist that edit unless the entity becomes tracked.
 
 **Official documentation**
 
@@ -1338,9 +1356,11 @@ while ready: await send()
 
 **Answer**
 
-A serial generator lowers arrival rate as responses slow. Schedule arrivals independently within a safe staging budget and measure missed starts.
+**Cause.** A serial generator lowers arrival rate as responses slow.
 
-**Real-world example**
+**Correction.** Schedule arrivals independently within a safe staging budget and measure missed starts.
+
+**Real-world example** — corrected fragment
 
 ```text
 start_at = origin + request_index / target_rps
