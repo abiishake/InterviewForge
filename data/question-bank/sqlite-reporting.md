@@ -22,6 +22,8 @@ INSERT INTO attempts VALUES (1,1,55),(1,2,72),(1,3,99),(2,1,60),(3,1,70);
 
 Filter the qualifying rows before finding the minimum. Taking the minimum attempt over the whole history and checking the maximum score afterward incorrectly reports attempt one for anyone who eventually passes.
 
+**Result.** The query below returns `[[1,2],[3,1]]`.
+
 **Real-world example**
 
 A certificate service needs the moment a learner became eligible. Later retakes may improve the score but must leave that original eligibility point unchanged.
@@ -64,6 +66,8 @@ INSERT INTO scores VALUES (1,1,4),(1,2,9),(2,1,6),(2,3,6),(3,1,9),(4,1,5),(4,2,4
 **Answer**
 
 Compare consecutive attempts in their actual order. The first difference is null and MIN ignores it. Requiring more than one attempt rules out a single observation. A flat score supplies a zero and breaks strict improvement.
+
+**Result.** The query below returns `[[1]]`.
 
 **Real-world example**
 
@@ -111,6 +115,8 @@ INSERT INTO slots VALUES (1,2,5),(2,5,7),(3,4,NULL);
 
 Use a half-open interval so a handoff at exactly five counts the incoming assignment and excludes the outgoing one. The outer join preserves the earliest empty checkpoint. Counting a nullable identifier ignores the null row produced for that checkpoint.
 
+**Result.** The query below returns `[[1,0],[4,2],[5,2],[7,1]]`.
+
 **Real-world example**
 
 A schedule widget needs values even when no reviews are due. Moving the time conditions to WHERE would remove the empty checkpoint and leave a gap in the chart.
@@ -154,6 +160,8 @@ INSERT INTO marks VALUES ('a',1),('a',2),('a',40),('a',70),('b',7),('b',7),('b',
 **Answer**
 
 Use one-based row numbers and a separate count over the entire partition. Integer division selects positions two and three for four observations and position two twice for three. IN keeps that odd middle row only once.
+
+**Result.** The query below returns `[["a",21.0],["b",7.0]]`.
 
 **Real-world example**
 
@@ -201,6 +209,8 @@ INSERT INTO required VALUES ('SQL'),('C#'),('SQL'),('Angular');
 
 EXCEPT computes a directional set difference. The left side defines the requirements. Extra plan entries cannot introduce new requirements and duplicate rows collapse. Swapping the operands answers which electives were selected instead.
 
+**Result.** The query below returns `[["Angular"],["SQL"]]`.
+
 **Real-world example**
 
 An onboarding checklist shows one missing item for SQL even when multiple job descriptions require it. Match stable topic IDs instead of names when the curriculum supports aliases or translated labels.
@@ -245,6 +255,8 @@ INSERT INTO results VALUES (1,'A',2),(2,'A',6),(3,'A',10),(4,'B',8);
 
 Define a full partition frame and exclude exactly the current row. Other rows with the same score remain in the comparison set. SQLite returns null for the average of an empty frame, preserving the distinction between no evidence and a zero difference.
 
+**Result.** The query below returns `[[1,-6.0],[2,0.0],[3,6.0],[4,null]]`.
+
 **Real-world example**
 
 A reviewer flags questions that differ strongly from the rest of a topic. Including the current question in its own baseline would shrink the apparent difference, especially in small topics.
@@ -288,6 +300,8 @@ INSERT INTO edges VALUES ('A','B'),('A','C'),('B','D'),('C','D'),('D','A');
 **Answer**
 
 Keep only the lesson identifier in the recursive result. UNION suppresses already visited identifiers, so the cycle back to A terminates. Adding an increasing depth to that row would make revisits distinct and defeat the termination condition.
+
+**Result.** The query below returns `[["B"],["C"],["D"]]`.
 
 **Real-world example**
 
@@ -334,6 +348,8 @@ INSERT INTO usage VALUES ('A',50),('B',25),('C',15),('D',10);
 
 Test the cumulative count before adding the current category. A predicate on the inclusive running total would drop the category that carries the prefix past the target. Use a deterministic tie breaker for stable exports.
 
+**Result.** The query below returns `[["A"],["B"],["C"]]`.
+
 **Real-world example**
 
 A team prioritizes documentation for the smallest prefix covering at least four fifths of traffic. The first two cover 75 percent, so category C belongs in the release even though the result reaches 90 percent.
@@ -378,6 +394,8 @@ INSERT INTO visits VALUES (1,'A'),(1,'A'),(2,'B'),(3,'A'),(4,'B'),(4,'C');
 **Answer**
 
 Give each learner a single first-appearance day. Count these first appearances by day and accumulate the counts. Starting with all observed days preserves days containing returning learners only. This avoids a distinct window aggregate, which SQLite does not support.
+
+**Result.** The query below returns `[[1,1],[2,2],[3,2],[4,3]]`.
 
 **Real-world example**
 
@@ -424,6 +442,8 @@ INSERT INTO events VALUES (4,32),(3,28),(2,28),(1,19);
 
 Order by absolute distance first, then explicitly encode each tie rule. Rows two and three both precede the target by two minutes while row four follows it by two. The earlier minute wins, and the smaller identifier settles the remaining tie.
 
+**Result.** The query below returns `[[2,28]]`.
+
 **Real-world example**
 
 A replay tool jumps to the nearest recorded event. For large histories compare the closest indexed candidate on each side of the target instead of sorting every distance expression.
@@ -465,6 +485,8 @@ INSERT INTO readings VALUES (1,NULL),(2,8),(3,NULL),(4,3),(5,NULL);
 **Answer**
 
 Increment a group number only when a real reading arrives. Each resulting group contains at most one non-null value, so MAX picks that value even after a decrease. The initial group contains no known value and remains null.
+
+**Result.** The query below returns `[[1,null],[2,8],[3,8],[4,3],[5,3]]`.
 
 **Real-world example**
 
@@ -510,6 +532,8 @@ INSERT INTO prices VALUES (2,100),(5,80),(9,120);
 
 A correlated scalar subquery isolates the price history available at the sale time. Descending order returns the latest qualifying change. A missing row produces null. Taking the largest price instead would ignore later discounts.
 
+**Result.** The query below returns `[[1,null],[2,80],[3,80]]`.
+
 **Real-world example**
 
 An invoice reconstruction must include the discount on the exact day it starts. With multiple products, correlate by product as well and index product and effective day in that order.
@@ -552,6 +576,8 @@ INSERT INTO activity VALUES ('A',1,'start'),('A',3,'finish'),('B',1,'start'),('B
 **Answer**
 
 Use LEAD over the complete stream to inspect the next recorded action. Filtering out pauses before the window is evaluated would change adjacency. A gap in numeric sequence labels is harmless when no event intervenes.
+
+**Result.** The query below returns `[["A"]]`.
 
 **Real-world example**
 
@@ -599,6 +625,8 @@ INSERT INTO teams VALUES ('A',5),('B',3),('C',3);
 
 Integer division gives quotas of four, two and two. All fractions have the same denominator, so compare remainders directly. B and C each have remainder eight while A has six. The two spare seats therefore go to B and C.
 
+**Result.** The query below returns `[["A",4],["B",3],["C",3]]`.
+
 **Real-world example**
 
 Training seats cannot be fractional. Independent rounding can overspend the budget, while ranking the remaining fractions ensures exactly the original total is assigned for these integer inputs.
@@ -643,6 +671,8 @@ INSERT INTO items VALUES (1,'["sql","sql","api"]'),(2,'["api","csharp"]'),(3,'[]
 
 Expand each array into rows with json_each. Count distinct source IDs per value because expansion preserves duplicate array elements. An empty array contributes no tags. This assumes validated JSON containing only text tags.
 
+**Result.** The query below returns `[["api",2]]`.
+
 **Real-world example**
 
 A suggestion list should show popular tags across different questions. Counting expanded rows alone would promote SQL merely because one author entered it twice on a single item.
@@ -685,6 +715,8 @@ INSERT INTO payloads VALUES (1,'{}'),(2,'{"nickname":null}'),(3,'{"nickname":""}
 **Answer**
 
 Use json_type to inspect the selected value. A missing path yields SQL NULL, while a present JSON null returns the text label null. Extracting only the scalar value would collapse the two cases and lose the update intent.
+
+**Result.** The query below returns `[[1,"absent"],[2,"cleared"],[3,"supplied"]]`.
 
 **Real-world example**
 
@@ -729,6 +761,8 @@ INSERT INTO attempts VALUES (1),(0),(1),(NULL);
 
 The inputs are binary integers or null. Multiplying by a real literal before division forces fractional arithmetic. COUNT on the column excludes unknowns, and NULLIF makes the empty denominator explicit. Doing the integer division first loses the fractional part permanently.
 
+**Result.** The query below returns `[[66.7]]`.
+
 **Real-world example**
 
 A weekly report should show no measurement when all results are pending. A displayed zero would imply completed attempts and could trigger an unnecessary intervention.
@@ -771,6 +805,8 @@ INSERT INTO addresses VALUES (1,'A',0,10),(2,'A',1,5),(3,'A',1,5),(4,'B',0,6);
 **Answer**
 
 Order the candidates by business priority before recency. A maximum timestamp alone would choose an unverified address for A. ROW_NUMBER produces one winner and the unique ID supplies a deterministic final tie breaker.
+
+**Result.** The query below returns `[["A",2],["B",4]]`.
 
 **Real-world example**
 
@@ -817,6 +853,8 @@ INSERT INTO daily VALUES (1,4),(2,3),(2,2),(6,8),(7,1);
 
 Group by day to form one row per observed date. The inner SUM combines same-day entries. The window SUM uses the numeric distance between day offsets, so day six no longer includes day two. A frame based on two preceding rows would reach across the gap.
 
+**Result.** The query below returns `[[1,4],[2,9],[6,8],[7,9]]`.
+
 **Real-world example**
 
 An activity dashboard should stop counting old work after two quiet days. Convert timestamps to the reporting calendar before computing the integer day offsets.
@@ -858,6 +896,8 @@ INSERT INTO labels VALUES (' SQL '),('sql'),('  '),(NULL),('Vue'),(' Sql');
 **Answer**
 
 Compute the canonical key once in a CTE. Comparing null to the empty string yields unknown, so the filter drops nulls too. The built-in lower function handles ASCII here and default trim removes ordinary spaces. These assumptions matter for international labels.
+
+**Result.** The query below returns `[["sql",3]]`.
 
 **Real-world example**
 

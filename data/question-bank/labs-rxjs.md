@@ -22,6 +22,8 @@ const result = source.pipe(R.pairwise());
 
 The first reading has no predecessor and every later emission carries one overlapping pair.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `3 → [1,1], 5 → [1,2], 9 → [2,3], 11 → [3,4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -74,6 +76,8 @@ const result = source.pipe(R.bufferCount(3));
 **Answer**
 
 A normal completion releases a partial final batch rather than dropping it.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → [1,1,2], 12 → [3,4], 12 → "done"`.
 
 **Real-world example**
 
@@ -128,6 +132,8 @@ const result = source.pipe(R.bufferCount(3,1));
 
 A new buffer opens at every source emission and completion flushes all unfinished buffers.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → [1,1,2], 9 → [1,2,3], 11 → [2,3,4], 12 → [3,4], 12 → [4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -180,6 +186,8 @@ const result = source.pipe(R.bufferTime(5));
 **Answer**
 
 Each interval closes on the scheduler clock even when no source value arrives during that interval.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → [1,1], 10 → [2,3], 12 → [4], 12 → "done"`.
 
 **Real-world example**
 
@@ -234,6 +242,8 @@ const result = source.pipe(R.buffer(cold('----p----p--p')));
 
 The notifier closes the current buffer and immediately starts a new one independently of source timing.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → [1,1], 9 → [2,3], 12 → [4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -286,6 +296,8 @@ const result = source.pipe(R.windowCount(2), R.mergeMap(w=>w.pipe(R.count())));
 **Answer**
 
 Each window is itself an observable and count emits its size when that window closes.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `3 → 2, 9 → 2, 12 → 1, 12 → "done"`.
 
 **Real-world example**
 
@@ -340,6 +352,8 @@ const result = source.pipe(R.windowTime(6), R.mergeMap(w=>w.pipe(R.toArray())));
 
 Flattening the collected windows reveals the last partial interval on completion.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `6 → [1,1,2], 12 → [3,4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -392,6 +406,8 @@ const result = source.pipe(R.scan((s,n)=>s+n,10));
 **Answer**
 
 The seed participates in the first calculation but is not emitted by itself.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 11, 3 → 12, 5 → 14, 9 → 17, 11 → 21, 12 → "done"`.
 
 **Real-world example**
 
@@ -446,6 +462,8 @@ const result = source.pipe(R.reduce((s,n)=>s+n,10));
 
 Reduction holds all intermediate totals and produces the seed on an empty source.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → 21, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -498,6 +516,8 @@ const result = source.pipe(R.count(n=>n%2===0));
 **Answer**
 
 Only values satisfying the predicate increase the counter and completion triggers its sole result.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → 2, 12 → "done"`.
 
 **Real-world example**
 
@@ -552,6 +572,8 @@ const result = source.pipe(R.min());
 
 The minimum is unknown until completion and an empty source can complete without a value.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → 1, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -604,6 +626,8 @@ const result = source.pipe(R.max((a,b)=>b-a));
 **Answer**
 
 Reversing the comparison makes smaller numbers win and changes the meaning of maximum.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → 1, 12 → "done"`.
 
 **Real-world example**
 
@@ -658,6 +682,8 @@ const result = source.pipe(R.distinct());
 
 The operator remembers all observed keys until disposal or a flush and memory usage follows distinct cardinality.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -710,6 +736,8 @@ const result = source.pipe(R.distinctUntilChanged());
 **Answer**
 
 The last emitted value is the comparison baseline so returning to an older value after a change remains visible.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
 
 **Real-world example**
 
@@ -764,6 +792,8 @@ const result = source.pipe(R.distinct(n=>n%2));
 
 The key selector groups values by parity and the emitted value remains the original reading.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 5 → 2, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -816,6 +846,8 @@ const result = source.pipe(R.distinctUntilChanged((a,b)=>Math.abs(a-b)<2));
 **Answer**
 
 Rejected input does not replace the comparison baseline so several small steps can eventually trigger an update.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 9 → 3, 12 → "done"`.
 
 **Real-world example**
 
@@ -870,6 +902,8 @@ const result = source.pipe(R.filter((n,i)=>i%2===0 && n>0));
 
 The index counts incoming notifications including those rejected by the predicate.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 5 → 2, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -922,6 +956,8 @@ const result = source.pipe(R.map((n,i)=>n*i));
 **Answer**
 
 The zero-based index increments on each next notification without regard to the time between events.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 0, 3 → 1, 5 → 4, 9 → 9, 11 → 16, 12 → "done"`.
 
 **Real-world example**
 
@@ -976,6 +1012,8 @@ const result = source.pipe(R.map(n=>({id:n%2,value:n})), R.distinctUntilKeyChang
 
 Property comparison examines the selected field instead of comparing whole object references.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → {"id":1,"value":1}, 5 → {"id":0,"value":2}, 9 → {"id":1,"value":3}, 11 → {"id":0,"value":4}, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1028,6 +1066,8 @@ const result = source.pipe(R.take(2));
 **Answer**
 
 Reaching the quota completes immediately and cancels the upstream subscription.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 3 → "done"`.
 
 **Real-world example**
 
@@ -1082,6 +1122,8 @@ const result = source.pipe(R.takeLast(2));
 
 A bounded tail buffer waits for completion before it can identify the final values.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → 3, 12 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1134,6 +1176,8 @@ const result = source.pipe(R.takeWhile(n=>n<3,true));
 **Answer**
 
 The inclusive flag forwards the failing item and completes in that same frame.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 9 → "done"`.
 
 **Real-world example**
 
@@ -1188,6 +1232,8 @@ const result = source.pipe(R.takeUntil(cold('------s')));
 
 A notifier value completes the result even when the source has more scheduled work.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 6 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1240,6 +1286,8 @@ const result = source.pipe(R.skipUntil(cold('------s')));
 **Answer**
 
 Source values before the notifier emits are discarded without being replayed.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `9 → 3, 11 → 4, 12 → "done"`.
 
 **Real-world example**
 
@@ -1294,6 +1342,8 @@ const result = source.pipe(R.skipLast(2));
 
 A value becomes safe to emit only after two further source values have arrived.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → 1, 9 → 1, 11 → 2, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1346,6 +1396,8 @@ const result = source.pipe(R.skipWhile(n=>n<2));
 **Answer**
 
 Once the first predicate failure occurs all later values pass without retesting.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
 
 **Real-world example**
 
@@ -1400,6 +1452,8 @@ const result = source.pipe(R.first(n=>n>3,99));
 
 The fallback is used only when the source completes without matching and a real match finishes immediately.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `11 → 4, 11 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1452,6 +1506,8 @@ const result = source.pipe(R.last(n=>n<3,99));
 **Answer**
 
 A qualifying reading can be superseded later so the operator waits for completion.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → 2, 12 → "done"`.
 
 **Real-world example**
 
@@ -1506,6 +1562,8 @@ const result = source.pipe(R.single(n=>n===1));
 
 A second match establishes failure immediately while a missing match is discovered only when the source ends.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `3 → "error SequenceError"`.
+
 **Real-world example**
 
 ```typescript
@@ -1558,6 +1616,8 @@ const result = source.pipe(R.elementAt(3,99));
 **Answer**
 
 The requested index is zero-based and the default avoids an out-of-range error.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `9 → 3, 9 → "done"`.
 
 **Real-world example**
 
@@ -1612,6 +1672,8 @@ const result = source.pipe(R.find(n=>n===3));
 
 The operator completes after finding the match and emits undefined if the source finishes without one.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `9 → 3, 9 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1664,6 +1726,8 @@ const result = source.pipe(R.findIndex(n=>n>2));
 **Answer**
 
 The operator returns a zero-based index and a missing warning is represented by minus one.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `9 → 3, 9 → "done"`.
 
 **Real-world example**
 
@@ -1718,6 +1782,8 @@ const result = source.pipe(R.every(n=>n<4));
 
 One counterexample ends the check early but success requires normal completion.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `11 → false, 11 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1770,6 +1836,8 @@ const result = source.pipe(R.isEmpty());
 **Answer**
 
 The first emission proves nonemptiness immediately while a truly empty result waits for completion.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → false, 1 → "done"`.
 
 **Real-world example**
 
@@ -1824,6 +1892,8 @@ const result = source.pipe(R.defaultIfEmpty(7));
 
 A real zero still counts as a notification so it prevents the default from being emitted.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1876,6 +1946,8 @@ const result = source.pipe(R.throwIfEmpty());
 **Answer**
 
 Only completion without prior values turns into an EmptyError and nonempty streams retain their original timing.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
 
 **Real-world example**
 
@@ -1930,6 +2002,8 @@ const result = source.pipe(R.startWith(-1));
 
 The prefix arrives synchronously even when the underlying stream has a delayed first value.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `0 → -1, 1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -1982,6 +2056,8 @@ const result = source.pipe(R.endWith(99));
 **Answer**
 
 The suffix follows source completion and would not be delivered on an error path.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → 99, 12 → "done"`.
 
 **Real-world example**
 
@@ -2036,6 +2112,8 @@ const result = source.pipe(R.ignoreElements());
 
 All next values are suppressed while terminal signals travel downstream unchanged.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2088,6 +2166,8 @@ const result = source.pipe(R.toArray());
 **Answer**
 
 The result array is produced only at completion and retains duplicates in their arrival order.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → [1,1,2,3,4], 12 → "done"`.
 
 **Real-world example**
 
@@ -2142,6 +2222,8 @@ const result = source.pipe(R.debounceTime(3));
 
 A new event replaces the pending candidate and normal completion flushes the last pending value.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `8 → 2, 12 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2194,6 +2276,8 @@ const result = source.pipe(R.throttleTime(4));
 **Answer**
 
 The first value opens a gate that excludes other values until the timer ends.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 9 → 3, 12 → "done"`.
 
 **Real-world example**
 
@@ -2248,6 +2332,8 @@ const result = source.pipe(R.auditTime(4));
 
 The first input starts the timer and the last candidate survives until that interval closes.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → 2, 13 → 4, 13 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2300,6 +2386,8 @@ const result = source.pipe(R.sampleTime(4));
 **Answer**
 
 The periodic schedule starts on subscription and does not emit a stale value again without another source event.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → 1, 8 → 2, 12 → "done"`.
 
 **Real-world example**
 
@@ -2354,6 +2442,8 @@ const result = source.pipe(R.delay(3));
 
 Each value receives an independent delay and completion waits for scheduled values to drain.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → 1, 6 → 1, 8 → 2, 12 → 3, 14 → 4, 14 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2406,6 +2496,8 @@ const result = source.pipe(R.timeout({first:2,with:()=>R.of(99)}));
 **Answer**
 
 Only the first notification has a deadline and the fallback replaces the source after a timeout.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
 
 **Real-world example**
 
@@ -2460,6 +2552,8 @@ const result = source.pipe(R.timeout({each:4,with:()=>R.of(99)}));
 
 Each source notification renews the deadline and a gap beyond the limit switches subscriptions.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2512,6 +2606,8 @@ const result = source.pipe(R.timeInterval(), R.map(t=>t.interval));
 **Answer**
 
 The first interval begins at subscription and each later interval begins at the preceding emission.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 2, 5 → 2, 9 → 4, 11 → 2, 12 → "done"`.
 
 **Real-world example**
 
@@ -2566,6 +2662,8 @@ const result = source.pipe(R.timestamp(), R.map(t=>[t.timestamp,t.value]));
 
 The timestamp belongs to the notification frame and is independent of the numeric payload.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → [1,1], 3 → [3,1], 5 → [5,2], 9 → [9,3], 11 → [11,4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2618,6 +2716,8 @@ const result = source.pipe(R.concatMap(n=>cold('---x|',{x:n})));
 **Answer**
 
 The next inner subscription waits for completion of the active one so delayed requests form a queue.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → 1, 8 → 1, 12 → 2, 16 → 3, 20 → 4, 21 → "done"`.
 
 **Real-world example**
 
@@ -2672,6 +2772,8 @@ const result = source.pipe(R.switchMap(n=>cold('---x|',{x:n})));
 
 A newer input unsubscribes the preceding inner observable and the final active lookup may finish after the outer source.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `8 → 2, 14 → 4, 15 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2724,6 +2826,8 @@ const result = source.pipe(R.exhaustMap(n=>cold('---x|',{x:n})));
 **Answer**
 
 Inputs arriving before the active inner completes are lost instead of being queued.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → 1, 12 → 3, 13 → "done"`.
 
 **Real-world example**
 
@@ -2778,6 +2882,8 @@ const result = source.pipe(R.mergeMap(n=>cold('---x|',{x:n}),2));
 
 Only two inner subscriptions may run together and buffered inputs start when capacity is released.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → 1, 6 → 1, 8 → 2, 12 → 3, 14 → 4, 15 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2830,6 +2936,8 @@ const result = source.pipe(R.expand(n=>n<2?R.of(n+1):R.EMPTY));
 **Answer**
 
 Each output is recursively projected and returning EMPTY terminates the branch without suppressing the current number.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 1 → 2, 3 → 1, 3 → 2, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
 
 **Real-world example**
 
@@ -2884,6 +2992,8 @@ const result = source.pipe(R.groupBy(n=>n%2), R.mergeMap(g=>g.pipe(R.toArray()))
 
 Each group receives only its own values and independent collection emits when the corresponding group closes.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → [1,1,3], 12 → [2,4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -2936,6 +3046,8 @@ const result = source.pipe(R.withLatestFrom(cold('----p-----q',{p:10,q:20})));
 **Answer**
 
 Settings alone do not trigger output and source values before the first settings value are dropped.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `5 → [2,10], 9 → [3,10], 11 → [4,20], 12 → "done"`.
 
 **Real-world example**
 
@@ -2990,6 +3102,8 @@ const result = source.pipe(R.combineLatestWith(cold('----p-----q|',{p:10,q:20}))
 
 Every source must contribute once and later updates from either side reuse the other side's latest value.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → [1,10], 5 → [2,10], 9 → [3,10], 10 → [3,20], 11 → [4,20], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -3042,6 +3156,8 @@ const result = source.pipe(R.zipWith(cold('----p-----q|',{p:10,q:20})));
 **Answer**
 
 Each pair consumes one buffered item from each side and the shorter completed stream limits the result.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → [1,10], 10 → [1,20], 11 → "done"`.
 
 **Real-world example**
 
@@ -3096,6 +3212,8 @@ const result = source.pipe(R.raceWith(cold('---q|',{q:9})));
 
 The first source notification settles the race and unsubscribes other candidates.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -3148,6 +3266,8 @@ const result = source.pipe(R.concatWith(cold('--q|',{q:9})));
 **Answer**
 
 The second cold sequence starts relative to the first completion and its delay begins at that later subscription.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 14 → 9, 15 → "done"`.
 
 **Real-world example**
 
@@ -3202,6 +3322,8 @@ const result = source.pipe(R.mergeWith(cold('---q|',{q:9})));
 
 Both sources subscribe at the beginning and output remains open until both complete.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 3 → 9, 5 → 2, 9 → 3, 11 → 4, 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -3254,6 +3376,8 @@ const result = source.pipe(R.repeat(2));
 **Answer**
 
 The count includes the initial subscription and each repeat restarts the cold schedule.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → 1, 3 → 1, 5 → 2, 9 → 3, 11 → 4, 13 → 1, 15 → 1, 17 → 2, 21 → 3, 23 → 4, 24 → "done"`.
 
 **Real-world example**
 
@@ -3308,6 +3432,8 @@ const result = source.pipe(R.materialize(), R.map(n=>n.kind));
 
 Materialization converts next and terminal signals into values so the final completion can be observed as data.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `1 → "N", 3 → "N", 5 → "N", 9 → "N", 11 → "N", 12 → "C", 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -3361,6 +3487,8 @@ const result = source.pipe(R.bufferWhen(()=>R.timer(4)));
 
 The closing selector creates a fresh one-shot timer for each buffer and completion releases the current group.
 
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `4 → [1,1], 8 → [2], 12 → [3,4], 12 → "done"`.
+
 **Real-world example**
 
 ```typescript
@@ -3413,6 +3541,8 @@ const result = source.pipe(R.sequenceEqual(R.of(1,1,2,3,4)));
 **Answer**
 
 Equality requires the same number of values in the same order even if the two streams emit at different times.
+
+**Result.** For the source `-a-a-b---c-d|`, the recorded notifications (frame → value) are `12 → true, 12 → "done"`.
 
 **Real-world example**
 

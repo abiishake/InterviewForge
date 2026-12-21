@@ -19,6 +19,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **300.0 seconds**. Only spare throughput drains historical work.
 
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
+
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -58,6 +60,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **18000 jobs**. During a pause the entire input accumulates.
+
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
 
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -99,6 +103,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **39 workers**. Round provisioning upward after applying the utilization target.
 
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
+
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -138,6 +144,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **168 messages**. Count outstanding deliveries independently of completed acknowledgments.
+
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
 
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -179,6 +187,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **60.0 jobs/s**. Convert the recovery deadline into seconds before dividing.
 
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
+
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -218,6 +228,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **700.0 seconds**. Divide remaining room by net growth.
+
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
 
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -259,6 +271,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **41 requests**. Include a partially filled final call.
 
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
+
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -298,6 +312,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **475 ms**. Reserve time for work after dequeue.
+
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
 
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -339,6 +355,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **30.0 jobs**. Use waiting time alone for queue population.
 
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
+
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -378,6 +396,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **75.0 percent**. Uniform partition load is essential to the pooled estimate.
+
+**Limiting assumption.** This assumes arrival and processing rates stay constant while the backlog drains. In practice arrivals keep coming at a variable rate, and near full utilization waiting time grows sharply rather than linearly, so keep spare capacity.
 
 **Real-world example** — queue sizing worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -466,6 +486,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **14.4 GB**. Multiply before converting decimal units.
 
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
+
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -505,6 +527,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **800.0 GiB**. Compression applies to each full copy.
+
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
 
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -546,6 +570,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **12 shards**. Free space reduces usable capacity per shard.
 
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
+
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -585,6 +611,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **33 full days**. Round down because a partial day violates retention.
+
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
 
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -626,6 +654,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **1440.0 MB**. Count entries per row before estimating storage engine overhead.
 
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
+
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -665,6 +695,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **44 GB**. The existing source is already allocated.
+
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
 
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -706,6 +738,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **1110 GiB**. Each incremental retains its own changed blocks.
 
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
+
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -745,6 +779,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **96.0 minutes**. Use binary units for both volume and rate.
+
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
 
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -786,6 +822,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **95.214844 percent**. Discard unusable tail space before computing utilization.
 
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
+
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -825,6 +863,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **1120000.0 copies**. Deduplicate before replicating.
+
+**Limiting assumption.** This counts raw data in decimal units only. Indexes, replication, backups and compression can change the real footprint by 2–5×, and binary units (GiB) differ from decimal units (GB) by about 7%.
 
 **Real-world example** — storage planning worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -913,6 +953,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **540.0 reads/s**. The miss fraction alone reaches the backing store.
 
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
+
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -952,6 +994,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **10.0 ms**. Weight complete paths by traffic share.
+
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
 
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -993,6 +1037,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **92.5 percent**. Bound misses first then take the complement.
 
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
+
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1032,6 +1078,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **24.0 MB**. Metadata belongs in the per-entry budget.
+
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
 
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1073,6 +1121,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **89 loads**. One load still has to populate the key.
 
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
+
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1112,6 +1162,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **100.0 expirations/s**. Spreading expiry smooths expected load but does not impose a hard cap.
+
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
 
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1153,6 +1205,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **200.0 seconds**. Batch size converts request throughput to key throughput.
 
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
+
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1192,6 +1246,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **165 seconds**. The stale allowance starts at freshness expiry.
+
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
 
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1233,6 +1289,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **90.0 percent**. The second ratio is conditional on a first-level miss.
 
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
+
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1272,6 +1330,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **4500 deliveries/s**. Broadcast multiplies updates by subscriber count.
+
+**Limiting assumption.** The hit ratio is assumed to stay constant. A cold cache after a deploy, a flush or a key-format change can send close to 100% of reads to the backing store. Size the store for that case, or warm the cache before taking traffic.
 
 **Real-world example** — cache economics worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1360,6 +1420,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **27 attempts**. Each layer may repeat every inner attempt.
 
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
+
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1399,6 +1461,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **1875 ms**. Count delays between calls separately from request time.
+
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
 
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1440,6 +1504,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **400.0 ms**. Subtract all scheduled waits before splitting the deadline.
 
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
+
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1479,6 +1545,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **4.0 percent**. Joint failure multiplies independent probabilities.
+
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
 
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1520,6 +1588,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **1.08 calls**. Every operation pays for its first call.
 
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
+
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1559,6 +1629,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **120.0 retries/min**. Use original calls as the denominator.
+
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
 
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1600,6 +1672,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **37.5 percent**. Only excess attempts count toward overhead.
 
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
+
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1639,6 +1713,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **400.0 ms**. The uniform mean lies midway between the endpoints.
+
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
 
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1680,6 +1756,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **4 attempts**. No gap follows the last attempt.
 
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
+
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1719,6 +1797,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **17 seconds**. Apply the cap individually before summing.
+
+**Limiting assumption.** This assumes attempts fail independently. In a real outage, consecutive attempts usually fail together, so retries add load without adding success. That's why retries need a budget, backoff with jitter, and a single owning layer.
 
 **Real-world example** — failure budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1807,6 +1887,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **4.0 seconds**. Refill offsets part of demand during the burst.
 
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
+
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1846,6 +1928,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **17 exports**. An incomplete allowance cannot fund another export.
+
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
 
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1887,6 +1971,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **180 requests**. Both windows can spend their entire budgets around one boundary.
 
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
+
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -1926,6 +2012,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **240.0 calls/min**. Equal weights divide capacity evenly.
+
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
 
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -1967,6 +2055,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **780.0 requests/s**. Reserve the complement of the background cap.
 
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
+
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2006,6 +2096,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **6.0 seconds**. Only the deficit needs to refill.
+
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
 
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2047,6 +2139,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **400 calls**. Local maxima add before comparison with the contract.
 
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
+
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2086,6 +2180,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **1000000 calls**. The tighter constraint controls the result.
+
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
 
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2127,6 +2223,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **330 requests**. Subtract occupied quota before admitting new work.
 
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
+
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2166,6 +2264,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **4165 units**. Account for operation weights separately.
+
+**Limiting assumption.** This assumes one shared bucket refilled at a steady rate. If each instance keeps its own bucket, the effective limit multiplies by the number of instances, and a burst can arrive on all of them at once.
 
 **Real-world example** — rate budgets worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2254,6 +2354,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **78 connections**. Count simultaneous holdings against the shared pool.
 
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
+
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2293,6 +2395,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **12 threads**. Convert service time to average occupied threads first.
+
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
 
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2334,6 +2438,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **18 decoders**. Protect the host reserve before allocating workers.
 
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
+
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2373,6 +2479,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **13 waves**. Even a single tail task needs another wave.
+
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
 
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2414,6 +2522,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **25.0 percent**. A single partition determines the isolated failure radius.
 
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
+
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2453,6 +2563,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **8.0 reports**. The scarcest required resource bounds concurrency.
+
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
 
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2494,6 +2606,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **11 slots**. Idle slots cannot cross the fixed boundary.
 
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
+
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2533,6 +2647,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **1 servers**. First cover steady capacity then add one spare.
+
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
 
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2574,6 +2690,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **2.0 cores**. CPU time excludes time awaiting remote work.
 
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
+
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2613,6 +2731,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **80.0 percent**. Include coordination in the complete cycle.
+
+**Limiting assumption.** This assumes every worker holds its connections at the same moment, which is the worst case. Typical use is lower and follows concurrency × query duration, but the pool and the database connection limit must still cover the peak.
 
 **Real-world example** — worker isolation worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2702,6 +2822,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **78 ms**. The slowest required branch blocks the merge.
 
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
+
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2741,6 +2863,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **35 ms**. Compare the sum of serial work with the critical path.
+
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
 
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2782,6 +2906,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **342.0 KB**. Apply reduction before adding the envelope.
 
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
+
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2821,6 +2947,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **2100.0 calls/s**. Weight the optional branch by its invocation probability.
+
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
 
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2862,6 +2990,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **96.059601 percent**. The aggregate requires every required branch to succeed.
 
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
+
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2901,6 +3031,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **8 round trips**. Count only exchanges across the client boundary.
+
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
 
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -2942,6 +3074,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **84 ms**. The prerequisite cannot overlap its dependents.
 
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
+
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -2981,6 +3115,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **255 ms**. A fallback needs time after the optional branch times out.
+
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
 
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3022,6 +3158,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **3 calls**. Deduplicate identifiers before constructing batches.
 
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
+
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3061,6 +3199,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **320.0 Mbps**. Convert response bytes to bits before reporting wire demand.
+
+**Limiting assumption.** This assumes fixed branch latencies. With variable latencies, the wait for the slowest of several parallel branches is driven by each branch's tail (p99), so wider fan-out raises the overall tail latency even when averages look fine.
 
 **Real-world example** — gateway estimates worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3149,6 +3289,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **249 events**. The boundary event is already represented in its snapshot.
 
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
+
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3188,6 +3330,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **62.0 seconds**. Snapshot initialization precedes applying the tail.
+
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
 
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3229,6 +3373,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **24 snapshots**. Only completed intervals produce snapshots.
 
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
+
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3268,6 +3414,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **147 events**. Both positions identify the last completed event.
+
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
 
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3309,6 +3457,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **1950.0 events/s**. Use a weighted count per command.
 
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
+
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3348,6 +3498,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **2.1 GB**. Estimate the stream population before adding indexes.
+
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
 
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3389,6 +3541,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **42 reads**. Snapshot reads are separate from history page reads.
 
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
+
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3428,6 +3582,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **6 writes/event**. Include the original append alongside derived writes.
+
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
 
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3469,6 +3625,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **2575.0 entries**. Corrections append records without removing originals.
 
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
+
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3508,6 +3666,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **100.0 events**. Normalize across partitions and intervals.
+
+**Limiting assumption.** This assumes the snapshot records exactly the event position it includes. If a snapshot is taken mid-write, or events can arrive out of order, the boundary event can be applied twice or skipped. Store the position in the snapshot and replay strictly after it.
 
 **Real-world example** — event sourcing costs worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3596,6 +3756,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **55 records/s**. Steady throughput follows the bottleneck.
 
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
+
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3635,6 +3797,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **34 ms**. A single record must traverse every stage.
+
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
 
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3676,6 +3840,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **520 ms**. After filling the pipeline each additional result takes one cycle.
 
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
+
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3715,6 +3881,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **900.0 records/min**. Divide desired output by combined yield.
+
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
 
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3756,6 +3924,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **8000.0 KB**. Only surviving expanded records reach spill storage.
 
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
+
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3795,6 +3965,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **5 replicas**. Provision an integer number of parallel transforms.
+
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
 
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3836,6 +4008,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **93.1392 percent**. Multiply success fractions after converting from failure rates.
 
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
+
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3875,6 +4049,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **93 records**. Only the tail after the last completed checkpoint repeats.
+
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
 
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -3916,6 +4092,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **2.0 times**. Compare complete elapsed times for a single item.
 
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
+
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -3955,6 +4133,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **11840 KiB**. Both queues can fill simultaneously.
+
+**Limiting assumption.** This assumes each stage keeps its measured steady rate. Retries, GC pauses or throttling can slow a different stage under load and move the bottleneck. Buffers between stages hide this until they fill.
 
 **Real-world example** — pipeline throughput worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -4043,6 +4223,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **6300.0 operations/s**. Measure the largest share separately from the average.
 
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
+
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -4082,6 +4264,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **3.5 times average**. Uniform load gives the comparison baseline.
+
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
 
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -4123,6 +4307,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **128.0 buckets**. Divide logical ownership by physical server count.
 
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
+
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -4162,6 +4348,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **200.0 buckets**. The incoming node begins with no ownership.
+
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
 
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -4203,6 +4391,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **1120 calls**. Every report visits every partition.
 
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
+
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -4242,6 +4432,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **360.0 transfers/s**. Use the complement of the local share.
+
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
 
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -4283,6 +4475,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **3600.0 writes/s**. Adding unrelated shards cannot split the fixed key.
 
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
+
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -4322,6 +4516,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **300 GB**. Convert all operands into the same units.
+
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
 
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
@@ -4363,6 +4559,8 @@ Estimate the following quantity for a system design review. State the answer in 
 
 The estimate is **12 net additions**. Subtract retired parent partitions from child count.
 
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
+
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 
 ```python
@@ -4402,6 +4600,8 @@ Estimate the following quantity for a system design review. State the answer in 
 **Answer**
 
 The estimate is **300 rows**. The coordinator sees all local candidates before global selection.
+
+**Limiting assumption.** This assumes the hottest partition's share stays as measured. Skew moves with tenants and time of day, and a single hot key can't be spread by adding partitions. The largest partition, not the average, sets the throughput you need.
 
 **Real-world example** — partition skew worksheet. Use this calculation to check a proposed deployment against its workload assumptions.
 

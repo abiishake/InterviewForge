@@ -187,6 +187,23 @@ throw ex resets it. Prefer specific exception types, exception filters
 (catch when) for conditional handling, and avoid using exceptions for
 normal control flow because they are expensive.
 
+**Example.**
+
+```csharp
+try { await gateway.ChargeAsync(order, ct); }
+catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)   // filter: no unwind if false
+{
+    throw new PaymentDeferredException(order.Id, ex);   // add context, keep the original as InnerException
+}
+catch (Exception ex)
+{
+    logger.LogError(ex, "Charge failed for {OrderId}", order.Id);
+    throw;          // preserves the original stack trace; "throw ex;" would restart it here
+}
+```
+
+Don't catch `Exception` just to log and rethrow at every layer, because that logs the same error five times. Log once at the boundary, in `UseExceptionHandler` or `IExceptionHandler`, and return ProblemDetails. Use `TryParse` or result types for *expected* failures such as validation, and keep exceptions for exceptional ones.
+
 **Real-world example**
 
 a
@@ -529,6 +546,20 @@ key.Name = "Lee"; return map[key];
 
 **Correction.** The entry stays in the old bucket. Use an immutable customer ID.
 
+**What happens.** `Dictionary<TKey,TValue>` stores each entry in a bucket chosen from `GetHashCode()` *at insert time*. With `Name = "Ana"`, the entry lands in the bucket for hash("Ana"). After `key.Name = "Lee"`, a lookup computes hash("Lee") and searches a different bucket, so it finds nothing and throws `KeyNotFoundException`. `ContainsKey` returns `false`, yet the entry still sits in the dictionary and `Count` hasn't changed. Even a new key named "Ana" won't match, because `Equals` now compares against "Lee".
+
+**Fixed code.**
+
+```csharp
+public sealed record CustomerKey(Guid Id);            // immutable, identity-based
+var map = new Dictionary<CustomerKey, Customer>();
+map[new CustomerKey(c.Id)] = c;
+c.Name = "Lee";                                        // safe: the key doesn't depend on Name
+var found = map[new CustomerKey(c.Id)];
+```
+
+The general rule is that anything used as a dictionary key or `HashSet` member must have equality based on fields that never change while it's stored.
+
 **Regression check** — Rename twice and retrieve the original entry. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -568,6 +599,23 @@ occur before authorization, and endpoint execution must occur at the
 correct point in the pipeline. Middleware is ideal for cross-cutting
 concerns such as exception handling, correlation IDs, security headers,
 request logging and timing.
+
+**A typical order and why it matters.**
+
+```csharp
+app.UseExceptionHandler("/error");   // outermost: catches everything below
+app.UseHsts();
+app.UseHttpsRedirection();
+app.UseStaticFiles();                // short-circuits for files, before auth work
+app.UseRouting();
+app.UseCors();                       // after routing, before auth
+app.UseAuthentication();             // sets HttpContext.User
+app.UseAuthorization();              // needs User + the selected endpoint
+app.UseRateLimiter();
+app.MapControllers();                // endpoint execution
+```
+
+Each component is `async (context, next) => { before; await next(context); after; }`. "Before" code runs top-down and "after" code runs bottom-up. A component that doesn't call `next` **short-circuits** the pipeline, which is how static files, health checks and an authorization failure (401 or 403) stop the request early. Two common bugs: putting `UseAuthorization` before `UseAuthentication`, which means every request looks anonymous, and writing headers after `next` once the response has started, which throws because the headers were already sent.
 
 **Real-world example**
 
@@ -693,6 +741,17 @@ cancellation. The service should be horizontally scalable, externally
 configured, covered by automated tests and deployed through an immutable
 CI/CD pipeline with monitoring and rollback.
 
+**Concretely, in .NET 8+:**
+- **Contract:** OpenAPI (`AddOpenApi`), versioned routes, and ProblemDetails (`AddProblemDetails`) for every error.
+- **Validation:** FluentValidation or DataAnnotations at the edge. Return 400 with field errors, and never let invalid data reach the domain.
+- **Security:** JWT bearer or cookie authentication, policy-based authorization, resource ownership checks, and `AddRateLimiter` per client.
+- **Resilience:** `AddStandardResilienceHandler()` on outbound `HttpClient`s, timeouts on SQL commands, and `CancellationToken` passed through every layer.
+- **Observability:** OpenTelemetry for traces, metrics and logs, structured logging, and `/health/live` plus `/health/ready` endpoints.
+- **Data:** EF Core with `AsNoTracking` projections for reads, migrations applied by a pipeline job, and an outbox for events.
+- **Operations:** a container image, config from environment variables and Key Vault, stateless instances, graceful shutdown, and canary or blue/green deploys with automated rollback on SLO burn.
+
+The aim is that every one of these is **enforced by default** through templates, shared middleware and analyzers, not left for each team to remember.
+
 **Real-world example**
 
 Consider a bank's account-balance API: Entra ID JWTs validated at API
@@ -742,6 +801,25 @@ HttpClient never refreshes DNS. IHttpClientFactory pools and recycles
 handlers, supports named and typed clients and lets you attach
 resilience handlers centrally.
 
+**Usage.**
+
+```csharp
+builder.Services.AddHttpClient<GitHubClient>(c =>
+{
+    c.BaseAddress = new Uri("https://api.github.com/");
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("my-app");
+})
+.AddStandardResilienceHandler();                     // retry, circuit breaker, timeouts
+
+public sealed class GitHubClient(HttpClient http)    // typed client: HttpClient injected, don't dispose it
+{
+    public Task<Repo?> GetRepoAsync(string name, CancellationToken ct) =>
+        http.GetFromJsonAsync<Repo>($"repos/{name}", ct);
+}
+```
+
+The factory rotates the underlying `SocketsHttpHandler` every 2 minutes by default (`HandlerLifetime`), which picks up DNS changes while still reusing connections. Outside DI, for example in a console app, a single long-lived `HttpClient` created with `new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) }` is also correct. Don't capture a typed client in a singleton, because that keeps one handler forever.
+
 **Real-world example**
 
 a travel API created
@@ -790,6 +868,23 @@ from appsettings, environment-specific files, environment variables and
 secret stores, with later sources overriding earlier ones;
 ValidateOnStart catches bad settings at boot. Secrets belong in Key
 Vault or a similar store, not in source control.
+
+**Example.**
+
+```csharp
+public sealed class SmtpOptions { [Required] public string Host { get; init; } = ""; [Range(1, 65535)] public int Port { get; init; } }
+
+builder.Services.AddOptions<SmtpOptions>()
+    .Bind(builder.Configuration.GetSection("Smtp"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();                                   // app fails at boot, not on first email
+
+builder.Configuration.AddAzureKeyVault(new Uri(kvUrl), new DefaultAzureCredential());   // secrets via managed identity
+
+public sealed class Mailer(IOptionsMonitor<SmtpOptions> opts) { /* opts.CurrentValue reflects reloads */ }
+```
+
+Environment variables override JSON with `__` as the separator (`Smtp__Host`). Use `dotnet user-secrets` in local development. Never log the bound options object, because it may contain secrets.
 
 **Real-world example**
 
@@ -910,6 +1005,19 @@ app.Map("/pay", Pay); app.UseExceptionHandler("/error");
 
 **Correction.** Wrap the branch with exception middleware.
 
+**What happens.** Middleware runs in registration order. `app.Map("/pay", Pay)` creates a branch that **terminates** the pipeline for `/pay`. `UseExceptionHandler` is registered *after* it, so it only wraps requests that didn't match `/pay`. An exception inside `Pay` propagates to the server, which returns a bare 500, or in Development the developer exception page leaks a stack trace. The configured `/error` handler and its ProblemDetails response never run.
+
+**Fixed code.**
+
+```csharp
+app.UseExceptionHandler("/error");   // first: wraps everything registered after it
+app.UseHsts();
+app.Map("/pay", Pay);
+// or, inside the branch: app.Map("/pay", b => { b.UseExceptionHandler("/error"); b.Run(Pay); });
+```
+
+Exception handling, HSTS and similar middleware go at the **top** of the pipeline, ahead of anything that might short-circuit.
+
 **Regression check** — Throw before response headers and verify a sanitized 500. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -949,6 +1057,19 @@ unbounded data. Filtering and sorting should be explicit. Idempotency
 matters for operations that can be retried. Production APIs also need
 authentication, authorization, rate limiting, caching where useful,
 OpenAPI documentation, observability and backward-compatibility rules.
+
+**Concrete conventions:**
+- Use nouns for resources and HTTP methods for actions: `GET /orders/42`, `POST /orders`, `PATCH /orders/42`, `POST /orders/42/cancel` for a state transition.
+- Use status codes precisely:
+  - 201 with `Location` for a create.
+  - 204 for an update or delete with no body.
+  - 400 for validation errors, 401 for unauthenticated, 403 for forbidden and 404 for missing.
+  - 409 or 412 for conflicts, 422 if you separate semantic errors, 429 for throttling.
+- Return one error format everywhere: ProblemDetails (`type`, `title`, `status`, `detail`, `errors`).
+- For collections: `GET /orders?status=open&sort=-createdAt&limit=50&cursor=...`, with a server-enforced maximum page size.
+- Make GET, PUT and DELETE idempotent. Accept an `Idempotency-Key` header on POSTs that create payments or orders.
+- Support caching with `ETag` and `Cache-Control`, and optimistic concurrency with `If-Match`.
+- Use consistent casing (camelCase JSON), ISO 8601 UTC timestamps, and money as amount plus currency.
 
 **Real-world example**
 
@@ -999,6 +1120,19 @@ often better. The query uses an indexed, stable ordering key such as an
 ID or carefully designed timestamp-plus-ID pair. The API returns an
 opaque cursor to the client. This avoids exposing database-specific
 offsets and generally provides more predictable performance.
+
+**Keyset example.**
+
+```sql
+-- Page 1
+SELECT TOP (50) Id, CreatedAt, Total FROM Orders ORDER BY CreatedAt DESC, Id DESC;
+-- Next page: cursor = base64("2025-03-01T10:15:00Z|98123") from the last row
+SELECT TOP (50) Id, CreatedAt, Total FROM Orders
+WHERE CreatedAt < @lastCreatedAt OR (CreatedAt = @lastCreatedAt AND Id < @lastId)
+ORDER BY CreatedAt DESC, Id DESC;      -- index on (CreatedAt DESC, Id DESC)
+```
+
+`OFFSET 1000000 ROWS` reads and discards a million rows. A keyset query seeks straight to the position, so page 20,000 costs the same as page 1. Rows inserted between page requests don't cause duplicates or skipped items. The trade-offs are that there's no "jump to page 500" and no cheap exact total count. Most infinite-scroll and export use cases don't need either.
 
 **Real-world example**
 
@@ -1189,6 +1323,18 @@ UPDATE Invoice SET Memo=@m WHERE Id=@id
 
 **Correction.** Bind If-Match to an atomic version check and return 412 for zero changes.
 
+**What happens.** Editors A and B both GET invoice 7 at version 4. A changes the memo to "Paid by card" and saves. B, still holding the version 4 copy, saves "Net 30". The `UPDATE` has no version condition, so B's write silently replaces A's. Nobody gets an error, and A's change is lost.
+
+**Fixed code.**
+
+```sql
+UPDATE Invoice SET Memo = @m, Version = Version + 1
+WHERE Id = @id AND Version = @expectedVersion;   -- @expectedVersion parsed from If-Match
+-- @@ROWCOUNT = 0  -> return 412 Precondition Failed (or 409) with the current representation
+```
+
+The GET returns `ETag: "4"` (or a SQL Server `rowversion`, or an EF Core concurrency token), and the client sends `If-Match: "4"` on the PUT or PATCH. The losing editor receives 412, reloads and merges, instead of overwriting blindly. If the client sends no `If-Match`, you can require it by returning 428.
+
 **Regression check** — Race two writes at version 4 and accept exactly one. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -1228,6 +1374,23 @@ Projection into DTOs is often even better because it selects only
 required columns. I would choose tracking based on whether the unit of
 work needs entity modification, not simply because AsNoTracking is
 always faster.
+
+**Example.**
+
+```csharp
+// Tracked: needed when you modify and save
+var order = await db.Orders.FirstAsync(o => o.Id == id);
+order.Status = OrderStatus.Shipped;
+await db.SaveChangesAsync();                 // DetectChanges finds Status changed -> UPDATE Orders SET Status=...
+
+// Read-only list: no snapshots, no identity map
+var list = await db.Orders.AsNoTracking().Where(o => o.CustomerId == c).ToListAsync();
+
+// Best for APIs: projection selects only needed columns and is never tracked
+var dto = await db.Orders.Where(o => o.Id == id).Select(o => new OrderDto(o.Id, o.Total)).FirstAsync();
+```
+
+Tracking keeps a snapshot of each entity's original values, and `DetectChanges` compares them on save, so cost grows with the number of tracked entities. Loading 50,000 tracked rows in a long-lived context is a classic memory and CPU problem. `AsNoTrackingWithIdentityResolution` gives no tracking but still de-duplicates repeated entities in a graph.
 
 **Real-world example**
 
@@ -1276,6 +1439,18 @@ universal solution because large joins can themselves create excessive
 data. Query count, generated SQL and execution plans should be
 inspected.
 
+**Example.**
+
+```csharp
+// N+1: 1 query for orders, then 1 per order when Customer is lazy-loaded
+foreach (var o in await db.Orders.ToListAsync()) Console.WriteLine(o.Customer.Name);
+
+// Fix: one query with a JOIN, returning only what's needed
+var rows = await db.Orders.Select(o => new { o.Id, CustomerName = o.Customer.Name }).ToListAsync();
+```
+
+For 500 orders, that's 501 round trips at about 1 ms each, against one round trip. N+1 usually hides behind **lazy loading** or a loop that calls a repository per item. Detect it by logging SQL (`LogTo` or `EnableSensitiveDataLogging` in development), watching the database call count per request in traces, or with an integration test that asserts a query count. When `Include` of several collections multiplies rows, a "cartesian explosion", use `AsSplitQuery()`.
+
 **Real-world example**
 
 An HR portal showing 500 employees with
@@ -1323,6 +1498,26 @@ a concurrency exception. The application then decides whether to reload
 and merge, reject the update or ask the user to retry. This is
 preferable to holding long database locks for many ordinary web
 workflows.
+
+**Example.**
+
+```csharp
+public class Invoice { public int Id { get; set; } public string Memo { get; set; } = ""; [Timestamp] public byte[] RowVersion { get; set; } = []; }
+
+try
+{
+    invoice.Memo = dto.Memo;
+    db.Entry(invoice).Property(i => i.RowVersion).OriginalValue = dto.RowVersion;  // version the client saw
+    await db.SaveChangesAsync();   // UPDATE ... WHERE Id=@id AND RowVersion=@original
+}
+catch (DbUpdateConcurrencyException ex)
+{
+    var current = await ex.Entries.Single().GetDatabaseValuesAsync();   // null => row was deleted
+    return Results.Conflict(new { message = "Changed by someone else", current });
+}
+```
+
+For APIs, round-trip the version as an `ETag` header and accept it back in `If-Match`. On PostgreSQL, use the `xmin` system column. For non-SQL Server providers, use a `[ConcurrencyCheck]` property you increment yourself.
 
 **Real-world example**
 
@@ -1418,6 +1613,25 @@ or a bulk library, disable tracking for reads, use compiled queries for
 hot paths, AsSplitQuery for large Include graphs and DbContext pooling
 to reduce allocation. Keep a DbContext short-lived because it is not
 thread-safe.
+
+**Example.**
+
+```csharp
+// Set-based update: one SQL statement, no entities loaded (EF Core 7+)
+await db.Products.Where(p => p.CategoryId == 5)
+    .ExecuteUpdateAsync(s => s.SetProperty(p => p.Price, p => p.Price * 1.1m));
+
+// Inserts: SaveChanges batches automatically (MaxBatchSize); clear the tracker between chunks
+foreach (var chunk in rows.Chunk(1000)) { db.AddRange(chunk); await db.SaveChangesAsync(); db.ChangeTracker.Clear(); }
+
+// Hot read path
+private static readonly Func<AppDb, int, Task<Product?>> ById =
+    EF.CompileAsyncQuery((AppDb db, int id) => db.Products.FirstOrDefault(p => p.Id == id));
+
+builder.Services.AddDbContextPool<AppDb>(o => o.UseSqlServer(cs));
+```
+
+For millions of rows, `SqlBulkCopy` or a library such as EFCore.BulkExtensions is 10–100× faster than `SaveChanges`. Note that `ExecuteUpdate` and `ExecuteDelete` bypass the change tracker and interceptors, so audit fields or soft-delete logic in `SaveChanges` overrides won't run.
 
 **Real-world example**
 
@@ -1542,6 +1756,19 @@ var rows = await db.Files.ToListAsync(ct);
 
 **Correction.** Project before materialization.
 
+**What happens.** `db.Files.ToListAsync()` generates `SELECT Id, Name, ContentType, Body, ...`, so **every** `varbinary(max)` body is read, sent over the network and materialized into tracked entities. An export of 2,000 file *names* with 5 MB attachments pulls about 10 GB into memory, causing large-object-heap pressure, timeouts and possibly an `OutOfMemoryException`. The rows that expose it are the ones with large `Body` values. A fixture with tiny bodies hides the problem.
+
+**Fixed code.**
+
+```csharp
+var rows = await db.Files
+    .AsNoTracking()
+    .Select(f => new FileExportRow(f.Id, f.Name, f.ContentType, f.Length))   // no Body column in SQL
+    .ToListAsync(ct);
+```
+
+Projection makes EF select only the listed columns. For a permanent fix, consider **table splitting** or a separate `FileContent` entity, so the body is never loaded by accident. When a body *is* needed, stream it rather than buffering it.
+
 **Regression check** — Inspect generated SQL for absence of Body. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
 
 **Official documentation**
@@ -1582,6 +1809,15 @@ with recent releases and parameter values. The fix may be an index, a
 SARGable predicate, query rewrite, statistics correction, plan
 correction, partitioning or an architectural change. I avoid guessing
 before measuring.
+
+**A concrete sequence in SQL Server:**
+1. **Is it blocking or work?** Check `sys.dm_exec_requests` (`wait_type`, `blocking_session_id`) or `sp_WhoIsActive`. If it's waiting on locks, the query isn't slow; something else is holding the locks.
+2. **Did the plan change?** Use Query Store's "Regressed queries" report. A sudden slowdown with the same code is often a new plan from parameter sniffing or a statistics update. Force the last good plan as a tactical fix.
+3. **Read the actual plan:** look for scans on large tables, key lookups with high row counts, estimated rows vs actual rows that are 1 vs 100,000 (stale statistics or a non-SARGable predicate), implicit conversions (`CONVERT_IMPLICIT`), and sort or hash spills to tempdb.
+4. **Measure:** `SET STATISTICS IO, TIME ON` shows logical reads before and after each change.
+5. **Fix the cause:** a covering index, a rewritten predicate, updated statistics, `OPTION (RECOMPILE)`, or less data requested (paging, projection).
+
+Verify in production with Query Store after deploying, not just on a developer machine with 1% of the data.
 
 **Real-world example**
 
@@ -1627,6 +1863,19 @@ column with a range is generally more seek-friendly than applying a
 function to the indexed column. SARGability does not guarantee an index
 seek because the optimizer still considers cost and statistics, but it
 preserves the possibility of efficient index access.
+
+**Examples on an index over `OrderDate` or `Email`:**
+
+| Non-SARGable (scan) | SARGable (seek possible) |
+|---|---|
+| `WHERE YEAR(OrderDate) = 2024` | `WHERE OrderDate >= '2024-01-01' AND OrderDate < '2025-01-01'` |
+| `WHERE DATEADD(day, 30, OrderDate) > GETDATE()` | `WHERE OrderDate > DATEADD(day, -30, GETDATE())` |
+| `WHERE LEFT(Email, 3) = 'abc'` | `WHERE Email LIKE 'abc%'` |
+| `WHERE Email LIKE '%@contoso.com'` | Store a computed, indexed `EmailDomain` column |
+| `WHERE ISNULL(Status, 'X') = 'X'` | `WHERE Status = 'X' OR Status IS NULL` |
+| `WHERE VarcharCol = @nvarcharParam` (implicit conversion) | Match parameter types to column types |
+
+The rule is to keep the indexed column **bare** on one side of the comparison and move any calculation to the other side. EF Core can produce non-SARGable SQL too, for example from `.ToUpper()` comparisons or `DateTime.Date` in filters, so check the generated SQL.
 
 **Real-world example**
 
@@ -1733,6 +1982,26 @@ cached plan can be terrible for other values. Options include OPTION
 (RECOMPILE) for that statement, OPTIMIZE FOR, splitting the query by
 workload, better indexing and statistics, and Query Store plan forcing
 as a tactical fix.
+
+**Example.**
+
+```sql
+CREATE PROCEDURE GetOrders @CustomerId int AS
+SELECT * FROM Orders WHERE CustomerId = @CustomerId;
+-- First call: @CustomerId = 7 (3 rows)   -> plan: index seek + key lookup (great for 3 rows)
+-- Next call:  @CustomerId = 1 (2M rows)  -> reuses the seek plan -> 2M key lookups, minutes instead of seconds
+```
+
+**Diagnose:** the cached plan's *compiled* parameter values (in the plan XML or Query Store) differ from the slow runtime values, and the estimated rows are wildly off from the actual rows.
+
+**Fixes, from targeted to broad:**
+- `OPTION (RECOMPILE)` on that statement, which costs CPU per call but suits infrequent, high-variance queries.
+- `OPTIMIZE FOR (@CustomerId UNKNOWN)`, which uses an average-density plan.
+- Separate procedures or branches for large and small customers.
+- A covering index, so one plan is good for all values.
+- SQL Server 2022 **Parameter Sensitive Plan optimization**, which caches multiple plans per parameter range.
+
+Forcing a plan in Query Store is a stopgap until the real fix lands.
 
 **Real-world example**
 
@@ -1865,6 +2134,19 @@ FROM Customers c LEFT JOIN Orders o ON o.CustomerId=c.Id WHERE o.Paid=1
 **Cause.** The predicate rejects null-extended rows.
 
 **Correction.** Move the payment condition into the join and count non-null IDs.
+
+**What happens.** The `LEFT JOIN` keeps customers without orders by filling the `o.*` columns with `NULL`. Then `WHERE o.Paid = 1` runs *after* the join. `NULL = 1` evaluates to unknown, so those rows are removed. The left join has quietly become an inner join, and customers with no paid orders disappear from the dashboard.
+
+**Fixed code.**
+
+```sql
+SELECT c.Id, c.Name, COUNT(o.Id) AS PaidOrders        -- COUNT(column) ignores NULLs, giving 0
+FROM Customers c
+LEFT JOIN Orders o ON o.CustomerId = c.Id AND o.Paid = 1   -- filter the right side in ON
+GROUP BY c.Id, c.Name;
+```
+
+**Expected result for the fixture:** a customer with no orders and a customer with only unpaid orders both appear with `PaidOrders = 0`. A customer with two paid orders shows `2`. Using `COUNT(*)` would wrongly report `1` for the empty customers.
 
 **Regression check** — Include one unpaid customer and expect a zero count. Run the example against the target provider. Compare actual values and row counts with a hand-calculated fixture before examining the execution plan. Include a control row that should remain unaffected.
 
@@ -2007,6 +2289,19 @@ order, appropriate indexing and avoiding unnecessary locks. Deadlock
 graphs should be inspected to identify the actual statements and
 resources rather than simply adding unlimited retries.
 
+**Concrete deadlock.**
+
+```sql
+-- Session A                                  -- Session B
+BEGIN TRAN;                                   BEGIN TRAN;
+UPDATE Accounts SET ... WHERE Id = 1;         UPDATE Accounts SET ... WHERE Id = 2;
+UPDATE Accounts SET ... WHERE Id = 2; -- waits for B   UPDATE Accounts SET ... WHERE Id = 1; -- waits for A -> cycle
+```
+
+SQL Server's deadlock monitor detects the cycle within about 5 seconds, rolls back the cheaper transaction (the victim) and raises **error 1205** in it. Blocking, by contrast, resolves on its own when the holder commits, but a long transaction or a user dialog inside one can block hundreds of requests.
+
+**Getting the evidence:** the `system_health` Extended Events session records `xml_deadlock_report` graphs by default, showing both statements, the locks they held and the locks they wanted. Common real causes are inconsistent update order, missing indexes (scans lock far more rows than needed), and read-then-update patterns under Serializable. Retrying error 1205 once or twice with backoff is reasonable *in addition* to fixing the access order.
+
 **Real-world example**
 
 Two stored procedures, one updating Inventory then Orders and
@@ -2092,6 +2387,22 @@ UPDATE Wallet SET Balance=Balance-@sum WHERE Id=@id
 **Cause.** The commit succeeds but its acknowledgement is lost.
 
 **Correction.** Insert a unique operation receipt and debit inside one transaction, returning the stored result on replay.
+
+**What happens.** The client sends "debit 50". The database commits the debit (balance 100 → 50), but the response is lost to a timeout or a dropped connection. The client, or a retry policy, sends the same request again. The `UPDATE` has no memory of earlier calls, so it debits again (50 → 0). A timeout doesn't tell the client whether the operation failed or succeeded.
+
+**Fixed code.**
+
+```sql
+BEGIN TRAN;
+INSERT INTO WalletOperation(OperationId, WalletId, Amount, ResultBalance)   -- OperationId has a UNIQUE constraint
+VALUES (@opId, @id, @sum, NULL);
+UPDATE Wallet SET Balance = Balance - @sum WHERE Id = @id AND Balance >= @sum;
+UPDATE WalletOperation SET ResultBalance = (SELECT Balance FROM Wallet WHERE Id = @id) WHERE OperationId = @opId;
+COMMIT;
+-- On a unique-key violation for @opId: return the stored ResultBalance instead of debiting again.
+```
+
+The client generates `OperationId` once per user action (an `Idempotency-Key` header) and reuses it on every retry. The receipt row and the debit commit together, so it's impossible to record one without the other.
 
 **Regression check** — Drop the first response and verify a single balance change. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
@@ -2195,6 +2506,18 @@ application, a local lock is not enough because different instances can
 miss simultaneously. The solution must also define what happens if Redis
 is unavailable.
 
+**Example with .NET 9 `HybridCache`** (single-flight per key, in-memory L1 plus Redis L2):
+
+```csharp
+builder.Services.AddHybridCache(o => o.DefaultEntryOptions = new() { Expiration = TimeSpan.FromMinutes(10), LocalCacheExpiration = TimeSpan.FromMinutes(1) });
+
+var product = await cache.GetOrCreateAsync($"product:{id}",
+    async ct => await db.Products.FindAsync([id], ct),      // only ONE caller per key per instance runs this
+    cancellationToken: ct);
+```
+
+Across instances, add **jitter** to the TTL (10 minutes ± 10%) so keys don't all expire together, and use **early refresh**: refresh in the background when the remaining TTL is under 10%. For one extremely hot key, a distributed lock (`SET key:lock token NX PX 5000`) lets one instance rebuild while the others serve the slightly stale value. Measure the effect as database queries per cache miss during an expiry.
+
 **Real-world example**
 
 A flash-sale home page cached its
@@ -2236,6 +2559,16 @@ I introduce it when measured latency/database load justifies caching and
 the business can tolerate the chosen consistency model. I also avoid
 making Redis the source of truth for relational business data without a
 very deliberate design.
+
+**Concrete cases where Redis is the wrong tool:**
+- A primary-key lookup on SQL that already takes 1–2 ms. A Redis round trip costs about 0.5–1 ms plus serialization and invalidation code, for almost no gain.
+- Per-user, rarely repeated data. With a 5% hit rate you pay the cache cost on every request and the database cost on 95% of them.
+- Data needing strong consistency, such as an account balance or inventory count. A stale cache read becomes a business bug.
+- The only copy of anything: sessions or carts without persistence, or data that would be lost on failover or eviction.
+- Large blobs (MB-sized values block Redis's single thread) or complex queries (Redis has no joins or ad-hoc filtering).
+- A single small instance where `IMemoryCache` is enough and there's nothing to share.
+
+Before adding it, check the hit rate you expect, the latency saving at p95, and who owns invalidation.
 
 **Real-world example**
 
@@ -2327,6 +2660,20 @@ redis.call('DEL', KEYS[1])
 
 **Correction.** Compare the unique owner token inside one Lua script and fence stale writes at the destination.
 
+**What happens.** Worker A acquires `lock:job` with a 30-second TTL, then pauses for 40 seconds (GC, a slow query or a VM stall). The lock expires and worker B acquires it. A resumes, finishes and runs `DEL lock:job`, which deletes **B's** lock. Worker C now acquires it too, so B and C run concurrently.
+
+**Fixed code.**
+
+```csharp
+var token = Guid.NewGuid().ToString();
+bool acquired = await redis.StringSetAsync("lock:job", token, TimeSpan.FromSeconds(30), When.NotExists);
+// ... work ...
+const string release = @"if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
+await redis.ScriptEvaluateAsync(release, new RedisKey[] { "lock:job" }, new RedisValue[] { token });
+```
+
+The compare-and-delete runs atomically in Lua, so a worker can only release its *own* lock. That still doesn't stop A's late *writes*. For that, issue a monotonically increasing **fencing token** with each lock grant and have the storage reject writes carrying an older token.
+
 **Regression check** — Expire A, acquire B and verify A cannot release B. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -2366,6 +2713,15 @@ consider business ownership, change frequency, transaction boundaries,
 scaling characteristics, security and team ownership. Too many services
 create deployment, networking and observability complexity, so a modular
 monolith can be the better starting point.
+
+**Practical heuristics:**
+- **Language test:** if "Customer" or "Order" needs different fields and rules in different departments, those are different contexts and can be different services.
+- **Change test:** features that always change together belong together. If adding a pricing rule needs coordinated releases of three services, the boundary is wrong.
+- **Transaction test:** data that must be *immediately* consistent, such as order lines and the order total, belongs in one service. Things that can be eventually consistent, such as order and invoice, can be split.
+- **Chattiness test:** if service A calls B synchronously on most requests, they're probably one service.
+- **Team test (Conway's law):** one team should own a service end to end. A service owned by three teams is a shared monolith.
+
+Event storming is a good way to find aggregates and events and then group them. Start coarse: it's much easier to split a well-modularised service later than to merge two services that share data.
 
 **Real-world example**
 
@@ -2412,6 +2768,15 @@ errors. Asynchronous messaging can decouple availability. Every
 retryable operation needs idempotency consideration because retrying a
 non-idempotent operation can duplicate business effects.
 
+**Concrete defaults to state:**
+- A per-call timeout from the dependency's p99 (for example 1–2 s), inside an overall request deadline.
+- At most 2–3 retries with exponential backoff and jitter, only on 408, 429 and 5xx, and only for idempotent calls or calls with an idempotency key.
+- A circuit breaker that opens at about a 50% failure ratio over a minimum throughput, and fails fast to a fallback.
+- Bulkheads: separate connection pools or concurrency limits per dependency, so a slow reporting service can't consume the threads that checkout needs.
+- A fallback that's meaningful to the business: cached prices, "shipping estimate unavailable", or accepting the order and confirming later.
+
+Where the user doesn't need an immediate answer, replace the synchronous call with a **message** so the downstream outage only delays the work. In .NET, `AddStandardResilienceHandler()` configures the timeout, retry and circuit breaker pipeline for `HttpClient`.
+
 **Real-world example**
 
 Netflix popularized circuit breakers (Hystrix) so a failing
@@ -2453,6 +2818,15 @@ billing and notification can react asynchronously. This improves
 decoupling and availability but requires explicit handling of pending
 states, duplicates, failures and reconciliation. Strong consistency
 should be used where business rules genuinely require it.
+
+**Handling it in the product, not just the plumbing:**
+- **Model pending states explicitly:** `Order.Status = PendingPayment`, then `Confirmed` or `Cancelled`. The UI shows "Processing…" instead of pretending the order is done.
+- **Read your own writes:** return the new state in the command response, or read from the write store for that user, so the user doesn't see stale data right after an action.
+- **Idempotent consumers and the outbox,** so events are neither lost nor applied twice.
+- **Reconciliation:** a scheduled job compares the systems, for example payments taken against orders confirmed, and repairs or alerts. Eventual consistency without reconciliation easily becomes eventual inconsistency.
+- **Measure the "eventually":** track propagation lag (event time to projection updated) and alert if it grows from seconds to minutes.
+
+Example: after checkout, the order page shows the new order immediately from the write model, while the "My orders" list built from events catches up in about 1 s.
 
 **Real-world example**
 
@@ -2539,6 +2913,20 @@ reserve(order); charge(order)
 **Cause.** A remote operation cannot share the local transaction.
 
 **Correction.** Persist saga state and schedule an idempotent release on confirmed rejection.
+
+**What happens.** `reserve(order)` commits in the Inventory service. `charge(order)` calls the Payments service, which declines the card, or the caller crashes before handling the reply. No distributed transaction covers both services, so nothing undoes the reservation. The stock stays held forever, and other customers see the item as unavailable.
+
+**Safer design: an orchestrated saga.**
+
+```text
+Order: PendingPayment --(StockReserved)--> charge
+       --(PaymentAccepted)--> Confirmed
+       --(PaymentRejected | timeout 15 min)--> send ReleaseStock(orderId) --> Cancelled
+```
+
+- Saga state is persisted with the order, and commands go out through an outbox.
+- `ReleaseStock` is idempotent: it's keyed by `orderId`, and releasing an already-released reservation does nothing.
+- A timeout covers the case where Payments never replies. Reservations should also carry their own expiry as a backstop.
 
 **Regression check** — Replay a rejection and verify one release. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
@@ -2807,6 +3195,19 @@ await db.SaveChangesAsync(ct); await bus.Send(order);
 
 **Correction.** Persist an outbox record alongside the order and dispatch with an idempotent consumer.
 
+**What happens.** `SaveChangesAsync` commits the order as Paid. The process then crashes, is redeployed, or the broker is briefly unavailable, before `bus.Send` completes. The database says Paid, but no message exists, so Shipping never hears about it. Swapping the order, sending first, has the opposite failure: a shipment for an order that was never saved.
+
+**Fixed code (transactional outbox).**
+
+```csharp
+order.MarkPaid();
+db.OutboxMessages.Add(OutboxMessage.From(new OrderPaid(order.Id)));   // same DbContext
+await db.SaveChangesAsync(ct);                                       // one transaction: order + message
+// A background relay reads unsent outbox rows, publishes them, and marks them sent.
+```
+
+The relay may publish a message twice, for example after a crash between publish and mark-as-sent, so the shipping consumer must be **idempotent**: dedupe by message id or `OrderId`. MassTransit, NServiceBus and Wolverine provide outbox implementations.
+
 **Regression check** — Restart after commit and observe one shipment. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
 
 **Official documentation**
@@ -2846,6 +3247,14 @@ This is useful for large numbers of independent stateful entities such
 as devices, sessions or workflow instances. It is not simply an
 alternative HTTP framework; its value is the distributed stateful
 programming model.
+
+**What you get concretely:**
+- **Virtual actors:** you call `grainFactory.GetGrain<IDeviceGrain>("sensor-42").ReportAsync(r)` without creating or locating anything. Orleans activates the grain on some silo when first called, routes all calls for that id to that single activation, and deactivates it when idle.
+- **State close to logic:** grain state is in memory while active, with persistence providers (Azure Table or Blob, ADO.NET, Cosmos DB) for durability. Hot entities avoid a database read per request.
+- **Location transparency and elasticity:** add silos and grains rebalance. If a silo dies, its grains reactivate elsewhere on their next call.
+- **Timers, reminders, streams and transactions** are built in.
+
+Typical uses are IoT device twins, game sessions and players, shopping carts, per-account rate limiters and workflow instances: millions of small, independent, stateful objects. Halo and Xbox services have used Orleans this way.
 
 **Real-world example**
 
@@ -2892,6 +3301,14 @@ developer must understand persistence, activation/deactivation and
 reentrancy rather than assuming Orleans makes every external operation
 atomic.
 
+**The concrete rules:**
+- By default a grain is **single-threaded and turn-based**. One request runs at a time, and while it `await`s, other requests to that grain **queue** rather than interleave. You can mutate fields without locks.
+- The trade-off is **deadlock-like stalls**: grain A calls B, and B calls back into A. A is busy awaiting B, so the call waits until it times out (30 s by default).
+- **Opt-in interleaving:** `[Reentrant]` on the class, `[AlwaysInterleave]` on a method, `[ReadOnly]` for methods that don't change state, or a `RequestContext`-based call-chain reentrancy. When you enable it, state can change across `await`s, so re-check invariants after each await.
+- **Single activation** is a strong *goal*, but during silo failures two activations of one grain can briefly exist. Persistence uses ETags, so the second writer gets an `InconsistentStateException` instead of silently overwriting.
+
+External resources such as SQL rows, files and other services still need their own concurrency control, because Orleans only serializes access *within* the grain.
+
 **Real-world example**
 
 A shopping-cart grain keyed by cart ID
@@ -2932,6 +3349,17 @@ problem. For conventional stateless CRUD APIs, standard ASP.NET Core
 services may be simpler. The choice depends on domain shape,
 persistence, scaling, team expertise and operational maturity. I would
 not introduce Orleans merely because it is technically interesting.
+
+**A quick comparison:**
+
+| Choose Orleans when… | Choose conventional services when… |
+|---|---|
+| Millions of entities each with small hot state (devices, carts, sessions) | The workload is mostly stateless request/response CRUD |
+| The access pattern is "by entity id", and per-entity serialization helps | Many queries span entities (search, reporting, joins) |
+| You'd otherwise build caching, locking and sharding by hand | A SQL database plus cache already meets latency needs |
+| The team is .NET-centric and will run a cluster (or use Azure Container Apps / AKS) | Teams use mixed languages, or want independent deploys per capability |
+
+Orleans can also live **inside** a microservice. One service can use grains internally for its own stateful entities while exposing a normal HTTP API. It's an implementation choice, not an alternative to service boundaries.
 
 **Real-world example**
 
@@ -3077,6 +3505,23 @@ state.State.Seats--; return true;
 
 **Correction.** Await durable state persistence before confirming and handle failed writes by reloading.
 
+**What happens.** `state.State.Seats--` changes only the in-memory activation. The grain returns `true` and the caller confirms the booking. If the silo restarts, or the grain is deactivated for idleness, before the state is written, the next activation reloads the *old* seat count from storage. The accepted reservation is forgotten, and the seat can be sold again.
+
+**Fixed code.**
+
+```csharp
+public async Task<bool> Reserve()
+{
+    if (state.State.Seats <= 0) return false;
+    state.State.Seats--;
+    try { await state.WriteStateAsync(); }          // persist before acknowledging
+    catch { await state.ReadStateAsync(); throw; }  // e.g. ETag conflict: restore the durable truth
+    return true;
+}
+```
+
+Only acknowledge after the write succeeds. On a failed write, such as an ETag conflict from a duplicate activation, reload the state rather than continuing with a value that has diverged.
+
 **Regression check** — Reactivate after success and check remaining seats. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -3116,6 +3561,20 @@ useful for complex client data requirements. GraphQL introduces resolver
 complexity, N+1 risks, query-depth/complexity concerns, field-level
 authorization and more involved caching. The choice should follow client
 and domain requirements.
+
+**Side by side:**
+
+| | REST | GraphQL |
+|---|---|---|
+| Shape | Server-defined resources, many URLs | Client-selected fields, one endpoint |
+| Over- and under-fetching | Common, fixed with BFFs or `?fields=` | Avoided by design |
+| HTTP caching | Easy (GET, ETag, CDN) | Hard (POST to one URL), needs persisted queries plus GET, or client caches |
+| Errors | Status codes | Usually 200 with an `errors` array, plus partial data |
+| Versioning | URL or header versions | Evolve the schema; `@deprecated` fields |
+| Risks | Chatty clients | N+1 resolvers, expensive nested queries, per-field authorization |
+| Tooling in .NET | ASP.NET Core minimal APIs or controllers, OpenAPI | Hot Chocolate, GraphQL.NET |
+
+GraphQL pays off for **many clients with different data needs** (web, iOS, Android, partners) over a rich graph of related data. REST stays the better default for public APIs, simple CRUD, file transfers and anything that benefits from HTTP caching.
 
 **Real-world example**
 
@@ -3201,6 +3660,14 @@ when appropriate. SignalR is usually easier for .NET applications that
 need real-time business messaging. At scale, connection distribution and
 cross-instance message delivery must be designed explicitly.
 
+**What SignalR adds on top of WebSockets:**
+- **Transport fallback:** WebSockets, then Server-Sent Events, then long polling, negotiated automatically.
+- **Hubs with RPC-style methods:** `Clients.Group("order-42").SendAsync("StatusChanged", dto)`, plus groups, users and connection ids.
+- **Automatic reconnect** (client side), JSON or MessagePack protocols, and authentication from the same cookie or JWT pipeline.
+- **Scale-out:** with several servers, a message must reach clients connected to *other* instances. Use the **Azure SignalR Service** (it also offloads the connections) or a **Redis backplane**. Without a managed service, enable sticky sessions, because negotiation and the connection must hit the same server.
+
+Choose raw WebSockets when you need a custom binary protocol, non-.NET clients with no SignalR library, or maximum control and minimum overhead, such as a game server or trading feed. In ASP.NET Core you'd then use `app.UseWebSockets()` and manage framing, heartbeats and reconnection yourself.
+
 **Real-world example**
 
 A live ticket-status board or trading dashboard uses SignalR to
@@ -3241,6 +3708,21 @@ use persisted or allow-listed queries for first-party clients, disable
 introspection and verbose errors in production where appropriate,
 enforce authentication and field-level authorization, and rate-limit by
 cost rather than request count.
+
+**Concrete limits in Hot Chocolate:**
+
+```csharp
+builder.Services.AddGraphQLServer()
+    .AddQueryType<Query>()
+    .AddMaxExecutionDepthRule(8)                           // rejects deeply nested queries
+    .ModifyCostOptions(o => { o.MaxFieldCost = 1_000; o.EnforceCostLimits = true; })
+    .ModifyPagingOptions(o => { o.MaxPageSize = 100; o.IncludeTotalCount = false; })
+    .ModifyRequestOptions(o => o.ExecutionTimeout = TimeSpan.FromSeconds(10))
+    .AddAuthorization();                                   // [Authorize] on types and fields
+// production: disable introspection for anonymous users; use persisted operations for first-party apps
+```
+
+The classic abusive query is `{ users(first: 100) { friends(first: 100) { friends(first: 100) { name } } } }`. It's only 3 levels deep, yet it asks for 1,000,000 nodes. That's why **cost analysis**, which multiplies by list sizes, matters more than depth alone. Also limit aliases and batch sizes, which attackers use to run the same expensive field 500 times in one request.
 
 **Real-world example**
 
@@ -3438,6 +3920,25 @@ return await repo.GetCustomer(order.CustomerId);
 
 **Correction.** Batch keys per request and enforce authorization in the batch query.
 
+**What happens.** The query `orders(first: 100) { customer { name } }` runs 1 SQL query for the orders, then the `customer` resolver runs **once per order**, giving 100 more queries: 101 in total. Latency and database load grow linearly with page size, and that's per nesting level.
+
+**Fixed code (DataLoader, Hot Chocolate).**
+
+```csharp
+public sealed class CustomerByIdLoader(IBatchScheduler s, IDbContextFactory<AppDb> f)
+    : BatchDataLoader<int, Customer>(s, new DataLoaderOptions())
+{
+    protected override async Task<IReadOnlyDictionary<int, Customer>> LoadBatchAsync(IReadOnlyList<int> ids, CancellationToken ct)
+    {
+        await using var db = await f.CreateDbContextAsync(ct);
+        return await db.Customers.Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, ct);
+    }
+}
+// resolver: public Task<Customer> GetCustomer([Parent] Order o, CustomerByIdLoader loader) => loader.LoadAsync(o.CustomerId);
+```
+
+100 orders sharing 3 customers now give **2 queries**: one for the orders and one `WHERE Id IN (…)` for the customers. The loader is per request, so it never caches across users. Apply tenant and authorization filters inside the batch query, because the batch bypasses per-item resolver checks.
+
 **Regression check** — Load 100 orders sharing three customers and inspect query count. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -3478,6 +3979,14 @@ should use appropriate change-detection strategies; React applications
 should avoid unnecessary renders and use memoization selectively. I
 measure browser performance rather than applying optimization patterns
 blindly.
+
+**Concrete techniques:**
+- **Server-side paging, filtering and sorting:** ship 50 rows, not 50,000. Large exports belong on the server as a file.
+- **Virtual scrolling:** render only visible rows plus a buffer (Angular CDK `cdk-virtual-scroll-viewport`, `react-window` or TanStack Virtual). 50,000 rows become about 40 DOM nodes.
+- **Stable identity:** `track item.id` in Angular `@for`, and `key={item.id}` in React, so updates patch rows instead of recreating them.
+- **Fewer re-renders:** `OnPush` or signals in Angular, and `memo`, `useMemo` and colocated state in React. Debounce filter inputs by about 250 ms.
+- **Heavy work off the main thread:** sort or aggregate in a Web Worker.
+- **Measure:** the Chrome Performance panel and Lighthouse INP. A long task over 50 ms during scrolling or typing is the thing to remove.
 
 **Real-world example**
 
@@ -3522,6 +4031,22 @@ concurrently and allows all of them to complete, making it appropriate
 when operations should proceed independently. The choice is about
 concurrency semantics, not simply performance.
 
+**All four flattening operators:**
+
+| Operator | When a new outer value arrives while an inner one is running | Typical use |
+|---|---|---|
+| `switchMap` | **Cancels** the previous inner observable | Typeahead, route-param loads, "latest wins" |
+| `mergeMap` | Runs **concurrently** (optionally capped: `mergeMap(fn, 4)`) | Independent uploads, parallel fetches |
+| `concatMap` | **Queues**, running one at a time in order | Ordered saves, sequential writes |
+| `exhaustMap` | **Ignores** new values until the current one completes | Login or submit buttons (prevents double submit) |
+
+```ts
+search$ = this.q.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), switchMap(q => this.api.search(q)));
+save$   = this.saveClicks$.pipe(exhaustMap(() => this.api.save(this.form.value)));
+```
+
+Be careful with `switchMap` on **writes**. Cancelling an HTTP request on the client doesn't undo it on the server, so a "cancelled" save may still have been applied.
+
 **Real-world example**
 
 A
@@ -3565,6 +4090,19 @@ state, derived state, event history, caching or predictable state
 transitions. I would not introduce NgRx solely because an application is
 large; the additional concepts and boilerplate need to solve a real
 coordination problem.
+
+**Modern options before a full store:**
+- **Angular signals in a service** (`signal`, `computed`): covers most shared state with almost no ceremony.
+- **NgRx SignalStore:** a structured, lightweight store with `withState`, `withComputed` and `withMethods`.
+- **Server-state libraries** (TanStack Query, or Angular's `resource` and `httpResource`): most "global state" is really cached server data, which these handle with caching, refetching and invalidation.
+
+**Signs you need classic NgRx or Redux:**
+- Many features react to the same events, such as logout clearing several features or a WebSocket event updating several views.
+- You need time-travel debugging, an audit of actions, or optimistic updates with rollback.
+- There are complex side-effect orchestration rules (effects).
+- A large team needs a single enforced pattern.
+
+The cost is boilerplate and indirection, so introduce a store per feature where needed, not as an application-wide default.
 
 **Real-world example**
 
@@ -3754,6 +4292,27 @@ results=await search(q);
 
 **Correction.** Commit only the latest generation.
 
+**What happens.** The user types "ca" (request A), then "cat" (request B). B returns in 80 ms and the screen shows the "cat" results. A was slower and returns at 300 ms, then overwrites the screen with the "ca" results. The input says "cat" while the list shows stale results.
+
+**Fixed code.**
+
+```ts
+// RxJS: switchMap cancels (unsubscribes from) the previous request
+results$ = this.query.valueChanges.pipe(
+  debounceTime(250), distinctUntilChanged(),
+  switchMap(q => this.api.search(q)));
+
+// Plain async: generation counter + AbortController
+let gen = 0, ctrl: AbortController | undefined;
+async function onInput(q: string) {
+  const mine = ++gen; ctrl?.abort(); ctrl = new AbortController();
+  const r = await search(q, ctrl.signal);
+  if (mine === gen) results = r;            // ignore anything but the latest request
+}
+```
+
+A deterministic test resolves B's promise before A's and asserts that the final rendered results are B's.
+
 **Regression check** — Complete request B before A. Drive the public interface in the regression test. Check the resulting value or visible behavior and count any side effects. A test that checks only whether the handler ran can pass while the user still sees the wrong result.
 
 **Official documentation**
@@ -3793,6 +4352,18 @@ Kubernetes orchestration, container scheduling, service networking or
 platform control justifies its operational complexity. I choose the
 simplest platform that satisfies scaling, networking, deployment and
 workload requirements.
+
+**Quick guide:**
+
+| | App Service | Azure Functions | Azure Container Apps | AKS |
+|---|---|---|---|---|
+| Unit | Web app or API | Function triggered by an event | Containers, scale-to-zero, KEDA | Full Kubernetes |
+| Scaling | Instances (manual or autoscale) | Per event, scale to zero (Consumption, Flex) | Per HTTP request or queue length | HPA, KEDA, node pools |
+| Ops burden | Lowest | Low | Low to medium | Highest (cluster upgrades, networking, policies) |
+| Good for | Typical .NET APIs and sites | Glue code, queues, timers, webhooks | Microservices without running a cluster | Many services, custom networking or sidecars, platform teams |
+| Watch for | Per-plan cost even when idle | Cold starts, execution limits | Fewer knobs than Kubernetes | Needs Kubernetes skills and on-call |
+
+A common path is App Service for a monolith or a few APIs, Functions for event processing, and Container Apps when you have containers and several services. Move to AKS when you genuinely need Kubernetes-level control.
 
 **Real-world example**
 
@@ -3837,6 +4408,21 @@ resources without storing a client secret in configuration. The identity
 receives only the required permissions through RBAC or resource-specific
 access control. This reduces secret rotation and leakage risk and
 supports least-privilege service-to-service authentication.
+
+**Example.**
+
+```csharp
+// No connection string secret: the token comes from the managed identity endpoint
+var blobs = new BlobServiceClient(new Uri("https://contosodocs.blob.core.windows.net"), new DefaultAzureCredential());
+
+// SQL: "Server=tcp:contoso.database.windows.net;Database=Orders;Authentication=Active Directory Default;"
+```
+
+Then grant the identity least-privilege roles, for example `Storage Blob Data Reader` on one container and a contained database user with `db_datareader` on SQL.
+- A **system-assigned** identity lives and dies with the resource.
+- A **user-assigned** identity is a separate resource that several apps can share, and it can be pre-authorized before deployment.
+- `DefaultAzureCredential` uses your developer sign-in locally (Visual Studio or Azure CLI) and the managed identity in Azure, so the code doesn't change.
+- For GitHub Actions and similar pipelines, **workload identity federation** gives the same secret-free model.
 
 **Real-world example**
 
@@ -3924,6 +4510,14 @@ Event Grid is a lightweight event-routing service for reactive
 notifications such as a blob being created. Event Hubs ingests very
 high-volume event streams and has a Kafka-compatible endpoint. Storage
 Queues are simple and cheap queues without advanced features.
+
+**Assignment for the four workloads in the question:**
+- **Order commands → Service Bus queue** (or a topic if several services react). You need peek-lock, dead-lettering, duplicate detection and possibly sessions for per-order ordering. Losing or double-processing an order is unacceptable.
+- **Blob notifications → Event Grid.** It natively emits `BlobCreated` events, pushes them to a Function or webhook with retries, and needs no polling.
+- **Telemetry replay → Event Hubs.** It has partitioned, high-throughput ingestion (millions of events per second), retains events for days, and consumers can re-read from an offset to rebuild or reprocess.
+- **Simple work backlog → Storage Queue.** It's cheap, very large and simple, has a 64 KB message limit and no ordering or sessions, and is fine for background tasks such as thumbnail generation.
+
+The deciding questions are: command or event? Must it be processed exactly once in business terms? Do you need replay? What volume?
 
 **Real-world example**
 
@@ -4052,6 +4646,18 @@ A staging slot writes to production storage. What evidence would you collect fir
 
 **Correction.** Mark the storage reference as slot-specific and isolate permissions.
 
+**What happens.** In App Service, a slot swap moves the **app settings and connection strings** along with the code *unless* each one is marked as a deployment slot setting ("sticky"). With `"slotSetting": false`, the staging slot was warmed with production's storage connection string, or the production value travelled into staging after a swap. Staging tests then write to production data.
+
+**Evidence to collect first:** the effective settings in each slot (`az webapp config appsettings list --slot staging`), the Activity Log entries for swap operations, and storage logs showing which identity or key wrote the unexpected blobs.
+
+**Fixed configuration.**
+
+```json
+{ "name": "Storage", "value": "@Microsoft.KeyVault(SecretUri=...staging...)", "slotSetting": true }
+```
+
+Also give each slot its **own managed identity** with RBAC scoped to its own storage account or container. Then even a misrouted setting can't write to production, because authorization fails.
+
 **Regression check** — Swap staging and verify each slot writes to its original test container. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
 
 **Official documentation**
@@ -4091,6 +4697,25 @@ services such as SQS/SNS depending on semantics, Key Vault to Secrets
 Manager/KMS-related capabilities, and Application Insights to CloudWatch
 plus tracing capabilities. These are conceptual mappings rather than
 exact replacements.
+
+**More precise mapping:**
+
+| Azure | AWS |
+|---|---|
+| App Service | Elastic Beanstalk / App Runner |
+| Functions | Lambda |
+| Container Apps / AKS | ECS on Fargate / EKS |
+| Blob Storage | S3 |
+| Azure SQL / PostgreSQL Flexible Server | RDS (SQL Server, PostgreSQL) / Aurora |
+| Cosmos DB | DynamoDB (key-value or document) |
+| Service Bus queues / topics | SQS / SNS (+ Amazon MQ for AMQP) |
+| Event Grid / Event Hubs | EventBridge / Kinesis (or MSK for Kafka) |
+| Key Vault | Secrets Manager + KMS |
+| Entra ID / managed identity | IAM Identity Center / IAM roles |
+| Front Door / Application Gateway | CloudFront / ALB |
+| Monitor / Application Insights | CloudWatch / X-Ray |
+
+Semantics differ in ways that matter. SNS+SQS fan-out isn't identical to Service Bus subscriptions with filters, and SQS has no sessions (FIFO queues use message group ids instead). Check delivery guarantees, size limits and ordering, not just the name.
 
 **Real-world example**
 
@@ -4134,6 +4759,15 @@ be significant. Operating the same workload across clouds also increases
 skills and testing requirements. I would only adopt multi-cloud where
 business, regulatory, resilience or strategic requirements justify the
 complexity.
+
+**Where the cost really shows up:**
+- **Identity:** Entra ID and IAM model permissions differently, so you federate and keep two least-privilege policy sets in sync.
+- **Networking:** private connectivity between clouds (VPN or interconnect), DNS, and duplicated firewall rules.
+- **Data gravity and egress:** moving data out of a cloud is billed per GB. A chatty service in cloud A calling a database in cloud B is both slow (adds 10–50 ms) and expensive.
+- **Managed-service lock-in:** to run on both, you either use the lowest common denominator (Kubernetes, PostgreSQL, Kafka) and give up managed features, or maintain two implementations.
+- **Operations:** two sets of monitoring, alerts, IaC modules, security baselines and skills.
+
+Valid reasons are regulatory or sovereignty requirements, an acquisition, a specific best-of-breed service, or a contractual need to survive a whole-provider outage. Multi-*region* in one cloud usually gives more resilience per dollar than multi-cloud.
 
 **Real-world example**
 
@@ -4362,6 +4996,26 @@ VisibilityTimeout=30
 
 **Correction.** Renew visibility while progressing and deduplicate by export ID.
 
+**What happens.** SQS hides a received message for `VisibilityTimeout` = 30 s. The export takes 90 s, so at 30 s the message becomes visible again and a second worker starts the *same* export. At 60 s a third may start. Each worker deletes the message when it finishes, but duplicate files or emails have already been produced. Repeated receives can eventually push the message to the dead-letter queue even though the work succeeded.
+
+**Evidence to collect first:** the `ApproximateReceiveCount` attribute on the messages, the `ApproximateAgeOfOldestMessage` metric, and export duration percentiles compared with the visibility timeout.
+
+**Fixed design.**
+
+```csharp
+// heartbeat while working
+using var cts = new CancellationTokenSource();
+var heartbeat = Task.Run(async () => {
+    while (!cts.IsCancellationRequested) {
+        await Task.Delay(TimeSpan.FromSeconds(20), cts.Token);
+        await sqs.ChangeMessageVisibilityAsync(queueUrl, msg.ReceiptHandle, 60);
+    }});
+await RunExportAsync(exportId);       // idempotent: skips if exportId already completed
+cts.Cancel(); await sqs.DeleteMessageAsync(queueUrl, msg.ReceiptHandle);
+```
+
+Combine the heartbeat with an idempotency record keyed by `exportId`, because SQS standard queues are at-least-once even with correct timeouts.
+
 **Regression check** — Simulate a slow export and a worker crash. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
 
 **Official documentation**
@@ -4399,6 +5053,27 @@ application, while a smaller ASP.NET runtime image runs it. This reduces
 the final image size and attack surface. I also consider non-root
 execution, controlled base-image versions, vulnerability scanning,
 .dockerignore, health checks and externalized configuration.
+
+**Example.**
+
+```dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+COPY *.sln Directory.Packages.props ./
+COPY src/Api/Api.csproj src/Api/
+RUN dotnet restore src/Api/Api.csproj                    # cached unless project files change
+COPY . .
+RUN dotnet publish src/Api/Api.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final         # or the chiseled/distroless variant
+WORKDIR /app
+COPY --from=build /app .
+USER $APP_UID                                             # non-root (built into .NET 8+ images)
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Api.dll"]                          # exec form: receives SIGTERM
+```
+
+The final image is about 220 MB (SDK images are about 800 MB), or under 120 MB with chiseled images. Pin the tag, or better the digest, rebuild regularly to pick up patches, and scan in CI. Use `.dockerignore` to exclude `bin/`, `obj/`, `.git` and secrets.
 
 **Real-world example**
 
@@ -4439,6 +5114,17 @@ dependencies. A container is a running instance of that image with
 runtime state and a writable layer. Multiple containers can run from one
 image. Persistent business data should normally live outside the
 container in a durable storage system.
+
+**Concretely:** an image is a stack of read-only layers (base OS, runtime, your published files) identified by a content digest (`sha256:…`). `docker run` adds a thin **writable layer** on top and starts a process with its own namespaces (PID, network, filesystem) and cgroup limits.
+
+```bash
+docker run -d --name a myapi:1.4      # two containers, one image
+docker run -d --name b myapi:1.4
+docker exec a sh -c 'echo hi > /tmp/x'   # only exists in a's writable layer
+docker rm -f a                          # /tmp/x is gone
+```
+
+This is why containers must be treated as **disposable**. Logs go to stdout, uploads and data go to a volume, blob storage or a database, and configuration comes from environment variables. Deploy by image digest so "the same image" really means the same bytes everywhere.
 
 **Real-world example**
 
@@ -4483,6 +5169,17 @@ health checks, CPU/memory limits, runtime versions and external
 dependencies. Check container and application logs. Reproduce the
 production image locally where possible. Do not debug a different image
 and assume the findings apply.
+
+**Concrete checks:**
+- **Same image?** Compare the digest running in production (`docker inspect --format '{{.Image}}'` or the Pod `imageID`) with the one you tested.
+- **Config:** `docker inspect` or `kubectl describe` for environment variables. Look for a missing connection string, `ASPNETCORE_ENVIRONMENT`, or `ASPNETCORE_URLS`/`ASPNETCORE_HTTP_PORTS` (.NET 8+ listens on **8080** by default, not 80).
+- **Permissions:** .NET 8+ images run as non-root. Writing to `/app` or binding port 80 fails, while it worked locally as root.
+- **Resources:** an exit code of 137 means it was OOMKilled. Check `kubectl describe pod`, and memory and CPU limits.
+- **Network and DNS:** `kubectl exec -- curl -v http://orders-db:5432`, network policies, private endpoints, and firewall rules.
+- **Architecture:** an arm64 image built on an M-series Mac but run on amd64 nodes fails with `exec format error`.
+- **Logs:** `kubectl logs <pod> --previous` for the crashed instance.
+
+Reproduce with `docker run --read-only --user 1000 -m 512m -e ...prod-like env... <same digest>`.
 
 **Real-world example**
 
@@ -4659,6 +5356,18 @@ ENTRYPOINT dotnet Api.dll
 
 **Correction.** Use exec form to make the process receive container signals directly.
 
+**What happens.** Shell-form `ENTRYPOINT dotnet Api.dll` actually runs `/bin/sh -c "dotnet Api.dll"`. `sh` becomes PID 1, and `dotnet` is its child. `docker stop` (and Kubernetes) send SIGTERM to PID 1, but `sh` doesn't forward it. The app never starts graceful shutdown. In-flight requests aren't drained and `IHostApplicationLifetime.ApplicationStopping` never fires. After the grace period (10 s in Docker, 30 s in Kubernetes) the container is SIGKILLed.
+
+**Evidence to collect first:** `docker exec <c> ps -o pid,comm` shows `sh` as PID 1. `docker stop` takes the full timeout, and the shutdown log lines are missing.
+
+**Fixed Dockerfile.**
+
+```dockerfile
+ENTRYPOINT ["dotnet", "Api.dll"]     # exec form: dotnet is PID 1 and receives SIGTERM
+```
+
+If a wrapper script is needed, end it with `exec dotnet Api.dll`, or run with `--init` (tini). Set `HostOptions.ShutdownTimeout` below the orchestrator's grace period.
+
 **Regression check** — Stop the container and verify the shutdown hook. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
 
 **Official documentation**
@@ -4820,6 +5529,15 @@ deployment and maintain rollback capability. Add logs, metrics, traces,
 RBAC and image scanning. Verify database migrations are backward
 compatible because old and new Pods can coexist during rollout.
 
+**A concrete checklist:**
+1. **Image:** build once in CI, scan with Trivy or Defender, push to ACR, and deploy by **digest**. Attach ACR to AKS (`az aks update --attach-acr`) so no pull secret is needed.
+2. **Manifest:** `resources.requests` and `limits`, readiness, liveness and startup probes, `securityContext` (`runAsNonRoot`, `readOnlyRootFilesystem`), a PodDisruptionBudget, and topology spread across zones.
+3. **Secrets:** Key Vault through the CSI Secrets Store driver and **Workload Identity**, not secrets in Git.
+4. **Rollout:** `maxUnavailable: 0` and `maxSurge: 25%` for a rolling update, or Argo Rollouts or Flagger for a metric-gated canary. Keep `revisionHistoryLimit` so `kubectl rollout undo` works.
+5. **Database:** run the migration as a Kubernetes Job *before* the rollout. It must be expand-only so old Pods keep working.
+6. **Traffic:** an ingress controller or Application Gateway for Containers with TLS. A HorizontalPodAutoscaler on CPU or requests per second.
+7. **Verify:** smoke tests after deploy, then watch error rate and p95 against the SLO, with automatic rollback if it degrades.
+
 **Real-world example**
 
 A bank deployed a new API version to AKS with
@@ -4947,6 +5665,19 @@ livenessProbe: {httpGet: {path: /ready, port: 8080}}
 
 **Correction.** Separate readiness from local liveness checks.
 
+**What happens.** The liveness probe points at `/ready`, which checks the database. When the database has an outage, `/ready` fails on every Pod, so the kubelet **kills and restarts** all of them. The restarted Pods fail the probe again, which gives CrashLoopBackOff with growing back-off delays. When the database recovers, every Pod is cold-starting at once and the reconnect storm overloads it. A dependency outage has become a full application outage that outlasts it.
+
+**Evidence to collect first:** `kubectl describe pod` events showing "Liveness probe failed" and restart counts rising across *all* replicas at the same time as the database incident.
+
+**Fixed probes.**
+
+```yaml
+livenessProbe:  { httpGet: { path: /health/live,  port: 8080 }, periodSeconds: 10, failureThreshold: 6 }   # process only
+readinessProbe: { httpGet: { path: /health/ready, port: 8080 }, periodSeconds: 5 }                         # may include deps
+```
+
+Liveness should answer only "is this process wedged?". During a database outage, Pods should stay up, report errors or a degraded response, and recover instantly when the database returns.
+
 **Regression check** — Disconnect the database and check readiness fails without restart storms. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
 
 **Official documentation**
@@ -4984,6 +5715,15 @@ tests -\> static/security checks -\> package -\> Docker build -\> image
 scan -\> registry -\> deployment -\> integration tests -\> staging -\>
 production -\> monitoring/rollback. The same immutable artifact should
 be promoted rather than rebuilding different code for production.
+
+**What "mature" means in concrete gates:**
+- **PR:** build, unit tests, linting and analyzers, SAST (CodeQL), dependency scan, secret scan, and an ephemeral preview environment where affordable. Branch protection requires a review and green checks.
+- **Main:** build **once**, then produce a versioned artifact or container (tagged with the commit SHA and pushed by digest), an SBOM and a signature (cosign or Notation).
+- **Deploy to dev and test automatically.** Run integration and contract tests and database migration dry runs.
+- **Staging:** the same artifact, production-like config, smoke and performance tests.
+- **Production:** manual approval or automated policy, a canary or blue/green rollout, health and SLO checks, automatic rollback, and a release annotation on dashboards.
+
+Track the **DORA metrics**: deployment frequency, lead time for changes, change failure rate, and time to restore. A good pipeline improves all four together.
 
 **Real-world example**
 
@@ -5074,6 +5814,21 @@ using tools such as Bicep or Terraform. It provides repeatability,
 reviewability, automation and reduced configuration drift. It also
 introduces state and lifecycle concerns, so infrastructure changes
 should be reviewed and promoted through controlled pipelines.
+
+**Example (Bicep).**
+
+```bicep
+param location string = resourceGroup().location
+resource plan 'Microsoft.Web/serverfarms@2023-12-01' = { name: 'orders-plan', location: location, sku: { name: 'P1v3' } }
+resource app 'Microsoft.Web/sites@2023-12-01' = {
+  name: 'orders-api'
+  location: location
+  identity: { type: 'SystemAssigned' }
+  properties: { serverFarmId: plan.id, httpsOnly: true }
+}
+```
+
+The workflow is: the PR runs `az deployment group what-if` (or `terraform plan`) and posts the diff for review. Merging applies it through the pipeline's identity. Nobody changes production in the portal. If an emergency change happens, it's back-ported into code immediately, and a scheduled drift check catches anything missed. The same templates with different parameter files create identical dev, test and production environments.
 
 **Real-world example**
 
@@ -5299,6 +6054,18 @@ docker pull registry/api:latest
 
 **Correction.** Record the content digest in the release manifest and redeploy that digest.
 
+**What happens.** Release 1.4 was deployed as `api:latest`. Release 1.5 was pushed as `latest` too and turned out to be broken. "Rollback" redeploys `api:latest`, which now **is** 1.5. The broken release comes straight back, while nodes that cached the old image may run a mix of versions.
+
+**Evidence to collect first:** the image digest running on each Pod (`kubectl get pods -o jsonpath='{..imageID}'`) compared with the digest recorded at the last good deploy, and the registry push history for the tag.
+
+**Fixed practice.**
+
+```yaml
+image: myacr.azurecr.io/api@sha256:4f1c...e9   # deploy by digest (or an immutable tag like 1.4.0+git.a1b2c3)
+```
+
+The pipeline records the digest in the release manifest or GitOps repository. Rollback means "redeploy the previous manifest", which pins the exact bytes that were approved. Enable tag immutability in the registry, for example ACR's lock on `write-enabled=false`, and never deploy `latest` to production.
+
 **Regression check** — Move latest and confirm rollback uses the original digest. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
 
 **Official documentation**
@@ -5505,6 +6272,31 @@ requirements in code. Resource-based authorization
 object, such as whether a user can edit this case. Keep permissions in a
 central place, check authorization on the server for every request and
 prefer deny by default.
+
+**Example.**
+
+```csharp
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())   // deny by default
+    .AddPolicy("Claims.Approve", p => p.RequireClaim("permission", "claims:approve"))
+    .AddPolicy("EditClaim", p => p.AddRequirements(new SameTenantOwnerOrAdjusterRequirement()));
+
+public sealed class EditClaimHandler : AuthorizationHandler<SameTenantOwnerOrAdjusterRequirement, Claim>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext ctx, SameTenantOwnerOrAdjusterRequirement req, Claim claim)
+    {
+        if (claim.TenantId == ctx.User.TenantId() && (claim.OwnerId == ctx.User.UserId() || ctx.User.IsInRole("Adjuster")))
+            ctx.Succeed(req);
+        return Task.CompletedTask;
+    }
+}
+
+// endpoint: load, then authorize the specific resource
+var claim = await db.Claims.FindAsync(id);
+if (!(await auth.AuthorizeAsync(User, claim, "EditClaim")).Succeeded) return Forbid();
+```
+
+Prefer **permissions** (`claims:approve`) mapped from roles on the server over hard-coding role names everywhere. When the role model changes, only the mapping changes.
 
 **Real-world example**
 
@@ -5734,6 +6526,20 @@ return User.IsInRole("Admin");
 
 **Correction.** Invalidate the security stamp on role changes and validate it against current server state before authorization.
 
+**What happens.** The admin role is written into the authentication cookie as a claim when the user signs in. The user is demoted in the database, but their browser still holds a cookie containing `role=Admin`, valid for its full lifetime (for example 14 days with sliding expiration). `User.IsInRole("Admin")` reads the cookie, not the database, so they keep admin access.
+
+**Fixed code (ASP.NET Core Identity).**
+
+```csharp
+await userManager.RemoveFromRoleAsync(user, "Admin");
+await userManager.UpdateSecurityStampAsync(user);         // invalidates existing cookies
+
+builder.Services.Configure<SecurityStampValidatorOptions>(o =>
+    o.ValidationInterval = TimeSpan.FromMinutes(1));      // how often cookies are re-checked against the DB
+```
+
+On each validation interval, the cookie's stamp is compared with the database. If it doesn't match, the user is signed out. For very sensitive actions, check the current role from the database directly at the time of the action rather than relying on cached claims.
+
 **Regression check** — Replay the pre-demotion cookie against an admin action. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -5832,6 +6638,19 @@ database permissions, validation, secure error handling and monitoring.
 Stored procedures are not automatically safe if they dynamically
 concatenate untrusted input.
 
+**Examples.**
+
+```csharp
+// Vulnerable: input becomes SQL
+db.Users.FromSqlRaw($"SELECT * FROM Users WHERE Email = '{email}'");      // email = "x' OR 1=1 --"
+
+// Safe: interpolation is converted to a parameter (@p0)
+db.Users.FromSql($"SELECT * FROM Users WHERE Email = {email}");
+// Dapper: conn.Query<User>("SELECT * FROM Users WHERE Email = @email", new { email });
+```
+
+Values can always be parameters. **Identifiers can't**: for a dynamic `ORDER BY` or table name, map user input to an allow-list (`sort switch { "date" => "CreatedAt", "total" => "Total", _ => "Id" }`). Inside stored procedures, use `sp_executesql` with parameters, never `EXEC('...' + @input)`. Give the app's login only the permissions it needs, with no `db_owner`, so a successful injection can do less damage.
+
 **Real-world example**
 
 The 2008 Heartland
@@ -5873,6 +6692,15 @@ destination allowlists, scheme/host validation, restrictions on private
 address ranges where appropriate, redirect controls and outbound network
 policies. A URL-fetching component may need isolation when arbitrary
 external destinations are a business requirement.
+
+**Concrete example.** A "fetch image from URL" or webhook-test feature accepts `http://169.254.169.254/latest/meta-data/iam/security-credentials/` (cloud instance metadata). The server dutifully fetches it and returns cloud credentials. Other common targets are `http://localhost:8080/admin`, internal services such as `http://orders.internal`, and `file://` URLs.
+
+**Defences that hold up:**
+- Allow-list destinations by host where possible.
+- Otherwise, **resolve DNS and check the IP** against private, loopback, link-local and metadata ranges (10/8, 172.16/12, 192.168/16, 127/8, 169.254/16, ::1, fc00::/7), and connect to that *checked IP*. This defeats DNS rebinding.
+- Allow only `https`. Don't follow redirects, or re-validate every hop.
+- Run fetchers in an isolated network segment with egress rules.
+- On Azure and AWS, use IMDSv2 or require metadata headers, and never return the raw response body to the caller.
 
 **Real-world example**
 
@@ -5957,6 +6785,26 @@ db.Update(postedAccount);
 **Cause.** Binding a persistence entity lets submitted fields control sensitive state.
 
 **Correction.** Load the account by authenticated claim and copy only allowed profile fields.
+
+**What happens (mass assignment).** The endpoint binds the request body straight to the `Account` entity and calls `db.Update`. EF marks **every** property as modified. An attacker adds `"isAdmin": true` or `"tenantId": 42` to an ordinary profile edit, and those values are saved. If the body carries an `id`, they can also update *someone else's* account (IDOR).
+
+**Fixed code.**
+
+```csharp
+public sealed record UpdateProfileRequest(string DisplayName, string? Phone);   // only editable fields
+
+app.MapPut("/me/profile", async (UpdateProfileRequest req, ClaimsPrincipal user, AppDb db) =>
+{
+    var id = user.GetUserId();                                   // from the validated cookie/token, never the body
+    var account = await db.Accounts.SingleAsync(a => a.Id == id);
+    account.DisplayName = req.DisplayName;
+    account.Phone = req.Phone;
+    await db.SaveChangesAsync();                                 // only the changed columns are updated
+    return Results.NoContent();
+});
+```
+
+Use DTOs that expose only editable fields, take identity from claims, and load then modify the entity instead of calling `Update` with client data.
 
 **Regression check** — Submit an extra role field and verify membership is unchanged. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
@@ -6048,6 +6896,15 @@ dependency latency, connection pools, thread-pool behavior, queue depth
 and recent changes. Distributed traces can identify whether time is
 being spent in SQL, HTTP dependencies, application code or messaging.
 Fix the measured bottleneck.
+
+**A concrete path:**
+1. **Scope:** did p95 rise for *all* endpoints, which suggests a shared resource, or for one route, tenant or region? Does the timing match a deploy, a config change, a traffic spike or a dependency incident?
+2. **Saturation on the API:** CPU, GC pause percentage, thread-pool queue length (`dotnet-counters monitor System.Runtime`), and connection pool usage. A growing thread-pool queue with low CPU points to blocking (sync over async).
+3. **Traces:** open slow traces and compare their span breakdown with normal traces. Is the extra time in a SQL span, an HTTP dependency, or a gap with no span (queueing, GC or lock waits)?
+4. **Dependency side:** for SQL, use Query Store top queries and waits. For HTTP dependencies, check their latency and the retries you're making against them.
+5. **Mitigate, then fix:** roll back, scale out, or switch off the feature flag. Then fix the measured cause.
+
+A frequent real cause is retries adding latency: one call at a p99 of 2 s plus two retries can turn into 6 s with no errors showing at all.
 
 **Real-world example**
 
@@ -6187,6 +7044,17 @@ saturation) rather than every internal cause, tie alerts to SLOs with
 burn-rate thresholds, route by severity, attach runbooks and dashboards,
 and review noisy alerts regularly. Page only when a human must act now.
 
+**Example of a good page versus a noisy one:**
+- **Noisy:** "CPU > 80% on pod orders-7f9" pages at 3 a.m., auto-resolves in 4 minutes, and users never noticed.
+- **Good:** "Checkout availability SLO burning 14× (2% errors for 5 min). Error budget exhausts in ~2 days." It links to the runbook, the dashboard and the recent deploys.
+
+**Practices:**
+- Use multi-window burn-rate alerts: fast burn pages someone, slow burn opens a ticket.
+- Group or deduplicate related alerts, so one database outage produces one incident, not 200 alerts.
+- Add `for: 5m` style durations to avoid flapping.
+- Keep a weekly alert review: every page should have been *actionable*. If not, delete it, tune it or downgrade it to a ticket.
+- Track pages per on-call shift. More than 2 per night is a reliability problem in itself.
+
 **Real-world example**
 
 a team paged on-call for every CPU spike above 80
@@ -6231,6 +7099,20 @@ counter.Add(1, new KeyValuePair<string,object?>("user", userId));
 **Cause.** Each distinct ID creates another series.
 
 **Correction.** Use bounded operation labels and correlate individual calls through traces.
+
+**What happens.** Each unique combination of label values creates a separate time series. Labelling a counter with `user` produces one series per user, so 2 million users means 2 million series for one metric, multiplied by any other labels. Prometheus or Azure Monitor runs out of memory, hits ingestion caps, drops samples or bills heavily. Dashboards stop loading.
+
+**Fixed code.**
+
+```csharp
+requests.Add(1,
+    new("operation", "checkout"),        // bounded: a few dozen values
+    new("status_class", "2xx"),          // bounded: 1xx-5xx
+    new("tenant_tier", tier));           // bounded: free/pro/enterprise
+Activity.Current?.SetTag("user.id", userId);   // high-cardinality detail goes on the trace/log instead
+```
+
+The rule of thumb is that metric labels must come from a small, **known** set. User ids, order ids, URLs with ids and exception messages belong in logs or trace attributes. Use exemplars to link a metric point to a sample trace.
 
 **Regression check** — Send 1000 unique users and check series count stays flat. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
@@ -6323,6 +7205,36 @@ can provide disposable real databases or brokers. Tests can verify
 routing, serialization, authentication, persistence and integration
 behavior that mocks cannot prove.
 
+**Example.**
+
+```csharp
+public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly MsSqlContainer _db = new MsSqlBuilder().Build();         // Testcontainers
+    public Task InitializeAsync() => _db.StartAsync();
+    public new Task DisposeAsync() => _db.DisposeAsync().AsTask();
+    protected override void ConfigureWebHost(IWebHostBuilder b) =>
+        b.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<DbContextOptions<AppDb>>();
+            s.AddDbContext<AppDb>(o => o.UseSqlServer(_db.GetConnectionString()));
+            s.AddAuthentication("Test").AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
+        });
+}
+
+public class OrdersTests(ApiFactory f) : IClassFixture<ApiFactory>
+{
+    [Fact] public async Task Create_returns_201_and_persists()
+    {
+        var res = await f.CreateClient().PostAsJsonAsync("/orders", new { sku = "A1", qty = 2 });
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+        Assert.NotNull(res.Headers.Location);
+    }
+}
+```
+
+`public partial class Program {}` makes `Program` visible to the test project. Reset data between tests with Respawn or transactions, and run migrations once per fixture.
+
 **Real-world example**
 
 A
@@ -6364,6 +7276,30 @@ structure. Async code should be awaited, not blocked. Parameterized
 tests help cover input variations. Mocking should be purposeful rather
 than turning every dependency into a mock simply to achieve an
 artificial unit-test count.
+
+**Example.**
+
+```csharp
+[Theory]
+[InlineData(99.99, 0)]       // just below threshold
+[InlineData(100.00, 10.00)]  // boundary
+[InlineData(250.00, 25.00)]
+public void Discount_is_ten_percent_from_100(decimal subtotal, decimal expected)
+{
+    var calc = new DiscountCalculator();                 // Arrange
+    var discount = calc.For(subtotal);                    // Act
+    Assert.Equal(expected, discount);                     // Assert: one behavior, exact value
+}
+```
+
+Qualities to name:
+- The test name states the behavior.
+- Boundary values are covered.
+- There's no clock, randomness, network or shared state.
+- It asserts **outcomes**, not calls: "returns 10.00", not "called `_repo.Save` once".
+- It fails for one reason, with a clear message.
+
+A test that breaks on every refactor even though behavior didn't change is testing implementation, and that usually means too many mocks.
 
 **Real-world example**
 
@@ -6528,6 +7464,26 @@ Assert.Equal(DateTime.UtcNow.Date, service.Today());
 **Cause.** The assertion and service sample a moving clock separately.
 
 **Correction.** Inject TimeProvider and freeze the instant in the test.
+
+**What happens.** The test reads `DateTime.UtcNow` once, and `service.Today()` reads it again a few microseconds later. If the test starts at 23:59:59.9999 UTC, the assertion captures day N while the service returns day N+1, and the test fails. This happens about once a day on CI, which makes the test look flaky.
+
+**Fixed code (.NET 8+ `TimeProvider`).**
+
+```csharp
+public sealed class Calendar(TimeProvider clock) { public DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime); }
+
+[Fact]
+public void Today_rolls_over_at_midnight()
+{
+    var clock = new FakeTimeProvider(new DateTimeOffset(2025, 3, 31, 23, 59, 59, TimeSpan.Zero));
+    var sut = new Calendar(clock);
+    Assert.Equal(new DateOnly(2025, 3, 31), sut.Today());
+    clock.Advance(TimeSpan.FromSeconds(1));
+    Assert.Equal(new DateOnly(2025, 4, 1), sut.Today());
+}
+```
+
+Register `TimeProvider.System` in production DI. `FakeTimeProvider` comes from `Microsoft.Extensions.TimeProvider.Testing`. Also decide whether "today" means UTC or the user's time zone, which is a separate bug that often hides behind this one.
 
 **Regression check** — Advance a fake clock one second across midnight. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
@@ -6878,6 +7834,21 @@ smtp.send(receipt)
 
 **Correction.** Return a domain event and dispatch through an adapter after durable commit.
 
+**What happens.** The domain method that approves a claim calls `smtp.send(receipt)` directly. Unit tests for the approval *rules* now need a reachable SMTP server, so they're slow and flaky, or skipped. Worse, in production an SMTP outage throws inside the business transaction. Either the approval rolls back because email is down, or the email is sent and then the transaction fails, so the customer gets a receipt for something that wasn't saved.
+
+**Safer design.**
+
+```csharp
+// Domain: decides, records an event, no I/O
+public void Approve() { Status = Approved; AddEvent(new ClaimApproved(Id, CustomerEmail)); }
+
+// Application: commit, then dispatch through an adapter
+await db.SaveChangesAsync(ct);                          // ClaimApproved written to the outbox in the same transaction
+// Outbox relay -> ClaimApprovedHandler -> INotificationSender (SMTP / ACS adapter), with retries
+```
+
+Domain tests assert `claim.Events` contains `ClaimApproved` with no network access. Email failures are retried by the outbox relay and never roll back the approval.
+
 **Regression check** — Exercise the decision with no network. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -7207,6 +8178,22 @@ available -= requested
 
 **Correction.** Enforce positive quantity and available capacity before mutation.
 
+**What happens.** `available -= requested` with `requested = -5` gives `available = 10 - (-5) = 15`. The "reservation" *creates* stock. With `requested = 50` against 10 available, the result is `-40`, which is oversold. Validation happens only in the UI, or not at all, so any API client, import or bug can break the invariant.
+
+**Safer design.** The aggregate guards its own invariants:
+
+```csharp
+public Reservation Reserve(int requested)
+{
+    if (requested <= 0) throw new DomainException("Quantity must be positive.");
+    if (requested > Available) throw new DomainException($"Only {Available} available.");
+    Available -= requested;
+    return new Reservation(Id, requested);
+}
+```
+
+Consider a `Quantity` value object that can't be constructed with a value ≤ 0, so invalid values can't even reach the method. For concurrency, protect the aggregate with an optimistic concurrency token, or use a conditional update (`... WHERE Available >= @requested`), so two parallel reservations can't both pass the check.
+
 **Regression check** — Try negative and excessive quantities and verify unchanged state. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -7246,6 +8233,14 @@ message broker for asynchronous work. The database is often the limiting
 resource, so query/index optimization, connection capacity, read scaling
 and partitioning need consideration. Rate limiting, backpressure,
 observability, autoscaling and failure isolation complete the design.
+
+**Numbers that make the answer concrete.** For example, 50,000 requests per second at peak with a 100 ms p99 target:
+- **Edge:** a CDN or Front Door for static content and cacheable GETs. Even an 80% cache hit rate removes most of the load.
+- **API tier:** a stateless ASP.NET Core instance can do several thousand simple requests per second. Plan about 20–30 instances with headroom, autoscaled on requests per second or CPU, spread across zones.
+- **Data:** a single SQL primary might handle 10–20k simple queries per second. Use Redis for hot reads (about 100k+ ops/s), read replicas for read-heavy queries, and partition or shard by tenant or customer once writes outgrow one node.
+- **Async:** move non-critical work (emails, analytics, search indexing) to a queue so the request path stays short.
+- **Protection:** rate limits per client, bounded queues with backpressure, timeouts and circuit breakers, and load shedding (return 503 early rather than timing out late).
+- **Proof:** load test to 2× the expected peak, and watch p99, pool saturation and database CPU.
 
 **Real-world example**
 
@@ -7288,6 +8283,18 @@ because requests can be distributed across instances. Databases are
 harder because consistency and transaction requirements complicate
 distribution. Scaling should follow the bottleneck instead of applying
 the same strategy to every component.
+
+**Concrete trade-offs:**
+
+| | Vertical (scale up) | Horizontal (scale out) |
+|---|---|---|
+| How | Bigger VM or SKU: 4 → 16 vCPU | More instances behind a load balancer |
+| Code changes | None | App must be stateless (no in-memory session, local files or in-process locks) |
+| Limit | The largest SKU, and cost rises steeply near the top | Shared bottlenecks: database, cache, locks |
+| Availability | Still one box, which is a single point of failure | Survives instance loss, with rolling deploys |
+| Downtime to scale | Often a restart | Usually none (autoscale) |
+
+Databases usually scale **up first** (bigger SKU), then **out for reads** (replicas), and only then **out for writes** (sharding), because each step adds consistency complexity. A good answer names the bottleneck first. Adding API instances doesn't help if SQL is at 100% CPU, and can make it worse by opening more connections.
 
 **Real-world example**
 
@@ -7421,6 +8428,15 @@ apply user preferences, templates, rate limits and provider-specific
 retries. Handle provider failover, delivery status callbacks,
 dead-letter queues and opt-outs.
 
+**Concrete design points:**
+- **Data model:** `Notification(Id, UserId, TemplateId, Payload, Channel, Status, IdempotencyKey)` with a unique key on `IdempotencyKey`, so a repeated event doesn't send twice.
+- **Fan-out:** one request becomes one message per channel on separate queues (`email`, `sms`, `push`), so an SMS provider outage doesn't block email.
+- **Workers:** check preferences, opt-outs and quiet hours, render templates with localization, call the provider, and store the provider message id.
+- **Provider resilience:** a retry with backoff on 5xx and 429, a circuit breaker per provider, and failover to a secondary provider (for example SendGrid to ACS, or Twilio to Vonage) for critical messages.
+- **Rate limits:** per user (no more than 3 SMS an hour) and per provider quota.
+- **Feedback:** delivery, bounce and complaint webhooks update the status. Hard bounces disable the address.
+- **Priorities:** OTP and security messages go through a separate high-priority queue so marketing blasts can't delay them.
+
 **Real-world example**
 
 an e-commerce
@@ -7461,6 +8477,14 @@ cache static content, make inventory reservation atomic with short
 expiring holds, process payment asynchronously with idempotency, protect
 the database with rate limits and keep strong consistency only where
 overselling matters.
+
+**Concrete mechanics:**
+- **Waiting room:** at 10:00, 500,000 users arrive for 10,000 tickets. An edge queue (Azure Front Door rules or a queue-it style token) admits users at the rate the backend can handle, for example 2,000 a minute, with signed admission tokens.
+- **Atomic holds:** `UPDATE Seats SET HeldBy=@user, HoldExpires=now()+10min WHERE SeatId=@s AND (HeldBy IS NULL OR HoldExpires < now())`, then check rows affected. For general-admission counts, use Redis `DECR` or a Lua script on `stock:event42`, falling back if the result goes below 0.
+- **Payment:** asynchronous, with an idempotency key. Confirm the seat on success. On timeout, the hold expires and the seat returns to the pool.
+- **Read path:** cache event pages and seat maps (slightly stale is fine). Only the final reservation needs strong consistency.
+- **Protection:** per-user and per-IP rate limits, bot protection, and one active hold per user.
+- **Test:** load test with 10× the expected users, and assert that confirmed tickets never exceed capacity.
 
 **Real-world example**
 
@@ -7549,6 +8573,17 @@ links[short_code] = target
 
 **Correction.** Use a unique key and retry collisions with a bounded attempt budget.
 
+**What happens.** Short codes are random, for example 6 base-62 characters, about 56.8 billion values. By the birthday bound, a collision becomes likely after a few hundred thousand links. `links[short_code] = target` is an *upsert*, so a new link with a colliding code **overwrites** customer A's mapping, and A's printed QR codes now redirect to customer B's site.
+
+**Safer design.**
+
+```sql
+CREATE TABLE Links (Code varchar(10) PRIMARY KEY, Target nvarchar(2048) NOT NULL, OwnerId int NOT NULL);
+-- INSERT only; a duplicate-key error means collision -> generate a new code and retry (max ~5 attempts, then alert)
+```
+
+Alternatives that avoid collisions entirely: encode a unique sequence id as base-62, or hand out pre-generated id ranges to each app instance. Also make links immutable once created. Changing a target should be an explicit, authorized edit, not a side effect of creating a link.
+
 **Regression check** — Force a repeated code and preserve the original link. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -7587,6 +8622,22 @@ SQL, network or a dependency. Use traces, metrics, logs and profiling.
 Common fixes include better SQL/indexes, fewer round trips, projection,
 caching, async I/O, batching and reduced allocation. Re-test after the
 change; an optimization without measurement is speculation.
+
+**Concrete tools per question:**
+- *Where is time spent across services?* Distributed traces (OpenTelemetry, Application Insights) with span breakdowns.
+- *Is the process healthy?* `dotnet-counters monitor` for CPU, GC heap, Gen 2 count, thread-pool queue length and exceptions per second.
+- *Which code is hot?* `dotnet-trace collect` viewed in PerfView or Speedscope, or the Visual Studio profiler, for CPU stacks and allocations.
+- *Which SQL is slow?* Query Store, actual plans, and the EF Core logged SQL with timings.
+- *Is a micro-optimization real?* BenchmarkDotNet with `[MemoryDiagnoser]`.
+
+**Workflow:**
+1. Define the target, for example p95 under 300 ms at 500 requests per second.
+2. Reproduce under load with k6 or Azure Load Testing.
+3. Fix the single biggest contributor.
+4. Re-measure.
+5. Stop when you hit the target.
+
+Typical wins in order of frequency are fewer database round trips, better indexes, less data fetched, caching, async I/O, and only then code-level tuning.
 
 **Real-world example**
 
@@ -7630,6 +8681,20 @@ long-running synchronous work in request paths. The result can be severe
 latency even without maximum CPU. Remove unnecessary blocking and use
 asynchronous I/O where supported.
 
+**Example and diagnosis.**
+
+```csharp
+// Each request blocks a pool thread for the full duration of the HTTP call
+public IActionResult Get() => Ok(_client.GetStringAsync(url).Result);   // sync-over-async
+
+// Fix: async all the way
+public async Task<IActionResult> Get(CancellationToken ct) => Ok(await _client.GetStringAsync(url, ct));
+```
+
+**How it looks:** throughput collapses and latency jumps from 50 ms to many seconds, while **CPU stays low**. `dotnet-counters` shows `ThreadPool Queue Length` growing and `ThreadPool Thread Count` climbing slowly. The pool injects roughly one or two threads per second once it's starved. A dump (`dotnet-dump analyze`, `clrstack -all`) shows hundreds of threads waiting in `Task.Wait`, `.Result` or `Monitor.Enter`.
+
+Raising `ThreadPool.SetMinThreads` is only a stopgap. The fix is to remove the blocking: make the call chain async end to end, avoid `lock` around I/O, and move long CPU work off request threads.
+
 **Real-world example**
 
 An ASP.NET Core
@@ -7670,6 +8735,15 @@ business logic. Improve algorithmic complexity or remove redundant work
 first. If the workload is genuinely CPU-bound and horizontally scalable,
 adding instances can increase throughput. Caching reusable computations
 can also help.
+
+**Concrete levers, roughly in order of payoff:**
+- **Algorithm:** a nested loop over 10,000 × 10,000 items is 100 million operations. A `Dictionary` lookup makes it 10,000. Profile with `dotnet-trace` or the Visual Studio CPU profiler to find the hot path rather than guessing.
+- **Serialization:** `System.Text.Json` with source generators (`JsonSerializerContext`), smaller payloads, and no serializing the same object twice.
+- **Redundant work:** cache compiled regex (`[GeneratedRegex]`), reflection metadata and computed results that don't change per request.
+- **Allocations:** they cost CPU through the GC. Use `Span<T>`, `ArrayPool<T>`, and avoid LINQ in tight loops.
+- **Parallelism:** `Parallel.For` for genuinely CPU-bound batch work, but on a busy web server, parallelizing one request steals cores from the others.
+- **Offload:** move long CPU jobs (PDF rendering, image processing, reports) to background workers fed by a queue so request latency stays predictable.
+- **Scale:** after the code is efficient, scale out, and size CPU requests or limits so containers aren't throttled.
 
 **Real-world example**
 
@@ -7800,6 +8874,19 @@ foreach (var r in rows) csv += r.Line;
 
 **Correction.** Stream lines into a buffered writer.
 
+**What happens.** `string` is immutable, so `csv += r.Line` allocates a new string and copies the *whole* accumulated text every iteration. For n rows of length L, total copying is about L·n²/2. With 100,000 rows of 100 chars that's around 500 GB of copying, and the large-object-heap allocations trigger repeated Gen 2 GCs. Doubling the rows quadruples the time, which is the signature of an O(n²) algorithm.
+
+**Fixed code.**
+
+```csharp
+await using var writer = new StreamWriter(output, new UTF8Encoding(false), bufferSize: 64 * 1024);
+foreach (var r in rows)
+    await writer.WriteLineAsync(r.Line);     // streams to the response/file; O(n), no giant string
+// If a string is truly needed: var sb = new StringBuilder(capacity: rows.Count * 100); foreach (...) sb.AppendLine(r.Line);
+```
+
+Streaming also means memory use stays flat regardless of report size. Verify with BenchmarkDotNet `[MemoryDiagnoser]` or `dotnet-counters`: allocations should grow linearly with row count.
+
 **Regression check** — Double the rows and compare allocations and exact output. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -7902,6 +8989,20 @@ scaling, rate limits and controlled rejection/degradation. Without
 backpressure, overload can cascade into memory exhaustion and dependency
 failure.
 
+**Example (bounded channel in .NET).**
+
+```csharp
+var channel = Channel.CreateBounded<Job>(new BoundedChannelOptions(1_000)
+{
+    FullMode = BoundedChannelFullMode.Wait          // producers await when full instead of growing memory
+});
+// API: try to enqueue quickly; if full, shed load instead of hanging
+if (!channel.Writer.TryWrite(job)) return Results.StatusCode(503);   // + Retry-After
+// Worker: await foreach (var j in channel.Reader.ReadAllAsync(ct)) await ProcessAsync(j, ct);
+```
+
+**Other forms of backpressure:** a broker's `prefetch` or `MaxConcurrentCalls` limits how much a consumer takes. HTTP 429 with `Retry-After` tells clients to slow down. Kafka consumers simply fall behind (lag) instead of being overwhelmed. Reactive streams signal demand upstream. The important design decision is **what happens when the buffer is full**: wait, drop the oldest, drop the newest, or reject. That's a business choice, for example dropping old telemetry but never dropping orders.
+
 **Real-world example**
 
 A ticket-sales API accepted bursts of
@@ -7942,6 +9043,26 @@ are common choices. In a multi-instance deployment, local counters
 cannot enforce a global limit reliably; use an appropriate distributed
 store or gateway. Return HTTP 429 and expose useful retry guidance when
 appropriate.
+
+**Single instance (built in, .NET 7+):**
+
+```csharp
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("per-api-key", ctx => RateLimitPartition.GetTokenBucketLimiter(
+        ctx.Request.Headers["X-Api-Key"].ToString(),
+        _ => new TokenBucketRateLimiterOptions { TokenLimit = 100, TokensPerPeriod = 50, ReplenishmentPeriod = TimeSpan.FromSeconds(1) }));
+});
+app.UseRateLimiter();
+app.MapGet("/quotes", GetQuotes).RequireRateLimiting("per-api-key");
+```
+
+This limiter is **per instance**. With 4 replicas, a client effectively gets 4× the limit. For a global limit:
+- Enforce it at the **gateway** (Azure API Management `rate-limit-by-key`, or an NGINX or Envoy rate-limit service).
+- Or use **Redis** with an atomic Lua script implementing a token bucket or sliding window, keyed by `ratelimit:{apiKey}:{window}`.
+
+Decide whether to fail open or closed if Redis is down. Return `Retry-After` and `RateLimit-*` headers so well-behaved clients can adapt.
 
 **Real-world example**
 
@@ -7986,6 +9107,20 @@ everything, for example separate connection pools, thread or concurrency
 limits, queues or even separate deployments per dependency or tenant.
 Polly strategies and the resilience handler combine timeout, retry,
 circuit breaker, rate limiter and hedging in a pipeline.
+
+**Example.** Reporting calls must never starve checkout:
+
+```csharp
+builder.Services.AddHttpClient<ReportingClient>()
+    .AddResilienceHandler("reporting", b => b
+        .AddConcurrencyLimiter(permitLimit: 10, queueLimit: 20)      // bulkhead: max 10 in flight, 20 waiting
+        .AddTimeout(TimeSpan.FromSeconds(5)));
+
+builder.Services.AddHttpClient<PaymentsClient>()
+    .AddStandardResilienceHandler();                                  // separate handler, separate connection pool
+```
+
+When the reporting service slows down, at most 10 requests wait on it and the rest are rejected immediately with `RateLimiterRejectedException`. Threads, sockets and memory stay available for payments. The same idea applies at other levels: a separate SQL connection pool (a different connection string or Application Name) for reports, a separate queue and worker pool per tenant tier, or separate deployments or node pools for noisy workloads.
 
 **Real-world example**
 
@@ -8075,6 +9210,22 @@ for (int i=0; i<5; i++)
 
 **Correction.** Choose one retry owner with jitter, transient filtering and an overall deadline.
 
+**What happens.** The vendor starts returning 503s. This loop retries 5 times immediately, with no delay. If the gateway, the service and this client each retry 5 times, one user request becomes 5 × 5 × 5 = **125** calls to a vendor that's already failing. All instances retry on the same schedule, so the load arrives in synchronized waves, and the vendor can't recover. Non-transient errors such as 400 are retried too.
+
+**Fixed code.**
+
+```csharp
+services.AddHttpClient<VendorClient>()
+    .AddResilienceHandler("vendor", b => b
+        .AddTimeout(TimeSpan.FromSeconds(10))                                            // overall deadline
+        .AddRetry(new() { MaxRetryAttempts = 3, BackoffType = DelayBackoffType.Exponential, UseJitter = true,
+                          ShouldHandle = new PredicateBuilder<HttpResponseMessage>()
+                              .HandleResult(r => (int)r.StatusCode is 408 or 429 or >= 500) })
+        .AddCircuitBreaker(new() { FailureRatio = 0.5, MinimumThroughput = 10, BreakDuration = TimeSpan.FromSeconds(30) }));
+```
+
+Only **one layer** owns retries. Callers further up fail fast. Test with a fake `HttpMessageHandler` that always returns 503 and a `FakeTimeProvider`, then assert exactly 4 attempts and an open circuit, with no real sleeping.
+
 **Regression check** — Simulate persistent 503s and count bounded attempts. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
 
 **Official documentation**
@@ -8113,6 +9264,18 @@ during restart. Functions fit event-driven/serverless triggers. Durable
 message consumers are appropriate when work must survive application
 restarts and be retried. The choice depends on durability, scaling,
 trigger model and operational requirements.
+
+**Side by side:**
+
+| | `BackgroundService` in the API | Azure Functions | Message consumer (worker + broker) |
+|---|---|---|---|
+| Trigger | Timer or in-memory channel | Queue, timer, blob, HTTP, Event Grid… | Broker message |
+| Durability | Lost on restart unless backed by a store | Trigger is durable (queue or blob) | Durable: peek-lock, retries, DLQ |
+| Scaling | Scales with the web app (every instance runs it) | Per event, scale to zero | Scale consumers on queue length (KEDA) |
+| Watch for | Duplicate runs across instances, competing for API resources | Execution time limits, cold starts | Idempotency, poison messages |
+| Good for | Cache refresh, light housekeeping | Glue, event reactions, scheduled jobs | Business-critical processing such as orders and payments |
+
+A useful rule: if losing the work on a deploy would be a business problem, the work must start from a durable message or record, not from memory.
 
 **Real-world example**
 
@@ -8155,6 +9318,29 @@ acknowledging durable messages until processing is successful. In
 Kubernetes, readiness should be withdrawn before termination so traffic
 drains. Long-running jobs should be resumable or safely retryable.
 
+**In .NET:**
+
+```csharp
+builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(25));   // < k8s terminationGracePeriodSeconds (30)
+
+protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+{
+    await foreach (var msg in receiver.ReadAsync(stoppingToken))   // stops pulling new work on SIGTERM
+    {
+        await ProcessAsync(msg, CancellationToken.None);          // let the current item finish...
+        await receiver.CompleteAsync(msg);                         // ...then acknowledge
+    }
+}
+```
+
+**Sequence on SIGTERM:**
+1. Kubernetes removes the Pod from endpoints. Add a short `preStop` sleep of about 5 s so load balancers catch up.
+2. The host triggers `ApplicationStopping`, and Kestrel stops accepting connections and drains in-flight requests.
+3. Each `BackgroundService` gets `stoppingToken` cancelled.
+4. After `ShutdownTimeout`, the host stops waiting.
+
+Anything unfinished must be safe to redo: an unacknowledged message is redelivered, and a job checkpoints its progress. The container must run with exec-form `ENTRYPOINT` so the process actually receives SIGTERM.
+
 **Real-world example**
 
 During a Kubernetes rolling update the Pod receives
@@ -8195,6 +9381,30 @@ database/HTTP operations. The token should propagate through layers
 rather than being swallowed. Request cancellation can stop unnecessary
 downstream work after a client disconnects. Cancellation is not the same
 as forcibly terminating a thread.
+
+**Example.**
+
+```csharp
+app.MapGet("/report", async (ReportService svc, CancellationToken ct) =>   // bound to HttpContext.RequestAborted
+    await svc.BuildAsync(ct));
+
+public async Task<Report> BuildAsync(CancellationToken ct)
+{
+    var rows = await db.Sales.Where(...).ToListAsync(ct);            // SQL command cancelled
+    var fx = await http.GetFromJsonAsync<Rates>("rates", ct);         // HTTP request aborted
+    foreach (var chunk in rows.Chunk(1000))
+    {
+        ct.ThrowIfCancellationRequested();                            // check in CPU loops
+        Aggregate(chunk);
+    }
+    return Build(rows, fx);
+}
+
+using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+cts.CancelAfter(TimeSpan.FromSeconds(10));                            // add a timeout on top of the caller's token
+```
+
+When the user closes the tab, the SQL query and HTTP call stop instead of running to completion for nobody. Cancellation surfaces as `OperationCanceledException`. Don't log it as an error, and don't swallow it in generic `catch (Exception)` blocks. Don't cancel *after* a side effect has committed (such as a payment) in a way that leaves the caller unsure whether it happened.
 
 **Real-world example**
 
@@ -8284,6 +9494,27 @@ using var scope = factory.CreateScope(); _ = Process(scope);
 
 **Correction.** Await the work within a fresh scope per batch.
 
+**What happens.** `_ = Process(scope)` starts an async method and **doesn't await it**. The `using` ends immediately, so the scope and its scoped `DbContext` are disposed while `Process` is still at its first `await`. When the query resumes, it throws `ObjectDisposedException: Cannot access a disposed context instance`. Because the task is discarded, the exception is unobserved and the batch is silently lost.
+
+**Fixed code.**
+
+```csharp
+protected override async Task ExecuteAsync(CancellationToken ct)
+{
+    while (!ct.IsCancellationRequested)
+    {
+        await using (var scope = factory.CreateAsyncScope())     // one scope per batch
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<IOrderRepository>();
+            await ProcessAsync(repo, ct);                         // awaited inside the scope
+        }
+        await Task.Delay(interval, ct);
+    }
+}
+```
+
+If batches should run in parallel, give each one its **own** scope and `await Task.WhenAll(...)` before the scopes are disposed. A test can hold the fake repository's query on a `TaskCompletionSource`, assert that the scope isn't disposed yet, then release it.
+
 **Regression check** — Pause the query and verify disposal follows completion. Control completion with a fake dependency. Assert the intermediate state while work is held, then release the gate or inject a failure and await the public operation. A fixed sleep makes the result depend on machine speed.
 
 **Official documentation**
@@ -8323,6 +9554,15 @@ incremental extraction. A Strangler Fig approach can route selected
 functionality to ASP.NET Core while the old system continues to serve
 the remainder. An anti-corruption layer can translate between legacy and
 modern models.
+
+**Concrete steps for Web Forms specifically:**
+1. **Put YARP in front.** A new ASP.NET Core app becomes the entry point, and unmigrated routes are proxied to the old Web Forms site. Users see one site.
+2. **Share authentication and session** using the `System.Web` adapters (`Microsoft.AspNetCore.SystemWebAdapters`), so a user logged in on one side is logged in on the other.
+3. **Migrate page by page**, starting with high-value or high-churn screens. Web Forms code-behind logic is extracted into services (moved to .NET Standard or multi-targeted libraries) that both apps can call.
+4. **Rebuild the UI** in Razor Pages or Blazor (closest to the Web Forms mental model), or as an SPA plus API.
+5. **Retire** each `.aspx` once its route is fully served by the new app, and track the percentage of traffic on the new stack.
+
+`ViewState`, postback events and server controls have no direct equivalent, so plan for a UI rewrite rather than a port, and use characterization tests to pin current behavior first.
 
 **Real-world example**
 
@@ -8368,6 +9608,19 @@ Use adapters/facades and contract tests, migrate clients incrementally
 and monitor parity. Preserve business behavior while improving security,
 observability and deployment.
 
+**Concrete options by WCF usage:**
+
+| WCF usage today | Typical target |
+|---|---|
+| `BasicHttpBinding` / SOAP for external partners who can't change | **CoreWCF** (a community port on .NET 6+) keeps the SOAP contract |
+| `WSHttpBinding` with WS-Security | CoreWCF (partial support), or REST plus OAuth2 if clients can move |
+| Internal `NetTcpBinding` RPC between your own services | **gRPC** (similar contract-first model, fast binary, streaming) |
+| Duplex callbacks | gRPC streaming or SignalR |
+| MSMQ binding | Azure Service Bus or RabbitMQ with a message consumer |
+| New HTTP APIs | ASP.NET Core minimal APIs or controllers with OpenAPI |
+
+Generate clients with `dotnet-svcutil` while migrating, put a facade in front so callers switch endpoints gradually, and run contract tests comparing old and new responses for the same requests.
+
 **Real-world example**
 
 A bank's WCF service
@@ -8409,6 +9662,15 @@ substantial functional/migration risk. Retire removes unnecessary
 functionality. The decision should consider business value, security,
 operational cost, technical risk and expected lifespan---not simply how
 old the code is.
+
+**Example for one application, a 12-year-old .NET Framework order portal:**
+- **Rehost:** move the VMs to Azure as they are. This takes weeks and gets you out of the data center, but none of the technical debt changes.
+- **Replatform:** move to App Service for Windows or containers, swap the local session for Redis, and the file share for Blob Storage. This gives modest effort and a lower operations cost.
+- **Refactor:** migrate to .NET 8, extract modules and add tests. The product stays, and its internals improve incrementally.
+- **Rewrite:** a new product on a new stack. It's justified only when the domain has fundamentally changed and the old code blocks the business. Expect it to take longer than estimated, and you must reach feature parity, including the undocumented features.
+- **Retire:** usage data shows 3 of 40 modules are unused, so remove them first. It's the cheapest modernization there is.
+
+Different modules can take different paths: retire 20%, rehost the stable back office, and refactor the customer-facing core.
 
 **Real-world example**
 
@@ -8542,6 +9804,19 @@ old.write(tx); new.write(tx)
 
 **Correction.** Choose one authoritative writer and replicate committed operations by stable ID.
 
+**What happens.** During a migration, code dual-writes each transaction: `old.write(tx); new.write(tx)`. If the new write times out *after committing*, a retry writes it again, giving a duplicate. If the process crashes between the two writes, the systems diverge. Reconciliation then finds the new system's totals higher than the ledger, because one transaction was counted twice.
+
+**Safer design.**
+
+```text
+Old system (authoritative) --commit--> outbox / CDC stream --> migrator --> upsert into new system by TransactionId
+```
+
+- Only **one** system is the writer of record during migration.
+- Changes reach the new system through change data capture (SQL Server CDC, Debezium) or an outbox.
+- They're applied with an idempotent **upsert keyed by the stable `TransactionId`**, so a replay can't create a duplicate.
+- Run a daily reconciliation of counts and sums per account and day. Cut over to the new system only when it shows zero differences for an agreed period.
+
 **Regression check** — Interrupt replication and reconcile IDs and totals. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -8579,6 +9854,15 @@ security. Retire unused reports, recreate analytical dashboards in Power
 BI, and retain document-style reporting where it remains appropriate.
 Validate business calculations, security and performance, not just
 visual appearance. Migrate incrementally and measure adoption.
+
+**Concrete mapping:**
+- **Paginated, pixel-perfect reports** (invoices, statements, regulatory forms) become **Power BI paginated reports** (`.rdl`), often migrated almost directly from SSRS. They need Fabric or Premium capacity.
+- **Interactive analytics** (drill-downs, filters, trends) are rebuilt as Power BI reports on a **semantic model**: star schema, DAX measures and row-level security.
+- **Data sources:** an on-premises SQL Server through the **on-premises data gateway**, or migrate to Azure SQL or a Fabric lakehouse.
+- **Security:** SSRS folder permissions become workspace roles, app audiences and RLS roles.
+- **Subscriptions:** SSRS email subscriptions become Power BI subscriptions or Power Automate.
+
+Validate numbers by running the same parameters in SSRS and Power BI and comparing totals, row counts and RLS results per test user. Decommission an SSRS report only after its usage drops to zero for an agreed period.
 
 **Real-world example**
 
@@ -8623,6 +9907,15 @@ processing is important so retries do not corrupt the destination. For
 large sources, incremental extraction is usually preferable to
 repeatedly processing the entire dataset.
 
+**Concrete mechanisms:**
+- **Incremental extract:** a watermark (`ModifiedAt > @lastWatermark`, or a `rowversion`), or CDC. Store the watermark only **after** the load commits.
+- **Idempotent load:** `MERGE` or upsert by business key into staging and then the target. Rerunning a batch gives the same result rather than duplicates.
+- **Validation:** schema and type checks, required fields and referential checks. Send failing rows to a quarantine table with the reason, rather than failing the whole run on one bad row.
+- **Reconciliation:** compare source and target row counts and sums per batch, for example invoice total per day, and alert on any difference.
+- **Restartability:** process in partitions (per day or per file) with checkpoints, so a failure at partition 37 of 60 resumes at 37.
+- **Observability:** each run logs rows read, written and rejected, its duration and the watermark, with alerts for missed runs or unusual volume changes (±50%).
+- **Lineage:** a record of where each target column came from, which is required for audits.
+
 **Real-world example**
 
 A nightly
@@ -8662,6 +9955,16 @@ metadata, versioning, concurrency and Microsoft 365 integration. Keep
 SharePoint-specific logic behind an integration boundary so the rest of
 the application is not coupled to implementation details. Sensitive
 documents require strict authorization and auditing.
+
+**Concrete knowledge:**
+- **APIs:** use **Microsoft Graph** (`/sites/{id}/drives/{id}/items`) or the SharePoint REST API, and PnP Core SDK or PnP.Framework for richer operations. Avoid legacy CSOM for new code.
+- **Authentication:** an Entra ID app registration. Use **delegated** permissions to act as the user, or **application** permissions with `Sites.Selected` scoped to specific sites. Avoid tenant-wide `Sites.ReadWrite.All`.
+- **Large files:** use upload sessions for anything over 4 MB, in chunks.
+- **Throttling:** handle 429 and 503 by honoring `Retry-After`, and batch requests with `$batch`.
+- **Content:** metadata columns, content types, versioning and check-out, and permission inheritance on folders and items.
+- **Events:** webhooks or Graph change notifications with delta queries instead of polling everything.
+
+Keep this behind an `IDocumentStore` interface in your application, so business logic doesn't depend on SharePoint, and so tests and a later move to Blob Storage stay simple.
 
 **Real-world example**
 
@@ -8775,6 +10078,16 @@ send(total)
 
 **Correction.** Version the external money contract and include currency and agreed minor units.
 
+**What happens.** The adapter sends `{"total": 1299}`. Business unit A means 12.99 USD in cents. Business unit B's system assumed the amount was in its local currency, EUR, or in major units, so it posted 1,299.00. Nothing in the message says which. The partner receives and books invoices in the wrong currency, or 100× too large, and finance only notices at month-end reconciliation.
+
+**Safer contract (versioned).**
+
+```json
+{ "schemaVersion": 2, "invoiceId": "INV-1042", "amount": { "value": "12.99", "currency": "USD" } }
+```
+
+Money is always a pair of amount and ISO 4217 currency, sent as a decimal string or as minor units with the currency's exponent stated (JPY has 0 decimals, KWD has 3). Version the contract so consumers can tell v1 messages from v2. The round-trip test sends 12.99 USD through both adapters and asserts the exact value and currency at the far end.
+
 **Regression check** — Round-trip 12.99 USD through both adapters. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -8813,6 +10126,21 @@ test, security-check and benchmark where relevant. Be especially
 cautious with authentication, authorization, concurrency, financial
 logic, SQL and infrastructure. The developer remains responsible for
 correctness, maintainability and production behavior.
+
+**Concrete practices:**
+- **Give context:** the relevant files, the conventions, the exact error output, and the acceptance criteria. Ask for small, reviewable changes.
+- **Verify everything:** the code must compile, tests must pass, and you need to read the diff. Ask the assistant to write tests first, or to explain edge cases, and check those claims yourself.
+- **Watch the high-risk areas:**
+  - authorization checks that are missing or wrong
+  - SQL built by string concatenation
+  - `async void`, or blocking `.Result`
+  - invented APIs or package names (check that each package exists before installing it)
+  - outdated framework patterns
+  - secrets pasted into prompts
+- **Licensing and privacy:** use approved enterprise tools, keep proprietary code within the allowed boundaries, and don't paste customer data.
+- **Use it for:** boilerplate, tests, refactors, explaining unfamiliar code, migration scripts and first drafts of documentation. Don't use it to decide security or architecture without your own analysis.
+
+The developer who merges the code owns it, exactly as with any code from another person.
 
 **Real-world example**
 
@@ -8857,6 +10185,15 @@ retrieval quality, access control, evaluation and observability.
 Authorization must be enforced during retrieval so a model cannot expose
 documents the user cannot access.
 
+**Production details that make RAG work:**
+- **Ingestion:** extract text from PDFs and HTML, then **chunk** it at about 300–800 tokens with some overlap, on headings or paragraphs. Attach metadata (source, date, ACL groups, product) and embed each chunk.
+- **Retrieval:** **hybrid search** (keyword BM25 plus vector) with metadata filters, and the user's permissions applied as a **filter in the query**, then a re-ranker. Azure AI Search, PostgreSQL pgvector or Cosmos DB vector search can all do this.
+- **Generation:** a prompt with the retrieved chunks labelled by id: "Answer only from the sources. Cite ids. Say you don't know if they don't contain the answer."
+- **Evaluation:** a fixed question set with expected sources and answers. Measure retrieval recall (was the right chunk in the top k?), groundedness and answer correctness on every change to chunking, embeddings, prompt or model.
+- **Freshness:** re-index changed documents, and remove deleted ones and permission changes quickly.
+
+Most RAG quality problems are **retrieval** problems (wrong chunks), not model problems.
+
 **Real-world example**
 
 An internal HR
@@ -8899,6 +10236,18 @@ capabilities. Security remains critical: tools need least privilege,
 authentication, authorization, auditing and safe execution boundaries.
 An agent that can deploy or modify production should have much stronger
 controls than a read-only assistant.
+
+**More concretely:**
+- **Architecture:** an MCP **host** (an IDE, a chat app or an agent) runs **clients** that connect to MCP **servers**. A server exposes **tools** (actions such as `create_ticket`), **resources** (readable context such as files or records) and **prompts** (reusable templates).
+- **Protocol:** JSON-RPC 2.0 over **stdio**, for local servers launched as a process, or **Streamable HTTP**, for remote servers. Remote servers use OAuth 2.1 for authorization.
+- **Why it matters:** you write one integration (an MCP server for your ticketing system or database) instead of a custom plugin per AI product. In .NET, the official `ModelContextProtocol` C# SDK provides `[McpServerTool]` attributes and hosting.
+
+**Security specifics:**
+- Tool descriptions and tool outputs are untrusted input, because a malicious server or document can attempt prompt injection.
+- Scope tokens per server and per user.
+- Require human confirmation for destructive tools.
+- Log tool calls.
+- Don't install unvetted servers, which are code running with your permissions.
 
 **Real-world example**
 
@@ -9030,6 +10379,18 @@ answer = model(question)
 
 **Correction.** Retrieve approved policy passages and abstain when evidence is insufficient.
 
+**What happens.** `model(question)` answers "What is your refund window?" from its training data and general patterns. It confidently produces a plausible "30 days, no questions asked" that doesn't match your actual 14-day policy, or cites a discontinued policy. The model has no access to your current documents, and nothing forces it to say "I don't know".
+
+**Fixed design (grounded RAG with abstention).**
+
+```text
+1. Retrieve top-k passages from the approved, current policy index (filtered by region/product, versioned).
+2. Prompt: "Answer only from the sources below. Cite the source id. If they don't answer, say you can't help and offer a human."
+3. Post-check: reject answers without a valid citation; route refund decisions to the policy API, not free text.
+```
+
+The evaluation set includes discontinued policies, out-of-scope questions and questions phrased to provoke an invention. It asserts on the *decision*, such as cited source id, abstained or escalated, rather than on wording, and runs on every prompt or model change.
+
 **Regression check** — Ask about a discontinued policy and check citations. Use a fixed evaluation set and record the configuration and model revision with each run. Assert the application decision separately from generated wording so that paraphrases do not obscure a regression.
 
 **Official documentation**
@@ -9067,6 +10428,20 @@ ASP.NET Core uses its own web server, Kestrel, and can run behind IIS as
 a reverse proxy or with supported hosting integration. For legacy
 enterprise systems, understanding application pools, bindings,
 recycling, permissions and deployment behavior remains valuable.
+
+**How ASP.NET Core runs under IIS:**
+- The **ASP.NET Core Module (ANCM)**, installed with the Hosting Bundle, is a native IIS module that starts and manages the app.
+- **In-process hosting** (the default since 3.0): the app runs *inside* `w3wp.exe` using `IISHttpServer`. It's faster because there's no proxy hop, and there's one app per app pool.
+- **Out-of-process hosting:** IIS reverse-proxies to a separate `dotnet.exe` process running Kestrel. Use it when you need Kestrel features or several apps sharing a pool.
+- `web.config` still exists, but only to configure ANCM (`hostingModel`, `processPath`, environment variables, `stdoutLogEnabled`). App settings live in `appsettings.json`.
+- **Classic ASP.NET**, by contrast, runs on `System.Web` with the integrated pipeline, `Global.asax` and HTTP modules and handlers.
+
+**Common gotchas:**
+- Set the app pool to **No Managed Code** for ASP.NET Core.
+- The app pool identity needs file permissions.
+- Missing the Hosting Bundle gives **HTTP 500.19 or 500.30**.
+- Startup errors show up in the Event Log or stdout logs.
+- `PathBase` matters for virtual applications.
 
 **Real-world example**
 
@@ -9109,6 +10484,15 @@ file/socket leaks or growing queues. Compare telemetry before and after
 restart and capture diagnostics during degradation. Restarting may
 mitigate symptoms but should not be treated as the root-cause fix.
 
+**Concrete evidence to collect while it's slow, before restarting:**
+- **Memory:** private bytes and the GC heap rising steadily (`dotnet-counters`, or perfmon `.NET CLR Memory`). Take a memory dump now and one later, and compare the top types. Typical causes are a static dictionary cache, event handlers never unsubscribed, or `HttpClient` created per request.
+- **Threads:** the thread count climbing and requests queued (`W3SVC_W3WP` Requests Executing / Queue). Take a dump and look for threads blocked on locks or `.Result`.
+- **Connections:** SQL user connections from this app growing (`sys.dm_exec_sessions` by `program_name`). That means connections aren't disposed, or a pool is exhausted.
+- **Handles and sockets:** handle count growing, or many `TIME_WAIT` sockets (`netstat -ano`).
+- **Recycling:** check whether app pool recycling is hiding the problem (default every 1,740 minutes) and whether overlapped recycles cause cold starts.
+
+Use DebugDiag rules or `procdump -ma -m 2000 <pid>` to capture a dump automatically when memory exceeds 2 GB.
+
 **Real-world example**
 
 A legacy app slowed over several days until the
@@ -9150,6 +10534,14 @@ from one to many API instances can multiply the aggregate number of
 connections against SQL. Increasing the pool blindly can worsen database
 overload, so investigate query duration, connection usage, database
 capacity and application concurrency first.
+
+**Concrete numbers and signs:**
+- The SqlClient pool defaults to **Max Pool Size = 100** per connection string per process. 8 instances means up to 800 connections against one database. Azure SQL tiers have worker and session limits, so this can hit the database limit before the app limit.
+- The error is `InvalidOperationException: Timeout expired. The timeout period elapsed prior to obtaining a connection from the pool.` It's a *pool* wait (default 15 s), not a query timeout.
+- **Leak pattern:** a connection opened without `using` or `await using`, an `SqlDataReader` not disposed, or a `DbContext` captured in a singleton. Pooled-connection counts in `dotnet-counters` (`Microsoft.Data.SqlClient.EventSource`) climb and never fall.
+- **Not a leak:** slow queries or blocking hold connections longer. At 200 requests per second × 0.5 s per query, you need about 100 concurrent connections (Little's law).
+
+The fixes: dispose deterministically, keep transactions short, fix slow queries and blocking, cap concurrency (bulkhead) for heavy endpoints, and only then tune pool size with database capacity in mind.
 
 **Real-world example**
 
@@ -9277,6 +10669,19 @@ return Redirect("/login");
 
 **Correction.** Generate a local URL relative to the application base.
 
+**What happens.** The app is hosted as an IIS *virtual application* at `https://host/portal`. `Redirect("/login")` sends `Location: /login`, which the browser resolves to `https://host/login`, outside the application. Users get a 404, or a different site's login page. It worked locally because the app ran at the root.
+
+**Evidence to collect first:** the `Location` header of the 302 response, `HttpContext.Request.PathBase` (which should be `/portal`), and the IIS site and application bindings.
+
+**Fixed code.**
+
+```csharp
+return LocalRedirect(Url.Content("~/login"));          // "~/" includes PathBase -> /portal/login
+// or: return RedirectToAction("Login", "Account");    // routing generates PathBase-aware URLs
+```
+
+In Razor, use `~/` or tag helpers (`asp-page`, `asp-action`) instead of hand-written absolute paths. `LocalRedirect` also blocks open redirects to external hosts.
+
 **Regression check** — Host under /portal and check the Location header. Capture the effective configuration and a baseline before rollout. Apply one change in an isolated environment and replay the same workload. Keep the previous known-good configuration available if the original symptom persists.
 
 **Official documentation**
@@ -9315,6 +10720,16 @@ distinguish blockers from preferences and explain the principle behind
 important comments. A good review improves the system and teaches
 reusable engineering practices rather than becoming a personal style
 argument.
+
+**What I actually comment on, with examples:**
+- **Correctness and edge cases:** "What happens when this list is empty or has 10,000 items?" "This compares a `DateTime` in local time with UTC."
+- **Failure modes:** "If the publish fails after `SaveChanges`, the event is lost. Can we use the outbox here?" "This retry isn't idempotent."
+- **Security:** a missing authorization check on a new endpoint, user input in SQL or logs, secrets in config.
+- **Operability:** logs with enough context, metrics for the new queue, feature flag or rollback path, a migration that's safe during a rolling deploy.
+- **Tests:** do they prove the behavior and the edge case that was fixed, or only call the code?
+- **Design:** does this belong in this layer, and will the next feature require editing five places?
+
+I label comments as **blocking**, **suggestion** or **nit**, I keep reviews small (under about 400 lines) and quick, and I let formatters and analyzers handle style so humans can focus on these points.
 
 **Real-world example**
 
@@ -9361,6 +10776,17 @@ complexity and team capability. Record the decision and assumptions in
 an ADR. Architecture is about choosing the best trade-off for the
 business, not selecting the most fashionable technology.
 
+**Concrete technique.** A weighted decision matrix plus an ADR:
+
+| Criterion (weight) | Option A: Service Bus | Option B: Kafka (Event Hubs) |
+|---|---|---|
+| Fits workload: commands, per-order ordering (5) | 5 | 3 |
+| Replay of history (3) | 2 | 5 |
+| Team experience (3) | 4 | 2 |
+| Operating cost (2) | 4 | 3 |
+
+The ADR records the context, the options, the decision, the **consequences** (what we accept, such as "no replay; use an event store if needed"), and the **revisit triggers** ("if we need to reprocess more than 7 days of history, or exceed 1,000 messages/s per entity"). Prefer **reversible** decisions where possible, and spend the time on irreversible ones such as data models and public contracts. Disagree and commit: once decided, everyone supports it, and the triggers are the agreed way to reopen it.
+
 **Real-world example**
 
 Choosing between Kafka and Azure Service Bus for order events,
@@ -9403,6 +10829,16 @@ Establish standards and examples, automate basic checks, and let
 developers own increasingly difficult decisions. The goal is to increase
 team capability rather than making every change dependent on the lead.
 Mentoring should improve both technical skill and engineering judgment.
+
+**Concrete mechanisms:**
+- **Written standards** (coding guidelines, ADRs, "how we do migrations") and **templates** (service template, PR checklist), so answers don't depend on asking me.
+- **Automation:** analyzers, formatters, architecture tests and CI checks catch the routine issues, so reviews can focus on design.
+- **Delegated ownership:** each mid-level engineer owns a component, including its reviews and on-call. I review their reviews for a while, then step back.
+- **Office hours and pairing** on hard problems, instead of being pinged on every PR.
+- **Coaching questions** instead of answers: "What happens if this call times out?" The person finds the issue themselves and remembers it.
+- **Visible growth:** agree one stretch goal per quarter with each person, for example "lead the design review for the billing change".
+
+The measure of success is that work and decisions keep moving when I'm on holiday.
 
 **Real-world example**
 
@@ -9516,6 +10952,16 @@ ship = votes_for > votes_against
 
 **Correction.** Name the release owner, gather dissent and agree measurable stop conditions before rollout.
 
+**What happens.** The go/no-go meeting is a vote. Four people vote "ship" because the features are ready. Two SREs vote "no" because the rollback path is untested. The majority wins, nobody owns the outcome, and the SREs' concern is never resolved. When the release fails, there's no agreed trigger for stopping it and no one with the authority to call it.
+
+**What to do first:**
+- Name a single **release owner** with decision authority, and record it.
+- Turn each dissenting concern into a concrete question with an owner: "Has rollback been tested in staging this week?"
+- Agree measurable **stop conditions** before rollout, for example error rate above 1% or p95 latency above 800 ms for 10 minutes at the 5% canary stage, triggers an automatic halt.
+- Inform support and on-call of the window and the rollback plan.
+
+**Demonstrate the outcome:** a written decision record (the decision, owner, dissent and how it was addressed, stop conditions), plus a rehearsed rollback with its measured duration.
+
 **Regression check** — Rehearse a failed rollback and document who pauses the release. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
 
 **Official documentation**
@@ -9554,6 +11000,23 @@ gives direct control over SQL. EF Core is productive for domain-heavy
 applications; Dapper is useful for SQL-centric or carefully optimized
 read paths. Both can coexist when there is a measured reason, but
 multiple data-access approaches increase complexity.
+
+**Same query in both.**
+
+```csharp
+// EF Core: LINQ, typed, provider-translated
+var orders = await db.Orders.AsNoTracking()
+    .Where(o => o.CustomerId == id && o.Status == OrderStatus.Open)
+    .Select(o => new OrderDto(o.Id, o.Total))
+    .ToListAsync();
+
+// Dapper: you write the SQL, it maps the rows
+var orders = await conn.QueryAsync<OrderDto>(
+    "SELECT Id, Total FROM Orders WHERE CustomerId = @id AND Status = @status",
+    new { id, status = (int)OrderStatus.Open });
+```
+
+With `AsNoTracking` and projections, modern EF Core is close to Dapper for typical queries. The gap shows mainly on very hot paths and in complex hand-tuned SQL: CTEs, window functions, hints, multiple result sets. A common pragmatic split is EF Core for writes, aggregates and migrations, and Dapper (or EF `SqlQuery<T>`) for heavy reporting reads, sharing the same connection and transaction when needed.
 
 **Real-world example**
 
@@ -9594,6 +11057,19 @@ high-throughput streams, partitions and replay. Azure Service Bus is a
 managed enterprise messaging service with queues/topics, dead-lettering
 and Azure integration. Choose based on delivery semantics, ordering,
 replay, throughput, retention and operational model.
+
+**Side by side:**
+
+| | RabbitMQ | Kafka | Azure Service Bus |
+|---|---|---|---|
+| Model | Broker routes messages via exchanges to queues; deleted when acknowledged | Distributed append-only log; retained by time or size | Managed broker: queues and topics with subscriptions |
+| Ordering | Per queue (with a single consumer) | Per partition | Per session (`SessionId`) |
+| Replay | No (once acknowledged it's gone; streams add some) | Yes, re-read from any offset | No (except dead-letter and deferred messages) |
+| Throughput | Tens of thousands of msg/s per node | Millions of msg/s per cluster | Thousands to tens of thousands (Premium) |
+| Features | Flexible routing, priorities, TTL, DLX | Consumer groups, compaction, Kafka Streams | DLQ, duplicate detection, scheduled messages, transactions, sessions |
+| Ops | Self-hosted, or a managed offering | Complex self-hosted; Confluent or Event Hubs managed | Fully managed |
+
+Use **Service Bus or RabbitMQ** for business commands and workflows, **Kafka or Event Hubs** for high-volume event streams, analytics and replay, and RabbitMQ when you need fine-grained routing or are on-premises.
 
 **Real-world example**
 
@@ -9730,6 +11206,17 @@ queue.receive_next()
 
 **Correction.** Give each business capability its own durable subscription.
 
+**What happens.** The team moved from a pub/sub topic to a single queue. Billing and Shipping both consume from that one queue, so they're **competing consumers**: each message goes to whichever one receives it first. About half the `InvoiceIssued` events reach only Shipping, which acknowledges them and discards what it doesn't need. Those billing notifications are lost permanently.
+
+**Safer design.**
+
+```text
+Publisher --> topic "invoices" --+--> subscription "billing"  (own DLQ, own retry)
+                                 +--> subscription "shipping" (own DLQ, own retry)
+```
+
+In Azure Service Bus, that's a topic with one subscription per capability. In RabbitMQ, it's a fanout or topic exchange bound to one queue per capability. Each capability then gets every event and acknowledges independently, so a slow or failing consumer doesn't affect the others. The test publishes one event and asserts that *both* subscriptions receive and acknowledge it exactly once.
+
 **Regression check** — Publish one event and verify both independently acknowledge. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -9768,6 +11255,15 @@ saturation. Determine whether one endpoint, tenant, region or instance
 is affected. Apply a safe mitigation if necessary, but continue
 root-cause analysis. After fixing, add regression coverage and
 monitoring to prevent recurrence.
+
+**Concrete steps:**
+1. **Quantify:** error rate by route, instance, version and tenant in Application Insights or Grafana. "2% of POST /orders on instances running build 1.8, since 14:05" is already half the diagnosis.
+2. **Get the exception:** search logs by trace id for one failing request. Typical findings are `DbUpdateConcurrencyException`, `TaskCanceledException` (a dependency timeout), `ObjectDisposedException` (a lifetime bug), or `InvalidOperationException` from a pool timeout.
+3. **Correlate:** a deploy at 14:00? A dependency's error rate rising at the same time? One unhealthy instance (memory, disk, a bad node)?
+4. **Mitigate:** roll back, turn off the feature flag, or remove the bad instance from rotation.
+5. **Fix and prove it:** reproduce with a test, fix it, and add an alert on that error class.
+
+Intermittent errors often come from concurrency (shared `DbContext` or non-thread-safe singletons), timeouts under load, one unhealthy replica, or retries surfacing as conflicts.
 
 **Real-world example**
 
@@ -9813,6 +11309,14 @@ downstream latency. If work is safely parallelizable, scale consumers,
 but first check whether SQL or another dependency is saturated.
 Otherwise scaling consumers can amplify the bottleneck.
 
+**Use the numbers.** If 120 messages per second arrive and consumers acknowledge 100, the backlog grows by 20/s, which is 72,000 an hour. Then ask why processing is 100/s:
+- **Consumer side:** how many consumers, `prefetch` and concurrency settings, and average processing time per message. 10 consumers × 1 msg × 100 ms = 100/s.
+- **Downstream:** if each message does a SQL write that now takes 300 ms because of blocking or a missing index, scaling consumers just creates more blocked SQL sessions.
+- **Failures:** a high redelivery rate (`redelivered` flag, `nack` counts) means poison messages are being retried in a loop and eating capacity. Route them to a DLX after N attempts.
+- **Broker health:** memory or disk alarms trigger publisher flow control, and a queue on one node is CPU-bound.
+
+**Fix:** remove the downstream bottleneck first, then scale consumers (KEDA on queue length), tune prefetch (about 10–50), batch writes, and set a queue length limit or TTL with an alert, so a backlog can't grow without anyone noticing.
+
 **Real-world example**
 
 A queue of invoice-generation messages grew from 1,000 to
@@ -9855,6 +11359,27 @@ container. Inspect Service selectors, endpoint membership, readiness,
 ports, ingress routing, DNS, TLS and network policies. A running process
 can still be unavailable to traffic. Gateway and application logs should
 be correlated with traces.
+
+**Concrete checks, in order:**
+
+```bash
+kubectl get endpointslices -l kubernetes.io/service-name=orders   # empty? -> selector/label mismatch or Pods not Ready
+kubectl describe svc orders                                        # selector, port -> targetPort mapping
+kubectl get pods -l app=orders -o wide                             # Ready 0/1? readiness failing
+kubectl describe ingress orders                                    # backend service name/port, path rules
+kubectl logs -n ingress-nginx deploy/ingress-nginx-controller | grep 503
+```
+
+**Common causes:**
+- The Service selector doesn't match the Pod labels.
+- `targetPort` is 80 while the app listens on **8080**, the .NET 8+ default.
+- The readiness probe fails, so there are no endpoints.
+- The ingress points at the wrong service or port.
+- A NetworkPolicy blocks the ingress namespace.
+- The ingress has a TLS or host mismatch.
+- During rollouts, Pods are terminated before the load balancer stops routing to them. Fix that with a `preStop` sleep and readiness gates.
+
+"Healthy" in `kubectl get pods` only means the container runs. It says nothing about whether traffic can reach it.
 
 **Real-world example**
 
@@ -10203,6 +11728,15 @@ decode_v1(message)
 
 **Correction.** Deploy a version-aware consumer before enabling new producers.
 
+**What happens.** Version 2 of the producer starts writing v2 job payloads, with a renamed field or a new required property. The release misbehaves and is rolled back to v1. Thousands of v2 messages are already in the queue, and v1's `decode_v1` can't parse them, so every job fails, retries and is dead-lettered. The rollback fixed the code but broke the backlog.
+
+**Safer design (expand, then switch).**
+1. Deploy consumers that read **both** v1 and v2, using an explicit `schemaVersion` field or tolerant reader rules (ignore unknown fields, default missing ones).
+2. Only then enable v2 producers, behind a feature flag.
+3. Keep v2 reading in place until the queue has no v2 messages left, even after a rollback.
+
+The regression test replays a mixed v1/v2 fixture against the *rollback candidate* build and asserts that every message is processed. Run it in CI before any producer change ships.
+
 **Regression check** — Replay mixed versions with the rollback candidate. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -10548,6 +12082,24 @@ new Timer(async _ => await Run(), null, 0, 1000);
 
 **Correction.** Keep one awaited loop and dispose the timer on shutdown.
 
+**What happens.** `System.Threading.Timer` takes a `TimerCallback` that returns `void`, so the `async` lambda becomes `async void`. The timer fires every second, but `Run()` takes 3 minutes. Each tick starts *another* reconciliation while the earlier ones are still running, so they overlap, double-post entries and fight over locks. Exceptions in `async void` can crash the process.
+
+**Fixed code.**
+
+```csharp
+protected override async Task ExecuteAsync(CancellationToken ct)
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+    while (await timer.WaitForNextTickAsync(ct))     // next tick is awaited only after Run completes
+    {
+        try { await RunAsync(ct); }
+        catch (Exception ex) { logger.LogError(ex, "Reconciliation failed"); }
+    }
+}
+```
+
+`PeriodicTimer` never overlaps: ticks that elapse during a long run are coalesced into one. If several instances run, add a distributed lock or a database-level "run claimed" row, because this only prevents overlap within one process.
+
 **Regression check** — Block one iteration across two ticks and track peak concurrency. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
 **Official documentation**
@@ -10856,6 +12408,15 @@ replica.get(order_id)
 
 **Correction.** Read from the primary until a replica has caught up to the commit marker.
 
+**What happens.** The order is committed on the primary, and the API returns 201. The client immediately GETs `/orders/42`, and the read is routed to a replica that is 800 ms behind. It returns 404, and the user thinks the order failed, so they place it again.
+
+**Safer design (read-your-writes).**
+- After a write, read from the **primary** for that user or session for a short window. Alternatively, return the created resource in the 201 response so no immediate read is needed.
+- Or pass a commit marker: the write returns an LSN or session token, and replica reads wait until the replica has applied it. Cosmos DB's *Session* consistency does this automatically with the session token.
+- Monitor replica lag, and fail reads over to the primary when lag exceeds a threshold.
+
+The test pauses replication, writes, then reads through the API, and asserts that the writer sees the order while another client may not.
+
 **Regression check** — Hold replication and verify the writer sees the new order. Keep the original input and the sequence of events in the test fixture. Check the visible outcome as well as durable state so that a successful response cannot mask inconsistent data.
 
 **Official documentation**
@@ -11099,6 +12660,18 @@ owner = last_committer
 
 **Correction.** Facilitate a factual timeline and assign preventive work with owners and dates.
 
+**What happens.** The retrospective asks "who committed last?" and treats that person as the cause. That hides the actual contributing factors: the review approved a risky change without a test, the alert threshold was too loose, and the deploy had no canary. Engineers learn to avoid ownership and hide mistakes, and the same conditions cause the next incident.
+
+**What I would do first:**
+- Reset the meeting as **blameless**, focused on *what* allowed the failure rather than *who*.
+- Build a factual timeline from logs, deploys and alerts.
+- Ask "why did this make sense at the time?" at each decision point.
+- Identify contributing conditions in process, tooling and detection.
+
+**Who needs to know:** the team and the engineering manager. Stakeholders get the impact summary and the commitments.
+
+**Demonstrate the outcome:** 3–5 preventive actions, each with an owner and a due date (for example "add a migration test to CI, owner Priya, due the 14th"), tracked to completion and reviewed at the next retrospective. The best evidence is a repeat of the same failure being caught by the new test.
+
 **Regression check** — Replay the incident fixture in CI and report the outcome at the next review. In the handoff, separate observed impact from the working hypothesis. Record the owner, the next decision point and the evidence needed to close the issue.
 
 **Official documentation**
@@ -11224,6 +12797,16 @@ pricing or allocation, State for lifecycle and Factory for creation.
 Consider concurrency, extensibility, persistence and testing, and walk
 through the main flows.
 
+**Worked skeleton for a parking lot:**
+- **Clarify:** spot types (motorcycle, car, van, EV), multiple floors, pricing (hourly, with a daily cap), entry and exit gates, payment, a concurrency requirement (two gates must not assign the same spot).
+- **Entities:** `ParkingLot`, `Floor`, `Spot(Id, Type, IsFree)`, `Vehicle(Plate, Type)`, `Ticket(Id, Spot, EntryTime)`, `Payment`.
+- **Interfaces:** `ISpotAllocator` (Strategy: nearest-to-entrance or by floor), `IPricingPolicy` (Strategy: hourly, weekend, EV surcharge), `IPaymentGateway` (Adapter).
+- **Key flow:** `Enter(vehicle)`, then the allocator finds a compatible spot, reserves it **atomically** (a lock per floor, or `Interlocked.CompareExchange` on the spot state), and issues a `Ticket`. `Exit(ticket)` calculates the fee, takes payment and releases the spot.
+- **State:** `Spot: Free → Reserved → Occupied → Free`.
+- **Edge cases:** the lot is full, a ticket is lost, payment fails at exit, and two gates race for the last spot.
+
+Walk through one success path and one failure path aloud, then discuss persistence and how you'd test the allocator in isolation.
+
 **Real-world example**
 
 for a parking lot you define
@@ -11314,6 +12897,19 @@ var job = jobs[0]; jobs.RemoveAt(0);
 **Cause.** A list shifts every remaining element on each dequeue.
 
 **Correction.** Use a queue for single-consumer FIFO work.
+
+**What happens.** `List<T>.RemoveAt(0)` shifts every remaining element one slot left, which is O(n). Draining a backlog of n jobs costs n + (n−1) + … ≈ n²/2 element moves. At 10,000 jobs that's about 50 million moves, and at 100,000 it's about 5 billion. Throughput collapses exactly when the backlog is largest.
+
+**Fixed code.**
+
+```csharp
+var jobs = new Queue<Job>();          // circular buffer: Enqueue/Dequeue are O(1)
+jobs.Enqueue(job);
+if (jobs.TryDequeue(out var next)) Process(next);
+// Multiple producers/consumers: Channel<Job> (bounded for backpressure) or ConcurrentQueue<Job>
+```
+
+`Queue<T>` keeps FIFO order with constant-time operations. For async producer/consumer pipelines, `System.Threading.Channels` adds awaiting and bounded capacity. The regression test enqueues 1..N, drains, asserts the exact order, and checks that doubling N roughly doubles the time.
 
 **Regression check** — Drain a large queue and assert insertion order. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 
@@ -12167,6 +13763,21 @@ var pos = ids.FirstOrDefault(x => x == target);
 **Cause.** The default integer is zero and zero is a valid ID.
 
 **Correction.** Make absence explicit.
+
+**What happens.** `ids.FirstOrDefault(x => x == target)` returns `default(int)`, which is `0`, when the target is missing. Zero is also a valid ID, so a search for 999, which doesn't exist, returns `0`. The caller then loads or edits record 0. "Not found" and "found ID 0" look identical.
+
+**Fixed code.**
+
+```csharp
+int index = ids.IndexOf(target);            // -1 means absent
+if (index < 0) return NotFound();
+
+// or make absence explicit in the type:
+int? match = ids.Cast<int?>().FirstOrDefault(x => x == target);    // null when absent
+bool found = ids.Contains(target);
+```
+
+.NET 6+ also has `FirstOrDefault(predicate, defaultValue)`, so you can pass a sentinel such as `-1` that can never be a real ID. The test checks both a missing target, which must report absent, and a real `0`, which must report found.
 
 **Regression check** — Compare a missing target with a real zero. Start with the smallest input that exposes the difference. Run the same fixture before and after the change and assert the observable result. Add a nearby valid case to catch fixes that simply reject all inputs.
 

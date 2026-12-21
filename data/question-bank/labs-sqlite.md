@@ -28,6 +28,8 @@ INSERT INTO sales VALUES
 
 Multiply units by the unit price inside each row to retain signed returns.
 
+**Result.** The query below returns `[["N",250],["S",50],["W",0]]`.
+
 **Real-world example**
 
 ```sql
@@ -86,6 +88,8 @@ INSERT INTO sales VALUES
 
 Negate only negative quantities and keep products with no returns at zero.
 
+**Result.** The query below returns `[["A",50],["B",0],["C",0]]`.
+
 **Real-world example**
 
 ```sql
@@ -143,6 +147,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 Count distinct product codes after excluding refunds and zero-quantity rows.
+
+**Result.** The query below returns `[["N"]]`.
 
 **Real-world example**
 
@@ -204,6 +210,8 @@ INSERT INTO sales VALUES
 
 The ratio of totals weights each purchase by its quantity rather than giving each line one vote.
 
+**Result.** The query below returns `[["A",50.0],["B",120.0],["C",26.0]]`.
+
 **Real-world example**
 
 ```sql
@@ -262,6 +270,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 Comparing the extremes detects any price difference under a one-price-per-store assumption.
+
+**Result.** The query below returns `[["C",25,30]]`.
 
 **Real-world example**
 
@@ -322,6 +332,8 @@ INSERT INTO sales VALUES
 
 The outer window sums grouped revenues and provides the same denominator on every result row.
 
+**Result.** The query below returns `[["N",71.43],["S",28.57]]`.
+
 **Real-world example**
 
 ```sql
@@ -381,6 +393,8 @@ INSERT INTO sales VALUES
 
 The strict order on product codes excludes self-pairs and gives every unordered pair one orientation.
 
+**Result.** The query below returns `[["A","B"],["A","C"],["B","C"]]`.
+
 **Real-world example**
 
 ```sql
@@ -437,6 +451,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 First classify a store and SKU pair and then count only qualifying store groups.
+
+**Result.** The query below returns `[["A",1],["B",1]]`.
 
 **Real-world example**
 
@@ -499,6 +515,8 @@ INSERT INTO sales VALUES
 
 Correlate the average with the current shop so a high-volume store cannot change another store's baseline.
 
+**Result.** The query below returns `[[1],[2],[4]]`.
+
 **Real-world example**
 
 ```sql
@@ -559,6 +577,8 @@ INSERT INTO sales VALUES
 
 Independent aggregate filters inspect the same source and the negative sign expresses refund volume as a positive count.
 
+**Result.** The query below returns `[[8,1]]`.
+
 **Real-world example**
 
 ```sql
@@ -614,6 +634,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 Compute distance from the signed amount and use the identifier to make equal deviations deterministic.
+
+**Result.** The query below returns `[[1,0],[4,0],[2,20],[5,70],[6,100],[3,150]]`.
 
 **Real-world example**
 
@@ -671,6 +693,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 A single zero or negative quantity defeats the minimum test for non-null quantities.
+
+**Result.** The query below returns `[["N"]]`.
 
 **Real-world example**
 
@@ -730,6 +754,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 The removed amount equals the value of exactly one top-ranked positive row even if multiple rows tie.
+
+**Result.** The query below returns `[["N",120],["S",100]]`.
 
 **Real-world example**
 
@@ -792,6 +818,8 @@ INSERT INTO sales VALUES
 
 A returned product in the second shop must not exclude a genuine sale in the first.
 
+**Result.** The query below returns `[["A"],["B"]]`.
+
 **Real-world example**
 
 ```sql
@@ -852,6 +880,8 @@ INSERT INTO sales VALUES
 **Answer**
 
 Ordering inside group_concat controls the list itself rather than the order of store rows.
+
+**Result.** The query below returns `[["N","A,B,C"],["S","C"]]`.
 
 **Real-world example**
 
@@ -961,6 +991,8 @@ INSERT INTO ledger VALUES
 
 A negative transaction is not necessarily an overdraft so calculate the balance before locating the earliest breach.
 
+**Result.** The query below returns `[["a",3],["b",2]]`.
+
 **Real-world example**
 
 ```sql
@@ -1023,6 +1055,8 @@ INSERT INTO ledger VALUES
 
 The most negative cumulative point determines the minimum opening cushion and zero bounds it below.
 
+**Result.** The query below returns `[["a",4],["b",2]]`.
+
 **Real-world example**
 
 ```sql
@@ -1083,6 +1117,8 @@ INSERT INTO ledger VALUES
 **Answer**
 
 Zero balance is a condition on the entire ordered prefix rather than on the latest delta.
+
+**Result.** The query below returns `[[6],[7]]`.
 
 **Real-world example**
 
@@ -1145,6 +1181,8 @@ INSERT INTO ledger VALUES
 
 Starting the frame one row ahead excludes the current posting and the empty suffix needs an explicit zero.
 
+**Result.** The query below returns `[[1,-10],[2,2],[3,4],[4,-2],[5,-3],[6,0],[7,0]]`.
+
 **Real-world example**
 
 ```sql
@@ -1203,6 +1241,8 @@ INSERT INTO ledger VALUES
 **Answer**
 
 Opposite nonzero signs produce a negative product and the first missing predecessor does not qualify.
+
+**Result.** The query below returns `[[3],[4],[5],[6],[7]]`.
 
 **Real-world example**
 
@@ -1265,6 +1305,8 @@ INSERT INTO ledger VALUES
 
 The frame ends before the current posting and an empty opening frame represents a zero starting balance.
 
+**Result.** The query below returns `[[1,0],[2,0],[3,10],[4,-4],[5,-2],[6,2],[7,3]]`.
+
 **Real-world example**
 
 ```sql
@@ -1323,6 +1365,8 @@ INSERT INTO ledger VALUES
 **Answer**
 
 Ranking by magnitude groups debits and credits of equal size and rank preserves ties at the cutoff.
+
+**Result.** The query below returns `[["a",3],["b",5]]`.
 
 **Real-world example**
 
@@ -1385,6 +1429,8 @@ INSERT INTO ledger VALUES
 
 A full frame is necessary because a running frame makes the current posting look like the final one.
 
+**Result.** The query below returns `[["a",10,-2],["b",-2,-3]]`.
+
 **Real-world example**
 
 ```sql
@@ -1445,6 +1491,8 @@ INSERT INTO ledger VALUES
 
 A local sequence removes gaps caused by interleaved accounts and modulo alternates team assignments.
 
+**Result.** The query below returns `[[1,0],[2,0],[3,1],[4,0],[5,1],[6,1],[7,0]]`.
+
 **Real-world example**
 
 ```sql
@@ -1504,6 +1552,8 @@ INSERT INTO ledger VALUES
 
 Absolute values avoid cancelling opposite transfers and a zero total gives an undefined share.
 
+**Result.** The query below returns `[[1,0.313],[2,0.2],[3,0.438],[4,0.188],[5,0.5],[6,0.063],[7,0.3]]`.
+
 **Real-world example**
 
 ```sql
@@ -1561,6 +1611,8 @@ INSERT INTO ledger VALUES
 **Answer**
 
 The sign checks rule out accounts containing only zero adjustments despite their zero total.
+
+**Result.** The query below returns `[["a"],["b"]]`.
 
 **Real-world example**
 
@@ -1622,6 +1674,8 @@ INSERT INTO ledger VALUES
 
 The subtraction relies on contiguous global identifiers and leaves the final posting per account without a successor.
 
+**Result.** The query below returns `[[1,1],[2,2],[3,0],[4,1],[5,1],[6,null],[7,null]]`.
+
 **Real-world example**
 
 ```sql
@@ -1680,6 +1734,8 @@ INSERT INTO ledger VALUES
 **Answer**
 
 Filtering before numbering makes the ordinal count only debits rather than all transactions.
+
+**Result.** The query below returns `[["a",6],["b",7]]`.
 
 **Real-world example**
 
@@ -1743,6 +1799,8 @@ INSERT INTO ledger VALUES
 
 Two window passes separate balance computation from peak tracking and the opening zero is another candidate peak.
 
+**Result.** The query below returns `[["a",14],["b",3]]`.
+
 **Real-world example**
 
 ```sql
@@ -1805,6 +1863,8 @@ INSERT INTO ledger VALUES
 **Answer**
 
 The account-local ordinal measures prefix length even with interleaved identifiers.
+
+**Result.** The query below returns `[["a",1],["b",2]]`.
 
 **Real-world example**
 
@@ -1914,6 +1974,8 @@ INSERT INTO staff VALUES
 
 Separate aliases give the employee and manager distinct roles and the root lacks a matching manager.
 
+**Result.** The query below returns `[["Kai","Ira"],["Li","Jo"]]`.
+
 **Real-world example**
 
 ```sql
@@ -1971,6 +2033,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Testing lack of children works even when root rows have a null manager key.
+
+**Result.** The query below returns `[["Kai"],["Mo"],["Noa"]]`.
 
 **Real-world example**
 
@@ -2031,6 +2095,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Each recursive step follows one manager link and the recorded depth gives the requested order in an acyclic tree.
+
+**Result.** The query below returns `[["Li"],["Jo"],["Ira"]]`.
 
 **Real-world example**
 
@@ -2094,6 +2160,8 @@ INSERT INTO staff VALUES
 
 Seed with the manager and traverse toward children so every reachable employee contributes once.
 
+**Result.** The query below returns `[[275]]`.
+
 **Real-world example**
 
 ```sql
@@ -2152,6 +2220,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Start the root at zero and increment the depth as each child is discovered in this tree.
+
+**Result.** The query below returns `[[0,1],[1,2],[2,2],[3,1]]`.
 
 **Real-world example**
 
@@ -2215,6 +2285,8 @@ INSERT INTO staff VALUES
 
 The recursive state carries a complete ancestor path so each child needs only one concatenation.
 
+**Result.** The query below returns `[[1,"Ira"],[2,"Ira/Jo"],[3,"Ira/Kai"],[4,"Ira/Jo/Li"],[5,"Ira/Jo/Mo"],[6,"Ira/Jo/Li/Noa"]]`.
+
 **Real-world example**
 
 ```sql
@@ -2276,6 +2348,8 @@ INSERT INTO staff VALUES
 
 The inequality creates a single ordering of each sibling pair and null manager values do not compare equal.
 
+**Result.** The query below returns `[["Jo","Kai"],["Li","Mo"]]`.
+
 **Real-world example**
 
 ```sql
@@ -2333,6 +2407,8 @@ INSERT INTO staff VALUES
 
 Two reporting edges identify a grandparent position and distinct names assume uniqueness in this sample.
 
+**Result.** The query below returns `[["Ira"],["Jo"]]`.
+
 **Real-world example**
 
 ```sql
@@ -2389,6 +2465,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Grouping by manager confines the spread to siblings and a one-person group has zero spread.
+
+**Result.** The query below returns `[[1,30],[2,25],[4,0]]`.
 
 **Real-world example**
 
@@ -2448,6 +2526,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Keep both starting identifiers during traversal and minimize the combined distance among shared ancestors.
+
+**Result.** The query below returns `[[2]]`.
 
 **Real-world example**
 
@@ -2513,6 +2593,8 @@ INSERT INTO staff VALUES
 
 Seeding every employee as a root preserves leaves and subtracting the seed removes the employee from their own count.
 
+**Result.** The query below returns `[[1,5],[2,3],[3,0],[4,1],[5,0],[6,0]]`.
+
 **Real-world example**
 
 ```sql
@@ -2572,6 +2654,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 The partition compares staff only with others sharing a manager and includes the current employee in the group mean.
+
+**Result.** The query below returns `[["Kai"],["Li"]]`.
 
 **Real-world example**
 
@@ -2633,6 +2717,8 @@ INSERT INTO staff VALUES
 
 The manager salary belongs in the grouping key because summing it after the join would multiply it by headcount.
 
+**Result.** The query below returns `[["Ira",100,190],["Jo",80,155],["Li",90,40]]`.
+
 **Real-world example**
 
 ```sql
@@ -2690,6 +2776,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Both edges need outer joins to retain the root and its direct reports in the final list.
+
+**Result.** The query below returns `[["Ira",null],["Jo",null],["Kai",null],["Li","Ira"],["Mo","Ira"],["Noa","Jo"]]`.
 
 **Real-world example**
 
@@ -2749,6 +2837,8 @@ INSERT INTO staff VALUES
 **Answer**
 
 Cumulative distribution measures the fraction at or below each salary and gives equal salaries the same endpoint.
+
+**Result.** The query below returns `[["Noa",0.167],["Mo",0.333],["Jo",0.5],["Li",0.667],["Ira",0.833],["Kai",1.0]]`.
 
 **Real-world example**
 
@@ -2855,6 +2945,8 @@ INSERT INTO visits VALUES
 
 Build the full user and day grid before subtracting observed pairs so internal and edge gaps are both visible.
 
+**Result.** The query below returns `[[1,2],[2,2],[2,3],[3,1],[3,3]]`.
+
 **Real-world example**
 
 ```sql
@@ -2918,6 +3010,8 @@ INSERT INTO visits VALUES
 
 The lag resets for each user and MAX ignores the first undefined interval.
 
+**Result.** The query below returns `[[1,2],[2,3],[3,2]]`.
+
 **Real-world example**
 
 ```sql
@@ -2978,6 +3072,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 The next-day predicate belongs in the join to retain nonreturning users in the cohort denominator.
+
+**Result.** The query below returns `[[1,0,2],[2,0,1]]`.
 
 **Real-world example**
 
@@ -3040,6 +3136,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 Intersect the endpoint populations without requiring activity on any middle day.
+
+**Result.** The query below returns `[[1],[2]]`.
 
 **Real-world example**
 
@@ -3105,6 +3203,8 @@ INSERT INTO visits VALUES
 
 One visit per person per day lets subtraction remove exactly one maximum even on a tie.
 
+**Result.** The query below returns `[[1,10],[2,0],[3,0],[4,15]]`.
+
 **Real-world example**
 
 ```sql
@@ -3163,6 +3263,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 NTILE distributes whole rows and fewer learners than buckets leave some quartiles empty.
+
+**Result.** The query below returns `[[1,3],[2,2],[3,1]]`.
 
 **Real-world example**
 
@@ -3224,6 +3326,8 @@ INSERT INTO visits VALUES
 
 SQLite comparisons yield numeric flags and a single daily row per visitor makes their sums visitor counts.
 
+**Result.** The query below returns `[[3],[4]]`.
+
 **Real-world example**
 
 ```sql
@@ -3284,6 +3388,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 Opposite row numbers isolate the endpoints and the initial length defines the percentage base.
+
+**Result.** The query below returns `[[1,-50.0],[2,-66.7],[3,-66.7]]`.
 
 **Real-world example**
 
@@ -3347,6 +3453,8 @@ INSERT INTO visits VALUES
 
 Sort grouped populations before limiting and choose the smaller day when two counts match.
 
+**Result.** The query below returns `[[4]]`.
+
 **Real-world example**
 
 ```sql
@@ -3405,6 +3513,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 Restrict visits to the reporting horizon before selecting the most recent observation.
+
+**Result.** The query below returns `[[1,3],[2,3],[3,3]]`.
 
 **Real-world example**
 
@@ -3466,6 +3576,8 @@ INSERT INTO visits VALUES
 
 A correlated existence check counts each qualifying earlier visit once even if many later visits satisfy it.
 
+**Result.** The query below returns `[[105]]`.
+
 **Real-world example**
 
 ```sql
@@ -3526,6 +3638,8 @@ INSERT INTO visits VALUES
 
 The grouping creates a daily grain before the window and the first average has just one input.
 
+**Result.** The query below returns `[[1,40.0],[2,42.5],[3,32.5],[4,25.0]]`.
+
 **Real-world example**
 
 ```sql
@@ -3584,6 +3698,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 Compute the predecessor before limiting to the final row so the comparison still has access to history.
+
+**Result.** The query below returns `[[3]]`.
 
 **Real-world example**
 
@@ -3646,6 +3762,8 @@ INSERT INTO visits VALUES
 
 The average must weight each user once irrespective of the number of visits recorded.
 
+**Result.** The query below returns `[[3]]`.
+
 **Real-world example**
 
 ```sql
@@ -3707,6 +3825,8 @@ INSERT INTO visits VALUES
 **Answer**
 
 Equating days produces shared attendance and canonical pair ordering suppresses reversed duplicates.
+
+**Result.** The query below returns `[[1,2,2],[1,3,1],[2,3,1]]`.
 
 **Real-world example**
 
@@ -3811,6 +3931,8 @@ INSERT INTO events VALUES
 
 The hash denotes array length so subtracting one targets the final entry and missing paths produce null.
 
+**Result.** The query below returns `[[1,"b"],[2,null],[3,"c"],[4,null]]`.
+
 **Real-world example**
 
 ```sql
@@ -3865,6 +3987,8 @@ INSERT INTO events VALUES
 **Answer**
 
 The type guard prevents nonarray JSON values from being mistaken for empty arrays.
+
+**Result.** The query below returns `[[2]]`.
 
 **Real-world example**
 
@@ -3922,6 +4046,8 @@ INSERT INTO events VALUES
 
 Checking JSON type before summation excludes numeric-looking strings that SQLite would coerce automatically.
 
+**Result.** The query below returns `[[15]]`.
+
 **Real-world example**
 
 ```sql
@@ -3976,6 +4102,8 @@ INSERT INTO events VALUES
 **Answer**
 
 The JSON type retains boolean identity even though scalar extraction maps booleans to integer values.
+
+**Result.** The query below returns `[[1],[2]]`.
 
 **Real-world example**
 
@@ -4033,6 +4161,8 @@ INSERT INTO events VALUES
 
 Expand only the immediate object members and count each event once per property.
 
+**Result.** The query below returns `[["price"],["tags"],["user"]]`.
+
 **Real-world example**
 
 ```sql
@@ -4089,6 +4219,8 @@ INSERT INTO events VALUES
 **Answer**
 
 Ordering inside the aggregate stabilizes the array and the text predicate omits anonymous events.
+
+**Result.** The query below returns `[["Ana","[1,3]"],["Bo","[2]"]]`.
 
 **Real-world example**
 
@@ -4148,6 +4280,8 @@ INSERT INTO events VALUES
 
 JSON insertion preserves an existing currency and the predicate limits this example to integer prices.
 
+**Result.** The query below returns `[[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15,\"currency\":\"USD\"}"]]`.
+
 **Real-world example**
 
 ```sql
@@ -4204,6 +4338,8 @@ INSERT INTO events VALUES
 
 Removing missing properties is harmless and the result is a transformed document without updating stored rows.
 
+**Result.** The query below returns `[[1,"{\"tags\":[\"a\",\"b\"],\"paid\":true}"],[2,"{\"tags\":[],\"paid\":false}"],[3,"{\"tags\":[\"c\"]}"],[4,"{}"]]`.
+
 **Real-world example**
 
 ```sql
@@ -4258,6 +4394,8 @@ INSERT INTO events VALUES
 **Answer**
 
 The recursive walker traverses nested arrays and counting type includes JSON null while preserving empty parents.
+
+**Result.** The query below returns `[[1,5],[2,3],[3,3],[4,0]]`.
 
 **Real-world example**
 
@@ -4316,6 +4454,8 @@ INSERT INTO events VALUES
 
 An array entry key is its zero-based offset and expansion emits no rows for empty or absent lists.
 
+**Result.** The query below returns `[[1,0,"a"],[1,1,"b"],[3,0,"c"]]`.
+
 **Real-world example**
 
 ```sql
@@ -4370,6 +4510,8 @@ INSERT INTO events VALUES
 **Answer**
 
 Using array length as an insertion position appends rather than replacing the last existing tag.
+
+**Result.** The query below returns `[[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\",\"review\"],\"paid\":true,\"price\":15}"],[2,"{\"user\":\"Bo\",\"tags\":[\"review\"],\"paid\":false,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\",\"review\"],\"price\":null}"]]`.
 
 **Real-world example**
 
@@ -4427,6 +4569,8 @@ INSERT INTO events VALUES
 
 The single arrow returns JSON text including quotes while the double arrow exposes the corresponding SQL value.
 
+**Result.** The query below returns `[[1,"\"Ana\"","Ana"],[2,"\"Bo\"","Bo"],[3,"\"Ana\"","Ana"],[4,null,null]]`.
+
 **Real-world example**
 
 ```sql
@@ -4481,6 +4625,8 @@ INSERT INTO events VALUES
 **Answer**
 
 Wrapping the literal with json preserves boolean type and replace changes only existing paths.
+
+**Result.** The query below returns `[[1,"{\"user\":\"Ana\",\"tags\":[\"a\",\"b\"],\"paid\":true,\"price\":15}"],[2,"{\"user\":\"Bo\",\"tags\":[],\"paid\":true,\"price\":\"7\"}"],[3,"{\"user\":\"Ana\",\"tags\":[\"c\"],\"price\":null}"],[4,"{}"]]`.
 
 **Real-world example**
 
@@ -4537,6 +4683,8 @@ INSERT INTO events VALUES
 
 The key comes from the unique identifier and a filter keeps missing names out of the serialized dictionary.
 
+**Result.** The query below returns `[["{\"1\":\"Ana\",\"2\":\"Bo\",\"3\":\"Ana\"}"]]`.
+
 **Real-world example**
 
 ```sql
@@ -4592,6 +4740,8 @@ INSERT INTO events VALUES
 **Answer**
 
 Grouping by type separates numbers from strings even when the two values would compare equally after conversion.
+
+**Result.** The query below returns `[["integer",1],["missing",1],["null",1],["text",1]]`.
 
 **Real-world example**
 
@@ -4698,6 +4848,8 @@ INSERT INTO files VALUES
 
 INSTR uses one-based positions and returns zero for missing delimiters so guard the subtraction.
 
+**Result.** The query below returns `[[1,"Reports"],[2,null],[3,"img"],[4,"archive"],[5,"tmp"],[6,null]]`.
+
 **Real-world example**
 
 ```sql
@@ -4755,6 +4907,8 @@ INSERT INTO files VALUES
 
 Deleting a single-character delimiter reduces the character count by exactly its frequency.
 
+**Result.** The query below returns `[[1,1],[2,1],[3,1],[4,2],[5,0],[6,0]]`.
+
 **Real-world example**
 
 ```sql
@@ -4811,6 +4965,8 @@ INSERT INTO files VALUES
 **Answer**
 
 GLOB is case sensitive and normalizing case first makes the lowercase patterns cover these ASCII suffixes.
+
+**Result.** The query below returns `[[1],[3]]`.
 
 **Real-world example**
 
@@ -4870,6 +5026,8 @@ INSERT INTO files VALUES
 
 The width reserves at least four decimal positions without truncating longer identifiers.
 
+**Result.** The query below returns `[["0001:Reports/May.csv"],["0002:notes.txt"],["0003:img/a.PNG"],["0004:archive/2024.tar.gz"],["0005:tmp/"],["0006:README"]]`.
+
 **Real-world example**
 
 ```sql
@@ -4926,6 +5084,8 @@ INSERT INTO files VALUES
 **Answer**
 
 A negative start selects the final character independently of the total string length.
+
+**Result.** The query below returns `[[5]]`.
 
 **Real-world example**
 
@@ -4985,6 +5145,8 @@ INSERT INTO files VALUES
 
 Literal replacement visits every delimiter and a trailing slash therefore leaves a visible empty component.
 
+**Result.** The query below returns `[[1,"Reports > May.csv"],[2,"notes.txt"],[3,"img > a.PNG"],[4,"archive > 2024.tar.gz"],[5,"tmp > "],[6,"README"]]`.
+
 **Real-world example**
 
 ```sql
@@ -5042,6 +5204,8 @@ INSERT INTO files VALUES
 
 Casting to a blob counts encoded bytes rather than Unicode characters and the identifier breaks ties.
 
+**Result.** The query below returns `[["archive/2024.tar.gz",19],["Reports/May.csv",15]]`.
+
 **Real-world example**
 
 ```sql
@@ -5098,6 +5262,8 @@ INSERT INTO files VALUES
 **Answer**
 
 The glob restricts the leading character and unicode returns the code point of that first character.
+
+**Result.** The query below returns `[[1,82],[6,82]]`.
 
 **Real-world example**
 
@@ -5157,6 +5323,8 @@ INSERT INTO files VALUES
 
 Compute the case-normalized initial before grouping so the grouping key matches the label displayed.
 
+**Result.** The query below returns `[["a",1],["i",1],["n",1],["r",2],["t",1]]`.
+
 **Real-world example**
 
 ```sql
@@ -5214,6 +5382,8 @@ INSERT INTO files VALUES
 **Answer**
 
 Two literal dots in the glob require at least two suffix separators under the sample's dot-free directory convention.
+
+**Result.** The query below returns `[[4]]`.
 
 **Real-world example**
 
@@ -5319,6 +5489,8 @@ INSERT INTO runs VALUES
 
 Including the year prevents merging the same month across years and date extraction collapses multiple daily runs.
 
+**Result.** The query below returns `[["2024-02",1],["2024-03",3],["2025-01",1]]`.
+
 **Real-world example**
 
 ```sql
@@ -5375,6 +5547,8 @@ INSERT INTO runs VALUES
 **Answer**
 
 Normalized times sort lexically and the exclusive upper bound avoids counting the start of the next interval.
+
+**Result.** The query below returns `[[2]]`.
 
 **Real-world example**
 
@@ -5433,6 +5607,8 @@ INSERT INTO runs VALUES
 
 Integer epoch arithmetic spans midnight and month boundaries without floating point subtraction of Julian dates.
 
+**Result.** The query below returns `[[1,null],[2,1200],[3,222900],[4,2402700],[5,23855400]]`.
+
 **Real-world example**
 
 ```sql
@@ -5490,6 +5666,8 @@ INSERT INTO runs VALUES
 
 The weekday modifier advances only until the selected day and Sunday is numbered zero.
 
+**Result.** The query below returns `[[1,"2024-03-03"],[2,"2024-03-03"],[3,"2024-03-03"],[4,"2024-03-31"],[5,"2025-01-05"]]`.
+
 **Real-world example**
 
 ```sql
@@ -5545,6 +5723,8 @@ INSERT INTO runs VALUES
 **Answer**
 
 A last-day run advances to the first of the following month regardless of the month's length.
+
+**Result.** The query below returns `[[1],[4]]`.
 
 **Real-world example**
 
@@ -5603,6 +5783,8 @@ INSERT INTO runs VALUES
 
 Integer division drops partial slots for post-epoch timestamps and multiplication restores the aligned second count.
 
+**Result.** The query below returns `[[1,"2024-02-29 23:45:00"],[2,"2024-03-01 00:00:00"],[3,"2024-03-03 14:00:00"],[4,"2024-03-31 09:30:00"],[5,"2025-01-01 12:00:00"]]`.
+
 **Real-world example**
 
 ```sql
@@ -5659,6 +5841,8 @@ INSERT INTO runs VALUES
 
 Subtracting the within-quarter month offset from the month start identifies the correct origin and date truncation removes partial days.
 
+**Result.** The query below returns `[[1,59],[2,60],[3,62],[4,90],[5,0]]`.
+
 **Real-world example**
 
 ```sql
@@ -5714,6 +5898,8 @@ INSERT INTO runs VALUES
 **Answer**
 
 The weekday formatter supplies text and its endpoint values correspond to Sunday and Saturday.
+
+**Result.** The query below returns `[[3],[4]]`.
 
 **Real-world example**
 
@@ -5772,6 +5958,8 @@ INSERT INTO runs VALUES
 
 An elapsed-hour modifier crosses date boundaries without implementing manual rollover logic.
 
+**Result.** The query below returns `[[1,"2024-03-02 11:50:00"],[2,"2024-03-02 12:10:00"],[3,"2024-03-05 02:05:00"],[4,"2024-04-01 21:30:00"],[5,"2025-01-03 00:00:00"]]`.
+
 **Real-world example**
 
 ```sql
@@ -5827,6 +6015,8 @@ INSERT INTO runs VALUES
 **Answer**
 
 Month partitioning resets the window and starting one row ahead keeps the current execution out of its own count.
+
+**Result.** The query below returns `[[1,0],[2,2],[3,1],[4,0],[5,0]]`.
 
 **Real-world example**
 
@@ -5932,6 +6122,8 @@ INSERT INTO stock VALUES
 
 Count only bins with usable stock because an empty recorded location cannot provide redundancy.
 
+**Result.** The query below returns `[["X",2],["Y",2]]`.
+
 **Real-world example**
 
 ```sql
@@ -5991,6 +6183,8 @@ INSERT INTO stock VALUES
 
 Two-argument max is a scalar expression in SQLite and floors surplus replenishment requirements at zero.
 
+**Result.** The query below returns `[["a","X",1],["a","Y",3],["b","X",0],["c","Y",1],["c","Z",5]]`.
+
 **Real-world example**
 
 ```sql
@@ -6046,6 +6240,8 @@ INSERT INTO stock VALUES
 **Answer**
 
 Doubling the local count avoids integer division and the strict comparison excludes ties and zero-stock products.
+
+**Result.** The query below returns `[["b","X"],["c","Y"]]`.
 
 **Real-world example**
 
@@ -6105,6 +6301,8 @@ INSERT INTO stock VALUES
 
 The Cartesian product defines the full grid and the set operator removes recorded pairs including explicit zero balances.
 
+**Result.** The query below returns `[["a","Z"],["b","Y"],["b","Z"],["c","X"]]`.
+
 **Real-world example**
 
 ```sql
@@ -6162,6 +6360,8 @@ INSERT INTO stock VALUES
 **Answer**
 
 The smaller component capacity determines complete kits and integer division discards a leftover single Y.
+
+**Result.** The query below returns `[["a",1],["b",0],["c",0]]`.
 
 **Real-world example**
 

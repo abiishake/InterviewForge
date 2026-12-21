@@ -28,6 +28,8 @@ Merge read cursors using the highest acknowledged sequence per user and conversa
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
+**Reproduce.** Replay a cursor of 18 after 25 and retain 25.
+
 **Real-world example**
 
 ```text
@@ -74,6 +76,8 @@ Device > Read receipt API > Read cursor store
 Send an opaque wake-up identifier and fetch currently visible content after authentication.
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
+
+**Reproduce.** Delete a message while the phone is offline and inspect its lock screen.
 
 **Real-world example**
 
@@ -122,6 +126,8 @@ Authorize history against membership intervals using the server sequence at join
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
+**Reproduce.** Request a page that straddles both boundaries.
+
 **Real-world example**
 
 ```text
@@ -168,6 +174,8 @@ Device > Read receipt API > Read cursor store
 Resolve a room by tenant and stable room key before routing a socket subscription.
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
+
+**Reproduce.** Join general in two tenants and verify isolated streams.
 
 **Real-world example**
 
@@ -216,6 +224,8 @@ Schedule bounded queues per conversation with a fair writer and resume cursors.
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
 
+**Reproduce.** Flood one room and measure delivery time for another.
+
 **Real-world example**
 
 ```text
@@ -262,6 +272,8 @@ Device > Read receipt API > Read cursor store
 Version event envelopes and let readers advance past unknown optional records.
 
 **Design constraint** — Keep delivery and read receipts independent. A device can accept an envelope while the conversation remains unopened.
+
+**Reproduce.** Replay a reaction between two supported text messages on an older client.
 
 **Real-world example**
 
@@ -355,6 +367,8 @@ Pin the ranking epoch and use a stable score plus post ID cursor within that epo
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
+**Reproduce.** Refresh scores between pages while keeping the original cursor.
+
 **Real-world example**
 
 ```text
@@ -399,6 +413,8 @@ Inbox index > Visibility filter > Ranker > Reader
 Apply mute rules to quoted origins as well as top-level authors before rendering.
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
+
+**Reproduce.** Quote a muted account from a followed account.
 
 **Real-world example**
 
@@ -445,6 +461,8 @@ Backfill a bounded recent window and merge it with live delivery by post ID.
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
+**Reproduce.** Publish during the backfill and inspect the merged boundary.
+
 **Real-world example**
 
 ```text
@@ -489,6 +507,8 @@ Inbox index > Visibility filter > Ranker > Reader
 Cluster related candidates by canonical story and impose a per-cluster display limit.
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
+
+**Reproduce.** Rank syndicated copies above all independent stories.
 
 **Real-world example**
 
@@ -535,6 +555,8 @@ Advance the organic cursor only for consumed organic records and track ad slots 
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
 
+**Reproduce.** Change the ad frequency between successive page requests.
+
 **Real-world example**
 
 ```text
@@ -579,6 +601,8 @@ Inbox index > Visibility filter > Ranker > Reader
 Include the experiment assignment and ranking model revision in cached ranking keys.
 
 **Design constraint** — Store post IDs in the inbox. Recheck visibility on read so a cached fan-out cannot become an authorization decision.
+
+**Reproduce.** Compare two cohort requests for the same account snapshot.
 
 **Real-world example**
 
@@ -672,6 +696,8 @@ Anchor presence to stable character identifiers and resolve positions against th
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
+**Reproduce.** Insert a paragraph before an active remote selection.
+
 **Real-world example**
 
 ```text
@@ -716,6 +742,8 @@ Operation log > Broadcast hub > Peer editors
 Record operation authorship and generate an inverse for the local contribution in the current revision.
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
+
+**Reproduce.** Interleave local and remote insertions before undo.
 
 **Real-world example**
 
@@ -762,6 +790,8 @@ Require a snapshot refresh below a retention watermark and surface unmappable ed
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
+**Reproduce.** Reconnect a client older than the compaction horizon.
+
 **Real-world example**
 
 ```text
@@ -806,6 +836,8 @@ Operation log > Broadcast hub > Peer editors
 Persist a deletion epoch and reject operations belonging to an older document incarnation.
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
+
+**Reproduce.** Recreate a file with the same display name before reconnecting.
 
 **Real-world example**
 
@@ -852,6 +884,8 @@ Namespace counters by replica identity and persist the replica key with pending 
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
 
+**Reproduce.** Edit concurrently in two tabs belonging to one user.
+
 **Real-world example**
 
 ```text
@@ -896,6 +930,8 @@ Operation log > Broadcast hub > Peer editors
 Preserve range identities and mark a thread orphaned if both anchors disappear.
 
 **Design constraint** — Track a durable edit position separately from transient presence. Losing a cursor update is acceptable while losing an acknowledged edit is not.
+
+**Reproduce.** Replace an entire annotated section and reopen the review.
 
 **Real-world example**
 
@@ -989,6 +1025,8 @@ Balance each currency independently with explicit exchange and rounding accounts
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
+**Reproduce.** Split a converted payment across three beneficiaries.
+
 **Real-world example**
 
 ```text
@@ -1033,6 +1071,8 @@ Balanced journal > Projection worker > Balance view
 Reserve refundable value atomically against the capture including pending refunds.
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
+
+**Reproduce.** Race two refunds each worth sixty percent of the capture.
 
 **Real-world example**
 
@@ -1079,6 +1119,8 @@ Post an adjustment in the open period and preserve the original effective date f
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
+**Reproduce.** Import a late settlement after locking last month.
+
 **Real-world example**
 
 ```text
@@ -1123,6 +1165,8 @@ Balanced journal > Projection worker > Balance view
 Serialize release and capture on the hold state and reconcile ambiguous provider outcomes before freeing funds.
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
+
+**Reproduce.** Deliver expiry and provider confirmation in both orders.
 
 **Real-world example**
 
@@ -1169,6 +1213,8 @@ Scope reconciliation keys by institution and source account plus the provider tr
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
 
+**Reproduce.** Import equal transaction references from different accounts.
+
 **Real-world example**
 
 ```text
@@ -1213,6 +1259,8 @@ Balanced journal > Projection worker > Balance view
 Bound the export by a committed journal watermark and paginate by immutable posting key.
 
 **Design constraint** — Treat a displayed balance as a projection with a journal watermark. Enforce spending decisions against authoritative state within the posting transaction.
+
+**Reproduce.** Append a correction halfway through an export.
 
 **Real-world example**
 
@@ -1306,6 +1354,8 @@ Suspend pending deliveries until the new destination is verified and reauthorize
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
+**Reproduce.** Change the destination during an outage.
+
 **Real-world example**
 
 ```text
@@ -1350,6 +1400,8 @@ HTTP worker > Attempt history > Retry scheduler > Delivery queue
 Isolate replay credentials and endpoints from side-effecting production handlers.
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
+
+**Reproduce.** Replay a paid event into a sandbox and check production counters.
 
 **Real-world example**
 
@@ -1396,6 +1448,8 @@ Verify the signature against the exact transmitted bytes before parsing JSON.
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
+**Reproduce.** Change whitespace without changing the parsed object.
+
 **Real-world example**
 
 ```text
@@ -1440,6 +1494,8 @@ HTTP worker > Attempt history > Retry scheduler > Delivery queue
 Limit in-flight calls per destination and rotate among eligible tenants.
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
+
+**Reproduce.** Delay one receiver while tracking unrelated queue age.
 
 **Real-world example**
 
@@ -1486,6 +1542,8 @@ Check subscription generation at dispatch and cancel jobs for retired generation
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
 
+**Reproduce.** Disable then re-enable before a scheduled retry fires.
+
 **Real-world example**
 
 ```text
@@ -1530,6 +1588,8 @@ HTTP worker > Attempt history > Retry scheduler > Delivery queue
 Record an activation watermark and evaluate eligibility against original event position.
 
 **Design constraint** — Persist the destination revision with each attempt. A retry must follow an explicit policy if ownership or credentials have changed.
+
+**Reproduce.** Delay queue processing until after a new subscription is created.
 
 **Real-world example**
 
@@ -1623,6 +1683,8 @@ Define whether the occurrence key represents wall time or an instant and persist
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
+**Reproduce.** Simulate both occurrences of the repeated hour.
+
 **Real-world example**
 
 ```text
@@ -1667,6 +1729,8 @@ Worker > Run history > Reconciler > Run queue
 Define a last-day policy and derive each date from the original anchor day.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
+
+**Reproduce.** Advance January 31 through February into March.
 
 **Real-world example**
 
@@ -1713,6 +1777,8 @@ Classify schedules as catch-up or coalescing and throttle replay against a separ
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
+**Reproduce.** Restore service after missing a full day of hourly work.
+
 **Real-world example**
 
 ```text
@@ -1757,6 +1823,8 @@ Worker > Run history > Reconciler > Run queue
 Capture an immutable definition revision and arguments when creating each run.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
+
+**Reproduce.** Change a template while an earlier run is retrying.
 
 **Real-world example**
 
@@ -1803,6 +1871,8 @@ Require a monotonically increasing fencing token at the result store.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
 
+**Reproduce.** Pause the first worker until a successor commits.
+
 **Real-world example**
 
 ```text
@@ -1847,6 +1917,8 @@ Worker > Run history > Reconciler > Run queue
 Gate dispatch on per-partition completion markers for the reporting interval.
 
 **Design constraint** — Separate a recurring definition from its individual executions. Retrying a run should retain the scheduled occurrence identity.
+
+**Reproduce.** Delay one partition beyond the nominal start time.
 
 **Real-world example**
 
@@ -1940,6 +2012,8 @@ Lease staged chunks until manifest commit or session expiry and recheck referenc
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
+**Reproduce.** Run cleanup between the last chunk and manifest publication.
+
 **Real-world example**
 
 ```text
@@ -1984,6 +2058,8 @@ Client > Manifest service > Revision store > Change stream
 Compare normalized names under a declared portability policy and preserve display spelling separately.
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
+
+**Reproduce.** Rename Notes to notes on a case-sensitive client.
 
 **Real-world example**
 
@@ -2030,6 +2106,8 @@ Represent the move as a parent change on a stable folder ID with a revision prec
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
+**Reproduce.** Disconnect while descendants are still syncing.
+
 **Real-world example**
 
 ```text
@@ -2074,6 +2152,8 @@ Client > Manifest service > Revision store > Change stream
 Keep tenant-level logical usage separate from physical chunk reference counts.
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
+
+**Reproduce.** Upload identical files from two accounts and delete one copy.
 
 **Real-world example**
 
@@ -2120,6 +2200,8 @@ Bind grants to an ownership epoch and require fresh authorization after transfer
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
 
+**Reproduce.** Follow a previously issued link after the transfer.
+
 **Real-world example**
 
 ```text
@@ -2164,6 +2246,8 @@ Client > Manifest service > Revision store > Change stream
 Capture a stable snapshot cursor and replay later changes before entering live mode.
 
 **Design constraint** — Publish a manifest only after every referenced chunk is durable. Garbage collection must respect in-progress uploads and retained historical versions.
+
+**Reproduce.** Delete a file while the client is midway through initial enumeration.
 
 **Real-world example**
 
@@ -2257,6 +2341,8 @@ Align segment boundaries and keyframes across renditions on a common timeline.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
+**Reproduce.** Switch bitrate at every available boundary.
+
 **Real-world example**
 
 ```text
@@ -2301,6 +2387,8 @@ Rendition store > Manifest publisher > CDN > Player
 Version subtitle URLs and publish a manifest that points to the new revision.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
+
+**Reproduce.** Replace one cue with an already warm cache.
 
 **Real-world example**
 
@@ -2347,6 +2435,8 @@ Keep derivatives private until a publication decision covers the corresponding s
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
+**Reproduce.** Delay moderation while requesting a thumbnail.
+
 **Real-world example**
 
 ```text
@@ -2391,6 +2481,8 @@ Rendition store > Manifest publisher > CDN > Player
 Condition manifest publication on the active source generation.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
+
+**Reproduce.** Complete a slow earlier encode after its replacement.
 
 **Real-world example**
 
@@ -2437,6 +2529,8 @@ Validate segment indexes and byte-range support through the actual distribution 
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
 
+**Reproduce.** Seek into the final third from an empty client cache.
+
 **Real-world example**
 
 ```text
@@ -2481,6 +2575,8 @@ Rendition store > Manifest publisher > CDN > Player
 Retain a final playlist and segments through the promised catch-up period.
 
 **Design constraint** — Advertise a rendition only when the segments referenced by its manifest are available. A completed encoding job alone cannot prove playback readiness.
+
+**Reproduce.** End a stream with viewers five minutes behind.
 
 **Real-world example**
 
@@ -2574,6 +2670,8 @@ Tag requests with a monotonically increasing input revision and render only the 
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
+**Reproduce.** Return results for ca after results for cat.
+
 **Real-world example**
 
 ```text
@@ -2618,6 +2716,8 @@ Query > Suggestion API > Prefix index > Ranked results
 Map normalized text to a set of product IDs and preserve exact spelling as a ranking feature.
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
+
+**Reproduce.** Index two products that differ only by an accent.
 
 **Real-world example**
 
@@ -2664,6 +2764,8 @@ Serve a bounded curated list for blank input and enforce a minimum search length
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
+**Reproduce.** Clear the search box across many concurrent sessions.
+
 **Real-world example**
 
 ```text
@@ -2708,6 +2810,8 @@ Query > Suggestion API > Prefix index > Ranked results
 Limit contributions per source and aggregate distinct eligible sessions before promotion.
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
+
+**Reproduce.** Replay one query thousands of times from one session.
 
 **Real-world example**
 
@@ -2754,6 +2858,8 @@ Partition candidate caches by locale and use a deterministic fallback chain.
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
 
+**Reproduce.** Alternate languages for an identical prefix.
+
 **Real-world example**
 
 ```text
@@ -2798,6 +2904,8 @@ Query > Suggestion API > Prefix index > Ranked results
 Replay deletions from the snapshot watermark before switching the index alias.
 
 **Design constraint** — Normalize on both ingestion and lookup. Preserve original display text and use stable item identifiers when combining aliases.
+
+**Reproduce.** Remove an item while a full rebuild is in progress.
 
 **Real-world example**
 
@@ -2891,6 +2999,8 @@ Assign weighted costs and reserve enough tokens atomically before execution.
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
+**Reproduce.** Mix long reports and cheap lookups under one budget.
+
 **Real-world example**
 
 ```text
@@ -2935,6 +3045,8 @@ Quota check > Atomic counter store > Expiry
 Evaluate global and tenant budgets in one atomic decision or compensate partial reservations.
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
+
+**Reproduce.** Exhaust one budget while leaving the other available.
 
 **Real-world example**
 
@@ -2981,6 +3093,8 @@ Allocate bounded regional shares from the partner contract and reconcile outstan
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
+**Reproduce.** Double the gateway count under continuous load.
+
 **Real-world example**
 
 ```text
@@ -3025,6 +3139,8 @@ Quota check > Atomic counter store > Expiry
 Return an explicit retry delay and add bounded client jitter after the minimum wait.
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
+
+**Reproduce.** Chart attempts around a synchronized window boundary.
 
 **Real-world example**
 
@@ -3071,6 +3187,8 @@ Define a transition from anonymous to authenticated accounting without resetting
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
 
+**Reproduce.** Sign in immediately after consuming guest allowance.
+
 **Real-world example**
 
 ```text
@@ -3115,6 +3233,8 @@ Quota check > Atomic counter store > Expiry
 Track concurrency leases separately from time-window request counts.
 
 **Design constraint** — Choose a quota key that represents the resource owner. Many independent callers can share an address and one caller can rotate addresses.
+
+**Reproduce.** Hold a slow request across the window boundary.
 
 **Real-world example**
 
@@ -3208,6 +3328,8 @@ Condition assignment on an open request revision and release reservations when c
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
+**Reproduce.** Deliver acceptance immediately after cancellation.
+
 **Real-world example**
 
 ```text
@@ -3252,6 +3374,8 @@ Candidate search > Offer service > Assignment store > Rider
 Apply position updates by device session and monotonic sample sequence.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
+
+**Reproduce.** Deliver a buffered older sample after a newer one.
 
 **Real-world example**
 
@@ -3298,6 +3422,8 @@ Use geospatial distance for shortlisting and road travel time for final ranking.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
+**Reproduce.** Compare nearby drivers on opposite sides of a bridge.
+
 **Real-world example**
 
 ```text
@@ -3342,6 +3468,8 @@ Candidate search > Offer service > Assignment store > Rider
 Search intersecting neighbors and deduplicate candidates by stable driver ID.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
+
+**Reproduce.** Place a rider and driver on opposite edges of adjacent cells.
 
 **Real-world example**
 
@@ -3388,6 +3516,8 @@ Issue a time-limited quote ID and require explicit acceptance of any replacement
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
 
+**Reproduce.** Submit a quote just after expiration.
+
 **Real-world example**
 
 ```text
@@ -3432,6 +3562,8 @@ Candidate search > Offer service > Assignment store > Rider
 Terminate trip-scoped location grants and detach subscriptions at the terminal transition.
 
 **Design constraint** — Treat the proximity index as a hint. Revalidate driver availability when accepting the offer and enforce one active assignment per driver.
+
+**Reproduce.** Keep the rider app open while the driver begins another trip.
 
 **Real-world example**
 
@@ -3525,6 +3657,8 @@ Merge compatible histogram buckets and derive the requested quantile from combin
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
+**Reproduce.** Compare a busy fast instance with a quiet slow instance.
+
 **Real-world example**
 
 ```text
@@ -3569,6 +3703,8 @@ Dashboard > Query service > Time-series store
 Detect counter resets per process before aggregating positive deltas.
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
+
+**Reproduce.** Restart one replica during a measurement window.
 
 **Real-world example**
 
@@ -3615,6 +3751,8 @@ Track freshness and surface an explicit unknown state alongside the last measure
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
+**Reproduce.** Stop the exporter without changing the application.
+
 **Real-world example**
 
 ```text
@@ -3659,6 +3797,8 @@ Dashboard > Query service > Time-series store
 Use nonoverlapping half-open ranges for recent samples and completed rollups.
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
+
+**Reproduce.** Request a range centered exactly on a rollup boundary.
 
 **Real-world example**
 
@@ -3705,6 +3845,8 @@ Define a lateness watermark and record subsequent financial changes as auditable
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
 
+**Reproduce.** Deliver delayed usage after invoice generation.
+
 **Real-world example**
 
 ```text
@@ -3749,6 +3891,8 @@ Dashboard > Query service > Time-series store
 Publish a versioned metric definition and aggregate both shapes to shared dimensions during migration.
 
 **Design constraint** — Write completed rollups to the time-series store with an interval and resolution. Queries must avoid counting both a rollup and its source samples.
+
+**Reproduce.** Roll out the new instrumentation to half the fleet.
 
 **Real-world example**
 
