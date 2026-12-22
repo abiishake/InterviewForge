@@ -22,7 +22,7 @@ React escapes text rendered in JSX, which protects against XSS unless you use `d
 **Real-world example** — a layout card with slots and a typed props contract.
 
 ```tsx
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 type CardProps = {
   title: string;
@@ -31,10 +31,11 @@ type CardProps = {
 };
 
 export function Card({ title, actions, children }: CardProps) {
+  const titleId = useId();      // a fixed id would be duplicated when two cards are on one page
   return (
-    <section className="card" aria-labelledby="card-title">
+    <section className="card" aria-labelledby={titleId}>
       <header>
-        <h2 id="card-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         {actions}
       </header>
       {children}
@@ -50,6 +51,31 @@ export function ClaimsPage({ claims }: { claims: Claim[] }) {
   );
 }
 ```
+
+**Going deeper**
+
+**What JSX becomes.** A component call is only a description, a plain object. React decides later when to call the function:
+
+```tsx
+const Hello = ({ name }: { name: string }) => <b>Hello {name}</b>;
+const element = <Hello name="Ada" />;
+console.log(typeof element, element.type === Hello, JSON.stringify(element.props)); // object true {"name":"Ada"}
+```
+
+That is why `<Hello />` and `Hello()` are different. Called directly, the function has no identity in the tree: its hooks would belong to the *parent*.
+
+**Conditional rendering has one trap.** `&&` returns its left side when it is falsy, and React renders `0`:
+
+```tsx
+import { renderToStaticMarkup } from "react-dom/server";
+const items: string[] = [];
+console.log(renderToStaticMarkup(<p>{items.length && <ul />}</p>)); // <p>0</p>
+console.log(renderToStaticMarkup(<p>{items.length > 0 && <ul />}</p>)); // <p></p>
+```
+
+**Why are props read-only?** React compares old and new values to decide what to update. Changing a prop in place leaves the reference equal, so memoized children do not notice, and the parent's data has changed without it knowing.
+
+**`dangerouslySetInnerHTML`** is acceptable only for HTML that you sanitized (for example with DOMPurify) at the place where it is used. JSX escaping does not protect everything: `href={userInput}` can contain a `javascript:` URL, so check the protocol of links from users.
 
 **Official documentation**
 
@@ -101,6 +127,35 @@ function ClaimEditorPage({ claimId }: { claimId: string }) {
   return <ClaimEditor key={claimId} claimId={claimId} />;
 }
 ```
+
+**Going deeper**
+
+**What goes wrong with index keys, step by step.** Three rows with the keys 0, 1, 2 hold the typed texts A, B, C. You delete the first row. The new list has the keys 0 and 1. React compares by key: "0 and 1 are still there, 2 is gone". It removes the **last** DOM row and passes new props to the first two. The inputs now show A and B, but should show B and C.
+
+**When is an index acceptable?** If all three are true: the list is never reordered or filtered, items are only added at the end, and the rows have no state (no inputs, no animation, no open/closed flag).
+
+**No natural id?** Create one when the item is *created*, not while rendering:
+
+```tsx
+type Line = { key: string; text: string };
+
+function Lines() {
+  const [lines, setLines] = useState<Line[]>([]);
+  const add = () => setLines((ls) => [...ls, { key: crypto.randomUUID(), text: "" }]);
+  return (
+    <>
+      {lines.map((l) => (
+        <input key={l.key} defaultValue={l.text} aria-label="Line" />
+      ))}
+      <button type="button" onClick={add}>Add line</button>
+    </>
+  );
+}
+```
+
+`key={crypto.randomUUID()}` inside `map` would create new keys on each render, so every row is unmounted and mounted again. The visible symptom: the input loses focus after each typed character.
+
+**`key` is not a prop.** The child cannot read it. Pass the id a second time under another name if the child needs it. A fragment in a list needs the long form: `<Fragment key={id}>`.
 
 **Official documentation**
 
@@ -160,6 +215,34 @@ function FeedbackForm({ onSend }: { onSend: (data: { email: string; message: str
   );
 }
 ```
+
+**Going deeper**
+
+**Choosing between them:**
+
+| Requirement | Controlled | Uncontrolled |
+|---|---|---|
+| Format while typing, live validation, dependent fields | ✔ | |
+| Simple form that is read on submit | | ✔ |
+| File input | Not possible | ✔ always uncontrolled |
+| A very large form | Only with care | ✔ or a form library |
+
+**The warning "changing an uncontrolled input to be controlled"** almost always comes from data that arrives later. The first render has `undefined`, which means "uncontrolled":
+
+```tsx
+type User = { name?: string | null };
+
+function NameField({ user, onChange }: { user: User; onChange: (name: string) => void }) {
+  // value={user.name} would switch modes when the data arrives
+  return <input value={user.name ?? ""} onChange={(e) => onChange(e.target.value)} aria-label="Name" />;
+}
+```
+
+**Resetting an uncontrolled form:** call `form.reset()`, or give the form a new `key`. React 19 resets uncontrolled fields automatically after a successful form *action*.
+
+**The cursor jumps to the end** when you format a controlled value while the user types in the middle, for example when adding spaces to an IBAN. React sets a value that differs from what the browser has, and the browser loses the position. Format on blur, or restore the selection in a layout effect.
+
+**A component that supports both** (as in UI libraries) takes `value`, `defaultValue` and `onChange`. It uses internal state only if `value` is `undefined`, and must not switch later.
 
 **Official documentation**
 
@@ -318,6 +401,31 @@ export function ClaimWizard() {
 }
 ```
 
+**Going deeper**
+
+**State is a snapshot.** Each render has its own constants. Three normal calls all calculate from the same number. Three functional calls work like a queue:
+
+```tsx
+// What React does with the queue, reduced to its core
+type Update<T> = T | ((previous: T) => T);
+const applyQueue = <T,>(state: T, queue: Update<T>[]): T =>
+  queue.reduce<T>((s, u) => (typeof u === "function" ? (u as (p: T) => T)(s) : u), state);
+
+const count = 0;                                       // the value in this render
+console.log(applyQueue(count, [count + 1, count + 1, count + 1])); // 1
+console.log(applyQueue(count, [(c) => c + 1, (c) => c + 1, (c) => c + 1])); // 3
+```
+
+This also explains why `console.log(state)` directly after `setState` prints the old value. The variable is a constant of the current render.
+
+**Initialize lazily.** `useState(readFromStorage())` runs the function on *every* render and throws the result away. `useState(readFromStorage)` or `useState(() => ...)` runs it once.
+
+**State that can be calculated is not state.** `fullName`, `total` and `filteredItems` belong in the render body. A copy in state can become out of date.
+
+**Batching.** Since React 18, all updates in one event, promise callback or timer are combined into one render. `flushSync` forces an immediate render and is rarely needed, for example to scroll to an item that was just added.
+
+**When to switch to `useReducer`:** when several values change together, when the next state depends on the kind of action, or when `isLoading`, `isError` and `data` can contradict each other. The reducer is a pure function, so you can test it without rendering anything. Strict Mode calls it twice in development to find side effects.
+
 **Official documentation**
 
 - [useState](https://react.dev/reference/react/useState)
@@ -378,6 +486,37 @@ function ClaimDetails({ claimId }: { claimId: string }) {
 }
 ```
 
+**Going deeper**
+
+**The timeline of one update:** render → DOM is updated → `useLayoutEffect` → the browser paints → `useEffect`. Use `useLayoutEffect` only to measure and correct something *before* the user sees it, such as a tooltip position. It delays painting.
+
+**Dependencies are compared with `Object.is`.** An object or function created during render is new every time, so the effect runs after every render:
+
+```tsx
+declare function connect(options: { room: string }): { close(): void };
+
+function Chat({ room }: { room: string }) {
+  // const options = { room };                    // new object each render
+  // useEffect(() => ..., [options]);             // reconnects on every render
+
+  useEffect(() => {
+    const connection = connect({ room });         // created inside: depends only on the string
+    return () => connection.close();
+  }, [room]);
+  return <h2>{room}</h2>;
+}
+```
+
+**You do not need an effect to:**
+
+1. calculate something from props or state: do it during render
+2. react to a click: do it in the event handler, where you know *why* it happened
+3. reset state when a prop changes: give the component a `key`
+
+**Why does Strict Mode run effects twice?** It simulates leaving and returning to the page (mount, clean up, mount). If something breaks, such as a chat that connects twice, the cleanup is missing. The right answer is to write the cleanup, not to remove Strict Mode or block the second run with a ref.
+
+**`async` effects.** The effect function must return a cleanup or nothing, so it cannot be `async`. Define an async function inside and call it.
+
 **Official documentation**
 
 - [useEffect](https://react.dev/reference/react/useEffect)
@@ -414,7 +553,7 @@ Fixes: include dependencies, use the functional setter form, or store the latest
 function Editor({ claimId }: { claimId: string }) {
   const [text, setText] = useState("");
   const latestText = useRef(text);
-  latestText.current = text;                                  // always the newest value
+  useEffect(() => { latestText.current = text; });            // after each render; never write refs while rendering
 
   // BUG: closure captures `text` from the first render -> always saves ""
   // useEffect(() => { const id = setInterval(() => save(claimId, text), 5000); return () => clearInterval(id); }, [claimId]);
@@ -434,6 +573,36 @@ function Editor({ claimId }: { claimId: string }) {
   return <textarea value={text} onChange={e => setText(e.target.value)} />;
 }
 ```
+
+**Going deeper**
+
+**Three tools, and when to use each:**
+
+| Situation | Tool |
+|---|---|
+| The new state depends only on the old state | `setX(prev => ...)` |
+| An effect should *run again* when the value changes | Put it in the dependency array |
+| An effect needs the *latest* value but should not run again | `useEffectEvent` |
+
+**`useEffectEvent`** (stable since React 19.2) is made for the third case. The connection below depends on the room, but not on the theme:
+
+```tsx
+declare function join(room: string, onJoined: () => void): () => void;
+declare function toast(message: string, theme: string): void;
+
+function Room({ room, theme }: { room: string; theme: "light" | "dark" }) {
+  const onJoined = useEffectEvent(() => toast(`Joined ${room}`, theme));   // always sees the newest theme
+
+  useEffect(() => join(room, () => onJoined()), [room]);                   // changing the theme does not reconnect
+  return <h2>{room}</h2>;
+}
+```
+
+Call it only from effects of the same component, and do not list it as a dependency. In older versions, use a ref that is updated in an effect.
+
+**Do not write to a ref during render.** Rendering can be interrupted or repeated, and then the ref contains a value from a render that was never shown. Update it in an event handler or an effect.
+
+**How to recognise a stale closure:** a handler works the first time and later uses old data, and the problem disappears when you add a dependency. The lint rule `react-hooks/exhaustive-deps` finds most cases. Every `eslint-disable` for this rule is worth a second look in a code review.
 
 **Official documentation**
 
@@ -490,6 +659,32 @@ export function ClaimsTable({ claims }: { claims: Claim[] }) {
   );
 }
 ```
+
+**Going deeper**
+
+**`useCallback` alone does nothing for the child.** When a parent renders, its children render too, whatever their props are. Skipping needs **both**: `memo` on the child *and* stable props. If only one prop is unstable, all the work was for nothing:
+
+```tsx
+const Row = memo(function Row(props: { id: string; onSelect: (id: string) => void; style: object }) {
+  return <button onClick={() => props.onSelect(props.id)} style={props.style}>{props.id}</button>;
+});
+const rowStyle = { width: 120 };                       // outside: one object for the whole lifetime
+
+function List({ ids }: { ids: string[] }) {
+  const [, setSelected] = useState("");
+  const onSelect = useCallback((id: string) => setSelected(id), []);
+  // style={{ width: 120 }} here would make memo useless
+  return <>{ids.map((id) => <Row key={id} id={id} onSelect={onSelect} style={rowStyle} />)}</>;
+}
+```
+
+**Before you memoize, try the free solutions:** move state down to the component that uses it, or pass expensive parts as `children`. Both avoid the render completely, without a comparison.
+
+**How to decide.** Record with the React Profiler. Memoize when a component renders often *with the same props* and takes noticeable time, for example above 1 ms, or when it is rendered hundreds of times. `useMemo` for `a + b` costs more than it saves.
+
+**`useMemo` is a performance hint and no guarantee.** React may throw the cache away. Code that is only *correct* with `useMemo`, for example creating an id once, needs `useState` or `useRef`.
+
+**With the React Compiler,** components and values are memoized automatically at build time. Existing `useMemo` and `memo` calls keep working. The compiler skips components that break the Rules of React, so clean code is the precondition. It does not make a slow calculation fast, and it does not reduce renders caused by a context that really changes.
 
 **Official documentation**
 
@@ -551,6 +746,39 @@ function ClaimSearch() {
   return <input value={term} onChange={e => setTerm(e.target.value)} />;
 }
 ```
+
+**Going deeper**
+
+**Why the order must not change.** React stores hook state as a list per component, without names. The first `useState` call gets the first entry, the second call the second. A model in a few lines:
+
+```tsx
+const slots: unknown[] = [];
+let cursor = 0;
+const useSlot = (initial: unknown) => {
+  const i = cursor++;
+  if (!(i in slots)) slots[i] = initial;
+  return slots[i];
+};
+const render = (loggedIn: boolean) => {
+  cursor = 0;
+  if (loggedIn) useSlot("Ada");                // a hook inside a condition
+  return useSlot("dark");                      // should always be the theme
+};
+console.log(render(true), render(false)); // dark Ada
+```
+
+In the second render, the theme hook receives the user's name. That is exactly what the rule prevents. The exception is `use(...)`, which may be called in conditions, because it does not use this list in the same way.
+
+**Do two components share state through a custom hook?** No. Each call has its own state. To share it, lift the state up, use context, or subscribe to an external store.
+
+**Design advice for custom hooks:**
+
+- Name them after the purpose (`useClaimSearch`), not the mechanism (`useFetchEffect`).
+- Return an object if there are more than two values, so callers can pick by name.
+- Wrap returned functions in `useCallback`, because callers will put them into dependency arrays.
+- Do not hide important side effects. A hook that navigates away should say so in its name.
+
+**Testing:** `const { result } = renderHook(() => useDebouncedValue(value, 300))` with fake timers. Test through a component when the hook only makes sense there.
 
 **Official documentation**
 
@@ -653,6 +881,40 @@ export const useSelection = create<{ ids: Set<string>; toggle: (id: string) => v
 const isSelected = useSelection(s => s.ids.has(claim.id));     // re-renders only when this value changes
 ```
 
+**Going deeper**
+
+**Five questions, in this order:**
+
+1. Can it be calculated from other data? → it is not state.
+2. Does it come from the server? → a query cache.
+3. Should it survive a reload or be shareable as a link? → the URL.
+4. Does only one component need it? → `useState` right there.
+5. Do several components need it? → lift it to the nearest common parent. Use context or a store only when passing it down becomes a burden.
+
+**Why is server state different?** You do not own it. Another user can change it at any moment, so it needs loading and error states, refreshing and expiry. Copying a response into a global store means building a cache by hand, and forgetting to invalidate it.
+
+**The most common mistake is state that exists twice:**
+
+```tsx
+type Claim = { id: string; title: string };
+
+function ClaimsPage({ claims }: { claims: Claim[] }) {
+  // const [selected, setSelected] = useState<Claim | null>(null);   // a copy: stale after a refetch
+  const [selectedId, setSelectedId] = useState<string | null>(null); // only what the user decided
+  const selected = claims.find((c) => c.id === selectedId) ?? null;  // always current, null if deleted
+  return (
+    <>
+      {claims.map((c) => <button key={c.id} onClick={() => setSelectedId(c.id)}>{c.title}</button>)}
+      <p>{selected?.title ?? "Nothing selected"}</p>
+    </>
+  );
+}
+```
+
+**Context before a store?** Context *transports* a value and does not manage it. It fits values that change rarely. If hundreds of components each need a small part of data that changes often, choose a store with selectors, because each component then renders only when *its* part changes.
+
+**Prop drilling through two or three levels is not a problem.** It is explicit and easy to search. Often passing JSX as `children` removes the middle levels anyway.
+
 **Official documentation**
 
 - [Managing state](https://react.dev/learn/managing-state)
@@ -719,6 +981,38 @@ export const useAuth = () => {
 };
 export const useAuthActions = () => useContext(AuthActionsContext)!;     // components that only log out do not re-render on user changes
 ```
+
+**Going deeper**
+
+**Why is an object literal as the value a bug?** `value={{ user, logout }}` creates a new object on each render of the provider. Every consumer renders again, even if nothing changed. `memo` does not help, because context passes by the props.
+
+```tsx
+type Theme = { mode: "light" | "dark"; toggle: () => void };
+const ThemeContext = createContext<Theme | null>(null);
+
+function ThemeProvider({ children }: { children: ReactNode }) {
+  const [mode, setMode] = useState<Theme["mode"]>("light");
+  const value = useMemo<Theme>(
+    () => ({ mode, toggle: () => setMode((m) => (m === "light" ? "dark" : "light")) }),
+    [mode],
+  );
+  return <ThemeContext value={value}>{children}</ThemeContext>;   // React 19: no ".Provider" needed
+}
+
+function useTheme() {
+  const theme = useContext(ThemeContext);
+  if (!theme) throw new Error("useTheme must be used inside ThemeProvider");
+  return theme;
+}
+```
+
+Because `children` comes from outside, components that do *not* read the context are not rendered again when the theme changes.
+
+**Default values hide errors.** With `createContext(defaultTheme)`, a missing provider goes unnoticed, and a button does nothing. `null` plus a hook that throws shows the mistake at once. `useAuthActions` above uses `!` and would fail later with an unclear message, so give it the same check.
+
+**There are no selectors.** `useContext(Ctx).user` still renders for *every* change of the value. Three solutions: split the context, put a thin component in between that reads the context and passes one prop to a memoized child, or use a store.
+
+**When to replace context:** when values change many times per second (pointer position, live prices), when many consumers need different parts, or when code outside React must read the state.
 
 **Official documentation**
 
@@ -945,6 +1239,33 @@ function Shell({ children }: { children: ReactNode }) {
 // <Shell><HeavyChart data={bigData} /></Shell>
 ```
 
+**Going deeper**
+
+**Position plus type is identity.** React keeps the state of a component as long as the *same type* is at the *same place* in the tree. That explains two surprises:
+
+```tsx
+function Profile({ name }: { name: string }) {
+  const [draft, setDraft] = useState("");
+  return <input aria-label={name} value={draft} onChange={(e) => setDraft(e.target.value)} />;
+}
+
+function Tabs({ isAda }: { isAda: boolean }) {
+  // Same type, same position: the draft typed for Ada appears for Lin
+  const shared = isAda ? <Profile name="Ada" /> : <Profile name="Lin" />;
+  // A key gives each person their own state
+  const separate = <Profile key={isAda ? "ada" : "lin"} name={isAda ? "Ada" : "Lin"} />;
+  return <>{shared}{separate}</>;
+}
+```
+
+**The opposite mistake: a component defined inside another.** Each render creates a *new* function, so the type is different every time. React unmounts the old one and mounts a new one. State and focus are lost. Define components at the top level of the module.
+
+**Does a render always change the DOM?** No. If the result is the same, the commit phase does nothing. The profiler shows renders, not DOM changes.
+
+**Why does the "children" trick work?** In `<Shell><HeavyChart /></Shell>`, the element `<HeavyChart />` is created by the *parent* of `Shell`. When `Shell` changes its own state, `children` is still the same object, and React skips an element that is identical to the previous one.
+
+**Setting the same value:** if the new state is identical (`Object.is`), React skips the children. It may still call the component itself once before it stops.
+
 **Official documentation**
 
 - [Render and commit](https://react.dev/learn/render-and-commit)
@@ -1000,6 +1321,39 @@ function ClaimsExplorer({ claims }: { claims: Claim[] }) {
 }
 const LazyChart = lazy(() => import("./RevenueChart"));
 ```
+
+**Going deeper**
+
+**`useDeferredValue` works only together with memoization.** React first renders with the *old* value, which must be fast, and then with the new one in the background. If the slow child is not memoized, it renders both times and typing stays slow. In the example above, `useMemo` protects the filter, but `ClaimsList` itself also has to be wrapped in `memo` (or compiled with the React Compiler).
+
+**Debounce, transition or deferred value?**
+
+| | Waits a fixed time | Interrupted by typing | Reduces requests |
+|---|---|---|---|
+| Debounce | Yes | No, once it has started | **Yes** |
+| `useTransition` | No | Yes | No |
+| `useDeferredValue` | No | Yes | No |
+
+Use debounce for network calls and the other two for expensive rendering. On a fast computer a transition is immediate, while a debounce always waits.
+
+**Which of the two?** `useTransition` if you control the place where the state is set. `useDeferredValue` if you only receive the value, for example as a prop.
+
+**Transitions keep the old screen.** When an update inside a transition suspends, React continues to show the current content and not the fallback. This avoids the flash of a spinner when changing tabs:
+
+```tsx
+function TabButton({ onSelect, children }: { onSelect: () => void; children: ReactNode }) {
+  const [isPending, startTransition] = useTransition();
+  return (
+    <button onClick={() => startTransition(onSelect)} aria-busy={isPending} style={{ opacity: isPending ? 0.6 : 1 }}>
+      {children}
+    </button>
+  );
+}
+```
+
+**Do not wrap the state of a text field in a transition.** The input would lag behind. Keep two states, one immediate and one deferred.
+
+**The limit:** React can pause *between* components, not inside one. A single component that calculates for 300 ms still blocks. Split it, virtualize the list, or move the calculation to a worker.
 
 **Official documentation**
 
@@ -1227,6 +1581,42 @@ function ClaimsList() {
   return <>{data.items.map(c => <Row key={c.id} claim={c} onApprove={() => approve.mutate(c.id)} />)}{isFetching && <Spinner />}</>;
 }
 ```
+
+**Going deeper**
+
+**`staleTime` and `gcTime` answer different questions:**
+
+| | Question | Default |
+|---|---|---|
+| `staleTime` | How long is the data considered current, so that no refetch is needed? | 0 |
+| `gcTime` | How long is *unused* data kept in memory after the last component is gone? | 5 minutes |
+
+With the defaults, returning to a page shows the cached data **immediately** and refreshes it in the background. Many teams are surprised by the number of requests and switch off individual triggers. Usually it is better to set a sensible `staleTime`, such as 30 seconds for lists and an hour for countries.
+
+**How are duplicate requests avoided?** Queries with the same key share one entry. If ten components mount at the same time, the first starts the request and the others wait for the same promise.
+
+**The race condition it solves for you.** This hand-written code shows the wrong claim if the first answer arrives last:
+
+```tsx
+type Claim = { id: string };
+declare function loadClaim(id: string): Promise<Claim>;
+
+function useClaimNaive(id: string) {
+  const [claim, setClaim] = useState<Claim>();
+  useEffect(() => {
+    let current = true;                                   // without this flag: a race
+    loadClaim(id).then((c) => { if (current) setClaim(c); });
+    return () => { current = false; };
+  }, [id]);
+  return claim;
+}
+```
+
+Even the repaired version still has no error handling, no cache, no retry and no sharing.
+
+**Keys are the dependency list.** Everything the query function uses belongs in the key. If a filter is missing, the user sees results for the previous filter. Define keys in one place (`claimKeys.list(filters)`), so that invalidation and queries cannot drift apart.
+
+**After a change:** invalidate for correctness, `setQueryData` with the server's response for speed, and an optimistic update only for actions that rarely fail and are easy to undo.
 
 **Official documentation**
 
@@ -1689,6 +2079,40 @@ function ThemeToggle() {
 
 function Field() { const id = useId(); return (<><label htmlFor={id}>Name</label><input id={id} /></>); }   // stable ids across server/client
 ```
+
+**Going deeper**
+
+**What happens on a mismatch.** In development React shows the difference. In production it does not stop. Depending on the kind of mismatch, it leaves the wrong text or throws the server HTML away up to the nearest Suspense boundary and renders again in the browser. The user sees flickering, and the advantage of SSR is lost.
+
+**The clean way to read a browser-only value** is `useSyncExternalStore`. Its third argument is the value for the server *and* for hydration, so the first client render always matches:
+
+```tsx
+const subscribe = (notify: () => void) => {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
+  };
+};
+
+function ConnectionBadge() {
+  const online = useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine,      // browser
+    () => true,                  // server and first client render
+  );
+  return <span>{online ? "Online" : "Offline"}</span>;
+}
+```
+
+**The theme problem.** Both the effect and `useSyncExternalStore` show the default first, so a dark-mode user sees a white flash. The usual solution is a small inline script in `<head>` that sets `document.documentElement.dataset.theme` before the first paint, with CSS doing the rest. Alternatively, store the theme in a cookie, which the server can read.
+
+**Why does `typeof window !== "undefined"` in render not help?** It *is* the mismatch: `false` on the server and `true` in the first client render.
+
+**`useId`** derives the id from the position in the tree, which is the same on both sides. A global counter fails, because the server counts across all requests.
+
+**How to find the cause:** disable JavaScript and look at the server HTML, then compare it with the first render. Test in a private window as well, because browser extensions change the DOM and are a frequent false alarm.
 
 **Official documentation**
 

@@ -121,6 +121,7 @@ public static class SkillCatalog
         (["linq"], ["c# depth"]),
         (["power-bi", "ssrs", "ssis", "tableau"], ["reporting"]),
         (["html", "css", "sass", "bootstrap", "tailwind-css", "webpack", "vite", "micro-frontends"], ["frontend"]),
+        (["sass", "bootstrap", "tailwind-css"], ["css layout"]),
         (["next-js", "redux", "react-native"], ["react"]),
         (["ngrx"], ["angular"]),
         (["helm"], ["kubernetes"]),

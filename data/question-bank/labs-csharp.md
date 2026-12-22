@@ -6638,7 +6638,7 @@ Console.WriteLine(JsonSerializer.Serialize(result));
 
 A returned JSON element throws after parsing. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
 
-```javascript
+```csharp
 using var doc = JsonDocument.Parse(json); return doc.RootElement;
 ```
 
@@ -6652,7 +6652,7 @@ using var doc = JsonDocument.Parse(json); return doc.RootElement;
 
 **Real-world example** — corrected fragment
 
-```javascript
+```csharp
 using var doc = JsonDocument.Parse(json); return doc.RootElement.Clone();
 ```
 

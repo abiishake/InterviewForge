@@ -273,6 +273,12 @@ knowledge of:
 The ability to **modernize rather than simply rewrite** legacy
 applications is especially valuable.
 
+### Reflection, Expression Trees and Source Generators --- Strong
+
+-   Func versus Expression and what EF Core can translate
+-   Cost of reflection and its alternatives
+-   Built-in source generators for JSON, logging and regex
+
 ------------------------------------------------------------------------
 
 # 5. Distributed Systems & Messaging
@@ -334,6 +340,14 @@ You should be able to design and explain:
 You do not need to become an expert in every broker. You should
 understand the **messaging concepts deeply** and be able to transfer
 them between platforms.
+
+### Apache Kafka with .NET --- Strong
+
+-   Offset commits and at-least-once processing
+-   Consumer group rebalancing
+-   Exactly-once semantics and idempotent consumers
+-   Schema evolution and compatibility
+-   Consumer lag and hot partitions
 
 ------------------------------------------------------------------------
 
@@ -428,6 +442,13 @@ Know:
 -   SignalR
 -   WebSockets
 -   Server-sent events --- useful addition
+
+### gRPC in Practice --- Strong
+
+-   Protobuf contract evolution
+-   Deadlines, cancellation and retries
+-   Status codes and interceptors
+-   Load balancing over HTTP/2
 
 ------------------------------------------------------------------------
 
@@ -950,6 +971,14 @@ Also know:
 -   Rate limiting
 -   Secure headers
 
+### Threat Modeling and Secure Design --- Core
+
+-   STRIDE and trust boundaries
+-   Safe file uploads
+-   Hashing, encryption, signing and encoding
+-   Webhook signatures
+-   Object-level authorization
+
 ------------------------------------------------------------------------
 
 # 15. Observability & Production Engineering
@@ -998,6 +1027,12 @@ And concepts such as:
 -   Datadog
 -   Prometheus
 -   Grafana
+
+### OpenTelemetry and Diagnostics in .NET --- Core
+
+-   Traces, metrics and logs with OpenTelemetry
+-   Context propagation and sampling
+-   Memory dumps and leak analysis
 
 ------------------------------------------------------------------------
 
@@ -1186,6 +1221,13 @@ Also understand:
 -   Domain modeling
 -   API contracts
 -   Backward compatibility
+
+### Design Patterns in Modern C# --- Core
+
+-   Strategy with keyed services
+-   Decorator, factories and chain of responsibility
+-   Observer, events and memory leaks
+-   State machines and illegal transitions
 
 ------------------------------------------------------------------------
 
@@ -3039,3 +3081,71 @@ Each major skill area is covered by one or more interview topics
 -   Diagnose early completion, duplicated async work and lost cancellation in C# services.
 -   Trace slow APIs and verify tenant isolation and EF Core context lifetimes.
 -   Design covering indexes, stable pagination and deterministic regression tests.
+
+------------------------------------------------------------------------
+
+# 48. Computing Fundamentals
+
+## Resume technologies
+
+-   Networking, Linux, Git and the algorithms behind distributed systems
+
+## 10-year target
+
+### Networking for Backend Engineers --- Core
+
+-   From URL to rendered page
+-   TCP, UDP and port exhaustion
+-   TLS handshake and certificate checks
+-   HTTP/1.1, HTTP/2 and HTTP/3
+-   Load balancing and health checks
+-   DNS, TTL and failover
+
+### Linux for .NET Engineers --- Strong
+
+-   First five minutes on a slow server
+-   SIGTERM and graceful shutdown in containers
+-   File permissions and non-root containers
+-   File descriptors and socket leaks
+
+### Git and Version Control --- Core
+
+-   Merge versus rebase
+-   Reset, revert and restore
+-   Recovering lost commits
+-   Finding a regression with bisect
+-   How Git stores data
+-   Hotfixes and cherry-pick
+
+### Distributed Systems Algorithms --- Strong
+
+-   Consistent hashing
+-   Bloom filters
+-   Quorums
+-   Raft and consensus
+-   Logical clocks
+-   Leases, leader election and fencing tokens
+
+------------------------------------------------------------------------
+
+# 49. HTML and CSS
+
+## Resume technologies
+
+-   HTML5, CSS3, responsive design, accessibility and page speed
+
+## 10-year target
+
+### CSS Layout and the Cascade --- Core
+
+-   Box model and margin collapsing
+-   Flexbox and grid
+-   Specificity and cascade layers
+-   Stacking contexts and z-index
+-   Container queries and fluid sizes
+
+### Semantic HTML, Loading and Core Web Vitals --- Core
+
+-   Native elements and accessibility
+-   Script loading and resource hints
+-   LCP, INP and CLS

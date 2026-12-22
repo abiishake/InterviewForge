@@ -69,7 +69,7 @@ Zone.js patches async APIs (timers, events, XHR, promises) and notifies Angular,
 
 Spot it in **Angular DevTools**' profiler as long runs of consecutive change detection bars sourced from `setTimeout`, `setInterval`, `requestAnimationFrame` or event handlers. Fix it by running such code in `NgZone.runOutsideAngular`, and re-enter with `NgZone.run` (or update a signal) only when the UI must change.
 
-Zoneless change detection (only possible in v17 through the `ngZone: 'noop'` option with manual notifications, a dedicated experimental provider arrived later and it has since stabilized) removes the problem at the root by only reacting to signals and explicit notifications.
+Zoneless change detection (only possible in v17 through the `ngZone: 'noop'` option with manual notifications, a dedicated provider arrived later, became stable in 20.2, and zoneless is the default for new applications since 21) removes the problem at the root by only reacting to signals and explicit notifications.
 
 **Real-world example** — a map library and a scroll listener that only occasionally updates the UI.
 
@@ -559,7 +559,7 @@ src/app/
 
 A release accepts a doubled initial bundle. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
 
-```typescript
+```json
 "budgets":[]
 ```
 
@@ -573,7 +573,7 @@ A release accepts a doubled initial bundle. Reproduce the symptom, explain the b
 
 **Real-world example** — corrected fragment
 
-```typescript
+```json
 "budgets":[{"type":"initial","maximumError":"500kb"}]
 ```
 
