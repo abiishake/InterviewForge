@@ -250,7 +250,7 @@ ng cache clean
 
 A staging build calls production endpoints. Reproduce the symptom, explain the behavior and show a repair with a deterministic check.
 
-```typescript
+```bash
 ng build
 ```
 
@@ -264,7 +264,7 @@ ng build
 
 **Real-world example** — corrected fragment
 
-```typescript
+```bash
 ng build --configuration staging
 ```
 

@@ -2739,6 +2739,128 @@ public static int LengthOfLis(int[] nums)
 
 - Assuming `tails` is the actual subsequence (it is not).
 
+## Edit Distance (Levenshtein)
+### Problem Statement
+
+Given two strings, return the minimum number of single-character insertions, deletions and replacements that turn the first into the second.
+
+### Explanation
+
+Let `d[i, j]` be the distance between the first `i` characters of `a` and the first `j` characters of `b`. If the last characters match, nothing is added to `d[i-1, j-1]`. Otherwise take the cheapest of delete, insert and replace, plus one. Only the previous row is needed, so two rows are enough.
+
+### Approach
+
+- Start the previous row with `0..b.Length`: turning an empty string into `b` needs only insertions.
+- For each character of `a`, set the first cell to `i`: only deletions.
+- Fill the other cells from the left (insert), above (delete) and the diagonal (replace or match).
+- Swap the rows. The answer is the last cell.
+
+### Time Complexity
+
+O(n · m)
+
+### Space Complexity
+
+O(m) with two rows; O(n · m) if the list of edits must be reconstructed.
+
+### C# Implementation
+
+```csharp
+public static int EditDistance(string a, string b)
+{
+    var previous = new int[b.Length + 1];
+    var current = new int[b.Length + 1];
+    for (var j = 0; j <= b.Length; j++) previous[j] = j;
+
+    for (var i = 1; i <= a.Length; i++)
+    {
+        current[0] = i;
+        for (var j = 1; j <= b.Length; j++)
+        {
+            var replace = previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+            var delete = previous[j] + 1;
+            var insert = current[j - 1] + 1;
+            current[j] = Math.Min(replace, Math.Min(delete, insert));
+        }
+        (previous, current) = (current, previous);
+    }
+    return previous[b.Length];
+}
+```
+
+### Example
+
+`EditDistance("kitten", "sitting")` → `3` (k→s, e→i, append g). `EditDistance("", "abc")` → `3`.
+
+### Common Interview Questions
+
+- How would you return the edits and not only their number?
+- How can you stop early when only distances up to `k` matter?
+- How would you use this for "did you mean" suggestions over a large dictionary?
+
+### Common Mistakes
+
+- Forgetting to initialize the first row and column.
+- Reading the answer from `current` after the rows were swapped.
+- Comparing `a[i]` instead of `a[i - 1]`, because the table has one extra row.
+
+## Word Break
+### Problem Statement
+
+Given a string and a dictionary of words, decide whether the string can be split into a sequence of dictionary words. Words may be reused.
+
+### Explanation
+
+Trying every split recursively repeats the same suffixes and becomes exponential. Let `ok[i]` mean "the first `i` characters can be split". Then `ok[i]` is true if some `j < i` exists where `ok[j]` is true and the piece from `j` to `i` is a word.
+
+### Approach
+
+- Set `ok[0] = true`: the empty string needs no words.
+- For each end `i`, look back over starts `j`, but not further than the longest word.
+- Stop at the first match and return `ok[n]`.
+
+### Time Complexity
+
+O(n · L²), where `L` is the longest word: `L` starts per position, each with a hash of up to `L` characters.
+
+### Space Complexity
+
+O(n) plus the dictionary.
+
+### C# Implementation
+
+```csharp
+public static bool WordBreak(string s, IReadOnlyCollection<string> dictionary)
+{
+    var words = new HashSet<string>(dictionary);
+    var lookup = words.GetAlternateLookup<ReadOnlySpan<char>>();   // .NET 9+: no substring allocation
+    var longest = words.Count == 0 ? 0 : words.Max(w => w.Length);
+
+    var ok = new bool[s.Length + 1];
+    ok[0] = true;
+    for (var i = 1; i <= s.Length; i++)
+        for (var j = Math.Max(0, i - longest); j < i && !ok[i]; j++)
+            ok[i] = ok[j] && lookup.Contains(s.AsSpan(j, i - j));
+    return ok[s.Length];
+}
+```
+
+### Example
+
+`WordBreak("applepenapple", ["apple", "pen"])` → `true`. `WordBreak("catsandog", ["cats", "dog", "sand", "and", "cat"])` → `false`.
+
+### Common Interview Questions
+
+- How do you return all possible sentences, and why can that be exponential?
+- When would a trie be better than a hash set?
+- How do you solve it top-down with memoization?
+
+### Common Mistakes
+
+- Taking the longest matching word greedily, which fails for `"aaab"` with `["aaa", "aa", "ab"]`.
+- Using a list instead of a set for lookups.
+- Forgetting `ok[0] = true`, so nothing ever matches.
+
 # Category: Two Pointers & Sliding Window
 
 ## Three Sum
@@ -2979,6 +3101,67 @@ public static int MinSubArrayLen(int target, int[] nums)
 
 - Using `if` instead of `while` for shrinking.
 - Returning `int.MaxValue` when no window exists.
+
+## Trapping Rain Water
+### Problem Statement
+
+Given the heights of bars of width 1, return how many units of water stay between them after rain.
+
+### Explanation
+
+The water above a bar is `min(highest bar to its left, highest bar to its right) - its height`. With two pointers, the side with the lower maximum is already decided, because the other side is known to have something at least as high.
+
+### Approach
+
+- Start one pointer at each end and keep the maximum seen on each side.
+- Move the side whose current bar is lower.
+- Add `maximum - height` for that bar, after updating the maximum.
+
+### Time Complexity
+
+O(n)
+
+### Space Complexity
+
+O(1)
+
+### C# Implementation
+
+```csharp
+public static int Trap(int[] height)
+{
+    int left = 0, right = height.Length - 1, leftMax = 0, rightMax = 0, water = 0;
+    while (left < right)
+    {
+        if (height[left] < height[right])
+        {
+            leftMax = Math.Max(leftMax, height[left]);
+            water += leftMax - height[left++];
+        }
+        else
+        {
+            rightMax = Math.Max(rightMax, height[right]);
+            water += rightMax - height[right--];
+        }
+    }
+    return water;
+}
+```
+
+### Example
+
+`Trap([0,1,0,2,1,0,1,3,2,1,2,1])` → `6`. `Trap([4,2,0,3,2,5])` → `9`.
+
+### Common Interview Questions
+
+- Why is it safe to decide the lower side without knowing the exact maximum of the other side?
+- How do you solve it with prefix and suffix maxima, or with a monotonic stack?
+- How does the two-dimensional version differ? (It needs a priority queue from the border inwards.)
+
+### Common Mistakes
+
+- Confusing it with Container With Most Water, which picks two bars and ignores those between them.
+- Updating the maximum after adding water, which can add negative values.
 
 # Category: Hashing & Heaps
 
@@ -3462,6 +3645,70 @@ public static IList<IList<int>> Permute(int[] nums)
 - Not resetting `used[i]`.
 - Adding the working list instead of a copy.
 
+## Word Search
+### Problem Statement
+
+Given a grid of letters and a word, decide whether the word can be formed from horizontally or vertically adjacent cells, using each cell at most once.
+
+### Explanation
+
+Try each cell as a start and follow the word letter by letter. Mark a cell as used while it is on the current path and restore it when the search returns. That restoring step is what makes this *backtracking*.
+
+### Approach
+
+- Stop with success when all letters are matched.
+- Stop with failure outside the grid or when the letter differs.
+- Replace the letter with a marker, search the four neighbours, then put the letter back.
+
+### Time Complexity
+
+O(rows · columns · 3^L) for a word of length `L`: after the first step at most three directions are left.
+
+### Space Complexity
+
+O(L) for the recursion.
+
+### C# Implementation
+
+```csharp
+public static bool WordExists(char[][] board, string word)
+{
+    for (var r = 0; r < board.Length; r++)
+        for (var c = 0; c < board[r].Length; c++)
+            if (Search(r, c, 0)) return true;
+    return false;
+
+    bool Search(int r, int c, int index)
+    {
+        if (index == word.Length) return true;
+        if (r < 0 || r >= board.Length || c < 0 || c >= board[r].Length || board[r][c] != word[index]) return false;
+
+        var letter = board[r][c];
+        board[r][c] = '\0';                      // in use on this path
+        var found = Search(r + 1, c, index + 1) || Search(r - 1, c, index + 1)
+                 || Search(r, c + 1, index + 1) || Search(r, c - 1, index + 1);
+        board[r][c] = letter;                    // always restore, also after success
+        return found;
+    }
+}
+```
+
+### Example
+
+With the rows `ABCE`, `SFCS`, `ADEE`: `"ABCCED"` → `true`, `"SEE"` → `true`, `"ABCB"` → `false`, because the `B` would be used twice.
+
+### Common Interview Questions
+
+- How do you search for 10,000 words at once? (Build a trie and walk it together with the grid.)
+- Which cheap checks avoid most of the work? (Compare letter counts first; search from the rarer end of the word.)
+- Why can a shared "visited forever" set give wrong results?
+
+### Common Mistakes
+
+- Not restoring the cell, which breaks later attempts.
+- Checking the bounds after reading the cell.
+- Returning early on success without restoring, which changes the caller's grid.
+
 # Category: Tries & Union-Find
 
 ## Implement Trie (Prefix Tree)
@@ -3747,6 +3994,76 @@ public static void Rotate(int[][] matrix)
 
 - Transposing the whole matrix (`j` from 0) which swaps pairs twice and undoes the work.
 - Allocating a second matrix when in-place is required.
+
+## Rotting Oranges (Multi-Source BFS)
+### Problem Statement
+
+In a grid, `0` is empty, `1` is a fresh orange and `2` a rotten one. Every minute, fresh oranges next to a rotten one (up, down, left, right) become rotten. Return the minutes until no fresh orange is left, or `-1` if some never rot.
+
+### Explanation
+
+All rotten oranges spread at the same time, so start one breadth-first search from **all** of them. Each BFS level is one minute. The same idea computes the distance to the nearest exit, server or shop for every cell.
+
+### Approach
+
+- Put all rotten cells into the queue and count the fresh ones.
+- Process the queue level by level. Mark a neighbour as rotten when it is *added* to the queue.
+- Increase the minutes once per level while fresh oranges remain.
+- Return the minutes if none are left, otherwise `-1`.
+
+### Time Complexity
+
+O(rows · columns)
+
+### Space Complexity
+
+O(rows · columns) for the queue.
+
+### C# Implementation
+
+```csharp
+public static int OrangesRotting(int[][] input)
+{
+    var grid = input.Select(row => row.ToArray()).ToArray();   // do not modify the caller's data
+    var queue = new Queue<(int Row, int Col)>();
+    var fresh = 0;
+    for (var r = 0; r < grid.Length; r++)
+        for (var c = 0; c < grid[r].Length; c++)
+            if (grid[r][c] == 2) queue.Enqueue((r, c));
+            else if (grid[r][c] == 1) fresh++;
+
+    var minutes = 0;
+    for (; queue.Count > 0 && fresh > 0; minutes++)
+        for (var remaining = queue.Count; remaining > 0; remaining--)
+        {
+            var (row, col) = queue.Dequeue();
+            foreach (var (r, c) in new[] { (row + 1, col), (row - 1, col), (row, col + 1), (row, col - 1) })
+            {
+                if (r < 0 || r >= grid.Length || c < 0 || c >= grid[r].Length || grid[r][c] != 1) continue;
+                grid[r][c] = 2;
+                fresh--;
+                queue.Enqueue((r, c));
+            }
+        }
+    return fresh == 0 ? minutes : -1;
+}
+```
+
+### Example
+
+`[[2,1,1],[1,1,0],[0,1,1]]` → `4`. `[[2,1,1],[0,1,1],[1,0,1]]` → `-1`, because the bottom-left orange has no fresh or rotten neighbour. `[[0,2]]` → `0`.
+
+### Common Interview Questions
+
+- Why is one search from all sources faster than one search per source?
+- Why does depth-first search give wrong times?
+- How would you change it if some cells took two minutes to cross?
+
+### Common Mistakes
+
+- Counting one minute too many, because the last level adds nothing.
+- Marking cells when they leave the queue, so the same cell is added several times.
+- Returning `-1` when there are no oranges at all.
 
 # Category: Design
 

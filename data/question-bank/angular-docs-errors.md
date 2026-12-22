@@ -372,7 +372,7 @@ What causes NG0602 "Disallowed function call inside reactive context", and how d
 
 Signal-based code runs in **reactive contexts**: `computed()` bodies, executing `effect()` functions and template expressions. Those contexts track which signals are read, so they must be **pure**.
 
-Calling APIs that create side effects or new reactive registrations from inside them (creating a new `effect`, scheduling `afterRender`/`afterNextRender`, subscribing in ways that register callbacks) would register a new one **every time** the context re-evaluates, a hidden leak and performance bug, so Angular throws NG0602.
+Calling APIs that create side effects or new reactive registrations from inside them (creating a new `effect`, scheduling `afterEveryRender`/`afterNextRender`, subscribing in ways that register callbacks) would register a new one **every time** the context re-evaluates, a hidden leak and performance bug, so Angular throws NG0602.
 
 Fixes: create effects and render hooks once, in a **constructor or field initializer** (an injection context), not in methods called from templates; keep `computed` free of side effects; if you really must call such an API from a reactive context, wrap it in `untracked()`, or schedule it to run later outside the context.
 
@@ -408,7 +408,7 @@ export class XComponent {
 - [Angular errors](https://angular.dev/errors)
 
 **Keywords:**
-`NG0602, reactive context, computed, effect, untracked, afterRender, signals, side effects, injection context`
+`NG0602, reactive context, computed, effect, untracked, afterEveryRender, signals, side effects, injection context`
 
 **Follow-ups:**
 

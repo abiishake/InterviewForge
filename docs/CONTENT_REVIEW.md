@@ -1,6 +1,10 @@
 # Question bank review and upgrade
 
-## Current release — 2,048 questions
+## Current release — 3,412 questions
+
+This release (v11) adds 65 questions in 12 topics and 5 algorithms, and extends 71 short JavaScript, TypeScript, React and Angular answers. See [UPDATE-v11.md](../UPDATE-v11.md) for the list, the corrected samples and which samples were executed.
+
+## Earlier release — 2,048 questions
 
 This release adds 940 questions to the previous 1,108. The 14 new Markdown files map 90 question groups to existing curriculum topics. The previous question files and identifiers are unchanged.
 

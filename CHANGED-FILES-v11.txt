@@ -1,0 +1,27 @@
+Added/modified relative to commit 5637c9c (before v11).
+
+CHANGED-FILES-v11.txt
+README.md
+UPDATE-v11.md
+data/algorithms_csharp.md
+data/classification-overrides.json
+data/dotnet_10_year_interview_question_bank.md
+data/dotnet_10_year_technology_skill_matrix.md
+data/question-bank/angular-docs-change-detection-build.md
+data/question-bank/angular-docs-cli-api.md
+data/question-bank/angular-docs-errors.md
+data/question-bank/angular.md
+data/question-bank/dotnet-patterns-metaprogramming.md
+data/question-bank/fundamentals-distributed.md
+data/question-bank/fundamentals-git.md
+data/question-bank/fundamentals-networking-linux.md
+data/question-bank/html-css.md
+data/question-bank/integration-kafka-grpc.md
+data/question-bank/javascript.md
+data/question-bank/labs-csharp.md
+data/question-bank/react.md
+data/question-bank/security-observability-design.md
+data/question-bank/typescript.md
+docs/CONTENT_REVIEW.md
+src/InterviewForge.Application/Resumes/SkillCatalog.cs
+tests/InterviewForge.UnitTests/ScopeCoverageTests.cs
