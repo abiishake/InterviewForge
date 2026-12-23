@@ -36,6 +36,7 @@ Plan 1─N PlanDay 1─N PlanItem ─► Question  — completion derived from U
 Algorithm                                   — independent catalogue
 BuilderProject (UserId)                     — Enterprise Builder choices and completed step count; lessons ship with the frontend,
                                               step limits are generated into builder-steps.json
+BuilderEntry (ProjectId, Ticket)            — private notes and own steps; removed with the project, never counted as progress
 ```
 
 Mutable progress is never stored on `Question`. Regenerating or deleting a plan never deletes progress.

@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<AlgorithmService>();
         services.AddScoped<ProgressService>();
         services.AddScoped<BuilderService>();
+        services.AddScoped<BuilderJournal>();
         services.AddScoped<PlanService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<IImportService, ImportService>();

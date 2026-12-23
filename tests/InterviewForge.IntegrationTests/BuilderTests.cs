@@ -117,6 +117,78 @@ public class BuilderTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync(url)).StatusCode);
     }
 
+    private static async Task<BuilderSummary> NewProject(HttpClient client) =>
+        (await (await client.PostAsJsonAsync("/api/builder", new StartBuilder("Shop", "services", "minimal"))).Content.ReadFromJsonAsync<BuilderSummary>())!;
+
+    [Fact]
+    public async Task Notes_and_own_steps_are_saved_without_changing_progress()
+    {
+        var owner = await Member();
+        var project = await NewProject(owner);
+        var url = $"/api/builder/{project.Id}/entries";
+        async Task<BuilderEntryDto> Read(HttpResponseMessage r) { r.EnsureSuccessStatusCode(); return (await r.Content.ReadFromJsonAsync<BuilderEntryDto>())!; }
+
+        var step = await Read(await owner.PostAsJsonAsync(url, new NewBuilderEntry(3, "step", "  Use port 5095  ", "5090 was busy", "$port = 5095\n  indented\n")));
+        var note = await Read(await owner.PostAsJsonAsync(url, new NewBuilderEntry(1, "note", "ignored", " <b>Remember</b> ", "ignored")));
+        Assert.Equal(("Use port 5095", "$port = 5095\n  indented", false), (step.Title, step.Code, step.Done));
+        Assert.Equal(("", "<b>Remember</b>", ""), (note.Title, note.Body, note.Code));
+
+        var edited = await Read(await owner.PutAsJsonAsync($"{url}/{step.Id}", new EditBuilderEntry("Use port 5096", "", "", true)));
+        Assert.Equal(("Use port 5096", "", true, 3), (edited.Title, edited.Body, edited.Done, edited.Ticket));
+        Assert.False((await Read(await owner.PutAsJsonAsync($"{url}/{note.Id}", new EditBuilderEntry(null, "Changed", null, true)))).Done);
+        Assert.Equal([note.Id, step.Id], (await owner.GetFromJsonAsync<BuilderEntryDto[]>(url))!.Select(e => e.Id));
+        Assert.Equal(0, Assert.Single((await owner.GetFromJsonAsync<BuilderSummary[]>("/api/builder"))!).CompletedLines);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"{url}/{note.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.DeleteAsync($"{url}/{note.Id}")).StatusCode);
+
+        // Deleting the project removes what is left
+        (await owner.DeleteAsync($"/api/builder/{project.Id}")).EnsureSuccessStatusCode();
+        using var scope = factory.Services.CreateScope();
+        Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().BuilderEntries.AnyAsync(e => e.ProjectId == project.Id));
+    }
+
+    [Fact]
+    public async Task Notes_and_own_steps_are_validated_and_private()
+    {
+        var owner = await Member();
+        var other = await Member();
+        var project = await NewProject(owner);
+        var url = $"/api/builder/{project.Id}/entries";
+        NewBuilderEntry[] invalid =
+        [
+            new(1, "admin", "Title", "Text", null), new(0, "note", null, "Text", null), new(10000, "note", null, "Text", null),
+            new(1, "note", null, "  ", null), new(1, "step", " ", "Text", null), new(1, "step", null, "Text", null),
+            new(1, "step", new string('x', 121), null, null), new(1, "note", null, new string('x', 8001), null),
+            new(1, "step", "Title", null, new string('x', 8001))
+        ];
+        foreach (var entry in invalid)
+            Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, entry)).StatusCode);
+
+        var note = new NewBuilderEntry(1, "note", null, "Private", null);
+        var saved = (await (await owner.PostAsJsonAsync(url, note)).Content.ReadFromJsonAsync<BuilderEntryDto>())!;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync(url)).StatusCode);
+
+        // Another member cannot reach it through this project or through their own
+        var theirs = await NewProject(other);
+        foreach (var path in new[] { url, $"/api/builder/{theirs.Id}/entries" })
+        {
+            var edit = new EditBuilderEntry(null, "Taken", null, false);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{path}/{saved.Id}", edit)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"{path}/{saved.Id}")).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(url, note)).StatusCode);
+        Assert.Equal("Private", Assert.Single((await owner.GetFromJsonAsync<BuilderEntryDto[]>(url))!).Body);
+
+        // The limit counts what is stored
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.BuilderEntries.AddRange(Enumerable.Range(1, BuilderJournal.MaxEntries - 1).Select(i => new Domain.BuilderEntry { ProjectId = project.Id, Ticket = 1, Kind = "note", Body = "n" + i }));
+        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(url, note)).StatusCode);
+    }
+
     [Fact]
     public async Task Progress_is_ordered_private_and_durable()
     {

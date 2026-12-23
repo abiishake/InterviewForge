@@ -9,6 +9,7 @@ namespace InterviewForge.Infrastructure;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
 {
     public DbSet<BuilderProject> BuilderProjects => Set<BuilderProject>();
+    public DbSet<BuilderEntry> BuilderEntries => Set<BuilderEntry>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<Topic> Topics => Set<Topic>();
     public DbSet<Question> Questions => Set<Question>();
@@ -156,6 +157,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasIndex(x => new { x.UserId, x.UpdatedAt });
             e.HasOne<Account>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<BuilderEntry>(e =>
+        {
+            e.Property(x => x.Kind).HasMaxLength(8);
+            e.Property(x => x.Title).HasMaxLength(120);
+            e.HasIndex(x => new { x.ProjectId, x.Ticket });
+            e.HasOne<BuilderProject>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Resume>(e =>
         {

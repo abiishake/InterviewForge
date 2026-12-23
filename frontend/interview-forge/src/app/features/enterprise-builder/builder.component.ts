@@ -7,6 +7,8 @@ import { Stack } from './roadmap';
 import { databases, Provider } from './backend';
 import { DialogService } from '../../core/services/dialog.service';
 import { ToastService } from '../../core/services/toast.service';
+import { BuilderEntriesComponent } from './entries.component';
+import { download, entriesMarkdown, Journal } from './journal';
 import { highlightLines } from '../../shared/util/highlight';
 
 const LANGUAGES: Record<string, string> = {
@@ -26,7 +28,8 @@ interface Project extends Stack {
 
 @Component({
   selector: 'app-builder',
-  imports: [FormsModule],
+  imports: [FormsModule, BuilderEntriesComponent],
+  providers: [Journal],
   templateUrl: './builder.component.html',
   styleUrl: './builder.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -35,11 +38,12 @@ export class BuilderComponent {
   private http = inject(HttpClient);
   private dialog = inject(DialogService);
   private toast = inject(ToastService);
+  journal = inject(Journal);
   projects = signal<Project[]>([]);
   active = signal<Project | null>(null);
   busy = signal(false);
   error = signal('');
-  screen = signal<'list' | 'architecture' | 'stack' | 'work'>('list');
+  screen = signal<'list' | 'architecture' | 'stack' | 'work' | 'journal'>('list');
   name = 'OrderFlow';
   architecture: Stack['architecture'] = 'modular';
   apiStyle: Stack['apiStyle'] = 'minimal';
@@ -104,14 +108,37 @@ export class BuilderComponent {
       for (const t of stage.tickets) {
         lines.push('- [' + (t.start + t.lines.length <= p.completedLines ? 'x' : ' ') + '] OF-' + (100+t.number) + ' ' + t.title);
       }
+      for (const t of stage.tickets) {
+        const own = this.journal.for(t.number);
+        if (own.length) lines.push('', '### My notes and steps · OF-' + (100+t.number), '', ...entriesMarkdown(own));
+      }
       lines.push('', 'Decision and trade-off — ', '', 'Evidence and test results — ', '');
     }
-    const url = URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/markdown;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'orderflow-review-' + p.id + '.md';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download('orderflow-review-' + p.id + '.md', lines);
+  }
+
+  /** Tickets that have notes or steps, in roadmap order. */
+  journalTickets = computed(() => this.tickets().filter(t => this.journal.for(t.number).length));
+
+  downloadJournal(p: Project) {
+    const lines = ['# ' + p.name + ' · project journal', '', 'My own notes and steps from Enterprise Builder.', ''];
+    let sprint = 0;
+    for (const t of this.journalTickets()) {
+      if (t.sprint !== sprint) {
+        sprint = t.sprint;
+        lines.push('## Sprint ' + sprint + ' · ' + this.stages()[sprint-1].title, '');
+      }
+      lines.push('### OF-' + (100+t.number) + ' ' + t.title, '', ...entriesMarkdown(this.journal.for(t.number)));
+    }
+    download('orderflow-journal-' + p.id + '.md', lines);
+  }
+
+  /** Opens a ticket from the journal. */
+  visit(number: number) {
+    const t = this.tickets().find(x => x.number === number);
+    if (!t) return;
+    this.screen.set('work');
+    this.go(t.start);
   }
 
   startBackend(p: Project) {
@@ -165,7 +192,7 @@ export class BuilderComponent {
   async remove(p: Project) {
     const ok = await this.dialog.confirm({
       title: 'Delete project?', confirmLabel: 'Delete', danger: true,
-      message: `“${p.name}” and its ${p.completedLines} saved steps will be removed from InterviewForge. This cannot be undone. The code on your computer is not affected.`
+      message: `“${p.name}” and its ${p.completedLines} saved steps will be removed from InterviewForge, together with your notes and own steps. This cannot be undone. The code on your computer is not affected.`
     });
     if (!ok) return;
     this.request(this.http.delete<void>('/api/builder/' + p.id), () => {
@@ -178,6 +205,7 @@ export class BuilderComponent {
     const changed = this.active()?.id !== p.id || this.active()?.curriculumVersion !== p.curriculumVersion;
     this.projects.update(list => [p, ...list.filter(x => x.id !== p.id)]);
     this.active.set(p);
+    this.journal.open(p.id);
     this.go(p.completedLines);
     if (changed) this.hidden.set(this.independent());
     this.screen.set('work');
