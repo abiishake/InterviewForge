@@ -47,6 +47,8 @@ section { border-left:3px solid var(--ok) }
 dt { font:600 13px var(--mono); margin:12px 0 4px }
 dd { margin:0; color:var(--text-muted); line-height:1.55 }
 summary { cursor:pointer; color:var(--text-muted) }
+.group { width:100%; display:grid; gap:10px; justify-items:start; border-top:1px solid var(--border); padding-top:15px }
+nav small.own { display:block; margin-top:3px; font-size:11px }
 @media(max-width:850px) {
   .layout,.choices { grid-template-columns:minmax(0,1fr) }
   nav { display:flex; overflow:auto }

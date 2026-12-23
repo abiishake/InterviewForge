@@ -15,7 +15,7 @@ public record BuilderSummary(int Id, string Name, string Architecture, string Ap
 
 public sealed class BuilderService(IAppDbContext db, ICurrentUser user, IClock clock)
 {
-    private static readonly SemaphoreSlim Writes = new(1, 1);
+    internal static readonly SemaphoreSlim Writes = new(1, 1);
     private IQueryable<BuilderProject> Mine => db.BuilderProjects.Where(p => p.UserId == user.UserId);
 
     public async Task<IEnumerable<BuilderSummary>> List(CancellationToken ct) =>

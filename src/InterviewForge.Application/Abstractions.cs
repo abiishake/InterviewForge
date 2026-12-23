@@ -29,6 +29,7 @@ public interface IAppDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<AppSetting> AppSettings { get; }
     DbSet<BuilderProject> BuilderProjects { get; }
+    DbSet<BuilderEntry> BuilderEntries { get; }
     DbSet<Resume> Resumes { get; }
     DbSet<ResumeSkill> ResumeSkills { get; }
     DbSet<MissingTopicRequest> MissingTopicRequests { get; }

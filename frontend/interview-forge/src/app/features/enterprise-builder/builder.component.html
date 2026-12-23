@@ -1,6 +1,6 @@
 <div class="page">
   <header>
-    <div><small>OrderFlow &nbsp; / &nbsp; {{ screen() === 'work' ? 'Sprint ' + current().version + ' · ' + current().title : 'Local development' }}</small><h1>Enterprise Builder</h1></div>
+    <div><small>OrderFlow &nbsp; / &nbsp; {{ (screen() === 'work' || screen() === 'journal') ? 'Sprint ' + current().version + ' · ' + current().title : 'Local development' }}</small><h1>Enterprise Builder</h1></div>
     @if (screen() !== 'list') {
       <button class="btn" [disabled]="busy()" (click)="screen.set('list')">My projects</button>
     }
@@ -83,6 +83,32 @@
       <footer><button class="btn" [disabled]="busy()" (click)="screen.set('architecture')">Back</button>
         <button class="btn primary" [disabled]="busy()" (click)="start()">Start building →</button></footer>
     </article>
+  } @else if (screen() === 'journal' && active(); as p) {
+    <article>
+      <small>{{ p.name }}</small><h2>My journal</h2>
+      <p>Everything you did or decided apart from the guided steps. It is private to your account and does not change your progress.</p>
+      <div class="actions">
+        <button class="btn" (click)="screen.set('work')">← Back to the project</button>
+        <button class="btn primary" [disabled]="!journalTickets().length" (click)="downloadJournal(p)">Download as Markdown</button>
+      </div>
+      @if (journal.draft(); as d) {
+        @if (!journal.for(d.ticket).length) {
+          <p>You have an unsaved {{ d.kind }} on OF-{{ 100+d.ticket }}. <button class="btn sm" (click)="visit(d.ticket)">Go back to it</button></p>
+        }
+      }
+      @if (journal.error() && !journal.loaded()) {
+        <p role="alert">{{ journal.error() }} <button class="btn" (click)="journal.load()">Try again</button></p>
+      } @else if (!journal.loaded()) { <p>Loading…</p> }
+      @else if (!journalTickets().length) { <p>Nothing here yet. Open a ticket and choose Add note or Add step below the lesson.</p> }
+      @for (t of journalTickets(); track t.number) {
+        <div class="group">
+          <small>Sprint {{ t.sprint }} &nbsp; / &nbsp; OF-{{ 100+t.number }}</small>
+          <h3>{{ t.title }}</h3>
+          <app-builder-entries [ticket]="t.number" [adding]="false" />
+          <button class="btn sm" (click)="visit(t.number)">Open this ticket →</button>
+        </div>
+      }
+    </article>
   } @else if (active(); as p) {
     <div class="layout">
       <article class="plan">
@@ -103,13 +129,15 @@
           @for (t of stages()[viewing()-1].tickets; track t.number) {
             <button [class.current]="ticket() === t" [disabled]="busy() || t.sprint > p.curriculumVersion || t.start > p.completedLines"
               (click)="go(t.start)" [attr.aria-current]="ticket() === t ? 'step' : null">
-              <b>{{ t.start + t.lines.length <= p.completedLines ? '✓' : t.number }}</b>{{ t.title }}
+              <b>{{ t.start + t.lines.length <= p.completedLines ? '✓' : t.number }}</b><span>{{ t.title }}
+                @if (journal.for(t.number).length; as own) { <small class="own">{{ own }} of yours</small> }</span>
             </button>
           }
         </nav>
         @if (cursor() < p.completedLines || viewing() !== p.curriculumVersion) {
           <button class="btn" [disabled]="busy()" (click)="go(p.completedLines)">Return to saved step</button>
         }
+        <button class="btn" (click)="screen.set('journal')">My journal ({{ journal.entries().length }})</button>
         <button class="btn" [disabled]="busy()" (click)="downloadReview(p)">Download review checklist</button>
       </article>
       @if (ticket(); as t) {
@@ -190,6 +218,7 @@
             </button>
           </footer>
           }
+          <app-builder-entries [ticket]="t.number" (visit)="visit($event)" />
         </article>
       } @else if (!p.databaseProvider) {
         <article>

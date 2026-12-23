@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace InterviewForge.Api;
 
 [Authorize, ApiController, Route("api/builder")]
-public sealed class BuilderController(BuilderService builder) : ControllerBase
+public sealed class BuilderController(BuilderService builder, BuilderJournal journal) : ControllerBase
 {
     [HttpGet]
     public Task<IEnumerable<BuilderSummary>> List(CancellationToken ct) => builder.List(ct);
@@ -27,4 +27,16 @@ public sealed class BuilderController(BuilderService builder) : ControllerBase
 
     [HttpPut("{id:int}/lines/{line:int}")]
     public Task<BuilderSummary> Complete(int id, int line, CancellationToken ct) => builder.Complete(id, line, ct);
+
+    [HttpGet("{id:int}/entries")]
+    public Task<IEnumerable<BuilderEntryDto>> Entries(int id, CancellationToken ct) => journal.List(id, ct);
+
+    [HttpPost("{id:int}/entries")]
+    public Task<BuilderEntryDto> AddEntry(int id, NewBuilderEntry input, CancellationToken ct) => journal.Add(id, input, ct);
+
+    [HttpPut("{id:int}/entries/{entry:int}")]
+    public Task<BuilderEntryDto> EditEntry(int id, int entry, EditBuilderEntry input, CancellationToken ct) => journal.Edit(id, entry, input, ct);
+
+    [HttpDelete("{id:int}/entries/{entry:int}")]
+    public async Task<IActionResult> DeleteEntry(int id, int entry, CancellationToken ct) { await journal.Delete(id, entry, ct); return NoContent(); }
 }
