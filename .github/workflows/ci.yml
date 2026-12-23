@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node scripts/validate-content.mjs
+      # Lesson lengths must match the generated progress limits in builder-steps.json.
+      - run: node scripts/check-series.mjs --counts
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build
       - run: npm ci

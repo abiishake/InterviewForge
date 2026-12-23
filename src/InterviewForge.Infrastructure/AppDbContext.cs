@@ -8,6 +8,7 @@ namespace InterviewForge.Infrastructure;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
 {
+    public DbSet<BuilderProject> BuilderProjects => Set<BuilderProject>();
     public DbSet<Section> Sections => Set<Section>();
     public DbSet<Topic> Topics => Set<Topic>();
     public DbSet<Question> Questions => Set<Question>();
@@ -150,6 +151,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasIndex(x => x.Slug).IsUnique();
             e.HasIndex(x => new { x.Category, x.SortOrder });
+        });
+        b.Entity<BuilderProject>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.UpdatedAt });
+            e.HasOne<Account>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<Resume>(e =>
         {

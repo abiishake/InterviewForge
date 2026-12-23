@@ -34,6 +34,8 @@ UserNote     (UserId, QuestionId) unique   — never modifies the canonical answ
 ActivityLog  append-only                   — streaks, completed today, recently incorrect
 Plan 1─N PlanDay 1─N PlanItem ─► Question  — completion derived from UserProgress (no duplicated state)
 Algorithm                                   — independent catalogue
+BuilderProject (UserId)                     — Enterprise Builder choices and completed step count; lessons ship with the frontend,
+                                              step limits are generated into builder-steps.json
 ```
 
 Mutable progress is never stored on `Question`. Regenerating or deleting a plan never deletes progress.

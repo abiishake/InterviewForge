@@ -5,6 +5,7 @@ import { authGuard, adminGuard } from './core/auth.guard';
 export const routes: Routes = [
   {path:'auth',loadComponent:()=>import('./features/auth/auth.component').then(m=>m.AuthComponent),title:'Sign in · InterviewForge'},
   {path:'',canActivateChild:[authGuard],children:[
+  {path:'builder',loadComponent:()=>import('./features/enterprise-builder/builder.component').then(m=>m.BuilderComponent),title:'Enterprise Builder · InterviewForge'},
   {path:'admin',canActivate:[adminGuard],loadChildren:()=>import('./features/admin/admin.routes').then(m=>m.adminRoutes)},
   {path:'account',loadComponent:()=>import('./features/account/account.component').then(m=>m.AccountComponent),title:'Account · InterviewForge'},
   {path:'feedback',loadComponent:()=>import('./features/feedback/feedback.component').then(m=>m.FeedbackComponent),title:'My feedback · InterviewForge'},

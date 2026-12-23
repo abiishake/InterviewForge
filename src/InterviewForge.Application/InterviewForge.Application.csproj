@@ -9,5 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="InterviewForge.UnitTests" />
+    <InternalsVisibleTo Include="InterviewForge.IntegrationTests" />
+    <EmbeddedResource Include="builder-steps.json" LogicalName="builder-steps.json" />
   </ItemGroup>
 </Project>
