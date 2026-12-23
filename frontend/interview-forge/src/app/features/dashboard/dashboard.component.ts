@@ -28,6 +28,7 @@ import { QuestionTitlePipe } from '../../shared/ui/question-title.pipe';
             </p>
           } @else { <p class="plan-line">No active plan. Create one to get a daily target.</p> }
           <div actions>
+            <a class="btn" routerLink="/builder"><app-icon name="code" [size]="16" /> Enterprise Builder</a>
             <a class="btn" routerLink="/interview"><app-icon name="play" [size]="16" /> Interview mode</a>
             @if (d.currentPlan; as p) {
               @if (p.status === 'Completed') { <a class="btn" [class.primary]="!d.continue" routerLink="/plan/new">Create next plan</a> }

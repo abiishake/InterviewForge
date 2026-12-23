@@ -1,0 +1,15 @@
+CHANGED-FILES-v12.txt
+UPDATE-v12.md
+frontend/interview-forge/src/app/features/enterprise-builder/backend.ts
+frontend/interview-forge/src/app/features/enterprise-builder/builder.component.css
+frontend/interview-forge/src/app/features/enterprise-builder/builder.component.html
+frontend/interview-forge/src/app/features/enterprise-builder/builder.component.ts
+scripts/check-builder-v12.mjs
+src/InterviewForge.Api/BuilderController.cs
+src/InterviewForge.Application/BuilderService.cs
+src/InterviewForge.Domain/BuilderProject.cs
+src/InterviewForge.Infrastructure/Migrations/20261223035155_BuilderDatabaseProvider.Designer.cs
+src/InterviewForge.Infrastructure/Migrations/20261223035155_BuilderDatabaseProvider.cs
+src/InterviewForge.Infrastructure/Migrations/AppDbContextModelSnapshot.cs
+tests/InterviewForge.IntegrationTests/BuilderTests.cs
+tests/InterviewForge.IntegrationTests/UpgradeTests.cs

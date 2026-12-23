@@ -28,6 +28,7 @@ public interface IAppDbContext
     DbSet<DeletedSeed> DeletedSeeds { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<AppSetting> AppSettings { get; }
+    DbSet<BuilderProject> BuilderProjects { get; }
     DbSet<Resume> Resumes { get; }
     DbSet<ResumeSkill> ResumeSkills { get; }
     DbSet<MissingTopicRequest> MissingTopicRequests { get; }

@@ -1,0 +1,225 @@
+<div class="page">
+  <header>
+    <div><small>OrderFlow &nbsp; / &nbsp; {{ screen() === 'work' ? 'Sprint ' + current().version + ' · ' + current().title : 'Local development' }}</small><h1>Enterprise Builder</h1></div>
+    @if (screen() !== 'list') {
+      <button class="btn" [disabled]="busy()" (click)="screen.set('list')">My projects</button>
+    }
+  </header>
+  @if (error()) {
+    <p role="alert">{{ error() }} <button class="btn" (click)="load()">Reload projects</button></p>
+  }
+  @if (screen() === 'list') {
+    @for (p of projects(); track p.id) {
+      <article class="project">
+        <div><h2>{{ p.name }}</h2>
+          <p>{{ p.architecture === 'modular' ? 'Modular monolith' : 'Microservices' }} · {{ p.apiStyle === 'minimal' ? 'Minimal API' : 'Controllers' }}</p>
+          <small>Sprint {{ p.curriculumVersion }} · {{ plan(p)[p.curriculumVersion-1].title }} @if (p.databaseProvider) { · {{ databases[p.databaseProvider].name }} }</small>
+          <progress [value]="p.completedLines" [max]="total(p)" aria-label="Saved progress"></progress>
+          {{ p.completedLines }} / {{ total(p) }} steps
+        </div>
+        <div class="actions">
+        <button class="btn" (click)="rename(p)" [disabled]="busy()" [attr.aria-label]="'Rename ' + p.name">Rename</button>
+        <button class="btn danger" (click)="remove(p)" [disabled]="busy()" [attr.aria-label]="'Delete ' + p.name">Delete</button>
+        <button class="btn primary" (click)="open(p)" [disabled]="busy() || p.curriculumVersion > preview.length">
+          {{ p.completedLines === total(p) ? (!p.databaseProvider ? 'Choose database →' : p.curriculumVersion === preview.length ? 'Review project' : 'Next sprint →') : 'Resume →' }}
+        </button>
+        </div>
+      </article>
+    }
+    <article class="intro">
+      <small>{{ preview.length }} sprints · {{ preview.at(-1)?.tickets?.at(-1)?.number }} tickets</small>
+      <h2>Build a live inventory screen</h2>
+      <p>Start with an empty folder. Write a catalog API, store two products, then display their stock in a separate Angular app. Finish with a passing contract test and your first Git commit.</p>
+      <div class="flow"><b>Angular 21</b> → <b>ASP.NET Core 10</b> → <b>EF Core + SQLite</b></div>
+      <p>Then extend the same backend with Clean Architecture, EF migrations and product CRUD. Choose SQLite, PostgreSQL or SQL Server after the inventory sprint.</p>
+      <details class="overview">
+        <summary>Explore the monolith roadmap</summary>
+        @for (s of preview; track s.version) {
+          <section><small>Sprint {{ s.version }} · {{ s.tickets.length }} tickets</small>
+            <h3>{{ s.title }}</h3><p>{{ s.goal }}</p></section>
+        }
+      </details>
+      <p>Bring PowerShell 7, Node 24, the .NET 10 SDK and Git. No cloud account required.</p>
+      <button class="btn primary" [disabled]="busy() || !!error()" (click)="screen.set('architecture')">{{ busy() ? 'Loading…' : 'New project →' }}</button>
+    </article>
+  } @else if (screen() === 'architecture') {
+    <article>
+      <small>01 / 02 · Project setup</small><h2>Choose your architecture</h2>
+      <label>Project name <input maxlength="80" [(ngModel)]="name" /></label>
+      <div class="choices">
+        <label><input type="radio" [(ngModel)]="architecture" value="modular" /> Modular monolith
+          <p>One deployable host with a catalog module. Start here for simpler local operations and shared transactions.</p>
+          <code>backend/OrderFlow/Modules/Catalog</code>
+        </label>
+        <label><input type="radio" [(ngModel)]="architecture" value="services" /> Microservices
+          <p>Separate Identity, Catalog, Orders, Delivery and Work services behind one gateway. Services that store data own their database and react to each other’s events. More to run and more ways to fail.</p>
+          <code>services/Catalog · services/Orders · …</code>
+        </label>
+      </div>
+      @if (architecture === 'services') {
+        <p>You start with Catalog and add one service per sprint. From sprint 6 you need Docker Desktop for the message broker.</p>
+      }
+      <details class="overview">
+        <summary>Explore the {{ architecture === 'modular' ? 'monolith' : 'microservices' }} roadmap</summary>
+        @for (s of plan(this); track s.version) {
+          <section><small>Sprint {{ s.version }} · {{ s.tickets.length }} tickets</small>
+            <h3>{{ s.title }}</h3><p>{{ s.goal }}</p></section>
+        }
+      </details>
+      <button class="btn primary" [disabled]="!name.trim()" (click)="screen.set('stack')">Choose technology →</button>
+    </article>
+  } @else if (screen() === 'stack') {
+    <article>
+      <small>02 / 02 · {{ name }}</small><h2>How should the API handle requests?</h2>
+      <div class="choices">
+        <label><input type="radio" [(ngModel)]="apiStyle" value="minimal" /> Minimal API
+          <p>Register a GET handler in a route extension. Fewer moving parts for a small endpoint.</p></label>
+        <label><input type="radio" [(ngModel)]="apiStyle" value="controllers" /> Controllers
+          <p>Use an MVC action with routing attributes. A consistent structure for teams grouping related actions.</p></label>
+      </div>
+      <h3>Your first milestone</h3>
+      <div class="flow"><b>Angular 21</b> → <b>{{ architecture === 'modular' ? 'OrderFlow host' : 'Catalog service' }} · .NET 10</b> → <b>{{ architecture === 'modular' ? 'orderflow.db' : 'catalog.db' }}</b></div>
+      <p>Both paths start with SQLite. Your first {{ plan(this)[0].end }} steps build the inventory screen. Choose your migration database in sprint 02.</p>
+      <footer><button class="btn" [disabled]="busy()" (click)="screen.set('architecture')">Back</button>
+        <button class="btn primary" [disabled]="busy()" (click)="start()">Start building →</button></footer>
+    </article>
+  } @else if (active(); as p) {
+    <div class="layout">
+      <article class="plan">
+        <h2>{{ p.name }}</h2>
+        <p>{{ p.architecture === 'modular' ? 'Modular monolith' : 'Microservices' }} · {{ p.apiStyle === 'minimal' ? 'Minimal API' : 'Controllers' }}</p>
+        @if (p.databaseProvider) { <small>{{ databases[p.databaseProvider].name }} · Sprint {{ p.curriculumVersion }} / {{ stages().length }}</small> }
+        <progress [value]="p.completedLines" [max]="total(p)" aria-label="Project completion"></progress>
+        <p>{{ p.completedLines }} of {{ total(p) }} steps · self-reported</p>
+        <label class="jump">Browse sprints
+          <select [ngModel]="viewing()" (ngModelChange)="viewing.set($event)">
+            @for (s of stages(); track s.version) {
+              <option [ngValue]="s.version">{{ s.version }} · {{ s.title }}</option>
+            }
+          </select>
+        </label>
+        <p>{{ stages()[viewing()-1].goal }}</p>
+        <nav aria-label="Development roadmap">
+          @for (t of stages()[viewing()-1].tickets; track t.number) {
+            <button [class.current]="ticket() === t" [disabled]="busy() || t.sprint > p.curriculumVersion || t.start > p.completedLines"
+              (click)="go(t.start)" [attr.aria-current]="ticket() === t ? 'step' : null">
+              <b>{{ t.start + t.lines.length <= p.completedLines ? '✓' : t.number }}</b>{{ t.title }}
+            </button>
+          }
+        </nav>
+        @if (cursor() < p.completedLines || viewing() !== p.curriculumVersion) {
+          <button class="btn" [disabled]="busy()" (click)="go(p.completedLines)">Return to saved step</button>
+        }
+        <button class="btn" [disabled]="busy()" (click)="downloadReview(p)">Download review checklist</button>
+      </article>
+      @if (ticket(); as t) {
+        <article class="lesson">
+          <small>OF-{{ 100+t.number }} &nbsp; / &nbsp; Step {{ index()+1 }} of {{ t.lines.length }}</small>
+          <h2>{{ t.title }}</h2><p>{{ t.goal }}</p>
+          <label><input type="checkbox" [checked]="independent()" (change)="independent.set(!independent()); hidden.set(independent())" /> Try each ticket independently first</label>
+          @if (hidden()) {
+            <section><strong>{{ t.target }}</strong><p>{{ t.check }}</p></section>
+            <button class="btn primary" (click)="hidden.set(false)">Review the implementation →</button>
+          } @else {
+          <div class="editor">
+            <div class="path">{{ t.target }}</div>
+            <div class="source code-lines" #source>
+              @for (line of code().slice(0,index()+1); track $index) {
+                <button [disabled]="busy()" [class.selected]="$index === index()" (click)="go(t.start+$index)">
+                  <span>{{ $index+1 }}</span><code [innerHTML]="line"></code>
+                </button>
+              }
+            </div>
+          </div>
+          <div aria-live="polite" class="why"><small>Why this step matters</small><p>{{ t.lines[index()][1] }}</p></div>
+          }
+          @if (t.number === 18 && p.databaseProvider) {
+            <details>
+              <summary>Read the EF migration before applying it</summary>
+              <p>Open the timestamped InitialCatalog.cs in the host’s Migrations folder. EF generates this file from CatalogDb. Compare its operations in order.</p>
+              <dl>
+                <dt>Up(MigrationBuilder migrationBuilder)</dt>
+                <dd>Collect the operations to move the database forward. Generating this method leaves the database unchanged.</dd>
+                <dt>CreateTable · Products</dt>
+                <dd>Define the table and each column. The integer Id uses
+                  {{ p.databaseProvider === 'postgres' ? 'a PostgreSQL identity sequence starting at 3' : p.databaseProvider === 'sqlserver' ? 'SQL Server IDENTITY(3,1)' : 'SQLite autoincrement' }}.
+                  Name and Stock reject nulls. Stock still accepts zero.</dd>
+                <dt>PrimaryKey · CheckConstraint</dt>
+                <dd>Use Id to identify one row. CK_Product_Stock rejects negative quantities even for clients that bypass the API.</dd>
+                <dt>InsertData</dt>
+                <dd>Match the columns array to the values in each row. Check IDs 1 and 2 against the original PowerShell test.</dd>
+                <dt>CreateIndex</dt>
+                <dd>Build IX_Products_Name for lookups by name. Two products can still share a name.</dd>
+                <dt>Down · DropTable</dt>
+                <dd>Reversing this first migration would remove the table and all its rows. Inspect this method only. Keep the original sprint 1 database separate.</dd>
+              </dl>
+              <p>The designer file records this migration’s target model. The snapshot records the latest model for comparison when you next add a migration. Commit both.</p>
+            </details>
+          }
+          @if (!hidden() && index() === t.lines.length-1) {
+            <section><strong>Acceptance check</strong><p>{{ t.check }}</p></section>
+          }
+          <details><summary>Troubleshooting</summary><p>{{ t.fix }}</p></details>
+          @if (t.number >= 6) {
+            <details><summary>Restart commands</summary>
+              @if (p.databaseProvider && t.number > 10) {
+                <p>Terminal A · set the database before running the migrated host</p>
+                <code>{{ tickets()[11].lines.at(-1)?.[0] }}</code>
+                <p>{{ tickets()[11].lines.at(-1)?.[1] }}</p>
+              }
+              @if (p.architecture === 'services' && t.sprint >= 3) {
+                <p>Terminal A · repository root. This starts every service you have built so far.</p><code>./start.ps1</code>
+              } @else {
+                <p>Terminal A · repository root</p><code>{{ tickets()[5].lines[0][0] }}</code>
+              }
+              @if (p.architecture === 'modular' && t.sprint >= 5) {
+                <p>Distributed mode · use separate terminals from the repository root. Set DeliveryUrl in A to http://127.0.0.1:5091 before starting the host.</p>
+                <code>dotnet run --project services/Delivery --no-launch-profile --urls http://127.0.0.1:5091</code>
+                <code>dotnet run --project services/Edge --no-launch-profile --urls http://127.0.0.1:5090</code>
+              }
+              @if (t.number >= 9) {
+                <p>Terminal B · frontend folder</p><code>{{ tickets()[9].lines[0][0] }}</code>
+              }
+            </details>
+          }
+          @if (!hidden()) {
+          <footer>
+            <button class="btn" [disabled]="busy() || !cursor()" (click)="go(cursor()-1)">← Previous</button>
+            <button class="btn primary" [disabled]="busy()" (click)="advance(p)">
+              {{ busy() ? 'Saving…' : cursor() < p.completedLines ? 'Next →' : index() === t.lines.length-1 ? 'Check passed ✓' : 'Done · next line →' }}
+            </button>
+          </footer>
+          }
+        </article>
+      } @else if (!p.databaseProvider) {
+        <article>
+          <small>Sprint 01 complete · Next up</small>
+          <h2>Turn the catalog into a writable API</h2>
+          <p>Keep your sprint 1 checkout. Over 10 tickets you’ll extract the business rules, create an EF migration and test every CRUD endpoint without changing the Angular client.</p>
+          <h3>Choose a local database</h3>
+          <div class="choices providers">
+            @for (key of providers; track key) {
+              <label><input type="radio" [(ngModel)]="choice" [value]="key" [disabled]="busy()" /> {{ databases[key].name }}
+                <p>{{ databases[key].description }}</p></label>
+            }
+          </div>
+          <p>This choice stays with the project. Your original SQLite file stays intact. The new database starts with the two sample products only.</p>
+          <button class="btn primary" [disabled]="busy()" (click)="startBackend(p)">Start sprint 02 with {{ databases[choice].name }} →</button>
+        </article>
+      } @else if (next(); as s) {
+        <article>
+          <small>Sprint {{ p.curriculumVersion }} complete · Sprint {{ s.version }} next</small>
+          <h2>{{ s.title }}</h2><p>{{ s.goal }}</p>
+          <p>{{ s.tickets.length }} tickets · {{ s.end-s.first }} steps · Continue in your existing checkout.</p>
+          <ol>@for (item of s.tickets; track item.number) {<li>{{ item.title }}</li>}</ol>
+          <button class="btn primary" [disabled]="busy()" (click)="startSprint(p)">Start sprint {{ s.version }} →</button>
+        </article>
+      } @else {
+        <article><small>All guided sprints complete</small><h2>Review your engineering portfolio</h2>
+          <p>Demonstrate a purchase, an outage and a recovery. Identify which services you tested locally and which you deployed. Completion records your own checks.</p>
+          <p>Use the roadmap to revisit any ticket. Your source code and test results stay on your machine.</p>
+        </article>
+      }
+    </div>
+  }
+</div>

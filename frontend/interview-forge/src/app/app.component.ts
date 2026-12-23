@@ -18,6 +18,7 @@ interface NavGroup { title: string; icon: string; links: NavLink[]; }
 const GROUPS: NavGroup[] = [
   { title: 'Home', icon: 'grid', links: [{ label: 'Dashboard', path: '/', icon: 'grid', exact: true }] },
   { title: 'Learn', icon: 'book', links: [
+    { label: 'Enterprise Builder', path: '/builder', icon: 'code' },
     { label: 'Sections', path: '/sections', icon: 'layers' }, { label: 'Topics', path: '/topics', icon: 'hash' },
     { label: 'Algorithms', path: '/algorithms', icon: 'code' }, { label: 'Search', path: '/search', icon: 'search' }] },
   { title: 'Practice', icon: 'play', links: [

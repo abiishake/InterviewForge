@@ -7,6 +7,29 @@ using Microsoft.Extensions.Configuration;
 namespace InterviewForge.IntegrationTests;
 public class UpgradeTests
 {
+    [Fact]
+    public async Task V11_builder_upgrade_keeps_existing_progress_until_database_selection()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite("Data Source=:memory:").Options);
+        await db.Database.OpenConnectionAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261223034057_EnterpriseBuilder");
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>
+            { ["Admin:Password"] = "Test-only-upgrade-pass-123" }).Build();
+        await AccountBootstrap.Run(db, config);
+        var owner = (await db.Accounts.SingleAsync()).Id;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO BuilderProjects(UserId,Name,Architecture,ApiStyle,CurriculumVersion,CompletedLines,UpdatedAt)
+            VALUES ({owner},'Warehouse','services','controllers',1,72,'2026-12-23')
+            """);
+        await db.Database.MigrateAsync();
+        var project = await db.BuilderProjects.SingleAsync();
+        Assert.Equal(owner, project.UserId);
+        Assert.Equal(72, project.CompletedLines);
+        Assert.Equal(1, project.CurriculumVersion);
+        Assert.Null(project.DatabaseProvider);
+    }
+
     [Fact] public async Task Existing_SQLite_study_data_and_contributions_belong_to_bootstrap_admin()
     {
         var path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".db");

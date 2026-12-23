@@ -1,0 +1,30 @@
+using InterviewForge.Application;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InterviewForge.Api;
+
+[Authorize, ApiController, Route("api/builder")]
+public sealed class BuilderController(BuilderService builder) : ControllerBase
+{
+    [HttpGet]
+    public Task<IEnumerable<BuilderSummary>> List(CancellationToken ct) => builder.List(ct);
+
+    [HttpPost]
+    public Task<BuilderSummary> Start(StartBuilder input, CancellationToken ct) => builder.Start(input, ct);
+
+    [HttpPut("{id:int}")]
+    public Task<BuilderSummary> Rename(int id, RenameBuilder input, CancellationToken ct) => builder.Rename(id, input, ct);
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct) { await builder.Delete(id, ct); return NoContent(); }
+
+    [HttpPut("{id:int}/backend/{provider}")]
+    public Task<BuilderSummary> Continue(int id, string provider, CancellationToken ct) => builder.Continue(id, provider, ct);
+
+    [HttpPut("{id:int}/sprints/{sprint:int}")]
+    public Task<BuilderSummary> StartSprint(int id, int sprint, CancellationToken ct) => builder.StartSprint(id, sprint, ct);
+
+    [HttpPut("{id:int}/lines/{line:int}")]
+    public Task<BuilderSummary> Complete(int id, int line, CancellationToken ct) => builder.Complete(id, line, ct);
+}

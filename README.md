@@ -113,6 +113,7 @@ docker compose start
 | **Review** | Due now, needs review, hard, recently incorrect (14 days), favorites |
 | **Algorithms** | 73 classics (arrays, strings, linked lists, stacks/queues, trees, graphs, searching, sorting, DP) with C# code, complexity, examples, interview questions and mistakes |
 | **Resume → Resume questions** | Upload resumes (PDF or LaTeX `.tex`, up to 5 MB, 20 per account). Each resume gets its own list of knowledge-base questions for the skills it mentions, grouped by skill. Private to you and separate from your plan; progress and notes are shared with the rest of the app |
+| **Learn → Enterprise Builder** | Build OrderFlow on your own machine, line by line, with an explanation for every step: 12 sprints from an empty folder to a tested, containerized system with password and single sign-on (Keycloak, Microsoft Entra ID or Google). Choose a modular monolith, or microservices with separate Identity, Catalog, Orders, Delivery and Work services, a YARP gateway and RabbitMQ or Kafka events. Projects can be renamed or deleted; progress is private and self-reported, and InterviewForge never reads your local code |
 | **My content** | Create/rename/delete your own sections & topics; create/edit/delete questions with Markdown preview, tags and URLs |
 | **Settings** | Re-run the idempotent import; links to Swagger and health |
 
@@ -148,6 +149,9 @@ The expected Markdown formats and the classification rules are documented in **[
 Requirements: .NET 10 SDK, Node 22+.
 
 ```bash
+# First run on a new database only: choose the administrator password (12+ characters)
+export Admin__Password='<your own password>'      # PowerShell: $env:Admin__Password = '<your own password>'
+
 # API (http://localhost:8888, Swagger at /swagger). Uses ./data-local/interviewforge.db and seeds from ./data
 cd src/InterviewForge.Api && dotnet run
 
@@ -156,6 +160,14 @@ cd frontend/interview-forge && npm ci && npm start
 
 # Tests (unit + multi-user integration tests, real SQLite)
 dotnet test
+
+# After editing Enterprise Builder lessons: regenerate the API progress limits (CI rejects a stale file)
+node scripts/check-series.mjs --write
+
+# Build and test the learner's finished app from the lesson text (Windows, PowerShell 7, .NET 10, Node 24)
+node scripts/check-series.mjs                                # monolith (add --sso to test sign-in through Keycloak, needs Docker)
+node scripts/check-series.mjs --services --broker=Rabbit     # microservices, needs Docker (or --broker=Kafka)
+node scripts/check-series.mjs --services --database=postgres  # or sqlserver, in a disposable container
 ```
 
 ### EF Core migrations
@@ -212,6 +224,8 @@ GET/PUT /api/account · POST /api/account/password · POST /api/account/sessions
 GET/POST /api/admin/users · GET/PUT/DELETE /api/admin/users/{id} · POST .../role|disable|enable|reset-password|revoke-sessions · GET .../progress
 GET/PUT /api/admin/settings · GET /api/admin/audit
 GET    /api/resumes · POST /api/resumes (multipart `file`) · GET/PUT/DELETE /api/resumes/{id}
+GET    /api/builder · POST /api/builder { name, architecture, apiStyle } · PUT/DELETE /api/builder/{id}
+PUT    /api/builder/{id}/backend/{provider} · /sprints/{sprint} · /lines/{line}
 GET    /api/admin/missing-topics?status= · GET .../count · POST .../{id}/dismiss|added|reopen
 GET    /health · /health/live   (/swagger and /openapi/v1.json: Development, `Api__ExposeDocs=true`, or administrators)
 ```

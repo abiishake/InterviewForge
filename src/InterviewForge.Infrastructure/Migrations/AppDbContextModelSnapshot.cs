@@ -15,7 +15,7 @@ namespace InterviewForge.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("InterviewForge.Domain.Account", b =>
                 {
@@ -302,6 +302,47 @@ namespace InterviewForge.Infrastructure.Migrations
                     b.HasIndex("TargetId", "At");
 
                     b.ToTable("AuditLogs");
+                });
+
+            modelBuilder.Entity("InterviewForge.Domain.BuilderProject", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApiStyle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Architecture")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CompletedLines")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CurriculumVersion")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DatabaseProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "UpdatedAt");
+
+                    b.ToTable("BuilderProjects");
                 });
 
             modelBuilder.Entity("InterviewForge.Domain.ContentFeedback", b =>
@@ -1026,6 +1067,15 @@ namespace InterviewForge.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("InterviewForge.Domain.BuilderProject", b =>
+                {
+                    b.HasOne("InterviewForge.Domain.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("InterviewForge.Domain.ContentFeedback", b =>
