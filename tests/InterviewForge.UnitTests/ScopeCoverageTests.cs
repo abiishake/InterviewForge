@@ -25,7 +25,7 @@ public class ScopeCoverageTests
 
         var cases = await f.Db.Questions.Where(q => q.ExternalId!.EndsWith("-incident-01"))
             .Select(q => new { q.TopicId, q.Text, q.Answer!.Body, q.Answer.FollowUps }).ToListAsync();
-        Assert.Equal(339, cases.Count);
+        Assert.Equal(351, cases.Count);
         Assert.All(cases, item =>
         {
             Assert.Contains("```", item.Text);

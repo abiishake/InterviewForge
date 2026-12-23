@@ -114,6 +114,24 @@ Contextual variables (`$index`, `$first`, `$last`, `$count`) are available. Use 
 export class ClaimsTableComponent { vm = inject(ClaimsViewModel); }
 ```
 
+**Going deeper**
+
+**What does `track $index` do when the list is sorted?** The first row stays the first row. Angular keeps every DOM element where it is and changes the *bindings* of all rows. Text appears correctly, but everything the DOM or a child component remembers stays at its old position: the typed text of an uncontrolled input, focus, scroll position, an open details panel.
+
+| Expression | Good for |
+|---|---|
+| `track item.id` | The normal case |
+| `track $index` | Static lists without state in the rows |
+| `track item` | Primitive values, or objects whose references stay the same |
+
+`track item` is a trap with data from the server: every response contains *new* objects, so all rows are created again. Duplicate ids produce the warning NG0955, and rows can be mixed up.
+
+**`@if` with `as` narrows types,** which `*ngIf` could do only partly. `@switch` compares with `===`.
+
+**Performance advice that still matters:** `@for` is fast, but 10,000 rows are still 10,000 DOM subtrees. Use pagination or `cdk-virtual-scroll-viewport`.
+
+**Migration:** `ng generate @angular/core:control-flow` converts templates automatically. Check the `track` expressions afterwards. If the old code had no `trackBy`, the tool can only insert the item itself. `*ngIf`, `*ngFor` and `*ngSwitch` are deprecated since Angular 20.
+
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -184,6 +202,36 @@ export class SearchBoxComponent {
 }
 ```
 
+**Going deeper**
+
+**`viewChild` or `contentChild`?** The *view* is what is written in the component's own template. The *content* is what the parent puts between the tags. Content is ready first (`ngAfterContentInit`), then the view (`ngAfterViewInit`).
+
+**Projected content is always created.** This is the most frequent misunderstanding. If a card hides `<ng-content />` with `@if`, the projected component has still been created by the parent, and its constructor and requests have run. Only a **template** is lazy:
+
+```ts
+@Component({
+  selector: "app-panel",
+  imports: [],
+  template: `
+    <button type="button" (click)="open.set(!open())">{{ title() }}</button>
+    @if (open()) { <ng-content /> }`,
+})
+export class PanelComponent {
+  title = input.required<string>();
+  open = signal(false);
+}
+// <app-panel title="History"><app-history /></app-panel>
+// app-history is created immediately and loads its data, although the panel is closed.
+```
+
+To create it on demand, accept an `ng-template` and render it with `ngTemplateOutlet`, as the list example above does with its rows.
+
+**Dependency injection follows the declaration.** Projected content gets its services from the place where it was *written* (the parent's template), and can additionally inject the component into which it is projected.
+
+**A signal query is `undefined`, or throws with `.required`, before the view exists.** Read it in `afterNextRender`, in an `effect` or in an event handler, never in the constructor body.
+
+**Projection or inputs?** Inputs for data, projection for *markup*. If a component collects inputs such as `titleIcon`, `titleClass` and `showTitleBadge`, it is time for a slot.
+
 **Official documentation**
 
 - [Angular components](https://angular.dev/guide/components)
@@ -209,7 +257,7 @@ Explain the Angular component lifecycle hooks and which ones you actually use.
 
 **Answer**
 
-Order: constructor, `ngOnChanges`, `ngOnInit`, `ngDoCheck`, `ngAfterContentInit`/`Checked`, `ngAfterViewInit`/`Checked`, `ngOnDestroy`. In current code: use the constructor (or field initialisers) for dependency injection and wiring signals/effects, `ngOnInit` for initial work that needs resolved inputs, `ngAfterViewInit` for DOM measurements and third-party widget setup, and `ngOnDestroy` (or `DestroyRef.onDestroy`) for cleanup. `afterNextRender` and `afterRender` run only in the browser, so they are the safe place for DOM code in SSR apps.
+Order: constructor, `ngOnChanges`, `ngOnInit`, `ngDoCheck`, `ngAfterContentInit`/`Checked`, `ngAfterViewInit`/`Checked`, `ngOnDestroy`. In current code: use the constructor (or field initialisers) for dependency injection and wiring signals/effects, `ngOnInit` for initial work that needs resolved inputs, `ngAfterViewInit` for DOM measurements and third-party widget setup, and `ngOnDestroy` (or `DestroyRef.onDestroy`) for cleanup. `afterNextRender` and `afterEveryRender` (called `afterRender` before Angular 20) run only in the browser, so they are the safe place for DOM code in SSR apps.
 
 Avoid heavy logic in `ngDoCheck`/`ngAfterViewChecked`, which run on every change detection pass.
 
@@ -239,6 +287,41 @@ export class RevenueChartComponent {
   }
 }
 ```
+
+**Going deeper**
+
+**The hooks with what is available in each:**
+
+| Hook | Runs | Inputs set | Own view in the DOM |
+|---|---|---|---|
+| constructor, field initializers | Once | **No** | No |
+| `ngOnChanges` | Before each check with a changed input | Yes | No |
+| `ngOnInit` | Once | Yes | No |
+| `ngAfterViewInit` | Once | Yes | Yes |
+| `afterNextRender` | Once, **browser only** | Yes | Yes |
+| `ngOnDestroy`, `DestroyRef.onDestroy` | Once | Yes | Yes |
+
+For parents and children, `ngOnInit` runs from the outside in, and `ngAfterViewInit` from the inside out: a parent's view is only ready when its children are.
+
+**With signals, most hooks become unnecessary.** `ngOnChanges` compared old and new inputs by hand. A `computed` does this automatically:
+
+```ts
+@Component({ selector: "app-claim-title", template: `<h2>{{ heading() }}</h2>` })
+export class ClaimTitleComponent {
+  id = input.required<string>();
+  title = input("Untitled");
+  heading = computed(() => `${this.id()}: ${this.title()}`);        // replaces ngOnChanges
+
+  constructor() {
+    // this.id() here would throw NG0950: a required input has no value yet
+    effect(() => console.debug("claim changed", this.id()));        // runs later, when inputs are set
+  }
+}
+```
+
+**Names in current versions:** `afterRender` was renamed to `afterEveryRender` in Angular 20. Use `afterNextRender` for one-time set-up such as a chart, and `afterRenderEffect` when DOM work must follow signals.
+
+**Why no DOM access in `ngOnInit`?** In server-side rendering there is no real browser. `window` does not exist, and the build or the request fails. `afterNextRender` does not run on the server at all.
 
 **Official documentation**
 
@@ -312,7 +395,7 @@ How does Angular change detection work, and how do `OnPush` and signals improve 
 
 **Answer**
 
-By default Zone.js patches async APIs and triggers change detection from the root after each event, timer or XHR, checking every component's bindings (top-down, once per tick). With `ChangeDetectionStrategy.OnPush`, a component is checked only when an input reference changes, an event originates in it, an `async` pipe/observable emits through `markForCheck`, or a **signal read in its template** changes.
+In an application that uses Zone.js (the default before Angular 21), Zone.js patches async APIs and triggers change detection from the root after each event, timer or XHR, checking every component's bindings (top-down, once per tick). With `ChangeDetectionStrategy.OnPush`, a component is checked only when an input reference changes, an event originates in it, an `async` pipe/observable emits through `markForCheck`, or a **signal read in its template** changes.
 
 Signals give fine-grained reactivity (the framework knows exactly which views depend on which values) and are the basis of zoneless change detection. Use immutable updates, OnPush everywhere and avoid calling functions that do real work from templates.
 
@@ -338,9 +421,46 @@ export class ClaimsSummaryComponent {
   approvedCount = computed(() => this.claims().filter(c => c.status === "Approved").length);
 }
 
-// main.ts: opt into zoneless change detection (no Zone.js)
+// Zoneless is the default since Angular 21. Opt in on Angular 20:
 // bootstrapApplication(AppComponent, { providers: [provideZonelessChangeDetection()] });
 ```
+
+**Going deeper**
+
+**An important update: new applications no longer use Zone.js.** Since Angular 21, zoneless change detection is the default. Older projects can opt in with `provideZonelessChangeDetection()`, stable since 20.2. The text above describes how Zone.js applications work, and most existing projects still do.
+
+**What schedules a check without Zone.js?**
+
+1. a signal that is read in a template changes
+2. `markForCheck()` is called, which the `async` pipe does for you
+3. an event listener in a template or host runs
+4. an input is set, or a view is attached
+
+Not in the list: `setTimeout`, `fetch` and other asynchronous results. A plain field changed there is not displayed:
+
+```ts
+@Component({
+  selector: "app-status",
+  template: `<p>{{ plain }}</p><p>{{ reactive() }}</p>`,
+})
+export class StatusComponent {
+  plain = "loading";
+  reactive = signal("loading");
+
+  constructor() {
+    setTimeout(() => {
+      this.plain = "done";              // zoneless: stays "loading" until something else triggers a check
+      this.reactive.set("done");        // schedules the check; both lines are now updated
+    }, 1000);
+  }
+}
+```
+
+In this example the signal rescues the plain field, which is why such bugs appear only when the *last* signal is removed.
+
+**Mutation and OnPush.** `this.items.push(x)` keeps the same array reference, so the child sees no changed input. Create a new array.
+
+**Is OnPush still useful?** Yes. It is the best preparation for zoneless mode, because a component that works with OnPush notifies Angular correctly.
 
 **Official documentation**
 
@@ -392,6 +512,56 @@ export class ClaimsFilterStore {
   nextPage() { this.page.update(p => p + 1); }
 }
 ```
+
+**Going deeper**
+
+**Lazy and memoized, shown by counting:**
+
+```ts
+let runs = 0;
+const price = signal(10);
+const quantity = signal(2);
+const total = computed(() => { runs++; return price() * quantity(); });
+
+console.log(runs); // 0
+console.log(total(), total(), runs); // 20 20 1
+price.set(20); price.set(30);                 // two writes, nothing is calculated yet
+console.log(total(), runs); // 60 2
+```
+
+**Dependencies are dynamic.** Only signals that were *read in the last run* count:
+
+```ts
+const showDetails = signal(false);
+const details = signal("a");
+let runs = 0;
+const view = computed(() => { runs++; return showDetails() ? details() : "hidden"; });
+
+view(); details.set("b"); view();
+console.log(runs); // 1
+showDetails.set(true);
+console.log(view(), runs); // b 2
+```
+
+The first `details.set` did not matter, because the branch had not read it. The other side of this: a signal read after an `await` in an effect is **not** tracked.
+
+**`linkedSignal` keeps a choice if it is still valid:**
+
+```ts
+const options = signal(["Air", "Sea"]);
+const selected = linkedSignal<string[], string>({
+  source: options,
+  computation: (list, previous) =>
+    previous && list.includes(previous.value) ? previous.value : (list[0] ?? ""),
+});
+selected.set("Sea");
+options.set(["Sea", "Rail"]);
+console.log(selected()); // Sea
+options.set(["Rail"]);
+console.log(selected()); // Rail
+```
+
+**Why is setting signals in an effect discouraged?** There is a moment in which the source is new and the derived value is old. It costs additional change detection runs and can form a loop. If the value can be *calculated*, use `computed`. If it can also be *changed*, use `linkedSignal`. If it is *loaded*, use `resource` or `httpResource`.
 
 **Official documentation**
 
@@ -507,6 +677,25 @@ export class ClaimsStore {
 }
 ```
 
+**Going deeper**
+
+**How to find the cause in five minutes.** The message contains the previous and the current value. Search for the component that changes this value and ask *when* it does so: in `ngAfterViewInit`, in a getter, in a template function, or in a service that a child calls while it is being created.
+
+**Typical causes and their repairs:**
+
+| Cause | Repair |
+|---|---|
+| `{{ getRandom() }}`, `{{ now() }}`, a getter that returns a new object | Calculate once, store in a field or `computed` |
+| A child's `ngOnInit` changes a parent's field | Move the state to a shared service or into the parent |
+| `ngAfterViewInit` sets a field after measuring the DOM | Use a signal set in `afterNextRender` |
+| A loading flag that an interceptor sets while components are being created | Make it a signal, or place the indicator so it is checked *after* the content |
+
+**Why not `setTimeout`?** It postpones the change to the next cycle. The user first sees the wrong value and then the right one, there is one more change detection run, and the backward data flow remains. It is acceptable as a documented exception for third-party components.
+
+**Why is there no error in production?** The second check exists only in development. The *bug* is still there: the screen shows the old value until something triggers another check. So the error message is helpful, and `enableProdMode()` is not a repair.
+
+**With signals** a change during a check is scheduled for another pass, so the screen ends up correct. Writing to a signal *inside a `computed` or a template* is forbidden and throws NG0600, for the same reason: reading must not change anything.
+
 **Official documentation**
 
 - [Angular signals](https://angular.dev/guide/signals)
@@ -611,6 +800,38 @@ export class ClaimEditorComponent {
 }
 ```
 
+**Going deeper**
+
+**Why can two lazy routes have different instances?** A route with its own `providers` creates its own environment injector. Everything below it receives that instance. Outside, another one is used:
+
+```ts
+@Injectable({ providedIn: "root" })
+export class CartService { readonly items = signal<string[]>([]); }
+
+export const routes: Routes = [
+  { path: "shop", loadComponent: () => import("./shop").then((m) => m.ShopPage) },
+  {
+    path: "checkout",
+    providers: [CartService],            // BUG: a second cart, always empty
+    loadComponent: () => import("./checkout").then((m) => m.CheckoutPage),
+  },
+];
+```
+
+The symptom is typical: "the service has data on one page and is empty on the other". The repair is to delete the line. With `providedIn: "root"` a further registration is almost never right.
+
+**The resolution modifiers in one sentence each:** `self` looks only at this element. `skipSelf` starts at the parent, for example for nested menus. `host` stops at the host component. `optional` returns `null` when nothing is found, and does not throw.
+
+**`providers` or `viewProviders`?** Projected content can see `providers`, but not `viewProviders`. Use the second to keep an internal service private in a UI library.
+
+**Where should a service live?**
+
+- API clients, authentication, caches: root.
+- State of *one* editor or *one* dialog: the component. It is destroyed together with it, so no reset code is needed.
+- State shared by the pages of one feature: the parent route.
+
+**NG0201 "No provider"** after refactoring usually means that a component-level service is now injected from outside its subtree.
+
 **Official documentation**
 
 - [Angular dependency injection](https://angular.dev/guide/di)
@@ -657,8 +878,8 @@ export const appConfig: ApplicationConfig = {
     { provide: LOG_SINKS, useClass: ConsoleSink, multi: true },
     { provide: LOG_SINKS, useFactory: () => new RemoteSink(inject(HttpClient)), multi: true },
     provideAppInitializer(async () => {
-      const cfg = await fetch("/config.json").then(r => r.json());   // runtime config, not baked into the build
-      inject(ConfigStore).set(cfg);
+      const store = inject(ConfigStore);                             // inject BEFORE the first await
+      store.set(await fetch("/config.json").then(r => r.json()));    // runtime config, not baked into the build
     }),
   ],
 };
@@ -669,6 +890,43 @@ export class Logger {
   info(msg: string) { this.sinks.forEach(s => s.write("info", msg)); }
 }
 ```
+
+**Going deeper**
+
+**The three ways to provide something, compared:**
+
+```ts
+abstract class Clock { abstract now(): Date; }
+class SystemClock extends Clock { now() { return new Date(); } }
+class FixedClock extends Clock { now() { return new Date("2026-01-01T00:00:00Z"); } }
+
+const PAGE_SIZE = new InjectionToken<number>("PAGE_SIZE", { providedIn: "root", factory: () => 25 });
+
+const injector = Injector.create({
+  providers: [
+    { provide: Clock, useClass: FixedClock },          // creates a FixedClock
+    { provide: "alias", useExisting: Clock },          // the SAME instance under another name
+    { provide: "copy", useClass: FixedClock },         // a second instance
+    { provide: PAGE_SIZE, useValue: 50 },
+  ],
+});
+console.log(injector.get(Clock).now().getUTCFullYear()); // 2026
+console.log(injector.get<unknown>("alias" as never) === injector.get(Clock)); // true
+console.log(injector.get<unknown>("copy" as never) === injector.get(Clock)); // false
+console.log(injector.get(PAGE_SIZE)); // 50
+```
+
+String tokens appear here only to keep the example short. Real code uses `InjectionToken`, because it is typed and cannot collide.
+
+**An abstract class as a token** is the simplest replacement for a C# interface. TypeScript interfaces do not exist at run time and cannot be tokens.
+
+**A token with a `factory`** needs no registration and can be removed from the bundle when it is unused. That makes it better for libraries than a provider in `app.config.ts`.
+
+**`inject()` works only synchronously.** After an `await`, the injection context is gone and `inject()` throws NG0203. Inject first, then wait.
+
+**Why load `config.json` at run time?** `environment.ts` becomes part of the bundle, so each stage would need its own build. With a file loaded at start, the *same* tested artifact goes through all stages. Never put secrets in it, because every visitor can read it.
+
+**In a test:** `TestBed.configureTestingModule({ providers: [{ provide: APP_CONFIG, useValue: { apiBaseUrl: "/test", featureFlags: {} } }] })`.
 
 **Official documentation**
 
@@ -827,6 +1085,37 @@ save$ = this.changes$.pipe(concatMap(patch => this.api.patch(this.id, patch)));
 uploads$ = from(files).pipe(mergeMap(f => this.api.upload(f), 3));
 ```
 
+**Going deeper**
+
+**All four with the same input.** Two triggers, 10 ms apart, each starting work that takes 25 ms:
+
+```ts
+const triggers = () => merge(of("A"), of("B").pipe(delay(10)));
+const work = (id: string) => of(`${id} done`).pipe(delay(25), startWith(`${id} start`));
+const run = (flatten: OperatorFunction<string, string>) =>
+  firstValueFrom(triggers().pipe(flatten, toArray()));
+
+console.log((await run(switchMap(work))).join(", ")); // A start, B start, B done
+console.log((await run(mergeMap(work))).join(", ")); // A start, B start, A done, B done
+console.log((await run(concatMap(work))).join(", ")); // A start, A done, B start, B done
+console.log((await run(exhaustMap(work))).join(", ")); // A start, A done
+```
+
+**What `switchMap` really cancels.** It unsubscribes, and `HttpClient` aborts the request. A POST that has already reached the server is **still executed**. `switchMap` for saving therefore loses only the *answer*, and you do not know whether the data was stored.
+
+**Delete buttons in a list:** `mergeMap`, because deletions of different rows are independent. `exhaustMap` would ignore the second row while the first is being deleted. To prevent double clicks per row, disable the button of that row.
+
+**A simple memory aid:**
+
+| Question | Operator |
+|---|---|
+| Is only the newest result interesting? | `switchMap` |
+| Must every one run, one after the other? | `concatMap` |
+| Must every one run, the order does not matter? | `mergeMap` (with a limit) |
+| Should repeated triggers be ignored while busy? | `exhaustMap` |
+
+If you are unsure, `concatMap` is the safest choice for writes: slow, but nothing is lost or reordered. Watch the queue if triggers arrive faster than the work finishes.
+
 **Official documentation**
 
 - [RxJS operators](https://rxjs.dev/guide/operators)
@@ -876,6 +1165,49 @@ export class LookupService {
 // countries$ = this.http.get<Country[]>("/api/lookups/countries");
 // <li *ngFor="let c of countries$ | async"> and <p>{{ (countries$ | async)?.length }}</p>
 ```
+
+**Going deeper**
+
+**Count the executions** to see the difference:
+
+```ts
+let requests = 0;
+const http$ = defer(() => { requests++; return of(["DE", "FR"]).pipe(delay(5)); });    // cold, like http.get
+
+await Promise.all([lastValueFrom(http$), lastValueFrom(http$)]);
+console.log(requests); // 2
+
+requests = 0;
+const shared$ = http$.pipe(shareReplay({ bufferSize: 1, refCount: true }));
+await Promise.all([lastValueFrom(shared$), lastValueFrom(shared$)]);
+await lastValueFrom(shared$);                  // later subscriber
+console.log(requests); // 1
+```
+
+The last subscriber gets the stored value, although nobody was subscribed at that time. The source had already *completed*, and a completed source stays cached.
+
+A subtle trap: if every subscriber leaves *before* completion, for example with `take(1)`, `first()` or `firstValueFrom`, the count drops to 0 and the cache is cleared. With `firstValueFrom` in this example, the last call would send a second request.
+
+**`refCount` matters for sources that never complete.** With `true`, an interval or WebSocket stops when the last subscriber leaves. With `shareReplay(1)`, `refCount` is `false`, and the connection stays open for the lifetime of the application:
+
+```ts
+let open = 0;
+const socket$ = new Observable<number>((s) => { open++; s.next(1); return () => { open--; }; });
+
+const leaky$ = socket$.pipe(shareReplay(1));
+leaky$.subscribe().unsubscribe();
+console.log(open); // 1
+
+const safe$ = socket$.pipe(shareReplay({ bufferSize: 1, refCount: true }));
+safe$.subscribe().unsubscribe();
+console.log(open); // 1
+```
+
+The second `1` is still the leaked connection. The safe one was opened and closed.
+
+**An error is not cached.** After a failure, `shareReplay` starts again with the next subscriber, which is usually what you want.
+
+**`Subject` or `BehaviorSubject`?** "Something happened" (a click, a toast) is a `Subject`: whoever comes late has missed it. "This is the current value" (user, filter) is a `BehaviorSubject`, or today simply a `signal`.
 
 **Official documentation**
 
@@ -933,6 +1265,39 @@ export class LiveClaimsComponent {
 // this.route.params.subscribe(p => this.api.get(p.id).subscribe(c => (this.claim = c)));
 ```
 
+**Going deeper**
+
+**Which observables need no clean-up?** Those that complete by themselves: `HttpClient`, `of`, `from(array)`, `timer(1000)` and everything after `take(1)` or `first()`. Careful: "completes" does not mean "harmless". If a component is destroyed during a slow request, the callback still runs afterwards. `takeUntilDestroyed` also cancels the request.
+
+**The position of `takeUntilDestroyed` matters.** It must be the **last** operator. Otherwise a flattening operator after it can keep an inner stream alive:
+
+```ts
+const destroyed$ = new Subject<void>();
+const inner$ = interval(5);
+const ticks = { wrong: 0, right: 0 };
+
+const until = <T,>(stop$: Observable<void>) => (source$: Observable<T>) =>
+  new Observable<T>((s) => {
+    const a = source$.subscribe(s);
+    const b = stop$.subscribe(() => s.complete());
+    return () => { a.unsubscribe(); b.unsubscribe(); };
+  });
+
+const wrong = of(1).pipe(until(destroyed$), switchMap(() => inner$)).subscribe(() => ticks.wrong++);
+of(1).pipe(switchMap(() => inner$), until(destroyed$)).subscribe(() => ticks.right++);
+
+destroyed$.next();                                   // the component is destroyed
+await new Promise((r) => setTimeout(r, 60));
+console.log(ticks.right, ticks.wrong > 3); // 0 true
+wrong.unsubscribe();
+```
+
+**NG0203 with `takeUntilDestroyed()`** means that it was called without an argument outside a constructor or field initializer. In methods such as `ngOnInit`, pass a `DestroyRef` that you injected before.
+
+**Why are nested subscriptions a problem?** The inner one is not cancelled when the outer emits again, so old answers overwrite new ones. Errors are handled in two places, and nobody holds the inner subscription. `switchMap` solves all three.
+
+**How to verify it:** in a test, destroy the fixture and check `subject.observed === false`. In the browser, visit and leave the page ten times and look for ten detached component instances in the heap snapshot.
+
 **Official documentation**
 
 - [RxJS operators](https://rxjs.dev/guide/operators)
@@ -964,7 +1329,7 @@ Use `retry({ count, delay })` with backoff for transient failures on idempotent 
 
 Use `finalize` for cleanup, and `timeout` for deadlines.
 
-**Real-world example** — a search stream that survives a failing request and retries once with backoff.
+**Real-world example** — a search stream that survives a failing request and retries up to twice with backoff.
 
 ```ts
 type Result<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -984,6 +1349,38 @@ search$ = this.term$.pipe(
   ),
 );
 ```
+
+**Going deeper**
+
+**Where `catchError` stands decides everything:**
+
+```ts
+const search = (term: string) =>
+  term === "bad" ? throwError(() => new Error("500")) : of(`results for ${term}`);
+const terms = () => from(["a", "bad", "c"]);
+
+const outside = await firstValueFrom(terms().pipe(
+  switchMap(search), catchError(() => of("error")), toArray()));
+console.log(outside.join(" | ")); // results for a | error
+
+const inside = await firstValueFrom(terms().pipe(
+  switchMap((t) => search(t).pipe(catchError(() => of("error")))), toArray()));
+console.log(inside.join(" | ")); // results for a | error | results for c
+```
+
+Outside, the replacement stream *takes over*, and the search box is dead after the first error. Users report "search stops working until I reload".
+
+**`EMPTY`, `of(fallback)` or rethrow?**
+
+- `EMPTY`: nothing is displayed. Only for actions where an error is really unimportant, because it hides the problem.
+- `of({ ok: false, ... })`: the UI can show the error. The best choice for screens.
+- `throwError(() => err)`: if a caller further up should decide.
+
+**What may be retried?** GET, PUT and DELETE are idempotent *by definition*. Check that your API implements them that way. A POST may only be retried with an idempotency key. Status 400, 401, 403, 404 and 422 will not improve with a repetition. For 429 and 503, respect `Retry-After`.
+
+**`retry` and `shareReplay`:** put `retry` *before* `shareReplay`, so all subscribers share the same attempts.
+
+**`finalize` runs on success, error and cancellation.** That makes it the right place for `loading.set(false)`. In `complete`, the spinner would turn forever after an error.
 
 **Official documentation**
 
@@ -1148,6 +1545,37 @@ export class ClaimDetailPage {
   dirty = signal(false);
 }
 ```
+
+**Going deeper**
+
+**Which guard for which question?**
+
+| Guard | Question | If the answer is no |
+|---|---|---|
+| `canMatch` | Does this route exist for this user? | The router **tries the next route**; the code is not loaded |
+| `canActivate` | May the user open it? | Navigation stops or is redirected |
+| `canDeactivate` | May the user leave? | Stays on the page |
+
+`canMatch` allows two versions behind the same URL, for example for a feature flag:
+
+```ts
+class Flags { has(name: string) { return name === "new-dashboard"; } }
+const FLAGS = new InjectionToken("FLAGS", { providedIn: "root", factory: () => new Flags() });
+const flag = (name: string): CanMatchFn => () => inject(FLAGS).has(name);
+
+export const routes: Routes = [
+  { path: "dashboard", canMatch: [flag("new-dashboard")], loadComponent: () => import("./new").then((m) => m.New) },
+  { path: "dashboard", loadComponent: () => import("./old").then((m) => m.Old) },     // everyone else
+];
+```
+
+**Return a redirect, do not navigate.** `inject(Router).navigate(["/login"]); return false;` starts a second navigation inside the first and leads to flickering or a wrong history. Return a `UrlTree`, or a `RedirectCommand` if you need options such as `replaceUrl`.
+
+**Returning to the original page after login:** `router.navigateByUrl(returnUrl)`. Check the value first: accept only paths that start with a single `/`. Otherwise `?returnUrl=//evil.example` can become an open redirect in code that uses `location.href`.
+
+**`canDeactivate` does not cover closing the tab.** For that, use the `beforeunload` event. The browser then shows its own text.
+
+**Resolver or not?** A resolver delays the page change until the data has arrived, and the user sees no reaction. For slow data, open the page immediately and show a skeleton. A resolver is a good fit if the page makes no sense without the data, and it is fast.
 
 **Official documentation**
 
@@ -1321,6 +1749,48 @@ export class ClaimFormComponent {
 }
 ```
 
+**Going deeper**
+
+**`value` or `getRawValue()`?** `value` leaves out **disabled** controls, and its type is therefore `Partial`. This is a frequent reason for a field missing in the request:
+
+```ts
+const form = new FormGroup({
+  policyId: new FormControl("P-1", { nonNullable: true }),
+  amount: new FormControl(100, { nonNullable: true }),
+});
+form.controls.policyId.disable();
+console.log(JSON.stringify(form.value)); // {"amount":100}
+console.log(JSON.stringify(form.getRawValue())); // {"policyId":"P-1","amount":100}
+
+form.patchValue({ amount: 5 });
+form.reset();
+console.log(form.getRawValue().amount); // 100
+```
+
+Without `nonNullable`, `reset()` would set `null`, and the type would be `number | null`.
+
+**Showing errors from the server.** ASP.NET Core returns validation problems as `errors: { "Amount": ["..."] }`. Assign them to the controls:
+
+```ts
+function applyServerErrors(form: FormGroup, errors: Record<string, string[]>) {
+  for (const [name, messages] of Object.entries(errors)) {
+    const key = name.charAt(0).toLowerCase() + name.slice(1);        // "Amount" -> "amount"
+    const control = form.get(key);
+    (control ?? form).setErrors({ server: messages[0] });            // unknown fields: show at the form
+    control?.markAsTouched();
+  }
+}
+const f = new FormGroup({ amount: new FormControl(0) });
+applyServerErrors(f, { Amount: ["Must be above 0"], General: ["Policy expired"] });
+console.log(f.controls.amount.errors?.["server"], "/", f.errors?.["server"]); // Must be above 0 / Policy expired
+```
+
+The error disappears with the next change of the control, because validation then runs again and replaces it.
+
+**Do not disable the submit button for an *invalid* form** without a hint. Users do not learn what is missing, and screen readers skip the button. Let them click, call `markAllAsTouched()` and set the focus on the first wrong field. Disable it only while saving.
+
+**Signal Forms** (`@angular/forms/signals`) appeared as an experimental API in Angular 21. Mention that you know about them, and use reactive forms for production until they are stable in your version.
+
 **Official documentation**
 
 - [Angular forms](https://angular.dev/guide/forms)
@@ -1374,6 +1844,39 @@ form = this.fb.group({
 
 // show error: form.hasError('dateRange') (group) vs form.controls.policyNumber.hasError('taken')
 ```
+
+**Going deeper**
+
+**Return the right shape.** `null` means valid. An error object should contain the data that a message needs:
+
+```ts
+const maxFor = (limit: () => number): ValidatorFn => (control) =>
+  control.value > limit() ? { maxFor: { limit: limit(), actual: control.value } } : null;
+
+const control = new FormControl(1500, { validators: [maxFor(() => 1000)] });
+console.log(JSON.stringify(control.errors)); // {"maxFor":{"limit":1000,"actual":1500}}
+```
+
+The limit is a function, because it can change. If it does, call `control.updateValueAndValidity()`. The control does not notice it on its own.
+
+**The `PENDING` state.** While an async validator runs, the form is neither `valid` nor `invalid`. A submit handler with `if (form.invalid) return;` lets it through:
+
+```ts
+const slowCheck: AsyncValidatorFn = () => timer(20).pipe(map(() => ({ taken: true })));
+const name = new FormControl("ada", { asyncValidators: [slowCheck] });
+
+console.log(name.status, name.invalid); // PENDING false
+await new Promise((r) => setTimeout(r, 40));
+console.log(name.status, name.invalid); // INVALID true
+```
+
+So check `if (!form.valid)`, or wait for the end of `PENDING` before sending.
+
+**Why do async validators not run while a sync validator fails?** To save requests: a check whether an empty name is available makes no sense.
+
+**Where to display a cross-field error.** It belongs to the *group* (`form.hasError('dateRange')`). Do not set it on a child with `setErrors`, because this overwrites the child's own errors and is lost at its next validation.
+
+**The check for "name is available" is only a convenience.** Between the check and saving, someone else can take the name. The unique index in the database decides. Handle the resulting 409 like any other server error.
 
 **Official documentation**
 
@@ -1545,6 +2048,54 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
+**Going deeper**
+
+**The order as an onion.** With `[a, b]`, the request passes `a` then `b`, and the response `b` then `a`:
+
+```ts
+type Handler = (request: string) => string;
+type Interceptor = (request: string, next: Handler) => string;
+
+const compose = (interceptors: Interceptor[], backend: Handler): Handler =>
+  interceptors.reduceRight<Handler>((next, i) => (request) => i(request, next), backend);
+
+const order: string[] = [];
+const named = (name: string): Interceptor => (req, next) => {
+  order.push(`${name}>`);
+  const response = next(req);
+  order.push(`<${name}`);
+  return response;
+};
+compose([named("auth"), named("retry")], (r) => { order.push("http"); return r; })("/claims");
+console.log(order.join(" ")); // auth> retry> http <retry <auth
+```
+
+Consequence: a logging interceptor *before* retry sees one call. *After* retry it sees each attempt.
+
+**A loading indicator,** the second follow-up question, needs a counter and not a flag, because requests overlap. `finalize` also covers errors and cancellation:
+
+```ts
+export class LoadingStore {
+  private readonly active = signal(0);
+  readonly isLoading = computed(() => this.active() > 0);
+  start() { this.active.update((n) => n + 1); }
+  stop() { this.active.update((n) => n - 1); }
+}
+export const LOADING = new InjectionToken("LOADING", { providedIn: "root", factory: () => new LoadingStore() });
+
+export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
+  const loading = inject(LOADING);
+  loading.start();
+  return next(req).pipe(finalize(() => loading.stop()));
+};
+```
+
+**Why are requests immutable?** A retry sends the *same* request object again. If an interceptor changed it, the second attempt would, for example, contain the base URL twice.
+
+**A security rule:** add tokens and credentials only for *your own* API addresses. An interceptor that adds an `Authorization` header to every request also sends the token to third-party services.
+
+**Reading data without `subscribe`:** `httpResource(() => `/api/claims/${this.id()}`)` returns value, status and error as signals and uses the same interceptors. It is meant for GET. Check in your Angular version whether it is still marked as experimental.
+
 **Official documentation**
 
 - [Angular HTTP client](https://angular.dev/guide/http)
@@ -1661,6 +2212,40 @@ this.http.get("/api/lookups/countries", { context: new HttpContext().set(SKIP_CA
 this.http.post("/api/payments", body, { headers: { "Idempotency-Key": crypto.randomUUID() } })
   .pipe(retry({ count: 2, delay: () => timer(500) }));
 ```
+
+**Going deeper**
+
+**Weak points of the cache interceptor above** that you should name yourself:
+
+- It grows without a limit. Add a maximum number of entries.
+- The cached object is *shared*. If one component sorts the array in place, all others see it. Treat responses as read-only.
+- It must be cleared at logout, or the next user sees the previous user's data.
+- Do not cache URLs that contain search text or personal data.
+
+**Removing entries after a change.** The simplest reliable rule: a successful write to `/api/claims/...` removes every GET entry of the same resource.
+
+```ts
+const cache = new Map<string, { expires: number }>([
+  ["/api/claims?page=1", { expires: 1 }],
+  ["/api/claims/7", { expires: 1 }],
+  ["/api/claims-archive", { expires: 1 }],
+  ["/api/lookups/countries", { expires: 1 }],
+]);
+
+function invalidate(url: string) {
+  const root = url.split("?")[0]!.split("/").slice(0, 3).join("/");       // "/api/claims"
+  for (const key of cache.keys())
+    if (key === root || key.startsWith(root + "/") || key.startsWith(root + "?")) cache.delete(key);
+}
+invalidate("/api/claims/7/approve");
+console.log([...cache.keys()].join(" ")); // /api/claims-archive /api/lookups/countries
+```
+
+The separator check prevents `/api/claims-archive` from being removed as well.
+
+**Why is a blind retry of a POST dangerous?** A timeout does not mean "failed". The server may have finished, and only the answer was lost. A second POST books the payment twice. With an `Idempotency-Key`, the server recognises the repetition and returns the first result. The key must be created **once per user action**, outside the retried part, as in the example above.
+
+**Often HTTP does it better.** `Cache-Control: private, max-age=60` or an `ETag` on the server gives you a cache with a size limit and correct expiry, without any code in the client. Use your own cache when you need control over invalidation.
 
 **Official documentation**
 

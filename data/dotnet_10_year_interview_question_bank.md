@@ -4217,7 +4217,7 @@ Why does an OnPush child keep showing an old value after its parent mutates an o
 
 **Answer**
 
-By default Angular (with Zone.js) checks every component in the tree after any async event such as a click, timer or HTTP response, which is simple but wasteful in large screens. `ChangeDetectionStrategy.OnPush` limits a component's checks to when an input reference changes, an event fires in that component or its children, an `async` pipe emits, or `markForCheck` is called.
+In applications that use Zone.js (the default before Angular 21), Angular checks every component in the tree after any async event such as a click, timer or HTTP response, which is simple but wasteful in large screens. `ChangeDetectionStrategy.OnPush` limits a component's checks to when an input reference changes, an event fires in that component or its children, an `async` pipe emits, or `markForCheck` is called.
 
 This works best with immutable data and observables, since mutating an object in place will not trigger an update. Signals add fine-grained reactivity: a template reads a signal, Angular tracks that dependency, and only the affected views refresh; `computed` derives values and `effect` runs side effects, and signals are enabling zoneless change detection.
 

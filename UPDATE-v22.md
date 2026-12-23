@@ -16,6 +16,6 @@ The old value stays in Git history. If any running copy used it, sign in there a
 
 ## Upgrade steps
 
-1. Install v11, v12 and v21 first if you have not already, and back up `./data`.
+1. Install both v11 updates (`UPDATE-v11.md` and `UPDATE-v11-builder.md`), v12 and v21 first if you have not already, and back up `./data`.
 2. Copy the files listed in `CHANGED-FILES-v22.txt` over your tree. Keep your own `.env`.
 3. Run `docker compose build && docker compose up -d`.

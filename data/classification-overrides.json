@@ -331,5 +331,17 @@
   "case-size-routing": "architecture-and-system-design/architecture-and-system-design-essentials",
   "case-size-events": "architecture-and-system-design/architecture-and-system-design-essentials",
   "case-size-pipelines": "architecture-and-system-design/architecture-and-system-design-essentials",
-  "case-size-partition": "architecture-and-system-design/architecture-and-system-design-essentials"
+  "case-size-partition": "architecture-and-system-design/architecture-and-system-design-essentials",
+  "net-basics": "computing-fundamentals/networking-for-backend-engineers",
+  "linux-ops": "computing-fundamentals/linux-for-dotnet-engineers",
+  "git-work": "computing-fundamentals/git-and-version-control",
+  "dist-algos": "computing-fundamentals/distributed-systems-algorithms",
+  "css-layout": "html-and-css/css-layout-and-the-cascade",
+  "html-semantics": "html-and-css/semantic-html-loading-and-core-web-vitals",
+  "design-patterns": "software-design/design-patterns-in-modern-csharp",
+  "csharp-meta": "backend-dotnet/reflection-expression-trees-and-source-generators",
+  "kafka-net": "distributed-systems-and-messaging/apache-kafka-with-dotnet",
+  "grpc-net": "api-and-integration/grpc-in-practice",
+  "appsec-design": "identity-and-security/threat-modeling-and-secure-design",
+  "otel-net": "observability-and-production-engineering/opentelemetry-and-diagnostics-in-dotnet"
 }
