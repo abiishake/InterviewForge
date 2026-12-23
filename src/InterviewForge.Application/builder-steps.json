@@ -1,14 +1,14 @@
 {
-  "modular/minimal/sqlite": [119, 173, 288, 123, 40, 75, 62, 61, 65, 84, 110],
-  "modular/minimal/postgres": [119, 176, 288, 123, 40, 75, 62, 61, 65, 84, 110],
-  "modular/minimal/sqlserver": [119, 176, 288, 123, 40, 75, 62, 61, 65, 84, 110],
-  "modular/controllers/sqlite": [123, 179, 288, 123, 40, 75, 62, 61, 65, 84, 110],
-  "modular/controllers/postgres": [123, 182, 288, 123, 40, 75, 62, 61, 65, 84, 110],
-  "modular/controllers/sqlserver": [123, 182, 288, 123, 40, 75, 62, 61, 65, 84, 110],
-  "services/minimal/sqlite": [119, 173, 432, 269, 29, 371, 69, 61, 110, 173, 140],
-  "services/minimal/postgres": [119, 176, 432, 269, 29, 371, 69, 61, 110, 178, 140],
-  "services/minimal/sqlserver": [119, 176, 432, 269, 29, 371, 69, 61, 110, 178, 140],
-  "services/controllers/sqlite": [123, 179, 432, 269, 29, 371, 69, 61, 110, 173, 140],
-  "services/controllers/postgres": [123, 182, 432, 269, 29, 371, 69, 61, 110, 178, 140],
-  "services/controllers/sqlserver": [123, 182, 432, 269, 29, 371, 69, 61, 110, 178, 140]
+  "modular/minimal/sqlite": [119, 173, 288, 123, 40, 75, 62, 61, 65, 84, 110, 107],
+  "modular/minimal/postgres": [119, 176, 288, 123, 40, 75, 62, 61, 65, 84, 110, 107],
+  "modular/minimal/sqlserver": [119, 176, 288, 123, 40, 75, 62, 61, 65, 84, 110, 107],
+  "modular/controllers/sqlite": [123, 179, 288, 123, 40, 75, 62, 61, 65, 84, 110, 107],
+  "modular/controllers/postgres": [123, 182, 288, 123, 40, 75, 62, 61, 65, 84, 110, 107],
+  "modular/controllers/sqlserver": [123, 182, 288, 123, 40, 75, 62, 61, 65, 84, 110, 107],
+  "services/minimal/sqlite": [119, 173, 432, 269, 29, 371, 69, 61, 110, 173, 140, 107],
+  "services/minimal/postgres": [119, 176, 432, 269, 29, 371, 69, 61, 110, 178, 140, 107],
+  "services/minimal/sqlserver": [119, 176, 432, 269, 29, 371, 69, 61, 110, 178, 140, 107],
+  "services/controllers/sqlite": [123, 179, 432, 269, 29, 371, 69, 61, 110, 173, 140, 107],
+  "services/controllers/postgres": [123, 182, 432, 269, 29, 371, 69, 61, 110, 178, 140, 107],
+  "services/controllers/sqlserver": [123, 182, 432, 269, 29, 371, 69, 61, 110, 178, 140, 107]
 }

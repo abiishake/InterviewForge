@@ -4,11 +4,11 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 
-// Ports differ from the defaults so a server already on this computer is never touched.
+// Ports stay below 49152, because Windows reserves ranges above it. They differ from the defaults so a server already on this computer is never touched.
 const servers={
  postgres:{
-  image:'postgres:17-alpine',ports:'127.0.0.1:55432:5432',variables:['POSTGRES_PASSWORD'],
-  connection:password=>`Host=127.0.0.1;Port=55432;Database=orderflow12;Username=postgres;Password=${password}`,
+  image:'postgres:17-alpine',ports:'127.0.0.1:15432:5432',variables:['POSTGRES_PASSWORD'],
+  connection:password=>`Host=127.0.0.1;Port=15432;Database=orderflow12;Username=postgres;Password=${password}`,
   query:(database,text)=>['psql','-h','127.0.0.1','-U','postgres','-d',database,'-v','ON_ERROR_STOP=1','-qAt','-c',text]
  },
  sqlserver:{

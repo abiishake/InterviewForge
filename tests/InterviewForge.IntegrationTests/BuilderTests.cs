@@ -72,7 +72,7 @@ public class BuilderTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await owner.PutAsync($"{path}/backend/postgres", null)).EnsureSuccessStatusCode();
         var end = 305;
         var counts = BuilderService.Steps(new() { UserId = "", Name = "", Architecture = architecture, ApiStyle = "controllers", DatabaseProvider = "postgres" })[2..];
-        Assert.Equal(9, counts.Length);
+        Assert.Equal(10, counts.Length);
         Assert.Equal(identitySteps, counts[0]);
         for (var i = 0; i < counts.Length; i++)
         {

@@ -5,8 +5,9 @@ import {randomUUID} from 'node:crypto';
 import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
+import {startProvider,stopProvider,checkSso} from './sso.mjs';
 
-export async function check({root,env,run,api,sprints,follow}){
+export async function check({root,env,run,api,sprints,follow,sso}){
 for(const sprint of sprints.slice(2))follow(sprint);
 run('dotnet build '+api);
 run('dotnet test tests/Rules');
@@ -27,6 +28,7 @@ if(env.LABS){
  env.DeliveryUrl=env.PaymentUrl='http://127.0.0.1:5091';
 }
 const base='http://127.0.0.1:'+(env.LABS?5090:5088)+'/api';
+if(sso)startProvider(root,env);
 const child=spawn('dotnet',['bin/Debug/net10.0/'+api.split('/').at(-1)+'.dll','--urls','http://127.0.0.1:5088'],{cwd:join(root,api),env,windowsHide:true,stdio:'inherit'});
 try{
 for(let n=0;n<100;n++){
@@ -95,5 +97,8 @@ await request('/products',401);
  await request('/products/1',204,products[0],'PUT');
 }
 console.log('Session and role checks passed');
-}finally{for(const proc of [child,...extras])if(proc.exitCode===null){const done=once(proc,'exit');proc.kill();await done}}
+if(sso)await checkSso(base.slice(0,-4));
+}finally{
+stopProvider();
+for(const proc of [child,...extras])if(proc.exitCode===null){const done=once(proc,'exit');proc.kill();await done}}
 }

@@ -1,13 +1,14 @@
-# InterviewForge v23 update: real microservices in Enterprise Builder
+# InterviewForge v23 update: real microservices and single sign-on in Enterprise Builder
 
 ## What changed
 
 - **The Microservices choice now builds microservices.** From sprint 3, learners build separate Identity, Orders and Work services beside Catalog and Delivery. Each service that stores data has its own database, and the browser reaches them through one YARP gateway.
 - **Events between services.** From sprint 6, Orders and Catalog exchange events through RabbitMQ or Kafka, with an outbox, duplicate protection and a dead-letter queue or topic.
+- **Sprint 12: OAuth and single sign-on.** Learners on both architectures add OpenID Connect sign-in beside passwords. They choose Keycloak (local, no account needed), Microsoft Entra ID or Google through settings.
 - **Setup screen** lists the services and previews the roadmap of the chosen architecture.
 - **Progress limits** are generated from the lessons into `builder-steps.json` and embedded in the API. After editing lessons, run `node scripts/check-series.mjs --write`. CI rejects a stale file.
 
-The modular monolith lessons are unchanged. There is no database migration.
+Sprints 1 to 11 of the modular monolith are unchanged. There is no database migration.
 
 ## Existing projects
 
@@ -17,7 +18,7 @@ The modular monolith lessons are unchanged. There is no database migration.
 
 ## Learner requirements
 
-The microservices path needs Docker Desktop from sprint 6. RabbitMQ, Kafka, Redis and the storage and mail emulators run in local containers.
+The microservices path needs Docker Desktop from sprint 6. RabbitMQ, Kafka, Redis and the storage and mail emulators run in local containers. Keycloak in sprint 12 also needs Docker, on both paths. Entra ID and Google need an application registration instead.
 
 ## Upgrade steps
 

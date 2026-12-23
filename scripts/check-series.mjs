@@ -8,6 +8,7 @@
 //   --broker=Kafka    use Kafka instead of RabbitMQ
 //   --database=postgres|sqlserver  use a disposable database container instead of SQLite (needs Docker, not with --resume)
 // Building and running needs PowerShell 7, .NET 10, Node 24 and, from microservices sprint 6, Docker. Set LABS=1 to include the monolith's Docker labs.
+//   --sso             also test the monolith's single sign-on against Keycloak (needs Docker; always on for microservices)
 import {registerHooks} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
@@ -42,7 +43,7 @@ assert.equal(readFileSync(manifest,'utf8').replaceAll('\r\n','\n'),text,'Step li
 if(flag('counts')||flag('write')){console.log(text);process.exit()}
 
 const stack={architecture:flag('services')?'services':'modular',apiStyle:flag('controllers')?'controllers':'minimal',databaseProvider:option('database')??'sqlite'};
-const until=Number(option('until')??11);
+const until=Number(option('until')??12);
 const sprints=curriculum(stack);
 const root=option('resume')??mkdtempSync(join(tmpdir(),'order-series-'));
 const progress=join(root,'.sprint');
@@ -91,6 +92,6 @@ run(first[6].lines[0][0]);
 put('frontend/proxy.conf.json',first[7].lines.map(([l])=>l).join('\n'));
 }
 
-const tools={root,env,store,run,api,sprints,follow,until};
+const tools={sso:flag('sso'),root,env,store,run,api,sprints,follow,until};
 if(stack.architecture==='services')await (await import('./check-series/services.mjs')).check(tools);
 else await (await import('./check-series/monolith.mjs')).check(tools);

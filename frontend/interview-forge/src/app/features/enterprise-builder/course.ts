@@ -10,7 +10,7 @@ export interface Exercise extends Ticket {
 export const releases = [
   'Inventory', 'Backend', 'Identity and Angular', 'Order processing', 'Service extraction',
   'Messaging and caching', 'Integrations', 'Cloud functions', 'Quality and observability',
-  'Deployment and recovery', 'Independent projects'
+  'Deployment and recovery', 'Independent projects', 'OAuth and single sign-on'
 ];
 
 export function course(stack: ProjectStack) {

@@ -9,6 +9,7 @@ import { cloud } from './cloud';
 import { quality } from './quality';
 import { deployment } from './deployment';
 import { capstone } from './capstone';
+import { sso } from './sso';
 import { roadmap } from './roadmap';
 import { identity as identityService } from './microservices/identity';
 import { orders as ordersService } from './microservices/orders';
@@ -20,8 +21,8 @@ import { deployment as serviceDeployment } from './microservices/deployment';
 import { capstone as serviceCapstone } from './microservices/capstone';
 
 const workshops = {
-  modular: [identity, orders, services, events, integrations, cloud, quality, deployment, capstone],
-  services: [identityService, ordersService, deliveryService, serviceEvents, serviceIntegrations, cloud, serviceQuality, serviceDeployment, serviceCapstone]
+  modular: [identity, orders, services, events, integrations, cloud, quality, deployment, capstone, sso],
+  services: [identityService, ordersService, deliveryService, serviceEvents, serviceIntegrations, cloud, serviceQuality, serviceDeployment, serviceCapstone, sso]
 };
 const serviceReleases: Record<number, string> = {
   2: 'Identity, Edge and Angular', 3: 'Orders service', 4: 'Delivery service', 5: 'Events and caching'
@@ -46,7 +47,8 @@ const goals = [
   'Implement one pricing rule for AWS Lambda and Azure Functions. Run the local contract tests without a cloud account.',
   'Add domain tests, permission regression checks, readiness probes, traces and metrics.',
   'Containerize delivery, compare blue and green slots, prepare pull request checks and rehearse a Kubernetes rollback.',
-  'Apply the workflow to ServiceDesk and WorkSphere using React and TypeScript. Finish an independent extension.'
+  'Apply the workflow to ServiceDesk and WorkSphere using React and TypeScript. Finish an independent extension.',
+  'Let people sign in with Keycloak, Microsoft Entra ID or Google through OAuth 2.0 and OpenID Connect.'
 ];
 
 export function curriculum(stack:ProjectStack) {

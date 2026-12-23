@@ -113,7 +113,7 @@ docker compose start
 | **Review** | Due now, needs review, hard, recently incorrect (14 days), favorites |
 | **Algorithms** | 73 classics (arrays, strings, linked lists, stacks/queues, trees, graphs, searching, sorting, DP) with C# code, complexity, examples, interview questions and mistakes |
 | **Resume → Resume questions** | Upload resumes (PDF or LaTeX `.tex`, up to 5 MB, 20 per account). Each resume gets its own list of knowledge-base questions for the skills it mentions, grouped by skill. Private to you and separate from your plan; progress and notes are shared with the rest of the app |
-| **Learn → Enterprise Builder** | Build OrderFlow on your own machine, line by line, with an explanation for every step: 11 sprints from an empty folder to a tested, containerized system. Choose a modular monolith, or microservices with separate Identity, Catalog, Orders, Delivery and Work services, a YARP gateway and RabbitMQ or Kafka events. Projects can be renamed or deleted; progress is private and self-reported, and InterviewForge never reads your local code |
+| **Learn → Enterprise Builder** | Build OrderFlow on your own machine, line by line, with an explanation for every step: 12 sprints from an empty folder to a tested, containerized system with password and single sign-on (Keycloak, Microsoft Entra ID or Google). Choose a modular monolith, or microservices with separate Identity, Catalog, Orders, Delivery and Work services, a YARP gateway and RabbitMQ or Kafka events. Projects can be renamed or deleted; progress is private and self-reported, and InterviewForge never reads your local code |
 | **My content** | Create/rename/delete your own sections & topics; create/edit/delete questions with Markdown preview, tags and URLs |
 | **Settings** | Re-run the idempotent import; links to Swagger and health |
 
@@ -165,7 +165,7 @@ dotnet test
 node scripts/check-series.mjs --write
 
 # Build and test the learner's finished app from the lesson text (Windows, PowerShell 7, .NET 10, Node 24)
-node scripts/check-series.mjs                                # monolith
+node scripts/check-series.mjs                                # monolith (add --sso to test sign-in through Keycloak, needs Docker)
 node scripts/check-series.mjs --services --broker=Rabbit     # microservices, needs Docker (or --broker=Kafka)
 node scripts/check-series.mjs --services --database=postgres  # or sqlserver, in a disposable container
 ```

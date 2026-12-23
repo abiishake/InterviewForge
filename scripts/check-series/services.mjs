@@ -7,6 +7,7 @@ import {join} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
+import {startProvider,stopProvider,checkSso} from './sso.mjs';
 
 const ports={Catalog:5088,Edge:5090,Delivery:5091,Identity:5092,Orders:5093,Work:5094};
 const edge='http://127.0.0.1:5090';
@@ -76,6 +77,7 @@ export async function check({root,env,store,run,sprints,follow,until}){
  const containers=until<6?[]:[broker,'check-cache',...(until>=7?['check-blob','check-mail']:[])];
  try{
   for(const name of containers)docker('run','-d','--rm','--name',name,...labs[name]);
+  if(until>=12)startProvider(root,env);
   await Promise.all(names.map(start));
   const anonymous=session(),member=session(),other=session(),manager=session();
 
@@ -271,9 +273,11 @@ export async function check({root,env,store,run,sprints,follow,until}){
    }
    console.log('PASS: work requests');
   }
+  if(until>=12)await checkSso(edge);
   console.log('Microservices checks passed through sprint',until);
  }finally{
   for(const name of [...running.keys()])await stop(name);
+  stopProvider();
   for(const name of containers)try{docker('rm','-f',name)}catch{}
  }
 }
